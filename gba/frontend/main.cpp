@@ -33,6 +33,7 @@
 #ifdef GBAW_EMBEDDED
 #include "embed.h"
 #include "gba_glass.h" // (the pause menu as the DS games draw it; Fulldex's frontend folder)
+#include "controls.h"  // (KEYS AND BUTTONS: the DS games' bindings, Fulldex's frontend folder)
 #include "android_second_screen.h" // (TWO SCREENS: the companion on a dual-screen handheld's second display)
 #include "companion_tabs.h"
 #include "auto_state.h"
@@ -1624,10 +1625,29 @@ struct App
     }
 
     // Keys held for the game.
+    // KEYS AND BUTTONS, the game list's (Controls, as the DS games read them): the GBA's buttons
+    // follow a key or controller button changed there (FD-04: they kept the defaults). With none
+    // changed the bindings are the usual buttons, as before.
+    Controls::Bindings ctl;
+    bool PadIn(int in) const
+    {
+        if (in < 0) return false;
+        if (in == Controls::IN_LT) return pads.Axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000;
+        if (in == Controls::IN_RT) return pads.Axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
+        return in < Controls::IN_LT && pads.Button((SDL_GameControllerButton)in);
+    }
+    bool PadAct(int a) const { return PadIn(ctl.Pad(a, ByLabel())); }
+    bool KeyAct(int a) const { return ctl.KeyCustom(a) && ctl.Key(a) > 0 && ctl.Key(a) < SDL_NUM_SCANCODES && key[ctl.Key(a)]; }
     uint32_t GameKeys() const
     {
         uint32_t k = 0;
         auto on = [&](GbaKey g) { k |= 1u << g; };
+        {
+            const std::pair<int, GbaKey> custom[] = { { Controls::A, K_A }, { Controls::B, K_B }, { Controls::L, K_L }, { Controls::R, K_R },
+                { Controls::START, K_START }, { Controls::SELECT, K_SELECT }, { Controls::UP, K_UP }, { Controls::DOWN, K_DOWN },
+                { Controls::LEFT, K_LEFT }, { Controls::RIGHT, K_RIGHT } };
+            for (const auto& c : custom) if (KeyAct(c.first)) on(c.second);
+        }
         if (key[SDL_SCANCODE_X]) on(K_A);
         if (key[SDL_SCANCODE_Z]) on(K_B);
         if (key[SDL_SCANCODE_BACKSPACE] || key[SDL_SCANCODE_RSHIFT]) on(K_SELECT);
@@ -1639,11 +1659,12 @@ struct App
         if (key[SDL_SCANCODE_W] || key[SDL_SCANCODE_S]) on(K_R);
         if (key[SDL_SCANCODE_Q] || key[SDL_SCANCODE_A]) on(K_L);
         const bool byLabel = ByLabel();
-        if (pads.Button(byLabel ? SDL_CONTROLLER_BUTTON_A : SDL_CONTROLLER_BUTTON_B)) on(K_A);
-        if (pads.Button(byLabel ? SDL_CONTROLLER_BUTTON_B : SDL_CONTROLLER_BUTTON_A)) on(K_B);
+        (void)byLabel;
+        if (PadAct(Controls::A)) on(K_A);
+        if (PadAct(Controls::B)) on(K_B);
         {
             // START BUTTON: PAUSE MENU (start) or GBA START. The other is START and SELECT together.
-            const bool st = pads.Button(SDL_CONTROLLER_BUTTON_START), sel = pads.Button(SDL_CONTROLLER_BUTTON_BACK);
+            const bool st = PadAct(Controls::START), sel = PadAct(Controls::SELECT);
             const Uint32 now = SDL_GetTicks();
             const bool stAlone = (st && !sel && !comboOn && now - plusAt >= 150) || (int32_t)(plusPulse - now) > 0;
             const bool selAlone = (sel && !st && !comboOn && now - minusAt >= 150) || (int32_t)(minusPulse - now) > 0;
@@ -1658,8 +1679,16 @@ struct App
                 else if (selAlone) on(K_SELECT);
             }
         }
-        if (pads.Button(SDL_CONTROLLER_BUTTON_LEFTSHOULDER)) on(K_L);
-        if (pads.Button(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) on(K_R);
+        if (PadAct(Controls::L)) on(K_L);
+        if (PadAct(Controls::R)) on(K_R);
+        if (ctl.PadCustom())
+        {
+            // (Directions given other buttons; the D-pad and the stick still move as well.)
+            if (PadAct(Controls::UP)) on(K_UP);
+            if (PadAct(Controls::DOWN)) on(K_DOWN);
+            if (PadAct(Controls::LEFT)) on(K_LEFT);
+            if (PadAct(Controls::RIGHT)) on(K_RIGHT);
+        }
         k |= (touchHeld | touchTap) & 0x3FF;
         const int d = pads.Dirs();
         if (d & 1) on(K_UP);
@@ -1670,7 +1699,7 @@ struct App
     }
     bool FastDown() const
     {
-        return key[SDL_SCANCODE_LSHIFT] || pads.Axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 16000;
+        return key[SDL_SCANCODE_LSHIFT] || KeyAct(Controls::FAST) || PadAct(Controls::FAST);
     }
     bool FastForward() const
     {
@@ -7016,6 +7045,13 @@ bool Play(const std::string& file, const Options& o)
     app->embedded = true;
     app->ra = o.achievements;
     app->UseFolders(o.roms, o.saves, o.data);
+    if (!o.controls.empty())
+    {
+        app->ctl.Load(o.controls);
+        int keys = 0;
+        for (int a = 0; a < Controls::COUNT; a++) keys += app->ctl.KeyCustom(a);
+        fprintf(stderr, "[gba] keys and buttons: %d keys changed, controller %s\n", keys, app->ctl.PadCustom() ? "changed" : "as it comes");
+    }
     if (const char* script = getenv("GBAW_TEST_SCRIPT"))
         if (*script) app->LoadScript(script);
     if (!app->OpenWindow(o.fullscreen ? 0 : o.w, o.fullscreen ? 0 : o.h, o.fullscreen ? 1 : 0))
