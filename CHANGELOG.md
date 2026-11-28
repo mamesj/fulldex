@@ -12,6 +12,9 @@
 - **GBA games: the sound at its own speed again with fast forward off** (#271). Since 1.8, where the graphics driver takes each picture at once without waiting for the screen, FullDex paces the pictures itself, and it waited a 60th of a second less the frame's work after each one: every sleep's overshoot added up, the game's frames came two at a time, and the sound ran short between them, slow and crackling (Emerald, Sapphire, FireRed; on Windows, Linux and Android). Each picture is now due a 60th after the one before, and one already late isn't waited for again.
 
 
+- **The Hub's Pokedex: Alola ends at 807**, and a row ends at the highest number the saves know. Meltan and Melmetal (808 and 809) are in no 3DS game, and with only Sun or Moon (802) Ultra Sun and Ultra Moon's new Pokemon were counted as missing (Discord, KazutoKaen).
+- **Steam Deck: one D-pad press moves the game list once.** Steam Input can send a press as both a controller direction and an arrow key, and the list moved two games; the second of the two is now let go for 150 ms (Discord, dilfat).
+
 ## FullDex 1.8 (26 November 2026)
 
 - **Repel Prompt** (DS and GBA games; Settings > Display, on to start). When a Repel wears off and the Bag has another, FullDex Nav opens on its Repel app: A uses the strongest one, B closes it. In the GBA games the watch waits until you close the game's "REPEL's effect wore off..." text. Black 2 and White 2 already ask by themselves, so nothing changes there.

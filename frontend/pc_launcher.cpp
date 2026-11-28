@@ -859,6 +859,17 @@ static void FillUpdateStatus()
     }
 }
 
+// The game list's D-pad, when one press comes as both a controller's direction and an arrow key
+// (Steam Input on a Steam Deck can send both): the one seen first moves, the other is let go
+// for 150 ms, and the list moved two games a press.
+static Uint32 g_padDirAt = 0, g_keyDirAt = 0;
+static bool KeyDirMove()
+{
+    const Uint32 t = SDL_GetTicks();
+    if (g_padDirAt && t - g_padDirAt < 150) return false;
+    g_keyDirAt = t;
+    return true;
+}
 int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool& fullscreen, int winW, int winH)
 {
 #if !defined(SSR_PHONE) && !defined(__SWITCH__)
@@ -2874,15 +2885,17 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     else if (act == Controls::X && !guide)toggleFavourite();
                 else if (act == Controls::Y) toggleGuide();
                     else if (act >= Controls::UP && act <= Controls::RIGHT)
-                        move(act == Controls::LEFT ? 1 : act == Controls::RIGHT ? 2 : act == Controls::UP ? 3 : 4);
+                    {
+                        if (KeyDirMove()) move(act == Controls::LEFT ? 1 : act == Controls::RIGHT ? 2 : act == Controls::UP ? 3 : 4);
+                    }
                     break;
                 }
                 switch (e.key.keysym.sym)
                 {
-                case SDLK_LEFT: case SDLK_a: move(1); break;
-                case SDLK_RIGHT: case SDLK_d: move(2); break;
-                case SDLK_UP: case SDLK_w: move(3); break;
-                case SDLK_DOWN: case SDLK_s: move(4); break;
+                case SDLK_LEFT: case SDLK_a: if (KeyDirMove()) move(1); break;
+                case SDLK_RIGHT: case SDLK_d: if (KeyDirMove()) move(2); break;
+                case SDLK_UP: case SDLK_w: if (KeyDirMove()) move(3); break;
+                case SDLK_DOWN: case SDLK_s: if (KeyDirMove()) move(4); break;
                 case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_SPACE: if (!e.key.repeat) choose(); break;
                 case SDLK_ESCAPE: case SDLK_AC_BACK: if (guide) { if (!page.Back()) guide = false; } else if (Launcher::Focus().popup >= 0) Launcher::Focus().popup = -1; else if (Launcher::PageBack()) {} else Launcher::OpenQuitAsk(); break;
                 case SDLK_f: if(!guide)toggleFavourite(); break;
@@ -3483,12 +3496,13 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         {
             static Uint32 dirSeenAt = 0;
             const Uint32 nowTicks = SDL_GetTicks();
-            if (dir) dirSeenAt = nowTicks;
+            if (dir) dirSeenAt = g_padDirAt = nowTicks;
             else if (heldDir && nowTicks - dirSeenAt < 45) dir = heldDir;
         }
         held = dir && dir == heldDir ? held + 1 : dir ? 1 : 0;
         heldDir = dir;
         if ((held == 1 || (held > 8 && held % 3 == 0)) && !hadModalMenu && !modalMenuOpen() &&
+            !(held == 1 && g_keyDirAt && SDL_GetTicks() - g_keyDirAt < 150) &&
             firstMenuPress(dir == 1 ? Controls::LEFT : dir == 2 ? Controls::RIGHT : dir == 3 ? Controls::UP : Controls::DOWN)) move(dir);
         // (KEYS AND BUTTONS: the capture's 5 seconds.)
         if (keysOpen && keysCapture >= 0 && SDL_GetTicks() > keysUntil)
