@@ -6852,9 +6852,16 @@ struct App
             if (realTime && !lockToVsync)
             {
                 // (No vsync, or not at 60 Hz: don't spin faster than needed.)
-                const double spent = (double)(SDL_GetPerformanceCounter() - now) / freq;
-                const double wait = presentClock.Wait(spent);
-                if (wait > 0) std::this_thread::sleep_for(std::chrono::duration<double>(wait));
+                const Uint64 at = SDL_GetPerformanceCounter();
+                const double spent = (double)(at - now) / freq;
+                const double wait = presentClock.Until((double)at / freq);
+                if (wait > 0)
+                {
+                    // (Most of it asleep, the last 3 ms watching the clock: a sleep can overshoot.)
+                    if (wait > 0.004) SDL_Delay((Uint32)((wait - 0.003) * 1000));
+                    const Uint64 until = at + (Uint64)(wait * freq);
+                    while (SDL_GetPerformanceCounter() < until) std::this_thread::yield();
+                }
                 else if (spent < 0.002) SDL_Delay(1);
             }
             frame++;
