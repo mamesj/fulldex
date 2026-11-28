@@ -10791,6 +10791,18 @@ int main(int argc, char** argv)
                         // CONTROLS waiting for a key: ESC leaves it as it was; BACKSPACE or DELETE
                         // clear one of Fulldex's own shortcuts (CLEAR BINDING).
                         if ((k == SDLK_BACKSPACE || k == SDLK_DELETE) && Controls::Bindings::Clearable(capturing)) captureClear();
+                        else if (k == SDLK_AC_BACK && !ctlKeyboard)
+                        {
+                            // (Waiting for a controller button: Android handhelds (Ayn Thor, Retroid Pocket)
+                            // send their SELECT as the system's Back key. It is SELECT here (#276).)
+                            int other = -1;
+                            for (int b = 0; b < Controls::COUNT; b++)
+                                if (b != capturing && cfg.controls.Pad(b, cfg.byLabel) == Controls::IN_BACK) other = b;
+                            cfg.controls.SetPad(capturing, Controls::IN_BACK, cfg.byLabel);
+                            if (other >= 0) say(UiLang::F("{0} AND {1} SWAPPED BUTTONS", { Controls::ActionName(capturing), Controls::ActionName(other) }));
+                            cfg.Save(opt.config);
+                            captureEnd();
+                        }
                         else if (k != SDLK_ESCAPE && k != SDLK_AC_BACK && ctlKeyboard)
                         {
                             // (A key another action has: the prompt says so, and a second press swaps the two.)

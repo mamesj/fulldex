@@ -1363,7 +1363,10 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         if (!keysOpen) return false;
         if (keysCapture >= 0)
         {
-            if (sc == SDL_SCANCODE_ESCAPE || sc == SDL_SCANCODE_AC_BACK) keysCapture = -1;
+            // (Waiting for a controller button: Android handhelds (Ayn Thor, Retroid Pocket) send their
+            // SELECT as the system's Back key; it is SELECT here rather than "leave it as it was" (#276).)
+            if (sc == SDL_SCANCODE_AC_BACK && !keysKeyboard) { ctl.SetPad(keysCapture, Controls::IN_BACK, ctl.byLabel); keysCapture = -1; keysSaved(); }
+            else if (sc == SDL_SCANCODE_ESCAPE || sc == SDL_SCANCODE_AC_BACK) keysCapture = -1;
             else if (sc > 0 && keysKeyboard) { ctl.SetKey(keysCapture, sc); keysCapture = -1; keysSaved(); }
             else if (in >= 0 && !keysKeyboard) { ctl.SetPad(keysCapture, in, ctl.byLabel); keysCapture = -1; keysSaved(); }
             keysBuild();
