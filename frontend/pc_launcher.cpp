@@ -2816,6 +2816,16 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 continue;
             }
         normal:
+            // (Fullscreen: the mouse pointer hidden once a controller is used, back as the mouse moves.)
+            {
+                static bool pointerHidden = false;
+                const bool mouse = e.type == SDL_MOUSEMOTION || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEWHEEL;
+                const bool pad = e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_JOYBUTTONDOWN || e.type == SDL_JOYHATMOTION ||
+                                 (e.type == SDL_CONTROLLERAXISMOTION && (e.caxis.value > 16000 || e.caxis.value < -16000));
+                if (mouse && pointerHidden) { SDL_ShowCursor(SDL_ENABLE); pointerHidden = false; }
+                else if (pad && fullscreen && !pointerHidden) { SDL_ShowCursor(SDL_DISABLE); pointerHidden = true; }
+                else if (!fullscreen && pointerHidden) { SDL_ShowCursor(SDL_ENABLE); pointerHidden = false; }
+            }
             switch (e.type)
             {
             case SDL_QUIT:

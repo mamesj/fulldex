@@ -10,10 +10,9 @@
 - **X and Y: no dark boxes after choosing a target in a double battle.** With battle buttons in the One screen layout, the target picker stayed up for a moment over the dimmed screen the game shows once a target is chosen, its plates cut from that screen as dark empty boxes.
 - **GBA games: `aspect=` in `gba-settings.ini` counts.** The GBA games keep ASPECT RATIO there as `widescreen=`, so a hand-written `aspect=3:2` (the DS games' name for it) was ignored. It is now taken as ASPECT RATIO, and passed on to the DS games' settings, which each GBA game starts from.
 - **GBA games: the sound at its own speed again with fast forward off** (#271). Since 1.8, where the graphics driver takes each picture at once without waiting for the screen, FullDex paces the pictures itself, and it waited a 60th of a second less the frame's work after each one: every sleep's overshoot added up, the game's frames came two at a time, and the sound ran short between them, slow and crackling (Emerald, Sapphire, FireRed; on Windows, Linux and Android). Each picture is now due a 60th after the one before, and one already late isn't waited for again.
-
-
 - **The Hub's Pokedex: Alola ends at 807**, and a row ends at the highest number the saves know. Meltan and Melmetal (808 and 809) are in no 3DS game, and with only Sun or Moon (802) Ultra Sun and Ultra Moon's new Pokemon were counted as missing (Discord, KazutoKaen).
 - **Steam Deck: one D-pad press moves the game list once.** Steam Input can send a press as both a controller direction and an arrow key, and the list moved two games; the second of the two is now let go for 150 ms (Discord, dilfat).
+- **Launcher in fullscreen: the mouse pointer hides once a controller is used**, and comes back when the mouse moves, as in the games (Discord, Hardscope).
 
 ## FullDex 1.8 (26 November 2026)
 
