@@ -143,6 +143,7 @@ struct WideBuffer
     u32* Pixels = nullptr; // Own's, or the graphics chip renderer's memory
     int W = 0, H = 0;
     bool OnGpu = false;
+    bool TransparentRear = false;
 };
 
 struct WideVertex
@@ -175,6 +176,7 @@ struct WideAccess
         WideBuffer& b = Bufs[Next];
         b.Pixels = gpu ? WideGpuCurrent->Target(Next, W, H) : nullptr;
         b.OnGpu = b.Pixels != nullptr;
+        b.TransparentRear = false;
         // (As the graphics chip renderers' Target: memory given up when the picture grows is freed a few pictures
         // later, as one can still be on its way to the screen, #129.)
         static std::vector<std::pair<std::vector<u32>, u32>> retired;
@@ -204,6 +206,7 @@ struct WideAccess
         Wide.Front = b.Pixels;
         Wide.FrontW = b.W;
         Wide.FrontH = b.H;
+        Wide.FrontTransparentRear = b.TransparentRear;
         Wide.FrontSerial++;
         Next = (Next + 1) % 3;
     }
@@ -1534,6 +1537,7 @@ struct WideAccess
                 }
                 WideGpuBuild(gpu, listCopy.data(), (u32)listCopy.size(), W, H, frame, WideGpuCurrent->TakesAtlas());
                 SentOk = WideGpuCurrent->Submit(frame, slot);
+                Bufs[slot].TransparentRear = SentOk && frame.ClearColor[3] == 0.0f;
                 // (Waited for on the other sending thread: the emulation then only waits for that
                 // job, in Wait.)
                 if (SentOk && WideGpuSendOnThread()) WideGpuSend(2, [slot] { WideGpuCurrent->Fetch(slot); });

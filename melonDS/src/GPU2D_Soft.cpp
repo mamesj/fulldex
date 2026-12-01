@@ -22,6 +22,7 @@
 #include "GPU.h"
 #include "GPU3D.h"
 #include "SsrProf.h" // ssrecomp
+#include "SsrEdge.h"
 
 // ssrecomp: layers (bit 0-3 BG0-BG3, bit 4 sprites) the frontend asks not to be drawn, per 2D engine.
 // Display only; the emulated registers are not touched.
@@ -110,7 +111,7 @@ inline __attribute__((always_inline)) u32 SoftRenderer::ColorComposite(int i, u3
     return val1;
 }
 
-void SoftRenderer::RecordEdges(u32 line)
+void SoftRenderer::RecordEdges(u32 line, bool trackGap)
 {
     // The 6 bits per channel of a layer pixel as the finished line has them (see the end of
     // DrawScanline).
@@ -189,7 +190,12 @@ void SoftRenderer::RecordEdges(u32 line)
         const bool bitmap = (flag1 & 0xC0) == 0 &&
             (((flag1 & 0x04) && ((mode == 5 && (CurUnit->BGCnt[2] & 0x80)) || mode == 6)) ||
              ((flag1 & 0x08) && mode >= 3 && mode <= 5 && (CurUnit->BGCnt[3] & 0x80)));
-        EdgeFlat[CurUnit->Num][line * 2 + side] = (flat ? 1 : 0) | (bitmap ? 2 : 0);
+        const bool shaded = (((master >> 14) == 1 || (master >> 14) == 2) && (master & 0x1F)) ||
+            (((blendCnt >> 6) & 3) >= 2 && CurUnit->EVY && (blendCnt & 0x21));
+        const bool gap = trackGap && (CurUnit->DispCnt & 0x30108) == 0x10108 && !(rc_hide_layers[0] & 1) &&
+            flag1 == 0x20 && !shaded && (WindowMask[i] & 0x01) && _3DLine && (_3DLine[i] >> 24) == 0;
+        EdgeFlat[CurUnit->Num][line * 2 + side] = (flat ? 1 : 0) | (bitmap ? 2 : 0) |
+            (gap ? melonDS::SsrEdge3DGap : 0);
     }
 }
 
@@ -258,8 +264,14 @@ void SoftRenderer::DrawScanline(u32 line, Unit* unit)
     int stride = GPU.GPU3D.IsRendererAccelerated() ? (256*3 + 1) : 256;
     u32* dst = &Framebuffer[CurUnit->Num][stride * line];
 
-    int n3dline = line;
+    const u32 n3dline = line;
     line = GPU.VCount;
+    const bool trackGap = TrackWideGaps && CurUnit->Num == 0;
+    const auto invalidateGap = [&](u32 y) {
+        if (!trackGap || y >= 192) return;
+        for (int side = 0; side < 2; ++side) EdgeFlat[0][y * 2 + side] &= ~melonDS::SsrEdge3DGap;
+        Cache[0][y].valid = false;
+    };
 
     if (CurUnit->Num == 0)
     {
@@ -311,6 +323,7 @@ void SoftRenderer::DrawScanline(u32 line, Unit* unit)
 
     if (forceblank)
     {
+        invalidateGap(n3dline);
         for (int i = 0; i < 256; i++)
             dst[i] = 0xFFFFFFFF;
 
@@ -325,7 +338,7 @@ void SoftRenderer::DrawScanline(u32 line, Unit* unit)
     dispmode &= (CurUnit->Num ? 0x1 : 0x3);
 
     LineCache* cache = nullptr;
-    if (line < 192 && (u32)n3dline == line && dispmode == 1 && !CurUnit->CaptureLatch && !GPU.GPU3D.IsRendererAccelerated())
+    if (line < 192 && n3dline == line && dispmode == 1 && !CurUnit->CaptureLatch && !GPU.GPU3D.IsRendererAccelerated())
     {
         cache = &Cache[CurUnit->Num][line];
         const u32 num = CurUnit->Num;
@@ -362,11 +375,16 @@ void SoftRenderer::DrawScanline(u32 line, Unit* unit)
         memcpy(cache->objWindow, OBJWindow[num], sizeof(cache->objWindow));
         if (with3D) memcpy(cache->line3D, _3DLine, sizeof(cache->line3D));
     }
+    else
+    {
+        invalidateGap(n3dline);
+        if (line != n3dline) invalidateGap(line);
+    }
 
     // always render regular graphics
     const s32 refsBefore[4] = { CurUnit->BGXRefInternal[0], CurUnit->BGXRefInternal[1],
                                 CurUnit->BGYRefInternal[0], CurUnit->BGYRefInternal[1] };
-    DrawScanline_BGOBJ(line);
+    DrawScanline_BGOBJ(line, trackGap && n3dline == line && !CurUnit->CaptureLatch);
     if (cache)
     {
         cache->refStep[0] = CurUnit->BGXRefInternal[0] - refsBefore[0];
@@ -897,7 +915,7 @@ void SoftRenderer::DrawScanlineBGMode7(u32 line)
     }
 }
 
-void SoftRenderer::DrawScanline_BGOBJ(u32 line)
+void SoftRenderer::DrawScanline_BGOBJ(u32 line, bool trackGap)
 {
     if (line < 192)
         for (int i = 0; i < 4; i++)
@@ -921,7 +939,12 @@ void SoftRenderer::DrawScanline_BGOBJ(u32 line)
     {
         for (int i = 0; i < 256; i++)
             BGOBJLine[i] = 0xFF3F3F3F;
-        if (line < 192) memset(&LayerFlags[CurUnit->Num][line * 256], 0x20, 256);
+        if (line < 192)
+        {
+            memset(&LayerFlags[CurUnit->Num][line * 256], 0x20, 256);
+            if (trackGap)
+                for (int side = 0; side < 2; ++side) EdgeFlat[0][line * 2 + side] &= ~melonDS::SsrEdge3DGap;
+        }
 
         return;
     }
@@ -968,7 +991,7 @@ void SoftRenderer::DrawScanline_BGOBJ(u32 line)
     if (!GPU.GPU3D.IsRendererAccelerated())
     {
         u8* layerFlags = line < 192 ? &LayerFlags[CurUnit->Num][line * 256] : nullptr;
-        if (line < 192) RecordEdges(line);
+        if (line < 192) RecordEdges(line, trackGap);
         u8* objPrio = line < 192 ? &ObjPrio[CurUnit->Num][line * 256] : nullptr;
         const u32* objLine = OBJLine[CurUnit->Num];
         for (int i = 0; i < 256; i++)

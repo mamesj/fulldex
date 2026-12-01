@@ -14,6 +14,7 @@
 #include <thread>
 #include <vector>
 #include <SDL.h>
+#include "../melonDS/src/SsrEdge.h"
 
 // Layer classes, derived from the 2D renderer's per-pixel flags.
 enum : uint8_t
@@ -154,6 +155,8 @@ struct Scene
     // Rows of a closed 2D window whose non-repeating border must stay inside the
     // original screen, including its otherwise-flat top and bottom strokes.
     uint8_t edgeWindow[2][192] = {};
+    bool suppressIsolatedRightBackdrop = false;
+    bool keepWideOverBackdrop = false;
 
     // With `wide`: this frame shows the top screen at 4:3 after all, while the widescreen
     // renderer keeps running (a picture in 2D covers the world; see MergedEdgesArePicture).
@@ -224,6 +227,7 @@ struct WideImage
     // number for each time.
     int held = 0;
     uint64_t serial = 0; // changes with the world pixels; 0 means an untracked image
+    bool transparentRear = false; // the published GPU world started with a transparent rear plane
 };
 
 struct ScreenImage
@@ -541,6 +545,25 @@ inline int MergedEdgeColumn(const ScreenImage& top, int sy, int side)
     return x + dir;
 }
 
+// Keep the wide world beside a short gap in the DS-resolution 3D coverage. A
+// black backdrop pixel exposed at the seam would otherwise paint the whole wing.
+inline bool MergedIsolatedRightBackdrop(const ScreenImage& top, int y)
+{
+    if (y < 1 || y > 190 || !top.flags || !top.pixels) return false;
+    const auto darkBackdrop = [&](int row) {
+        const int i = row * 256 + 255;
+        return top.flags[i] == LAYER_BACKDROP && (top.pixels[i] & 0x00F0F0F0u) == 0;
+    };
+    const auto world = [&](int row, int x) {
+        return LayerClass(top.flags[row * 256 + x]) == LAYER_3D;
+    };
+    if (!darkBackdrop(y) || !world(y, 247)) return false;
+    const int above = y - 1 - darkBackdrop(y - 1);
+    const int below = y + 1 + darkBackdrop(y + 1);
+    return above >= 0 && below < 192 && below - above <= 3 &&
+        world(above, 255) && world(below, 255);
+}
+
 inline EdgeContinuation MergedEdgeContinuation(const Scene& scene, const ScreenImage& top, int sy, int side, bool borrow = true)
 {
     const int sx = MergedEdgeColumn(top, sy, side);
@@ -606,6 +629,8 @@ inline EdgeContinuation MergedEdgeContinuation(const Scene& scene, const ScreenI
     const uint8_t cls = LayerClass(top.flags[sy * 256 + sx]);
     // (Not a layer the scene leaves out: that one is not drawn on the screen either.)
     if (cls == LAYER_3D || (cls & scene.items[0].drop)) return none;
+    if (scene.suppressIsolatedRightBackdrop && !scene.smartEdges && side == 1 && sx == 255 &&
+        cls == LAYER_BACKDROP && MergedIsolatedRightBackdrop(top, sy)) return none;
     const EdgeContinuation finished = { top.pixels[sy * 256 + sx] & 0xFFFFFF, 16, 0 };
     if (!scene.smartEdges || !top.edge || !top.edgeBlend || !top.edgeFlat)
     {
@@ -669,6 +694,52 @@ inline bool MergedBlankRow(const ScreenImage& top, int sy)
         if (LayerClass(top.flags[sy * 256 + x]) != LAYER_BACKDROP || (top.pixels[sy * 256 + x] & 0xFFFFFF)) return false;
     return true;
 }
+
+inline bool MergedBackdropGap(const Scene& scene, const ScreenImage& top, const WideImage& wide, int y, int x, int side,
+    const EdgeContinuation& edge)
+{
+    return scene.keepWideOverBackdrop && !scene.smartEdges && !scene.narrow && !wide.held && !wide.placed &&
+        wide.transparentRear && !(wide.fadeMode && wide.fade) && top.edgeFlat && top.edgeBlend &&
+        (top.edgeFlat[y * 2 + side] & melonDS::SsrEdge3DGap) && top.edgeBlend[y * 2 + side] == 16 &&
+        top.flags[y * 256 + x] == LAYER_BACKDROP && !edge.pattern && edge.eva == 16 && edge.evb == 0;
+}
+
+// Test only raw GPU pixels. The world upload can fill genuine holes, and the screen can
+// sample either adjacent row when the DS's integer scanlines do not scale evenly.
+class MergedWingCoverage
+{
+public:
+    MergedWingCoverage(const WideImage& wide, const MergedView& view, int outW, int outH, int y, bool smooth)
+        : Wide(wide), Smooth(smooth)
+    {
+        MergedViewColumns(outW, outH, ViewLeft, ViewRight);
+        ScaleX = static_cast<float>(Wide.w) / (ViewRight - ViewLeft);
+        const float scaleY = static_cast<float>(Wide.h) / outH;
+        FirstY = std::clamp(static_cast<int>(std::floor((view.originY + y * view.unit - 1) * scaleY - 0.5f)), 0, Wide.h - 1);
+        LastY = std::clamp(static_cast<int>(std::ceil((view.originY + (y + 1) * view.unit + 1) * scaleY + 0.5f)), 0, Wide.h - 1);
+    }
+
+    bool Opaque(int x) const
+    {
+        if (x < ViewLeft || x >= ViewRight) return false;
+        const float at = (x - ViewLeft) * ScaleX;
+        const float center = at + 0.5f * ScaleX;
+        const int cpu = static_cast<int>(at);
+        const int gpu = static_cast<int>(std::floor(center - (Smooth ? 0.5f : 0.0f)));
+        const int firstX = std::max(0, std::min(cpu, gpu));
+        const int lastX = std::min(Wide.w - 1, std::max(cpu, gpu + Smooth));
+        for (int y = FirstY; y <= LastY; ++y)
+            for (int sx = firstX; sx <= lastX; ++sx)
+                if ((Wide.pixels[(size_t)y * Wide.w + sx] >> 24) != 255) return false;
+        return true;
+    }
+
+private:
+    const WideImage& Wide;
+    const bool Smooth;
+    int ViewLeft, ViewRight, FirstY, LastY;
+    float ScaleX;
+};
 
 // Whether the weather's particles are repeated beside the top screen in row sy (see
 // Scene::weatherObj): only where neither side continues 2D.
@@ -811,7 +882,7 @@ inline bool MergedEdgesArePicture(const Scene& scene, const ScreenImage screens[
         for (int y = 0; y < 192; y++)
         {
             const uint8_t cls = LayerClass(top.flags[y * 256 + (side ? 255 : 0)]);
-            if (!scene.items[0].Skips(side ? 255 : 0, y) && cls != LAYER_3D && !(cls & scene.items[0].drop) && top.edgeFlat[y * 2 + side] == 2 && !(top.edgeBlend[y * 2 + side] >> 8))
+            if (!scene.items[0].Skips(side ? 255 : 0, y) && cls != LAYER_3D && !(cls & scene.items[0].drop) && (top.edgeFlat[y * 2 + side] & 3) == 2 && !(top.edgeBlend[y * 2 + side] >> 8))
                 rows++;
         }
         if (rows >= 64) return true;
@@ -1498,7 +1569,8 @@ inline void MergedCompose(const Scene& scene, const ScreenImage screens[2], int 
                     int sy = (int)((y - v.originY) / v.unit);
                     if (sy >= 0 && sy < 192)
                     {
-                        if (MergedBlankRow(top, sy)) std::fill(dst, dst + outW, 0xFF000000);
+                        const bool blank = MergedBlankRow(top, sy);
+                        if (blank) std::fill(dst, dst + outW, 0xFF000000);
                         const int left = (int)v.originX, right = (int)(v.originX + 256 * v.unit);
                         for (int side = 0; side < 2; side++)
                         {
@@ -1506,8 +1578,16 @@ inline void MergedCompose(const Scene& scene, const ScreenImage screens[2], int 
                             if (c.none()) continue;
                             // (Continued from the next column in, the outermost column, the 3D world
                             // alone, is covered too: no slit at the screen's edge.)
-                            const int cover = MergedEdgeColumn(top, sy, side) != (side ? 255 : 0) ? (int)std::ceil(v.unit) : 0;
+                            const int edgeColumn = MergedEdgeColumn(top, sy, side);
+                            const int cover = edgeColumn != (side ? 255 : 0) ? (int)std::ceil(v.unit) : 0;
                             const int xa = side ? std::max(right - cover, 0) : 0, xb = side ? outW : std::min(left + cover, outW);
+                            if (!blank && MergedBackdropGap(scene, top, *wide, sy, edgeColumn, side, c))
+                            {
+                                const MergedWingCoverage coverage(*wide, v, outW, outH, sy, smooth);
+                                for (int x = xa; x < xb; ++x)
+                                    if (!coverage.Opaque(x)) dst[x] = 0xFF000000u | c.rgb;
+                                continue;
+                            }
                             if (c.pattern)
                             {
                                 for (int x = xa; x < xb; x++)

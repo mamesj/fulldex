@@ -151,6 +151,7 @@ static unsigned PortableOverlaySize(int) { return 0; }
 #include "bw2map.h" // Black 2 and White 2: more of the map loaded beside the player
 #if defined(__SWITCH__) && defined(SSR_DEKO3D)
 #include "dekoprobe.h"
+#include "romhacks.h"
 #endif
 
 // Waits `seconds` and wakes on time. On Windows std::this_thread::sleep_for wakes on the system's
@@ -2268,6 +2269,27 @@ int main(int argc, char** argv)
     // from the start. (Not in a lockstep test, which compares two runs of the game as it is.)
     Cheats::List cheats;
     const std::string gameCode = rom.size() >= 0x200 ? std::string((const char*)&rom[0x0C], 4) : std::string();
+#if defined(__SWITCH__) && defined(SSR_DEKO3D)
+    // IPKE is shared by the US (revision 0) and European (revision 10) releases.
+    // Match the US release with the launcher's fingerprint, while the ROM is still in memory.
+    const bool heartGoldUs = !opt.headless && !opt.lockstep && !opt.romHack && gameCode == "IPKE" && rom[0x1E] == 0 &&
+        [&] {
+            const auto& releases = RomHacks::CleanDs();
+            if (std::none_of(releases.begin(), releases.end(), [&](const auto& release) {
+                return gameCode == release.code && rom.size() <= release.size;
+            })) return false;
+            RomHacks::MemReader reader(rom);
+            uint32_t fingerprint;
+            uint8_t revision;
+            uint64_t size;
+            if (!RomHacks::DsFingerprint(reader, fingerprint, revision, size)) return false;
+            for (const auto& release : RomHacks::CleanDsFingerprints())
+                if (gameCode == release.code && revision == release.rev && fingerprint == release.fp) return true;
+            return false;
+        }();
+#else
+    constexpr bool heartGoldUs = false;
+#endif
     if (!opt.lockstep && rom.size() >= 0x200)
     {
         cheats.Load(Cheats::FolderFor(opt.save), gameCode, rom.data(), opt.rom, opt.romHack);
@@ -2646,6 +2668,9 @@ int main(int argc, char** argv)
         // that small picture in no time.)
         if (want && StartWideGpu() && cfg.ds3dGpu && opt.ds3dGpu != 0 && DSPictureOnGpu(opt.headless)) ApplyDSGpu(*nds, true);
     }
+    const bool fixHeartGoldWideEdges = heartGoldUs && UseDSGpu;
+    if (fixHeartGoldWideEdges)
+        static_cast<GPU2D::SoftRenderer&>(nds->GPU.GetRenderer2D()).TrackWideGaps = true;
 
     // SSR_PERF=1 prints where the time of a frame goes, averaged over 300 frames.
     const bool perfOn = getenv("SSR_PERF") != nullptr;
@@ -5702,6 +5727,9 @@ int main(int argc, char** argv)
         // The overworld is drawn across the whole wide view by the widescreen 3D renderer.
         sc.wide = viewWidth > 256.5f && (fieldActive() || menuReturn > 0) && !sc.items.empty() && sc.items[0].screen == 0 &&
             sc.items[0].sw == 256 && sc.items[0].sh == 192 && sc.items[0].dx == 0 && sc.items[0].scale == 1.0f;
+        sc.suppressIsolatedRightBackdrop = fixHeartGoldWideEdges && UseDSGpu && sc.wide && !sc.edgeFill &&
+            !strcmp(sc.name, "top") && fieldActive();
+        sc.keepWideOverBackdrop = sc.suppressIsolatedRightBackdrop && !fieldHeldByFade && !fieldHeldBySave && menuReturn == 0;
         // Snow, rain and sand are sprites. Repeat them beside the screen, as Platinum and the
         // Black games do from their weather functions (see Scene::weatherObj).
         if (sc.wide && screens) sc.weatherObj = MergedParticleWeather(screens[0]);
@@ -12838,6 +12866,7 @@ int main(int argc, char** argv)
                 wideImage.w = melonDS::Wide.FrontW;
                 wideImage.h = melonDS::Wide.FrontH;
                 wideImage.serial = melonDS::Wide.FrontSerial;
+                wideImage.transparentRear = melonDS::Wide.FrontTransparentRear;
                 // Fades: the game darkens or whitens its screen with the master brightness
                 // register, or with a brightness effect on the 3D layer.
                 const auto& unit = wideUnit;
