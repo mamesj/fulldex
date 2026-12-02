@@ -221,6 +221,8 @@ struct Folders
     // Linux AppImage: the folder the AppImage itself is in. ROMs put there, or in a roms folder
     // beside it (as the download's own folder is used on Windows), are found too (#150).
     std::string besideApp;
+    // MORE ROM FOLDERS (settings.cfg more_roms, separated by |): looked in as the roms folder is.
+    std::vector<std::string> moreRoms;
 };
 
 #ifdef __ANDROID__
@@ -567,7 +569,10 @@ std::vector<Launcher::Game> FindGames(const Folders& fo, std::map<std::string, s
         g.art = it->second;
     };
     // (Walked once: the GBA pass below uses the same folders.)
-    const std::vector<std::string> libraryDirs = RomLibrary::Folders(fo.roms, HacksFolder(fo));
+    std::vector<std::string> libraryDirs = RomLibrary::Folders(fo.roms, HacksFolder(fo));
+    for (const std::string& more : fo.moreRoms)
+        for (const std::string& f : RomLibrary::Folders(more, HacksFolder(fo)))
+            if (std::find(libraryDirs.begin(), libraryDirs.end(), f) == libraryDirs.end()) libraryDirs.push_back(f);
     std::vector<std::string> romDirs = libraryDirs;
     if (std::find(romDirs.begin(), romDirs.end(), fo.dir) == romDirs.end()) romDirs.push_back(fo.dir);
     // (AppImage: the ROMs beside it and in a roms folder beside it, #150.)
@@ -1113,6 +1118,34 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 folderBrowse = fo.roms; folderFirst = 0; showRomFolder();
 #endif
     };
+#if (defined(_WIN32) || defined(__linux__)) && !defined(__ANDROID__)
+    // MORE ROM FOLDERS: a folder chosen is added, or taken out if it is in the list already; saved, then the list looked at again.
+    auto pickMoreRoms = [&]() {
+#ifdef _WIN32
+        const std::string dir = PickFolder(window, L"Choose another folder with ROMs");
+#else
+        const auto picked = LinuxFolderPicker::Choose(fo.roms, "Choose another folder with ROMs");
+        const std::string dir = picked.available ? picked.path : std::string();
+        if (!picked.available) { note = "ROM FOLDER IS NOT AVAILABLE"; return; }
+#endif
+        if (dir.empty()) return;
+        std::error_code ec;
+        if (!std::filesystem::is_directory(std::filesystem::u8path(dir), ec)) { note = "ROM FOLDER IS NOT AVAILABLE"; return; }
+        auto at = std::find(fo.moreRoms.begin(), fo.moreRoms.end(), dir);
+        if (at != fo.moreRoms.end()) { fo.moreRoms.erase(at); note = "ROM FOLDER TAKEN OUT"; }
+        else if (dir == fo.roms) return;
+        else { fo.moreRoms.push_back(dir); note = "ROM FOLDER ADDED"; }
+        std::string joined;
+        for (const std::string& d : fo.moreRoms) joined += (joined.empty() ? "" : "|") + d;
+        SetConfigValues(fo.cfg, {{"more_roms", joined}});
+        artCache.clear();
+        games = FindGames(fo, artCache);
+        selected = -1;
+        Launcher::BuildRomList(games, fo.settings);
+        reorderLibrary();
+        selected = Launcher::FirstIn(Launcher::MakeView(canvas, games, tab));
+    };
+#endif
     std::string pictureBrowse, pictureRom;
     int pictureFirst = 0, pictureStep = 1;
     auto showPictureFolder = [&]() {
@@ -1498,6 +1531,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         if(key && !strcmp(key,"list_sort"))reorderLibrary();
         if(key && !strcmp(key,"!favourite"))toggleFavourite();
         if (key && !strcmp(key, "!roms_folder") && Launcher::CanChooseRomFolder()) { pickRomFolder(); return; }
+#if (defined(_WIN32) || defined(__linux__)) && !defined(__ANDROID__)
+        if (key && !strcmp(key, "!more_roms")) { pickMoreRoms(); return; }
+#endif
         if (key && !strcmp(key, "!setup")) { if (guide) toggleGuide(); Launcher::Focus().page = -1; Launcher::Focus().side = -1; Launcher::OpenSetup(0); return; }
         if (key && !strcmp(key, "!ra_login"))
         {
@@ -3691,6 +3727,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     it.values[0].second = cut == std::string::npos ? p : p.substr(cut + 1);
                 }
                 if (it.key && !strcmp(it.key, "!folders") && !it.values.empty() && it.values[0].second == "TIDY") it.values[0].second = FoldersShown(fo);
+                if (it.key && !strcmp(it.key, "!more_roms") && !it.values.empty() && !fo.moreRoms.empty()) it.values[0].second = UiLang::F("{0} ADDED", { std::to_string(fo.moreRoms.size()) });
                 if (it.key && (!strcmp(it.key, "!states_folder") || !strcmp(it.key, "!cheats_folder") || !strcmp(it.key, "!settings_folder")) && !it.values.empty() && it.values[0].second == "FULLDEX'S") it.values[0].second = OwnFolderShown(fo, it.key);
 #ifdef __ANDROID__
                 if (it.key && !strcmp(it.key, "!saves_folder") && !it.values.empty() && it.values[0].second == "FULLDEX'S") it.values[0].second = OwnFolderShown(fo, it.key);
@@ -4617,6 +4654,20 @@ bool Start(int& argc, char**& argv)
         std::error_code ec;
         if (std::filesystem::is_directory(std::filesystem::u8path(rf), ec)) fo.roms = rf;
         else fprintf(stderr, "[launcher] ROM folder is unavailable: %s\n", rf.c_str());
+    }
+    {
+        // (MORE ROM FOLDERS: the ones that are there now; one on a drive not plugged in is kept in the file.)
+        const std::string more = Launcher::ConfigValue(fo.cfg, "more_roms");
+        for (size_t a = 0; a < more.size();)
+        {
+            size_t b = more.find('|', a);
+            if (b == std::string::npos) b = more.size();
+            const std::string d = more.substr(a, b - a);
+            std::error_code ec;
+            if (!d.empty() && std::filesystem::is_directory(std::filesystem::u8path(d), ec)) fo.moreRoms.push_back(d);
+            else if (!d.empty()) fprintf(stderr, "[launcher] another ROM folder is unavailable: %s\n", d.c_str());
+            a = b + 1;
+        }
     }
     // SAVES FOLDER (the settings): a folder of the player's own, when it is there.
     if (const std::string sf = Launcher::ConfigValue(fo.cfg, "saves_folder"); !sf.empty())

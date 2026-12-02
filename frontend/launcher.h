@@ -8510,6 +8510,10 @@ inline std::vector<Setting> SettingsList()
                   "WHERE FULLDEX LOOKS FOR YOUR ROMS, AND IN THE FOLDERS INSIDE IT. CHOOSE TO PICK ANOTHER FOLDER. THE ROMS PAGE HAS THIS TOO." });
     l.push_back({ "!setup", "SET UP AGAIN", { { "", "START" } }, "", "THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO." });
 #endif
+#if (defined(_WIN32) || defined(__linux__)) && !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(SSR_IOS)
+    l.push_back({ "!more_roms", "MORE ROM FOLDERS", { { "", "ADD" } }, "",
+                  "MORE FOLDERS WITH ROMS, LOOKED IN AS THE ROMS FOLDER IS (AND THE FOLDERS INSIDE THEM). CHOOSE TO ADD ONE; CHOOSE ONE ALREADY ADDED TO TAKE IT OUT AGAIN. THE ROMS STAY WHERE THEY ARE AND THE SAVES STAY IN THE SAVES FOLDER." });
+#endif
 #if !defined(__ANDROID__) && !defined(__SWITCH__) && !defined(SSR_IOS)
     l.push_back({ "!saves_folder", "SAVES FOLDER", { { "", "BESIDE THE ROMS" } }, "",
                   "WHERE YOUR SAVES ARE KEPT. CHOOSE A FOLDER OF YOUR OWN: YOUR SAVES AND FULLDEX FILES ARE COPIED THERE (NOTHING THERE IS REPLACED / THE OLD FOLDER STAYS AS IT IS) "
@@ -8725,7 +8729,7 @@ inline int GroupOf(const Setting& s)
     if (s.key && (!strcmp(s.key, "!updates") || !strcmp(s.key, "!releases"))) return 8;
     if (s.key && !strcmp(s.key,"!favourite")) return 6;
     if (s.key && !strcmp(s.key, "!saves_folder")) return 6; // (GAME LIST)
-    if (s.key && !strcmp(s.key, "!roms_folder")) return 6;
+    if (s.key && (!strcmp(s.key, "!roms_folder") || !strcmp(s.key, "!more_roms"))) return 6;
     if (s.key && !strcmp(s.key, "!setup")) return 6;
     if (s.key && (!strcmp(s.key, "!folders") || !strcmp(s.key, "!states_folder") || !strcmp(s.key, "!cheats_folder") || !strcmp(s.key, "!settings_folder"))) return 6;
     if (!s.key) return !strcmp(s.name, "KEYS AND BUTTONS") ? 3 : !strcmp(s.name, "RELEASE NOTES") ? 8 : 7;

@@ -1490,7 +1490,13 @@
       "+2 MONTHS": "+2 MESES",
       "+3 MONTHS": "+3 MESES",
       "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "Adelanta el reloj de la DS para eventos ligados a la hora, el día de la semana o la estación.",
-      "Going back to an earlier time can hold up the game's daily events for a while.": "Volver a una hora anterior puede retrasar un tiempo los eventos diarios del juego."
+      "Going back to an earlier time can hold up the game's daily events for a while.": "Volver a una hora anterior puede retrasar un tiempo los eventos diarios del juego.",
+      "MORE ROM FOLDERS": "MÁS CARPETAS DE ROMS",
+      "ADD": "AÑADIR",
+      "{0} ADDED": "{0} AÑADIDAS",
+      "ROM FOLDER ADDED": "CARPETA DE ROMS AÑADIDA",
+      "ROM FOLDER TAKEN OUT": "CARPETA DE ROMS QUITADA",
+      "MORE FOLDERS WITH ROMS, LOOKED IN AS THE ROMS FOLDER IS (AND THE FOLDERS INSIDE THEM). CHOOSE TO ADD ONE; CHOOSE ONE ALREADY ADDED TO TAKE IT OUT AGAIN. THE ROMS STAY WHERE THEY ARE AND THE SAVES STAY IN THE SAVES FOLDER.": "MÁS CARPETAS CON ROMS, EN LAS QUE SE BUSCA COMO EN LA CARPETA DE ROMS (Y EN SUS SUBCARPETAS). ELIGE PARA AÑADIR UNA; ELIGE UNA YA AÑADIDA PARA QUITARLA. LAS ROMS SE QUEDAN DONDE ESTÁN Y LAS PARTIDAS EN LA CARPETA DE PARTIDAS."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -2982,7 +2988,13 @@
       "+2 MONTHS": "+2 MESI",
       "+3 MONTHS": "+3 MESI",
       "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "Porta avanti l'orologio del DS per eventi legati all'ora, al giorno della settimana o alla stagione.",
-      "Going back to an earlier time can hold up the game's daily events for a while.": "Tornare a un'ora precedente può bloccare per un po' gli eventi giornalieri del gioco."
+      "Going back to an earlier time can hold up the game's daily events for a while.": "Tornare a un'ora precedente può bloccare per un po' gli eventi giornalieri del gioco.",
+      "MORE ROM FOLDERS": "ALTRE CARTELLE ROM",
+      "ADD": "AGGIUNGI",
+      "{0} ADDED": "{0} AGGIUNTE",
+      "ROM FOLDER ADDED": "CARTELLA ROM AGGIUNTA",
+      "ROM FOLDER TAKEN OUT": "CARTELLA ROM TOLTA",
+      "MORE FOLDERS WITH ROMS, LOOKED IN AS THE ROMS FOLDER IS (AND THE FOLDERS INSIDE THEM). CHOOSE TO ADD ONE; CHOOSE ONE ALREADY ADDED TO TAKE IT OUT AGAIN. THE ROMS STAY WHERE THEY ARE AND THE SAVES STAY IN THE SAVES FOLDER.": "ALTRE CARTELLE CON ROM, IN CUI SI CERCA COME NELLA CARTELLA ROM (E NELLE SUE SOTTOCARTELLE). SCEGLI PER AGGIUNGERNE UNA; SCEGLI UNA GIÀ AGGIUNTA PER TOGLIERLA. LE ROM RESTANO DOVE SONO E I SALVATAGGI NELLA CARTELLA SALVATAGGI."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4474,7 +4486,13 @@
       "+2 MONTHS": "+2 MOIS",
       "+3 MONTHS": "+3 MOIS",
       "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "Avance l'horloge de la DS pour les événements liés à l'heure, au jour de la semaine ou à la saison.",
-      "Going back to an earlier time can hold up the game's daily events for a while.": "Revenir à une heure antérieure peut bloquer un moment les événements quotidiens du jeu."
+      "Going back to an earlier time can hold up the game's daily events for a while.": "Revenir à une heure antérieure peut bloquer un moment les événements quotidiens du jeu.",
+      "MORE ROM FOLDERS": "AUTRES DOSSIERS DE ROMS",
+      "ADD": "AJOUTER",
+      "{0} ADDED": "{0} AJOUTÉS",
+      "ROM FOLDER ADDED": "DOSSIER DE ROMS AJOUTÉ",
+      "ROM FOLDER TAKEN OUT": "DOSSIER DE ROMS RETIRÉ",
+      "MORE FOLDERS WITH ROMS, LOOKED IN AS THE ROMS FOLDER IS (AND THE FOLDERS INSIDE THEM). CHOOSE TO ADD ONE; CHOOSE ONE ALREADY ADDED TO TAKE IT OUT AGAIN. THE ROMS STAY WHERE THEY ARE AND THE SAVES STAY IN THE SAVES FOLDER.": "D'AUTRES DOSSIERS DE ROMS, OÙ L'ON CHERCHE COMME DANS LE DOSSIER DES ROMS (SOUS-DOSSIERS COMPRIS). CHOISIS POUR EN AJOUTER UN ; CHOISIS-EN UN DÉJÀ AJOUTÉ POUR LE RETIRER. LES ROMS RESTENT OÙ ELLES SONT ET LES SAUVEGARDES DANS LEUR DOSSIER."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -5966,7 +5984,13 @@
       "+2 MONTHS": "+2 MONATE",
       "+3 MONTHS": "+3 MONATE",
       "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "Stellt die DS-Uhr vor, für Ereignisse, die an Tageszeit, Wochentag oder Jahreszeit hängen.",
-      "Going back to an earlier time can hold up the game's daily events for a while.": "Zurück zu einer früheren Zeit kann die täglichen Ereignisse des Spiels eine Weile aufhalten."
+      "Going back to an earlier time can hold up the game's daily events for a while.": "Zurück zu einer früheren Zeit kann die täglichen Ereignisse des Spiels eine Weile aufhalten.",
+      "MORE ROM FOLDERS": "WEITERE ROM-ORDNER",
+      "ADD": "HINZUFÜGEN",
+      "{0} ADDED": "{0} HINZUGEFÜGT",
+      "ROM FOLDER ADDED": "ROM-ORDNER HINZUGEFÜGT",
+      "ROM FOLDER TAKEN OUT": "ROM-ORDNER ENTFERNT",
+      "MORE FOLDERS WITH ROMS, LOOKED IN AS THE ROMS FOLDER IS (AND THE FOLDERS INSIDE THEM). CHOOSE TO ADD ONE; CHOOSE ONE ALREADY ADDED TO TAKE IT OUT AGAIN. THE ROMS STAY WHERE THEY ARE AND THE SAVES STAY IN THE SAVES FOLDER.": "WEITERE ORDNER MIT ROMS, DIE WIE DER ROM-ORDNER DURCHSUCHT WERDEN (SAMT UNTERORDNERN). WÄHLEN, UM EINEN HINZUZUFÜGEN; EINEN SCHON HINZUGEFÜGTEN WÄHLEN, UM IHN WIEDER ZU ENTFERNEN. DIE ROMS BLEIBEN, WO SIE SIND, DIE SPIELSTÄNDE IM SPEICHERSTAND-ORDNER."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7458,7 +7482,13 @@
       "+2 MONTHS": "+2か月",
       "+3 MONTHS": "+3か月",
       "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "時間帯・曜日・季節で起きるイベントのために、DSの時計を進めます。",
-      "Going back to an earlier time can hold up the game's daily events for a while.": "時刻を前に戻すと、ゲームの毎日のイベントがしばらく止まることがあります。"
+      "Going back to an earlier time can hold up the game's daily events for a while.": "時刻を前に戻すと、ゲームの毎日のイベントがしばらく止まることがあります。",
+      "MORE ROM FOLDERS": "ほかのROMフォルダー",
+      "ADD": "追加",
+      "{0} ADDED": "{0}件追加",
+      "ROM FOLDER ADDED": "ROMフォルダーを追加しました",
+      "ROM FOLDER TAKEN OUT": "ROMフォルダーを外しました",
+      "MORE FOLDERS WITH ROMS, LOOKED IN AS THE ROMS FOLDER IS (AND THE FOLDERS INSIDE THEM). CHOOSE TO ADD ONE; CHOOSE ONE ALREADY ADDED TO TAKE IT OUT AGAIN. THE ROMS STAY WHERE THEY ARE AND THE SAVES STAY IN THE SAVES FOLDER.": "ROMフォルダーと同じように(中のフォルダーも)探す、ほかのROMのフォルダー。選ぶと追加、追加済みのものを選ぶと外します。ROMはその場所のまま、セーブはセーブフォルダーのままです。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -8950,7 +8980,13 @@
       "+2 MONTHS": "+2개월",
       "+3 MONTHS": "+3개월",
       "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "시간대, 요일, 계절에 따른 이벤트를 위해 DS 시계를 앞당깁니다.",
-      "Going back to an earlier time can hold up the game's daily events for a while.": "이전 시간으로 되돌리면 게임의 매일 이벤트가 한동안 멈출 수 있습니다."
+      "Going back to an earlier time can hold up the game's daily events for a while.": "이전 시간으로 되돌리면 게임의 매일 이벤트가 한동안 멈출 수 있습니다.",
+      "MORE ROM FOLDERS": "추가 ROM 폴더",
+      "ADD": "추가",
+      "{0} ADDED": "{0}개 추가됨",
+      "ROM FOLDER ADDED": "ROM 폴더를 추가했습니다",
+      "ROM FOLDER TAKEN OUT": "ROM 폴더를 뺐습니다",
+      "MORE FOLDERS WITH ROMS, LOOKED IN AS THE ROMS FOLDER IS (AND THE FOLDERS INSIDE THEM). CHOOSE TO ADD ONE; CHOOSE ONE ALREADY ADDED TO TAKE IT OUT AGAIN. THE ROMS STAY WHERE THEY ARE AND THE SAVES STAY IN THE SAVES FOLDER.": "ROM 폴더처럼(안의 폴더 포함) 찾아보는 다른 ROM 폴더. 선택하면 추가하고, 이미 추가한 폴더를 선택하면 뺍니다. ROM은 그 자리에, 세이브는 세이브 폴더에 그대로 있습니다."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -10442,7 +10478,13 @@
       "+2 MONTHS": "+2 MESES",
       "+3 MONTHS": "+3 MESES",
       "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "Adianta o relógio do DS para eventos ligados à hora, ao dia da semana ou à estação.",
-      "Going back to an earlier time can hold up the game's daily events for a while.": "Voltar a uma hora anterior pode atrasar por um tempo os eventos diários do jogo."
+      "Going back to an earlier time can hold up the game's daily events for a while.": "Voltar a uma hora anterior pode atrasar por um tempo os eventos diários do jogo.",
+      "MORE ROM FOLDERS": "MAIS PASTAS DE ROMS",
+      "ADD": "ADICIONAR",
+      "{0} ADDED": "{0} ADICIONADAS",
+      "ROM FOLDER ADDED": "PASTA DE ROMS ADICIONADA",
+      "ROM FOLDER TAKEN OUT": "PASTA DE ROMS REMOVIDA",
+      "MORE FOLDERS WITH ROMS, LOOKED IN AS THE ROMS FOLDER IS (AND THE FOLDERS INSIDE THEM). CHOOSE TO ADD ONE; CHOOSE ONE ALREADY ADDED TO TAKE IT OUT AGAIN. THE ROMS STAY WHERE THEY ARE AND THE SAVES STAY IN THE SAVES FOLDER.": "MAIS PASTAS COM ROMS, PROCURADAS COMO A PASTA DE ROMS (E AS PASTAS DENTRO DELAS). ESCOLHA PARA ADICIONAR UMA; ESCOLHA UMA JÁ ADICIONADA PARA TIRÁ-LA. AS ROMS FICAM ONDE ESTÃO E OS SAVES NA PASTA DE SAVES."
     }
   }
 }

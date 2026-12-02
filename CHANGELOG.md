@@ -49,6 +49,7 @@
 - **Android: the touch controls' MENU button can be hidden** (Discord, Obby). In the layout editor, HIDE now takes MENU off too, as the phone's Back button opens the menu as well. The editor's hints are now in every language.
 - **GAME CLOCK** (Settings > Playback, Discord request). Moves the DS clock ahead of the real time, by 6 to 18 hours, 1 to 3 days or 1 to 3 months, for events tied to the time of day, the weekday or the season (Black and White's seasons change each month). REAL TIME, the default, keeps it as before.
 - **Switch: ROMs in folders by system** (Discord request). The game list also looks in the folders inside `/switch/pokemon-ds-wide/roms/` (`roms/NDS`, `roms/3DS` and so on), as it already did for `roms/GBA`; saves stay in the `saves` folder as before.
+- **MORE ROM FOLDERS** (Windows and Linux, #232 and Discord). Settings > MORE ROM FOLDERS adds more folders to look in for games, besides the ROMs folder (another drive, an emulator's folder): their games join the list, their saves go in the saves folder as usual. Choosing a folder already added takes it out again.
 
 ## FullDex 1.8 (26 November 2026)
 

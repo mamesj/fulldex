@@ -635,6 +635,9 @@ where you already keep your games, including a library shared with another emula
 Fulldex scans its subfolders too. The games stay where they are, and changing the ROM folder
 does not move your saves. On Android, allow file access when the system asks.
 
+On Windows and Linux, **Settings > MORE ROM FOLDERS** adds more folders to look in, such as a
+second drive (choose one already added to take it out again). The ROMs stay where they are.
+
 ## Cheats
 
 Action Replay codes, turned on and off as you play: **CHEATS** in the pause menu. They go
