@@ -6980,10 +6980,10 @@ int main(int argc, char** argv)
             menu.items.back().kind = Menu::K_TOGGLE;
             menu.items.back().icon = Glass::I_GRID;
             menu.items.back().choice = cfg.statePreviews ? 1 : 0;
-            for (int slot = 0; slot < 10; slot++)
+            // (Each card: its label, when it was made and its picture.)
+            auto card = [&](int id, const std::string& label, const std::string& path)
             {
-                const std::string path = StateSlots::Path(quickState, slot);
-                add(M_SLOT0 + slot, UiLang::F("SLOT {0}", { std::to_string(slot + 1) }).c_str(), StateSlots::Friendly(path), true);
+                add(id, label.c_str(), StateSlots::Friendly(path), true);
                 MenuItem& it = menu.items.back();
                 it.kind = Menu::K_SLOT;
                 // (Its picture: the top screen of the two saved beside the state, if it is the
@@ -7001,7 +7001,12 @@ int main(int argc, char** argv)
                         }
                         SDL_FreeSurface(bmp);
                     }
-            }
+            };
+            // (LOAD: the SAVE STATE shortcut's own state first, as a card of its own, when there is one:
+            // it was nowhere to be seen, and a state saved with the button seemed not to have been kept, FD-06.)
+            if (!saving && StateSlots::Exists(quickState)) card(M_SLOT0 + 10, "SAVE STATE", quickState);
+            for (int slot = 0; slot < 10; slot++)
+                card(M_SLOT0 + slot, UiLang::F("SLOT {0}", { std::to_string(slot + 1) }), StateSlots::Path(quickState, slot));
         }
         else if (menuPage == PAGE_SLOT_REPLACE)
         {
@@ -11871,6 +11876,12 @@ int main(int argc, char** argv)
                 if(!companionGuideShown.erase(i))companionGuideShown.insert(i);
                 goPage(PAGE_CGUIDE,id);hit=-1;
             }
+            if(id==M_SLOT0+10&&dir==0&&menuPage==PAGE_HUB_LOAD)
+            {
+                // (LOAD's SAVE STATE card: the shortcut's state, asked first as a slot's is.)
+                if(StateSlots::Exists(quickState)){pendingState=quickState;loadFromSlot=10;goPage(PAGE_LOAD_CONFIRM,M_BACK);}
+                hit=-1;
+            }
             if(id>=M_SLOT0&&id<M_SLOT0+10&&dir==0)
             {
                 // (SAVE's grid: saved there, asked first if one is there already. LOAD's: asked.)
@@ -15919,7 +15930,7 @@ int main(int argc, char** argv)
             }
             if(menuPage == PAGE_LOAD_CONFIRM)
             {
-                title = loadFromSlot >= 0 ? UiLang::F("LOAD SLOT {0}?", { std::to_string(loadFromSlot + 1) }) : pendingState == undoLoadState ? "UNDO LAST LOAD?" : "LOAD STATE?";
+                title = loadFromSlot >= 0 && loadFromSlot < 10 ? UiLang::F("LOAD SLOT {0}?", { std::to_string(loadFromSlot + 1) }) : pendingState == undoLoadState ? "UNDO LAST LOAD?" : "LOAD STATE?";
                 note = "Your cartridge save is kept. Saving in the game after loading an older state can still replace newer progress.";
             }
             if(menuPage == PAGE_SLOT_REPLACE)
