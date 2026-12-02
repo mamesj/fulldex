@@ -16108,9 +16108,12 @@ int main(int argc, char** argv)
             {
                 double* mp = MenuProf();
                 const double sn = std::max(1.0, mp[6]);
-                fprintf(stderr, "[menu] drawn %d times in 300 frames, %.1f ms each; settings pages %d of them: panel %.1f, header %.1f, rows %.1f, "
-                    "preview %.1f, choices %.1f, rest %.1f ms\n", menuDrawCount, menuMs / std::max(1, menuDrawCount), (int)mp[6],
+                double* gp = Glass::Prof();
+                const double dn = std::max(1, menuDrawCount);
+                fprintf(stderr, "[menu] drawn %d times in 300 frames, %.1f ms each (glass: backdrop %.1f, frost %.1f, live frost %.1f, its blur %.1f); settings pages %d of them: panel %.1f, header %.1f, rows %.1f, "
+                    "preview %.1f, choices %.1f, rest %.1f ms\n", menuDrawCount, menuMs / std::max(1, menuDrawCount), gp[0] / dn, gp[1] / dn, gp[2] / dn, gp[3] / dn, (int)mp[6],
                     mp[0] / sn, mp[1] / sn, mp[2] / sn, mp[3] / sn, mp[4] / sn, mp[5] / sn);
+                for (int i = 0; i < 4; i++) gp[i] = 0;
                 for (int i = 0; i < 8; i++) mp[i] = 0;
                 menuOpenFrames = menuDrawCount = 0;
                 menuMs = 0;

@@ -8,9 +8,18 @@
 #include <cmath>
 #include <cstdint>
 #include <vector>
+#include <chrono>
 
 namespace Glass
 {
+// (Time spent in the glass's parts, for the [menu] log line: 0 Backdrop, 1 Frost, 2 FrostDraw, 3 Ready.)
+inline double* Prof() { static double p[4] = {}; return p; }
+struct ProfScope
+{
+    int i; std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+    explicit ProfScope(int k) : i(k) {}
+    ~ProfScope() { Prof()[i] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); }
+};
 // sqrt(x*x + y*y) for the per-pixel shapes: std::hypot guards against overflow these small numbers
 // never reach and is a slow library call on the Switch (the HUD took 38 ms a frame there).
 inline float Hyp(float x, float y) { return std::sqrt(x * x + y * y); }
@@ -195,6 +204,7 @@ inline LiveGlass& Live() { static LiveGlass g; return g; }
 // darkened as before (false: the first frame, or a renderer that cannot be read back).
 inline bool Backdrop(Canvas& c)
 {
+    ProfScope prof(0);
     Mark(c, 0, 0, c.w, c.h);
     if (c.backdrop.size() == (size_t)c.w * c.h && !c.px.empty())
     {
@@ -212,6 +222,7 @@ inline int& Grain() { static int g = 25; return g; }
 // (Backdrop true), inside a rounded rectangle; elsewhere it does nothing.
 inline void Frost(Canvas& c, int x, int y, int w, int h, float r, const std::vector<uint32_t>* from = nullptr)
 {
+    ProfScope prof(1);
     // from: the picture to frost (the canvas's backdrop), rather than what the canvas holds now: a
     // tile lit again over the page as drawn (Menu::DrawChosenTile) is frosted from the game, not
     // from the frost already there.
@@ -272,7 +283,10 @@ inline void Frost(Canvas& c, int x, int y, int w, int h, float r, const std::vec
 inline void FrostDraw(Canvas& c, int x, int y, int w, int h, float r, bool clearCorners = false)
 {
     LiveGlass& g = Live();
-    if (!g.Ready(c) || w <= 0 || h <= 0) return;
+    bool ready;
+    { ProfScope prof(3); ready = g.Ready(c); }
+    ProfScope prof(2);
+    if (!ready || w <= 0 || h <= 0) return;
     Mark(c, x, y, x + w, y + h);
     const float hx = w * 0.5f, hy = h * 0.5f, cx = x + hx, cy = y + hy;
     r = std::min(r, std::min(hx, hy));

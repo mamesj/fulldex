@@ -1051,7 +1051,9 @@ inline void SaveScreenPieces(Scene& sc, bool wideView, float viewRight, const Sc
         Element panel = Crop(1, 0, 46, 256, 146);
         panel.scale = scale;
         panel.dx = (wideView ? viewRight : 256.0f) - 256 * scale - pad - 2;
-        panel.dy = pad + 2;
+        // (Below the top of the view, where a phone's touch R button and the FPS counter are: at the
+        // very top they covered YES, which could not be touched there. 36 to 124, above the box at 148.)
+        panel.dy = 36;
         panel.border = true;
         panel.crisp = true;
         sc.items.push_back(panel);
