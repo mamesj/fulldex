@@ -9,6 +9,7 @@ Delete	Löschen
 Close	Schließen
 Show In Folder	Im Ordner zeigen
 Favourites First	Favoriten zuerst
+A To Z	Von A bis Z
 Recently Played	Zuletzt gespielt
 Original	Original
 Your Theme's Name	Name deines Designs
@@ -819,6 +820,7 @@ Delete	Eliminar
 Close	Cerrar
 Show In Folder	Mostrar en la carpeta
 Favourites First	Favoritos primero
+A To Z	De la A a la Z
 Recently Played	Jugados recientemente
 Original	Original
 Your Theme's Name	Nombre de tu tema
@@ -1629,6 +1631,7 @@ Delete	Supprimer
 Close	Fermer
 Show In Folder	Afficher dans le dossier
 Favourites First	Favoris d'abord
+A To Z	De A à Z
 Recently Played	Joués récemment
 Original	Original
 Your Theme's Name	Nom de votre thème
@@ -2439,6 +2442,7 @@ Delete	Elimina
 Close	Chiudi
 Show In Folder	Mostra nella cartella
 Favourites First	Preferiti per primi
+A To Z	Dalla A alla Z
 Recently Played	Giocati di recente
 Original	Originale
 Your Theme's Name	Nome del tuo tema
@@ -3249,6 +3253,7 @@ Delete	削除
 Close	閉じる
 Show In Folder	フォルダで表示
 Favourites First	お気に入りを先に
+A To Z	名前順(A〜Z)
 Recently Played	最近プレイした順
 Original	オリジナル
 Your Theme's Name	テーマの名前
@@ -4059,6 +4064,7 @@ Delete	삭제
 Close	닫기
 Show In Folder	폴더에서 보기
 Favourites First	즐겨찾기 먼저
+A To Z	이름순(A~Z)
 Recently Played	최근 플레이
 Original	원본
 Your Theme's Name	테마 이름
@@ -4869,6 +4875,7 @@ Delete	Excluir
 Close	Fechar
 Show In Folder	Mostrar na pasta
 Favourites First	Favoritos primeiro
+A To Z	De A a Z
 Recently Played	Jogados recentemente
 Original	Original
 Your Theme's Name	Nome do seu tema

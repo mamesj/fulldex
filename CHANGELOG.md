@@ -54,6 +54,7 @@
 - **Touch controls editor: controls snap to a grid** (Discord, Miowo). A control you drag lands on a grid of 2% of the screen, so buttons line up with each other, and - / + change a control's size in exact steps.
 - 3DS: compressed dumps from Azahar (.zcci) are played. Each is unpacked once to a .3ds beside it (Windows, Linux and Android), using zstd's decoder (BSD licence, frontend/thirdparty/zstd).
 - DS: a HeartGold hack that reports Platinum's game code (Light Platinum DS, #286) is no longer taken for Platinum: it plays as a hack of the Spanish HeartGold it was made on, with HeartGold's widescreen and layouts and a save of its own.
+- Launcher: Sort Games By has A To Z (by the name shown, within each kind of game). On the Switch, Sort steps through it too.
 
 ## FullDex 1.8 (26 November 2026)
 

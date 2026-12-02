@@ -2599,8 +2599,8 @@ inline bool SetConfigLine(const std::string& cfg, const std::string& key, const 
     return true;
 }
 // Sort on the tab bar: the next order, and how it is named.
-inline const char* NextSort(const std::string& now) { return now == "favourites" ? "recent" : now == "recent" ? "original" : "favourites"; }
-inline const char* SortLabel(const std::string& k) { return k == "favourites" ? "Favourites First" : k == "recent" ? "Recently Played" : "Original"; }
+inline const char* NextSort(const std::string& now) { return now == "favourites" ? "recent" : now == "recent" ? "az" : now == "az" ? "original" : "favourites"; }
+inline const char* SortLabel(const std::string& k) { return k == "favourites" ? "Favourites First" : k == "recent" ? "Recently Played" : k == "az" ? "A To Z" : "Original"; }
 // The tab bar's tools under a point (1 +, 2 Search, 3 Sort; 0 none).
 inline int ToolAt(int x, int y)
 {
@@ -2776,9 +2776,9 @@ inline void OpenSortMenu(const std::string& cur)
     F.dialog = 16;
     F.dTitle = "Sort Games By";
     F.dMsg = "How the games are put in order, on every tab.";
-    F.dItems = { "Original", "Favourites First", "Recently Played", "Close" };
-    F.dPaths = { "#sort:", "#sort:favourites", "#sort:recent", "#close" };
-    F.drow = cur == "favourites" ? 1 : cur == "recent" ? 2 : 0;
+    F.dItems = { "Original", "Favourites First", "Recently Played", "A To Z", "Close" };
+    F.dPaths = { "#sort:", "#sort:favourites", "#sort:recent", "#sort:az", "#close" };
+    F.drow = cur == "favourites" ? 1 : cur == "recent" ? 2 : cur == "az" ? 3 : 0;
 }
 inline int TabDialogPick(const std::string& pick, int& tab, std::string& note)
 {

@@ -6,6 +6,7 @@ Delete	삭제
 Close	닫기
 Show In Folder	폴더에서 보기
 Favourites First	즐겨찾기 먼저
+A To Z	이름순(A~Z)
 Recently Played	최근 플레이
 Original	원본
 Your Theme's Name	테마 이름

@@ -6,6 +6,7 @@ Delete	削除
 Close	閉じる
 Show In Folder	フォルダで表示
 Favourites First	お気に入りを先に
+A To Z	名前順(A〜Z)
 Recently Played	最近プレイした順
 Original	オリジナル
 Your Theme's Name	テーマの名前

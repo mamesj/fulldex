@@ -6,6 +6,7 @@ Delete	Eliminar
 Close	Cerrar
 Show In Folder	Mostrar en la carpeta
 Favourites First	Favoritos primero
+A To Z	De la A a la Z
 Recently Played	Jugados recientemente
 Original	Original
 Your Theme's Name	Nombre de tu tema

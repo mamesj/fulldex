@@ -6,6 +6,7 @@ Delete	Löschen
 Close	Schließen
 Show In Folder	Im Ordner zeigen
 Favourites First	Favoriten zuerst
+A To Z	Von A bis Z
 Recently Played	Zuletzt gespielt
 Original	Original
 Your Theme's Name	Name deines Designs
