@@ -383,6 +383,60 @@ private:
         return Make(Slots[i], w, h);
     }
 
+    void DrawBackdropWing(const Scene& scene, const ScreenImage& top, const WideImage& wide,
+        int outW, int outH, const MergedView& v, bool smooth, int side, bool handled[192])
+    {
+        if (!scene.keepWideOverBackdrop || !wide.transparentRear) return;
+        const int wingStart = side ? std::max(0, (int)(v.originX + 255 * v.unit)) : 0;
+        const int wingEnd = side ? outW : std::min(outW, (int)std::ceil(v.originX + v.unit - 0.5f));
+        const int seam = side ? (int)(v.originX + 256 * v.unit) : (int)std::ceil(v.originX - 0.5f);
+        const int width = wingEnd - wingStart;
+        if ((side ? seam >= outW : seam <= 0) || width <= 0) return;
+
+        BackdropWing.clear();
+        BackdropCoverage.resize(width);
+        for (int y = 0; y < 192; ++y)
+        {
+            if (!top.edgeFlat || !(top.edgeFlat[y * 2 + side] & melonDS::SsrEdge3DGap)) continue;
+            const auto c = MergedEdgeContinuation(scene, top, y, side);
+            const int col = MergedEdgeColumn(top, y, side);
+            if (!MergedBackdropGap(scene, top, wide, y, col, side, c) || MergedBlankRow(top, y)) continue;
+            const MergedWingCoverage coverage(wide, v, outW, outH, y, smooth);
+            const int start = side && col == 255 ? seam : wingStart;
+            const int end = !side && col == 0 ? seam : wingEnd;
+            int covered = 0;
+            for (int x = start; x < end; ++x)
+            {
+                BackdropCoverage[x - wingStart] = coverage.Opaque(x);
+                covered += BackdropCoverage[x - wingStart];
+            }
+            if (!covered) continue;
+            handled[y] = true;
+            if (covered == end - start) continue;
+            for (int x = start; x < end; ++x)
+            {
+                if (BackdropCoverage[x - wingStart]) continue;
+                if (BackdropWing.empty()) BackdropWing.assign((size_t)width * 192, 0);
+                BackdropWing[(size_t)y * width + x - wingStart] = 0xFF000000u | c.rgb;
+            }
+        }
+
+        // Reuse a small texture spanning only the margin. A fully covered wing needs no upload.
+        if (!BackdropWing.empty())
+        {
+            SDL_Texture* tex = Make(BackdropWingTex[side], width, 192);
+            const SDL_Rect dst = { wingStart, (int)v.originY, width, (int)(192 * v.unit + 0.5f) };
+            if (!tex || SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND) != 0 ||
+                SDL_SetTextureScaleMode(tex, SDL_ScaleModeNearest) != 0 ||
+                SDL_UpdateTexture(tex, nullptr, BackdropWing.data(), width * 4) != 0 ||
+                SDL_RenderCopy(R, tex, nullptr, &dst) != 0)
+            {
+                std::fill_n(handled, 192, false);
+                return;
+            }
+        }
+    }
+
     // The widescreen 3D picture with the game's fade, and the continuation of whatever 2D
     // reaches the left or right edge of the top screen (a wipe closing in, a flash).
     void DrawWide(const Scene& scene, const ScreenImage screens[2], int outW, int outH, const MergedView& v, bool smooth,
@@ -458,13 +512,16 @@ private:
                 SDL_BLENDFACTOR_ZERO, SDL_BLENDFACTOR_ONE, SDL_BLENDOPERATION_ADD);
         for (int side = 0; side < 2; side++)
         {
+            bool backdropHandled[192] = {};
+            DrawBackdropWing(scene, top, wide, outW, outH, v, smooth, side, backdropHandled);
             // A 16-pixel-wide texture per side, repeated outwards from the screen's edge: a
             // row that goes on as a pattern has its 16 edge pixels in it, any other row its
             // one colour 16 times.
             bool any = false, anyInner = false;
             for (int y = 0; y < 192; y++)
             {
-                const EdgeContinuation c = MergedEdgeContinuation(scene, top, y, side);
+                const EdgeContinuation c = backdropHandled[y] ? EdgeContinuation{0, 0, 16}
+                    : MergedEdgeContinuation(scene, top, y, side);
                 any |= !c.none();
                 // (Continued from the next column in: the outermost column, the 3D world alone,
                 // is covered by the same, or a slit shows at the screen's edge. Elsewhere: left as it is.)
@@ -709,6 +766,9 @@ private:
     std::vector<uint32_t> CrispBuf;
     std::vector<bool> CachedPremul; // (each slot's last blend mode, for a texture not uploaded again)
     Tex WideTex, EdgeTex[2], EdgeInTex[2], FillTex[2], CoverTex[2], NarrowTex[2], WeatherTex[2];
+    Tex BackdropWingTex[2];
+    std::vector<uint32_t> BackdropWing;
+    std::vector<uint8_t> BackdropCoverage;
     int WideFillX0 = 0, WideFillX1 = 0;
     uint32_t Fill[16 * 192];
     uint32_t Cover[2 * 192];

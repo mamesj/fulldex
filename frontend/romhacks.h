@@ -1262,10 +1262,8 @@ inline uint32_t CrcPadded(uint32_t crc, uint8_t v, uint64_t n)
 // and title) and the ARM9 overlays' files. A hack changes these (its code, its title, or its
 // files' sizes); copies of the clean game, trimmed or not, don't. (tools/romhacks/ds_fingerprint.py
 // works it out the same way.) False if the ROM's tables don't hold together.
-inline bool DsFingerprint(const std::string& rom, uint32_t& fp, uint8_t& rev, uint64_t& size)
+inline bool DsFingerprint(Reader& r, uint32_t& fp, uint8_t& rev, uint64_t& size)
 {
-    FileReader r;
-    if (!r.Open(rom)) return false;
     size = r.Size();
     uint8_t h[0x200];
     if (size < sizeof h || !r.Read(0, h, sizeof h)) return false;
@@ -1315,6 +1313,12 @@ inline bool DsFingerprint(const std::string& rom, uint32_t& fp, uint8_t& rev, ui
         }
     }
     return true;
+}
+
+inline bool DsFingerprint(const std::string& rom, uint32_t& fp, uint8_t& rev, uint64_t& size)
+{
+    FileReader r;
+    return r.Open(rom) && DsFingerprint(r, fp, rev, size);
 }
 
 struct Fingerprint

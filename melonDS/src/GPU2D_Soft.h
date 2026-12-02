@@ -51,6 +51,7 @@ public:
     u32 EdgeColour[2][192 * 2] = {};
     u16 EdgeBlend[2][192 * 2] = {};
     u8 EdgeFlat[2][192 * 2] = {};
+    bool TrackWideGaps = false;
     // ssrecomp: each line's background scroll registers (BG0-3 x and y), per 2D engine.
     u16 LineScroll[2][192][4][2] = {};
     // ssrecomp: each line's colour effect and master brightness registers (BLDCNT, BLDY,
@@ -148,12 +149,12 @@ private:
     }
     u32 ColorComposite(int i, u32 val1, u32 val2) const;
     // ssrecomp: fills EdgeColour and EdgeFlat for a line (before it is composited).
-    void RecordEdges(u32 line);
+    void RecordEdges(u32 line, bool trackGap);
 
     template<u32 bgmode> void DrawScanlineBGMode(u32 line);
     void DrawScanlineBGMode6(u32 line);
     void DrawScanlineBGMode7(u32 line);
-    void DrawScanline_BGOBJ(u32 line);
+    void DrawScanline_BGOBJ(u32 line, bool trackGap);
 
     // ssrecomp: defined here so that it is inlined into the drawing loops.
     static inline __attribute__((always_inline)) void DrawPixel_Normal(u32* dst, u16 color, u32 flag)
