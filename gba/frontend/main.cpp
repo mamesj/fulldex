@@ -49,6 +49,10 @@
 #include "gba_cheats.h"
 #define GBAW_CHEATS 1
 #endif
+#ifdef GBAW_CHEATS
+#include <mgba/core/cheats.h>
+#include <mgba/internal/gba/cheats.h>
+#endif
 // (The launcher has stb_image too: this one's kept to this file.)
 #define STB_IMAGE_STATIC
 #endif
@@ -930,6 +934,101 @@ struct App
     GbaCheats::Engine cheats;
     CheatBus cheatBus;
     std::string cheatsFile; // which are on: <cheats folder>/<game>-on.txt
+    // Codes of your own (Action Replay, GameShark or CodeBreaker), as the DS games take them: a text file in
+    // the cheats folder named after the ROM (My Hack.txt for My Hack.gba) or else after the game's code
+    // (BPEE.txt for Emerald), a cheat's name on a line and its code under it. mGBA's own cheat device runs
+    // them. Which are on: <cheats folder>/<game>-codes-on.txt, a name a line.
+    struct UserCheat { std::string name; std::vector<std::string> lines; struct mCheatSet* set = nullptr; };
+    std::vector<UserCheat> userCheats;
+    std::string userCheatsFile;
+    int UserCheatsOn() const { int n = 0; for (const UserCheat& u : userCheats) n += u.set && u.set->enabled; return n; }
+    int CheatsOn() const { return cheats.OnCount() + UserCheatsOn(); }
+    bool CheatsShown() const { return cheats.Active() || !userCheats.empty(); }
+    static bool ReadText(const std::string& path, std::string& out)
+    {
+        FILE* f = fopen(path.c_str(), "rb");
+        if (!f) return false;
+        out.clear();
+        char buf[4096];
+        size_t got;
+        while ((got = fread(buf, 1, sizeof buf, f)) > 0 && out.size() < (1u << 20)) out.append(buf, got);
+        fclose(f);
+        return true;
+    }
+    void LoadUserCheats(const std::string& folder, const std::string& romPath, const std::string& code)
+    {
+        userCheats.clear();
+        std::string stem = romPath;
+        const size_t slash = stem.find_last_of("/\\");
+        if (slash != std::string::npos) stem = stem.substr(slash + 1);
+        const size_t dot = stem.rfind('.');
+        if (dot != std::string::npos) stem = stem.substr(0, dot);
+        std::string text, from;
+        for (const std::string& file : { folder + "/" + stem + ".txt", folder + "/" + code + ".txt" })
+            if (!code.empty() && ReadText(file, text)) { from = file; break; }
+        if (from.empty()) return;
+        // (A code line: hex digits, with spaces or a colon between, 12 or more of them. Anything else
+        // is a cheat's name; a line starting with # is a note.)
+        auto isCode = [](const std::string& l) {
+            int hex = 0;
+            for (char c : l)
+            {
+                if (isxdigit((unsigned char)c)) hex++;
+                else if (c != ' ' && c != ':' && c != '\t' && c != '-') return false;
+            }
+            return hex >= 12;
+        };
+        size_t at = 0;
+        while (at <= text.size())
+        {
+            size_t end = text.find('\n', at);
+            if (end == std::string::npos) end = text.size();
+            std::string l = text.substr(at, end - at);
+            at = end + 1;
+            while (!l.empty() && (l.back() == '\r' || l.back() == ' ' || l.back() == '\t')) l.pop_back();
+            size_t lead = 0;
+            while (lead < l.size() && (l[lead] == ' ' || l[lead] == '\t')) lead++;
+            l = l.substr(lead);
+            if (l.empty() || l[0] == '#') continue;
+            if (isCode(l))
+            {
+                if (userCheats.empty()) userCheats.push_back({ "CODE" });
+                userCheats.back().lines.push_back(l);
+            }
+            else userCheats.push_back({ l });
+        }
+        userCheats.erase(std::remove_if(userCheats.begin(), userCheats.end(), [](const UserCheat& u) { return u.lines.empty(); }), userCheats.end());
+        struct mCheatDevice* device = userCheats.empty() ? nullptr : core->cheatDevice(core);
+        if (!device) { userCheats.clear(); return; }
+        std::set<std::string> on;
+        if (ReadText(userCheatsFile, text))
+            for (size_t a = 0; a < text.size();)
+            {
+                size_t e = text.find('\n', a);
+                if (e == std::string::npos) e = text.size();
+                std::string n = text.substr(a, e - a);
+                while (!n.empty() && n.back() == '\r') n.pop_back();
+                if (!n.empty()) on.insert(n);
+                a = e + 1;
+            }
+        for (UserCheat& u : userCheats)
+        {
+            u.set = device->createSet(device, u.name.c_str());
+            bool ok = true;
+            for (const std::string& l : u.lines) ok = mCheatAddLine(u.set, l.c_str(), GBA_CHEAT_AUTODETECT) && ok;
+            u.set->enabled = on.count(u.name) > 0;
+            mCheatAddSet(device, u.set);
+            if (!ok) fprintf(stderr, "[gba] cheat %s: a line of its code was not understood\n", u.name.c_str());
+        }
+        fprintf(stderr, "[gba] codes of your own: %d from %s, %d on\n", (int)userCheats.size(), from.c_str(), UserCheatsOn());
+    }
+    bool SaveUserCheats() const
+    {
+        FILE* f = fopen(userCheatsFile.c_str(), "wb");
+        if (!f) return false;
+        for (const UserCheat& u : userCheats) if (u.set && u.set->enabled) fprintf(f, "%s\n", u.name.c_str());
+        return fclose(f) == 0;
+    }
 #endif
     // After a menu closes, the game gets no keys until all are let go (Enter or A choosing in
     // the pause menu would otherwise press the game's START or A).
@@ -1285,6 +1384,8 @@ struct App
             cheats.Load(cheatsFile);
             fprintf(stderr, "[gba] cheats: %s, %d on\n", cheats.GameName(), cheats.OnCount());
         }
+        userCheatsFile = GbaCheats::FolderFor(saves) + "/" + g.key + "-codes-on.txt";
+        LoadUserCheats(GbaCheats::FolderFor(saves), g.rom, Games::Header(rom, 0xAC, 4));
         CheatsToHost();
 #endif
         SetVolume();
@@ -2067,6 +2168,7 @@ struct App
                 if (cheats.Has(i)) pause.items.push_back({ GbaCheats::About(i).name, cheats.On(i) ? "ON" : "OFF" });
                 else pause.items.push_back({ GbaCheats::About(i).name, "-", true });
             }
+            for (const UserCheat& u : userCheats) pause.items.push_back({ u.name, u.set && u.set->enabled ? "ON" : "OFF" });
             pause.items.push_back({ "BACK", "" });
             return;
         }
@@ -2144,7 +2246,7 @@ struct App
             // second row. FAST FORWARD's on and off is in CONTROLS too.)
             pause.items.push_back({ "FAST FORWARD", fastToggle ? "ON" : "OFF" });
 #ifdef GBAW_CHEATS
-            pause.items.push_back({ "CHEATS", cheats.Active() && cheats.OnCount() ? std::to_string(cheats.OnCount()) + " ON" : "" });
+            pause.items.push_back({ "CHEATS", CheatsShown() && CheatsOn() ? std::to_string(CheatsOn()) + " ON" : "" });
 #else
             pause.items.push_back({ "CHEATS", "" });
 #endif
@@ -2170,7 +2272,7 @@ struct App
         pause.items.push_back({ "SETTINGS", "" });
 #endif
 #ifdef GBAW_CHEATS
-        if (cheats.Active()) pause.items.push_back({ "CHEATS", cheats.OnCount() ? std::to_string(cheats.OnCount()) + " ON" : "" });
+        if (CheatsShown()) pause.items.push_back({ "CHEATS", CheatsOn() ? std::to_string(CheatsOn()) + " ON" : "" });
 #endif
 #if defined(GBAW_PHONE) && !defined(GBAW_EMBEDDED)
         pause.items.push_back({ "TOUCH CONTROLS", "" });
@@ -2297,7 +2399,7 @@ struct App
     // The achievements host is told whether any cheat is on (achievements pause while one is).
     void CheatsToHost()
     {
-        if (ra && ra->cheats) ra->cheats(ra->ud, cheats.OnCount() > 0 ? 1 : 0);
+        if (ra && ra->cheats) ra->cheats(ra->ud, CheatsOn() > 0 ? 1 : 0);
     }
     // CHEATS: a row a cheat (A, or left and right, turns it on or off: kept at once), then BACK.
     void CheatsInput(const MenuIn& in)
@@ -2311,13 +2413,23 @@ struct App
             Resume();
             return;
         }
-        if (in.back || (in.accept && pause.selected == GbaCheats::COUNT))
+        if (in.back || (in.accept && pause.selected == GbaCheats::COUNT + (int)userCheats.size()))
         {
             GoPage(P_ROOT, "CHEATS");
             return;
         }
         if (!in.accept && !in.left && !in.right) return;
         const int i = pause.selected;
+        if (i >= GbaCheats::COUNT && i < GbaCheats::COUNT + (int)userCheats.size())
+        {
+            UserCheat& u = userCheats[i - GbaCheats::COUNT];
+            if (!u.set) return;
+            u.set->enabled = !u.set->enabled;
+            if (!SaveUserCheats()) Toast("COULDN'T SAVE THE CHEATS");
+            CheatsToHost();
+            fprintf(stderr, "[gba] cheat %s %s\n", u.name.c_str(), u.set->enabled ? "on" : "off");
+            return;
+        }
         if (i < 0 || i >= GbaCheats::COUNT || !cheats.Has(i)) return;
         cheats.Set(i, !cheats.On(i));
         if (!cheats.Save(cheatsFile)) Toast("COULDN'T SAVE THE CHEATS");
@@ -4977,7 +5089,7 @@ struct App
         else if (pausePage == P_CHEATS)
         {
             page("CHEATS", IC_CHEATS);
-            if (cheats.OnCount()) g.headerNote = std::to_string(cheats.OnCount()) + " ON";
+            if (CheatsOn()) g.headerNote = std::to_string(CheatsOn()) + " ON";
             for (int i = 0; i < n && i < GbaCheats::COUNT; i++)
             {
                 Item it;
@@ -4989,6 +5101,19 @@ struct App
                 it.value = it.choice ? "ON" : "OFF";
                 it.disabled = !cheats.Has(i);
                 it.desc = cheats.Has(i) ? GbaCheats::About(i).note : "NOT FOR THIS VERSION OF THE GAME.";
+                it.tip = "Achievements pause while any cheat is on.";
+                put(it, i);
+            }
+            for (int i = GbaCheats::COUNT; i < n && i < GbaCheats::COUNT + (int)userCheats.size(); i++)
+            {
+                const UserCheat& u = userCheats[i - GbaCheats::COUNT];
+                Item it;
+                it.label = u.name;
+                it.kind = TOGGLE;
+                it.icon = IC_CHEATS;
+                it.choices = { "OFF", "ON" };
+                it.choice = u.set && u.set->enabled ? 1 : 0;
+                it.value = it.choice ? "ON" : "OFF";
                 it.tip = "Achievements pause while any cheat is on.";
                 put(it, i);
             }
@@ -5473,7 +5598,7 @@ struct App
         }
         if (item == "RETROACHIEVEMENTS" && !raReady) return;
 #ifdef GBAW_CHEATS
-        if (item == "CHEATS" && !cheats.Active()) return;
+        if (item == "CHEATS" && !CheatsShown()) return;
 #endif
 #endif
         if (item == "RESUME") Resume();
@@ -6628,6 +6753,8 @@ struct App
                 for (char& c : name) if (c == '_') c = ' ';
                 for (int i = 0; i < GbaCheats::COUNT; i++)
                     if (name == GbaCheats::About(i).name) cheats.Set(i, !cheats.On(i));
+                for (UserCheat& u : userCheats)
+                    if (name == u.name && u.set) u.set->enabled = !u.set->enabled;
                 fprintf(stderr, "[gba] test: cheat %s, %d on\n", name.c_str(), cheats.OnCount());
                 l.done = 2;
             }

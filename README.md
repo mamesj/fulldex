@@ -662,6 +662,10 @@ in a `cheats` folder (make it if it isn't there):
   double EXP, no wild encounters, fast egg hatch, all badges, all TMs and HMs, a complete
   Pokédex and fly anywhere. Every one is off until you turn it on. They work on the game's
   own memory (by pret's decompilations), not as codes, so nothing needs downloading.
+  **Codes of your own** work in the GBA games too (Action Replay, GameShark or CodeBreaker, as
+  sites list them): a text file named after the game's code (`BPEE.txt` for Emerald, `BPRE.txt`
+  FireRed, `BPGE.txt` LeafGreen) or after the ROM (`My Hack.txt` for `My Hack.gba`), in the same
+  layout as the DS games' below. They are listed after the built-in ones.
 - **A cheat database:** `usrcheat.dat` holds codes for every game. CHEATS opens this
   game's folders (a folder with any on shows how many, or the one that is on). Open a
   folder for its codes. The database's note on the chosen code shows under the menu.
