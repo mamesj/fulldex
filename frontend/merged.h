@@ -196,6 +196,8 @@ struct Scene
     // layers drawn move with it), so that a list the game scrolls is always shown whole, from
     // its top, its highlight moving down it; the sprites move with it. -1: as scrolled.
     int redrawUnscroll[2] = { -1, -1 };
+    // The merged Boundless move menu is actually showing its Mega Evolution control.
+    bool black2MegaShown = false;
 };
 
 
@@ -1002,6 +1004,45 @@ inline void SaveScreenPieces(Scene& sc, bool wideView, float viewRight, const Sc
         box.dy = 192 - 44;
         box.crisp = true;
         sc.items.push_back(box);
+    }
+}
+
+// Boundless Black 2's DexNav search (its key item: a Pokemon hidden in the grass or water near the
+// player, found by creeping up on it): the touch screen says what is being searched for instead of
+// the C-Gear, on dark greys (0x181818 along the top and the bottom, 0x303030 between, the Pokemon's
+// box outlined in 0xCBCBCB at x 4): the place and the search level (rows 0-14), the Pokemon, its
+// level, its chain and an egg move (its box, rows 17-87), its potential, held item and ability (rows
+// 105-143) and the steps left (rows 168-191). Added to a scene of the overworld: those four strips,
+// one under the other, as a panel in the upper right corner, as the save screen's card is.
+inline bool DexNavSearchShown(const ScreenImage& touch)
+{
+    if (!touch.pixels) return false;
+    auto at = [&](int x, int y) { return touch.pixels[y * 256 + x] & 0xFFFFFF; };
+    return at(0, 0) == 0x181818 && at(255, 0) == 0x181818 && at(0, 14) == 0x181818 && at(255, 14) == 0x181818 &&
+           at(0, 16) == 0x303030 && at(255, 16) == 0x303030 && at(4, 20) == 0xCBCBCB && at(4, 79) == 0xCBCBCB &&
+           at(0, 185) == 0x181818 && at(255, 191) == 0x181818;
+}
+inline void DexNavSearchPieces(Scene& sc, bool wideView, float viewRight, const ScreenImage* screens)
+{
+    if (!screens || !DexNavSearchShown(screens[1])) return;
+    static const int strips[4][2] = { { 0, 15 }, { 15, 75 }, { 102, 44 }, { 167, 25 } };
+    const float scale = wideView ? 0.4f : 0.34f, pad = 2;
+    float h = 0;
+    for (const auto& strip : strips) h += strip[1] * scale;
+    const float x = (wideView ? viewRight : 256.0f) - 256 * scale - pad - 2;
+    float y = pad + 2;
+    // (One frame around them all, in the panel's own dark.)
+    Element frame = FillRect(x, y, (int)std::ceil(256 * scale), (int)std::ceil(h), 0x181818);
+    frame.border = true;
+    sc.items.push_back(frame);
+    for (const auto& strip : strips)
+    {
+        Element e = Crop(1, 0, strip[0], 256, strip[1]);
+        e.scale = scale;
+        e.dx = x;
+        e.dy = y;
+        sc.items.push_back(e);
+        y += strip[1] * scale;
     }
 }
 

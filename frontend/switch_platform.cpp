@@ -106,7 +106,7 @@ bool Playable(const Launcher::Game& g)
     }
     struct stat st;
     if (stat((g.folder + "/funcs.txt").c_str(), &st) == 0) return true;
-    return RomfsReady() && stat(("romfs:/funcs/" + g.code + ".txt").c_str(), &st) == 0;
+    return RomfsReady() && stat(("romfs:/funcs/" + FuncsCode(g.code) + ".txt").c_str(), &st) == 0;
 }
 
 // The settings: settings.cfg in the program's folder (ssrecomp.cfg before; an old one is renamed).
@@ -1880,7 +1880,7 @@ bool Start(int& argc, char**& argv)
     std::string funcsPath;
     if (!heartSilver)
     {
-        const std::string own = gameDir + "/funcs.txt", builtIn = std::string("romfs:/funcs/") + code + ".txt";
+        const std::string own = gameDir + "/funcs.txt", builtIn = "romfs:/funcs/" + FuncsCode(code) + ".txt";
         if (stat(own.c_str(), &st) == 0) funcsPath = own;
         else if (RomfsReady() && stat("romfs:/funcs", &st) == 0)
         {

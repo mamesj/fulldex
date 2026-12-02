@@ -84,6 +84,7 @@ More: [Features](#features), [Cheats](#cheats) and [the games](#the-games).
 | **Emerald** (GBA) | English | |
 | **Ruby / Sapphire** (GBA) | English (1.0, 1.1, 1.2), German, French, Spanish, Italian, Japanese | |
 | **FireRed / LeafGreen** (GBA) | English (1.0, 1.1) | |
+| **Boundless Black 2** (a Black 2 hack) | 1.0 | as its `.nds`, with a save of its own ([details](#pokémon-black-2-and-white-2)) |
 | **Ultra Violet** (GBA, a FireRed hack) | 1.22 | as its `.gba`, or its `.ips` patch beside a FireRed 1.0 ROM |
 | **Generation 3 Evolved** (GBA, a FireRed hack) | 1.0.22 | as its `.gba`, or its `.bps` patch beside a FireRed 1.0 ROM ([details](docs/GEN3-EVOLVED-WIDESCREEN.md)) |
 | **Omega Ruby / Alpha Sapphire** (3DS) | Every language on the cartridge | Beta: Windows, Linux, Android and Switch ([how](#the-3ds-games-beta)); Mac being tested; iPhone and iPad later |
@@ -749,6 +750,12 @@ players use separate cheat systems.
   at the edges of the wide view and the battle buttons beside them; menus, the
   bag and the save screen laid out for one screen; and more of the map loaded
   around you, so the wide view never runs out of land.
+- **Boundless Black 2** (a hack of Black 2 with 1,025 Pokémon, its own game code):
+  plays as a hack of Black 2 with a save of its own. Its Mega Evolution button
+  stands at the right end of the moves, its TERRAIN and WEATHER boxes in the top
+  left corner of the battle, and its DexNav's search in a panel in the top right
+  corner of the overworld; the Companion's Location page (DexNav) and Pokédex know
+  its Pokémon.
 
 ### Pokémon SoulSilver and HeartGold
 
