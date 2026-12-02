@@ -782,6 +782,7 @@ struct App
     PkWideCamera::Window zoomWin;
     bool zoomShown = false;
     int wideExtra = -1;
+    int narrowFrames = 0; // (frames the game has drawn only its 240 columns of a wide picture: #303)
     bool paused = false;
     Menu pause;
     bool fastToggle = false;
@@ -5738,7 +5739,27 @@ struct App
             zoomDrawCost = (double)(SDL_GetPerformanceCounter() - t0) * 1000.0 / (double)SDL_GetPerformanceFrequency();
             return;
         }
-        const int w = GbaW + 2 * wideExtra;
+        // (#303: a game drawing only its own 240 columns while the picture is laid out wide (the
+        // widescreen patch not running, for whatever reason) stood at the left of a wide frame, black
+        // on its right. Where the columns right of the 240 stay black for a second while those at
+        // the left of a wide picture don't (a dark cave is black on both sides), the 240 are shown
+        // centred instead, until the wide columns have a picture again.)
+        if (wideExtra > 0)
+        {
+            bool rightBlack = true, leftBlack = true;
+            for (int y = 0; y < GbaH && (rightBlack || leftBlack); y += 4)
+            {
+                for (int x = GbaW; x < GbaW + 2 * wideExtra && rightBlack; x += 2)
+                    if (video[(size_t)y * MaxW + x] & 0xFFFFFF) rightBlack = false;
+                for (int x = 0; x < 2 * wideExtra && leftBlack; x += 2)
+                    if (video[(size_t)y * MaxW + x] & 0xFFFFFF) leftBlack = false;
+            }
+            if (rightBlack && !leftBlack) { if (narrowFrames < 1000) narrowFrames++; }
+            else narrowFrames = 0;
+            if (narrowFrames == 60) fprintf(stderr, "[gba] the game draws 240 columns, not the wide picture: shown centred (#303)\n");
+        }
+        else narrowFrames = 0;
+        const int w = narrowFrames >= 60 ? GbaW : GbaW + 2 * wideExtra;
         int ow, oh;
         SDL_GetRendererOutputSize(ren, &ow, &oh);
         const std::string scaling = set.Get("scaling");
