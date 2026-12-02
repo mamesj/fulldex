@@ -1907,7 +1907,7 @@ struct Settings : OptionalFeatures
             else if (k == "auto_resume") autoResume = v == "1";
             else if (k == "fast_speed") fastSpeed = std::clamp(atoi(v.c_str()),2,8);
             else if (k == "slow_divisor") slowDivisor = v=="4"?4:v=="2"?2:1;
-            else if (k == "clock_shift") clockShift = std::clamp(atoi(v.c_str()), 0, kClockShiftCount - 1);
+            else if (k == "clock_shift") clockShift = std::clamp(atoi(v.c_str()), 0, 9); // (kClockShifts: 10)
             else if (k == "rewind_mb") rewindMb = v=="128"?128:v=="64"?64:0;
             else if (k == "companion_overlay") companionOverlay=v=="1";
             else if (k == "party_hud") partyHud=v=="1";
