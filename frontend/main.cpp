@@ -1746,6 +1746,7 @@ struct Settings : OptionalFeatures
     int fastSpeed = 4, slowDivisor = 1, rewindMb = 0;
     bool smartFast = false, turboA = false;
     bool zoom = true, zoomText = true; // ZOOM AND LOOK AROUND, AUTO ZOOM IN (ds_zoom.h)
+    int zoomLevel = 0; // ZOOM's step last chosen (the map zoom), kept between launches (#298)
     bool fastButtonToggle = false;
     bool fastLock = false; // pause-menu FAST FORWARD, retained for the next launch
     bool autoState = false, autoResume = false;
@@ -1892,6 +1893,7 @@ struct Settings : OptionalFeatures
             else if (k == "smart_fast") smartFast = v=="1";
             else if (k == "zoom") zoom = v=="1";
             else if (k == "zoom_text") zoomText = v=="1";
+            else if (k == "zoom_level") zoomLevel = std::clamp(atoi(v.c_str()), 0, 15);
             else if (k == "turbo_a") turboA = v=="1";
             else if (k == "start_button") startMenu = v != "ds";
             else if (k == "cpu_boost") cpuBoost = v == "1";
@@ -1968,6 +1970,7 @@ struct Settings : OptionalFeatures
         f << "smart_fast=" << smartFast << "\n";
         f << "zoom=" << zoom << "\n";
         f << "zoom_text=" << zoomText << "\n";
+        f << "zoom_level=" << zoomLevel << "\n";
         f << "turbo_a=" << turboA << "\n";
         f << "volume=" << volume << "\n";
         f << "music=" << music << "\n";
@@ -9152,6 +9155,7 @@ int main(int argc, char** argv)
     // few frames), then its towns on PAGE_FLY. False (and said why) when it cannot start.
     // ZOOM AND LOOK AROUND (ds_zoom.h): the camera, and what the controls asked of it since the last frame.
     DsZoom dsZoom;
+    dsZoom.level = std::clamp(cfg.zoomLevel, 0, DsZoom::Levels - 1); // (#298: the zoom chosen last time)
     bool dsZoomCycle = false, dsZoomWalking = false, dsZoomLooking = false;
     float dsZoomSX = 0, dsZoomSY = 0;
     auto flySay = [&](const std::string& msg) { fprintf(stderr, "[fly] %s\n", msg.c_str()); say(msg); };
@@ -12966,6 +12970,8 @@ int main(int argc, char** argv)
                     {
                         const int l = dsZoom.Cycle();
                         fprintf(stderr, "[zoom] step %d at frame %u\n", l, (unsigned)frame);
+                        cfg.zoomLevel = l;
+                        cfg.Save(opt.config);
                         char t[32];
                         snprintf(t, sizeof t, "ZOOM %gX", dsZoom.Factor(l));
                         say(t);

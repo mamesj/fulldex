@@ -25,6 +25,7 @@
 - **Phones and the Switch: fast forward reaches the speed set again** (FD-07, Galaxy S23). Since 1.8 a picture was shown every refresh with only the frames that fit in one, so a phone that fits two or three was held to 2-3x whatever the speed set. That smooth mode is now used only where it reaches at least half the speed set (a Steam Deck's 4 of 8); otherwise fast forward runs at the speed set, as in 1.7.
 - **Controllers: a D-pad that drops out for a moment no longer takes two steps** (#202, 8BitDo Lite 2 on an iPad). A direction let go for under 45 ms counts as still held in the game too, as it already did in the menus. game.log now also lists each controller's mapping.
 - **Origin HeartGold: the Companion works** (#295). Built on the Japanese HeartGold, the hack keeps its text in other places, and the Companion was turned off; its Pokemon, moves, items, places, trainers and Pokedex text are now found (also in translated copies). The abilities of its added Pokemon may still show wrong.
+- **The map zoom stays as you left it** (#298). The ZOOM step chosen on the overworld (1.1x to 2x) is kept between launches, instead of going back to 1x each time the game starts.
 
 ## FullDex 1.8 (26 November 2026)
 
