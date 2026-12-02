@@ -7522,10 +7522,12 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             for (int i = 0; i < count; i++)
                 if (GW(name, npx, true) > iw - GW(tag, 13 * u, true) - (int)(14 * u)) tag = tags[i];
         }
-        const int room = iw - GW(tag, 13 * u, true) - (int)(14 * u);
-        while (npx > 10 * u && GW(name, npx, true) > room) npx -= u;
-        GT(c, ix + (int)(4 * u), cy, name, npx, text, true);
+        // (Room for what is drawn at the right: Not Playable is wider than the tag, and a long name ran into it.)
         const std::string sub = !g.known && !g.comingSoon ? "Not Playable" : tag;
+        const int room = iw - GW(sub, 13 * u, true) - (int)(14 * u);
+        while (npx > 10 * u && GW(name, npx, true) > room) npx -= u;
+        while (name.size() > 4 && GW(name, npx, true) > room) name = name.substr(0, name.size() - 3) + "..";
+        GT(c, ix + (int)(4 * u), cy, name, npx, text, true);
         GT(c, ix + iw - (int)(4 * u) - GW(sub, 13 * u, true), cy, sub, 13 * u, !g.known && !g.comingSoon ? 0xFFF2A08Au : hint, true);
         if (g.favourite) Glass::DrawIcon(c, Glass::I_SPARKLE, ix + iw - 14 * u, iy + 14 * u, 7 * u, 0xFFFFFFFFu);
         // (Its save kept in the cloud: a cloud in the corner; amber when it changed on both.)
