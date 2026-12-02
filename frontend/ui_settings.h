@@ -1946,12 +1946,14 @@ inline void Menu::DrawSettings(Canvas& c, const std::string& title, const std::s
     }
     if (tallRows)
     {
-        // (A few links, as SETTINGS: the rows share the list's height, up to 130 high each.)
+        // (A few links, as SETTINGS: the rows share the list's height, up to 130 high each, and at least
+        // 58: more rows than fit scroll, rather than all of them shrinking until their text can't be
+        // read (#297: a GBA Pokemon's MOVE ADVICE, a row for every TM in the bag it can learn).)
         int rows = 0;
         for (int i = 0; i < n; i++) if (items[i].kind != K_BACK && items[i].kind != K_SECTION) rows++;
         if (rows > 0)
         {
-            pitch = std::min(KR(130), avail / rows);
+            pitch = std::clamp(avail / rows, KR(58), std::max(KR(58), KR(130)));
             rowH = pitch - KR(12);
             total = 0;
             for (int i = 0; i < n; i++)

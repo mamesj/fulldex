@@ -27,6 +27,7 @@
 - **Origin HeartGold: the Companion works** (#295). Built on the Japanese HeartGold, the hack keeps its text in other places, and the Companion was turned off; its Pokemon, moves, items, places, trainers and Pokedex text are now found (also in translated copies). The abilities of its added Pokemon may still show wrong.
 - **The map zoom stays as you left it** (#298). The ZOOM step chosen on the overworld (1.1x to 2x) is kept between launches, instead of going back to 1x each time the game starts.
 - **GBA games: no more picture stuck at the left of the screen** (#303, Discord). Where a game drew only its usual 240 columns while FullDex laid the picture out wide, it stood at the left with black on its right. FullDex now notices within a second and shows the picture centred until the wide columns are drawn again (game.log says when).
+- **GBA games: a party Pokemon's MOVE ADVICE stays readable** (#297, LeafGreen on a Steam Deck). With a row for every TM in the bag it can learn, the rows shared the list's height and shrank until their text couldn't be read. They now keep a readable height and the list scrolls.
 
 ## FullDex 1.8 (26 November 2026)
 
