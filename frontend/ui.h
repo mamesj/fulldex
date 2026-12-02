@@ -644,7 +644,7 @@ struct Menu
         const bool reuse = key == tilesBaseKey && tilesBase.size() == c.px.size() && tileX.size() == items.size() && tileSize > 0;
         if (reuse)
         {
-            std::copy(tilesBase.begin(), tilesBase.end(), c.px.begin());
+            { Glass::ProfScope prof(4); std::copy(tilesBase.begin(), tilesBase.end(), c.px.begin()); }
             Glass::Mark(c, 0, 0, c.w, c.h);
             DrawChosenTile(c);
             return;
@@ -734,9 +734,10 @@ struct Menu
         if (npFocus >= 0 || i < 0 || i >= (int)items.size() || i >= (int)tileX.size()) return;
         const int s = tileSize, x = tileX[i], y = tileY[i], ls = tilesLabelScale, scale = tilesScale;
         const bool off = items[i].disabled;
-        Glass::Glow(c, x, y, s, s, s * 0.09f, s / 200.0f);
+        { Glass::ProfScope prof(5); Glass::Glow(c, x, y, s, s, s * 0.09f, s / 200.0f); }
         FrostBox(c, tilesSolid, x, y, s, s, s * 0.09f, true, (float)std::max(2, scale), true);
         const uint32_t ink = off ? GlassOff : GlassText;
+        Glass::ProfScope prof(6);
         if (items[i].icon >= 0) Glass::DrawIcon(c, items[i].icon, x + s * 0.5f, y + s * 0.4f, s * 0.19f, ink);
         TileLabel(c, x, y, s, items[i].label, ls, ink);
         if (!items[i].value.empty())

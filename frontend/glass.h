@@ -12,8 +12,9 @@
 
 namespace Glass
 {
-// (Time spent in the glass's parts, for the [menu] log line: 0 Backdrop, 1 Frost, 2 FrostDraw, 3 Ready.)
-inline double* Prof() { static double p[4] = {}; return p; }
+// (Time spent in the glass's parts, for the [menu] log line: 0 Backdrop, 1 Frost, 2 FrostDraw, 3 Ready; the pause
+// menu's tiles redrawn: 4 the page copied back, 5 the chosen tile's glow, 6 its icon and name, 7 Menu::Draw in all.)
+inline double* Prof() { static double p[8] = {}; return p; }
 struct ProfScope
 {
     int i; std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
@@ -424,12 +425,32 @@ inline void Round(Canvas& c, int x, int y, int w, int h, float r, uint32_t fill,
     r = std::min(r, std::min(hx, hy));
     const bool hasBorder = (border >> 24) != 0;
     const float edgeZone = (hasBorder ? bw : 0.0f) + 1.0f;
+    // (A clear fill, as the glow's rings: over a solid picture it changes nothing well inside, so
+    // those pixels are passed over. On a phone the chosen tile's glow took about 8 ms a draw,
+    // three times over the whole tile for a ring each.)
+    const bool clearFill = (fill >> 24) == 0;
+    const float well = std::min(0.0f, r - edgeZone);
     for (int py = std::max(0, y); py < std::min(c.h, y + h); py++)
     {
         uint32_t* row = &c.px[(size_t)py * c.w];
         const float qy = std::fabs(py + 0.5f - cy) - (hy - r);
+        // (This row's pixels well inside, where qx < well too: from spanL to spanR.)
+        int spanL = 0, spanR = 0;
+        if (clearFill && qy < well)
+        {
+            const float half = hx - r + well;
+            spanL = (int)std::ceil(cx - half - 0.5f) + 1;
+            spanR = (int)std::floor(cx + half - 0.5f) - 1;
+        }
         for (int px = std::max(0, x); px < std::min(c.w, x + w); px++)
         {
+            if (px >= spanL && px < spanR)
+            {
+                // (Solid ones stay as they are; any other is made solid, as Over would.)
+                for (; px < spanR; px++) if ((row[px] >> 24) != 255) row[px] = Over(row[px], fill);
+                px--;
+                continue;
+            }
             const float qx = std::fabs(px + 0.5f - cx) - (hx - r);
             uint32_t& p = row[px];
             if (qx < -r - edgeZone || qy < -r - edgeZone) // well inside, away from the edge: plain fill

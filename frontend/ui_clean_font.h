@@ -128,7 +128,15 @@ inline bool Has(bool bold, uint32_t cp) { Face& f = Get(bold); return f.ok && st
 inline float Kern(bool bold, int px, uint32_t a, uint32_t b)
 {
     Face& f = Get(bold);
-    return f.ok ? stbtt_GetCodepointKernAdvance(&f.info, (int)a, (int)b) * stbtt_ScaleForPixelHeight(&f.info, px * f.scale * SizeScale()) : 0;
+    if (!f.ok) return 0;
+    // (Each pair's kerning in the font's units, looked up once: stbtt reads the font's tables for it
+    // each time, and the menus measure every label at several sizes on each draw, a phone's pause
+    // menu taking about 25 ms.)
+    static std::map<uint64_t, int> kerns;
+    const uint64_t key = (uint64_t)FontId() << 50 ^ (uint64_t)bold << 49 ^ (uint64_t)(a & 0xFFFFFF) << 24 ^ (b & 0xFFFFFF);
+    auto it = kerns.find(key);
+    if (it == kerns.end()) it = kerns.emplace(key, stbtt_GetCodepointKernAdvance(&f.info, (int)a, (int)b)).first;
+    return it->second * stbtt_ScaleForPixelHeight(&f.info, px * f.scale * SizeScale());
 }
 
 // The PlayStation button marks the hints use (\x01 cross, \x02 circle, \x03 square, \x04 triangle):
