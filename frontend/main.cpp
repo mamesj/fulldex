@@ -930,6 +930,14 @@ static bool ParseArgs(int argc, char** argv, Options& o)
 // orange in the evening), so it follows the computer's clock as on a real DS; the tests
 // use a fixed noon so their pictures do not depend on when they run.
 // SSR_CLOCK="YYYY-MM-DD HH:MM" overrides it.
+// GAME CLOCK (Settings > Playback): the DS clock moved ahead of the real time, for events tied to the
+// time of day, the weekday or the season (Black and White's change each month). Index into kClockShifts.
+static int g_clockShift = 0;
+struct ClockShift { const char* name; int hours, months; };
+static const ClockShift kClockShifts[] = { { "REAL TIME", 0, 0 }, { "+6 HOURS", 6, 0 }, { "+12 HOURS", 12, 0 },
+    { "+18 HOURS", 18, 0 }, { "+1 DAY", 24, 0 }, { "+2 DAYS", 48, 0 }, { "+3 DAYS", 72, 0 }, { "+1 MONTH", 0, 1 },
+    { "+2 MONTHS", 0, 2 }, { "+3 MONTHS", 0, 3 } };
+static constexpr int kClockShiftCount = (int)(sizeof kClockShifts / sizeof kClockShifts[0]);
 static void SetClock(NDS& nds, bool fixed)
 {
     int y = 2026, mo = 1, d = 1, h = 12, mi = 0, sec = 0;
@@ -945,6 +953,18 @@ static void SetClock(NDS& nds, bool fixed)
         struct tm t = *localtime(&now);
         y = t.tm_year + 1900; mo = t.tm_mon + 1; d = t.tm_mday;
         h = t.tm_hour; mi = t.tm_min; sec = t.tm_sec;
+    }
+    if (!fixed && g_clockShift > 0 && g_clockShift < kClockShiftCount)
+    {
+        // (Ahead by whole hours and months from the time worked out above, mktime carrying over.)
+        struct tm t{};
+        t.tm_year = y - 1900; t.tm_mon = mo - 1 + kClockShifts[g_clockShift].months; t.tm_mday = d;
+        t.tm_hour = h + kClockShifts[g_clockShift].hours; t.tm_min = mi; t.tm_sec = sec; t.tm_isdst = -1;
+        if (mktime(&t) != (time_t)-1)
+        {
+            y = t.tm_year + 1900; mo = t.tm_mon + 1; d = t.tm_mday; h = t.tm_hour; mi = t.tm_min; sec = t.tm_sec;
+        }
+        fprintf(stderr, "[clock] GAME CLOCK %s: the DS clock at %04d-%02d-%02d %02d:%02d\n", kClockShifts[g_clockShift].name, y, mo, d, h, mi);
     }
     nds.RTC.SetDateTime(y, mo, d, h, mi, sec);
 }
@@ -1743,7 +1763,7 @@ struct Settings : OptionalFeatures
     // second, so a faster fast forward where drawing it is the limit). Off on a PC (the PC
     // defaults below), where it is a setting: FAST FORWARD LOW RES.
     bool ffLowRes = true;
-    int fastSpeed = 4, slowDivisor = 1, rewindMb = 0;
+    int fastSpeed = 4, slowDivisor = 1, rewindMb = 0, clockShift = 0;
     bool smartFast = false, turboA = false;
     bool zoom = true, zoomText = true; // ZOOM AND LOOK AROUND, AUTO ZOOM IN (ds_zoom.h)
     int zoomLevel = 0; // ZOOM's step last chosen (the map zoom), kept between launches (#298)
@@ -1887,6 +1907,7 @@ struct Settings : OptionalFeatures
             else if (k == "auto_resume") autoResume = v == "1";
             else if (k == "fast_speed") fastSpeed = std::clamp(atoi(v.c_str()),2,8);
             else if (k == "slow_divisor") slowDivisor = v=="4"?4:v=="2"?2:1;
+            else if (k == "clock_shift") clockShift = std::clamp(atoi(v.c_str()), 0, kClockShiftCount - 1);
             else if (k == "rewind_mb") rewindMb = v=="128"?128:v=="64"?64:0;
             else if (k == "companion_overlay") companionOverlay=v=="1";
             else if (k == "party_hud") partyHud=v=="1";
@@ -1964,6 +1985,7 @@ struct Settings : OptionalFeatures
         f << "auto_resume=" << (autoResume ? 1 : 0) << "\n";
         f << "fast_speed=" << fastSpeed << "\n";
         f << "slow_divisor=" << slowDivisor << "\n";
+        f << "clock_shift=" << clockShift << "\n";
         f << "rewind_mb=" << rewindMb << "\n";
         f << "companion_overlay=" << companionOverlay << "\n";
         f << "party_hud=" << partyHud << "\n";
@@ -2611,6 +2633,8 @@ int main(int argc, char** argv)
 #endif
 #endif
     if (!opt.headless) cfg.Load(opt.config);
+    g_clockShift = cfg.clockShift; // (GAME CLOCK)
+    if (g_clockShift && !opt.headless) SetClock(*nds, false);
     gameMusic.Music = cfg.music;
     gameMusic.Effects = cfg.effects;
     // (Test runs, which read no settings file: MUSIC from the start, or MUSIC off from a frame on.)
@@ -6606,7 +6630,7 @@ int main(int argc, char** argv)
         M_COMPANION, M_CPARTY, M_CBAG, M_CDEX, M_CLOCATION, M_CMAP, M_CENCOUNTERS, M_REFERENCE, M_REFERENCE_KIND, M_REFERENCE_QUERY, M_CPOCKET, M_CDEX_FILTER, M_CDEX_TYPE, M_CDEX_SEARCH, M_CBATTLE, M_CGUIDE, M_CGUIDE_REVEAL, M_CGUIDE_NEXT, M_CGUIDE_HERE, M_NUZLOCKE, M_RUN_ENABLED, M_RUN_RESET, M_RUN_RESET_CONFIRM, M_QUICK_ACTIONS, M_OPEN_PC, M_FLY, M_HUB_SAVE, M_HUB_LOAD, M_HUB_CHEATS, M_HUB_FAST, M_HUB_SETTINGS, M_HUB_QUIT,
         M_QUIT_YES, M_RESET_YES, // (QUIT GAME / RESET GAME asked first: PAGE_QUIT_CONFIRM)
         M_SHORTCUTS, // (CONTROLS: Fulldex's own four shortcuts, opening KEYS AND BUTTONS at them)
-        M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
+        M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
         M_STATES, M_SLOT_SAVE, M_SLOT_LOAD, M_SLOT_PREVIOUS, M_UNDO_LOAD, M_AUTO_STATE, M_AUTO_RESUME, M_BUSY_FAST, M_MUSIC_JINGLES,
         M_KEY0=94000, M_KEY_LAYER=94900, M_KEY_SPACE, M_KEY_DEL, M_KEY_DONE, M_KEY_SYMBOLS, // (the keyboard's keys, Menu::keyGrid: SEARCH, the log in)
         M_FLY0=96000, M_FREEFLIGHT=95990, M_CFORM0=97000, M_CPARTY0=80000, M_CDEX0=81000, M_CITEM0=83000, M_RRESULT0=86000, M_SLOT0=90000, M_GUIDE0=91000, M_CGUIDE_GYM0=91100,
@@ -7364,6 +7388,13 @@ int main(int argc, char** argv)
                    "Back to normal speed as soon as the game carries on.");
             picker(M_SLOW_MOTION, "SLOW MOTION", Glass::I_GAUGE, Menu::P_NONE, { "OFF", "1/2", "1/4" }, cfg.slowDivisor == 4 ? 2 : cfg.slowDivisor == 2 ? 1 : 0,
                    "Run the game at half or a quarter of its speed.", "Handy for tricky timing.");
+            {
+                std::vector<std::string> shifts;
+                for (const ClockShift& c : kClockShifts) shifts.push_back(c.name);
+                picker(M_CLOCK_SHIFT, "GAME CLOCK", Glass::I_GAUGE, Menu::P_NONE, shifts, cfg.clockShift,
+                       "Move the DS clock ahead for events tied to the time of day, the weekday or the season.",
+                       "Going back to an earlier time can hold up the game's daily events for a while.");
+            }
             section("ASSIST", Glass::I_REWIND);
             toggle(M_AUTO_STATE, "AUTO SAVE STATE", Glass::I_SAVE, Menu::P_NONE, cfg.autoState,
                    "Keep a separate DS state every minute, when backgrounded and on exit. Manual slots stay as they are.",
@@ -12080,6 +12111,9 @@ int main(int argc, char** argv)
             case M_LEVELCAPWARN: cfg.levelCapWarn = !cfg.levelCapWarn; cfg.Save(opt.config); break;
             case M_ZOOM:cfg.zoom=!cfg.zoom;cfg.Save(opt.config);break;
             case M_ZOOM_TEXT:cfg.zoomText=!cfg.zoomText;cfg.Save(opt.config);break;
+            case M_CLOCK_SHIFT:
+                cfg.clockShift=(cfg.clockShift+(dir<0?kClockShiftCount-1:1))%kClockShiftCount;
+                g_clockShift=cfg.clockShift;SetClock(*nds,false);cfg.Save(opt.config);break;
             case M_SLOW_MOTION:cfg.slowDivisor=dir<0?(cfg.slowDivisor==1?4:cfg.slowDivisor==4?2:1):(cfg.slowDivisor==1?2:cfg.slowDivisor==2?4:1);cfg.Save(opt.config);break;
             case M_TURBO_A:cfg.turboA=!cfg.turboA;cfg.Save(opt.config);break;
             case M_REWIND_MB:

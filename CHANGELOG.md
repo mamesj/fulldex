@@ -47,6 +47,7 @@
 - **GBA games: cheat codes of your own** (Reddit, Odin 3). Action Replay, GameShark and CodeBreaker codes now work in the GBA games, as they do in the DS games: a text file in the cheats folder named after the game's code (`BPEE.txt` for Emerald) or after the ROM, a cheat's name on a line and its code under it. They are listed in CHEATS after the 15 built-in ones, ROM hacks included, and which are on is kept.
 - **DS fast forward held on its button stays fast in menus** (Discord, Totakeke). A new direction pressed in a menu or battle no longer drops to normal speed for a quarter second; that cursor help now comes with SMART FAST (Settings > Playback), which already keeps text and choices at normal speed.
 - **Android: the touch controls' MENU button can be hidden** (Discord, Obby). In the layout editor, HIDE now takes MENU off too, as the phone's Back button opens the menu as well. The editor's hints are now in every language.
+- **GAME CLOCK** (Settings > Playback, Discord request). Moves the DS clock ahead of the real time, by 6 to 18 hours, 1 to 3 days or 1 to 3 months, for events tied to the time of day, the weekday or the season (Black and White's seasons change each month). REAL TIME, the default, keeps it as before.
 
 ## FullDex 1.8 (26 November 2026)
 

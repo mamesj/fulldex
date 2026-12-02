@@ -1477,7 +1477,20 @@
       "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "UN ROM HACK: POR AHORA, LOS ROM HACKS DE 3DS SE JUEGAN EN WINDOWS Y LINUX",
       "DRAG A CONTROL. - / + RESIZE IT, HIDE TAKES IT OFF.": "ARRASTRA UN CONTROL. - / + CAMBIA SU TAMAÑO, OCULTAR LO QUITA.",
       "MENU STAYS: IT OPENS THE MENU.": "MENU SE QUEDA: ABRE EL MENÚ.",
-      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "EL BOTÓN ATRÁS DEL MÓVIL TAMBIÉN ABRE EL MENÚ."
+      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "EL BOTÓN ATRÁS DEL MÓVIL TAMBIÉN ABRE EL MENÚ.",
+      "GAME CLOCK": "RELOJ DEL JUEGO",
+      "REAL TIME": "HORA REAL",
+      "+6 HOURS": "+6 HORAS",
+      "+12 HOURS": "+12 HORAS",
+      "+18 HOURS": "+18 HORAS",
+      "+1 DAY": "+1 DÍA",
+      "+2 DAYS": "+2 DÍAS",
+      "+3 DAYS": "+3 DÍAS",
+      "+1 MONTH": "+1 MES",
+      "+2 MONTHS": "+2 MESES",
+      "+3 MONTHS": "+3 MESES",
+      "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "Adelanta el reloj de la DS para eventos ligados a la hora, el día de la semana o la estación.",
+      "Going back to an earlier time can hold up the game's daily events for a while.": "Volver a una hora anterior puede retrasar un tiempo los eventos diarios del juego."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -2956,7 +2969,20 @@
       "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "UN ROM HACK: PER ORA I ROM HACK 3DS SI GIOCANO SU WINDOWS E LINUX",
       "DRAG A CONTROL. - / + RESIZE IT, HIDE TAKES IT OFF.": "TRASCINA UN COMANDO. - / + LO RIDIMENSIONA, NASCONDI LO TOGLIE.",
       "MENU STAYS: IT OPENS THE MENU.": "MENU RESTA: APRE IL MENU.",
-      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "ANCHE IL TASTO INDIETRO DEL TELEFONO APRE IL MENU."
+      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "ANCHE IL TASTO INDIETRO DEL TELEFONO APRE IL MENU.",
+      "GAME CLOCK": "OROLOGIO DEL GIOCO",
+      "REAL TIME": "ORA REALE",
+      "+6 HOURS": "+6 ORE",
+      "+12 HOURS": "+12 ORE",
+      "+18 HOURS": "+18 ORE",
+      "+1 DAY": "+1 GIORNO",
+      "+2 DAYS": "+2 GIORNI",
+      "+3 DAYS": "+3 GIORNI",
+      "+1 MONTH": "+1 MESE",
+      "+2 MONTHS": "+2 MESI",
+      "+3 MONTHS": "+3 MESI",
+      "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "Porta avanti l'orologio del DS per eventi legati all'ora, al giorno della settimana o alla stagione.",
+      "Going back to an earlier time can hold up the game's daily events for a while.": "Tornare a un'ora precedente può bloccare per un po' gli eventi giornalieri del gioco."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4435,7 +4461,20 @@
       "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "UN ROM HACK : POUR L'INSTANT, LES ROM HACKS 3DS SE JOUENT SUR WINDOWS ET LINUX",
       "DRAG A CONTROL. - / + RESIZE IT, HIDE TAKES IT OFF.": "FAIS GLISSER UNE COMMANDE. - / + LA REDIMENSIONNE, MASQUER LA RETIRE.",
       "MENU STAYS: IT OPENS THE MENU.": "MENU RESTE : IL OUVRE LE MENU.",
-      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "LE BOUTON RETOUR DU TÉLÉPHONE OUVRE AUSSI LE MENU."
+      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "LE BOUTON RETOUR DU TÉLÉPHONE OUVRE AUSSI LE MENU.",
+      "GAME CLOCK": "HORLOGE DU JEU",
+      "REAL TIME": "HEURE RÉELLE",
+      "+6 HOURS": "+6 HEURES",
+      "+12 HOURS": "+12 HEURES",
+      "+18 HOURS": "+18 HEURES",
+      "+1 DAY": "+1 JOUR",
+      "+2 DAYS": "+2 JOURS",
+      "+3 DAYS": "+3 JOURS",
+      "+1 MONTH": "+1 MOIS",
+      "+2 MONTHS": "+2 MOIS",
+      "+3 MONTHS": "+3 MOIS",
+      "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "Avance l'horloge de la DS pour les événements liés à l'heure, au jour de la semaine ou à la saison.",
+      "Going back to an earlier time can hold up the game's daily events for a while.": "Revenir à une heure antérieure peut bloquer un moment les événements quotidiens du jeu."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -5914,7 +5953,20 @@
       "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "EIN ROM-HACK: 3DS-ROM-HACKS LAUFEN VORERST UNTER WINDOWS UND LINUX",
       "DRAG A CONTROL. - / + RESIZE IT, HIDE TAKES IT OFF.": "ZIEH EIN STEUERELEMENT. - / + ÄNDERT DIE GRÖSSE, AUSBLENDEN NIMMT ES WEG.",
       "MENU STAYS: IT OPENS THE MENU.": "MENU BLEIBT: ES ÖFFNET DAS MENÜ.",
-      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "DIE ZURÜCK-TASTE DES HANDYS ÖFFNET DAS MENÜ AUCH."
+      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "DIE ZURÜCK-TASTE DES HANDYS ÖFFNET DAS MENÜ AUCH.",
+      "GAME CLOCK": "SPIELUHR",
+      "REAL TIME": "ECHTZEIT",
+      "+6 HOURS": "+6 STUNDEN",
+      "+12 HOURS": "+12 STUNDEN",
+      "+18 HOURS": "+18 STUNDEN",
+      "+1 DAY": "+1 TAG",
+      "+2 DAYS": "+2 TAGE",
+      "+3 DAYS": "+3 TAGE",
+      "+1 MONTH": "+1 MONAT",
+      "+2 MONTHS": "+2 MONATE",
+      "+3 MONTHS": "+3 MONATE",
+      "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "Stellt die DS-Uhr vor, für Ereignisse, die an Tageszeit, Wochentag oder Jahreszeit hängen.",
+      "Going back to an earlier time can hold up the game's daily events for a while.": "Zurück zu einer früheren Zeit kann die täglichen Ereignisse des Spiels eine Weile aufhalten."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7393,7 +7445,20 @@
       "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "ROMハック: 3DSのROMハックは今のところWINDOWSとLINUXでプレイできます",
       "DRAG A CONTROL. - / + RESIZE IT, HIDE TAKES IT OFF.": "操作をドラッグ。- / + で大きさ、非表示で消します。",
       "MENU STAYS: IT OPENS THE MENU.": "MENUは残ります: メニューを開くためです。",
-      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "スマホの戻るボタンでもメニューが開きます。"
+      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "スマホの戻るボタンでもメニューが開きます。",
+      "GAME CLOCK": "ゲームの時計",
+      "REAL TIME": "現在時刻",
+      "+6 HOURS": "+6時間",
+      "+12 HOURS": "+12時間",
+      "+18 HOURS": "+18時間",
+      "+1 DAY": "+1日",
+      "+2 DAYS": "+2日",
+      "+3 DAYS": "+3日",
+      "+1 MONTH": "+1か月",
+      "+2 MONTHS": "+2か月",
+      "+3 MONTHS": "+3か月",
+      "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "時間帯・曜日・季節で起きるイベントのために、DSの時計を進めます。",
+      "Going back to an earlier time can hold up the game's daily events for a while.": "時刻を前に戻すと、ゲームの毎日のイベントがしばらく止まることがあります。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -8872,7 +8937,20 @@
       "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "롬 해킹: 3DS 롬 해킹은 지금은 WINDOWS와 LINUX에서 플레이할 수 있습니다",
       "DRAG A CONTROL. - / + RESIZE IT, HIDE TAKES IT OFF.": "조작을 끌어 옮기세요. - / +로 크기, 숨기기로 없앱니다.",
       "MENU STAYS: IT OPENS THE MENU.": "MENU는 남습니다: 메뉴를 엽니다.",
-      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "휴대폰의 뒤로 버튼으로도 메뉴가 열립니다."
+      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "휴대폰의 뒤로 버튼으로도 메뉴가 열립니다.",
+      "GAME CLOCK": "게임 시계",
+      "REAL TIME": "실제 시간",
+      "+6 HOURS": "+6시간",
+      "+12 HOURS": "+12시간",
+      "+18 HOURS": "+18시간",
+      "+1 DAY": "+1일",
+      "+2 DAYS": "+2일",
+      "+3 DAYS": "+3일",
+      "+1 MONTH": "+1개월",
+      "+2 MONTHS": "+2개월",
+      "+3 MONTHS": "+3개월",
+      "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "시간대, 요일, 계절에 따른 이벤트를 위해 DS 시계를 앞당깁니다.",
+      "Going back to an earlier time can hold up the game's daily events for a while.": "이전 시간으로 되돌리면 게임의 매일 이벤트가 한동안 멈출 수 있습니다."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -10351,7 +10429,20 @@
       "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "UM ROM HACK: POR ENQUANTO, ROM HACKS DE 3DS SÃO JOGADOS NO WINDOWS E NO LINUX",
       "DRAG A CONTROL. - / + RESIZE IT, HIDE TAKES IT OFF.": "ARRASTE UM CONTROLE. - / + MUDA O TAMANHO, OCULTAR O TIRA.",
       "MENU STAYS: IT OPENS THE MENU.": "MENU FICA: ELE ABRE O MENU.",
-      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "O BOTÃO VOLTAR DO CELULAR TAMBÉM ABRE O MENU."
+      "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.": "O BOTÃO VOLTAR DO CELULAR TAMBÉM ABRE O MENU.",
+      "GAME CLOCK": "RELÓGIO DO JOGO",
+      "REAL TIME": "HORA REAL",
+      "+6 HOURS": "+6 HORAS",
+      "+12 HOURS": "+12 HORAS",
+      "+18 HOURS": "+18 HORAS",
+      "+1 DAY": "+1 DIA",
+      "+2 DAYS": "+2 DIAS",
+      "+3 DAYS": "+3 DIAS",
+      "+1 MONTH": "+1 MÊS",
+      "+2 MONTHS": "+2 MESES",
+      "+3 MONTHS": "+3 MESES",
+      "Move the DS clock ahead for events tied to the time of day, the weekday or the season.": "Adianta o relógio do DS para eventos ligados à hora, ao dia da semana ou à estação.",
+      "Going back to an earlier time can hold up the game's daily events for a while.": "Voltar a uma hora anterior pode atrasar por um tempo os eventos diários do jogo."
     }
   }
 }
