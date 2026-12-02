@@ -12773,6 +12773,34 @@ int main(int argc, char** argv)
                 }
                 else refreshes = 1;
             }
+            // (FD-07: what the frames chosen above came to, timed. Where the picture's own work (its
+            // upload, the wait for the screen) is more than the measures say, a Pixel 9 Pro XL in
+            // Black's overworld ran 2 frames a picture 47 ms apart: 0.7x, slower than no fast forward.
+            // Under 1.15x over half a second, two more frames a picture, up to the speed set.)
+            if (!opt.headless)
+            {
+                // (ran: the DS frames run since t0, as many a picture as speed was each time.)
+                static uint32_t t0 = 0, seen = 0, ran = 0;
+                static int extra = 0, last = 0;
+                const uint32_t now = SDL_GetTicks();
+                if (now - seen > 1000) { extra = 0; t0 = now; ran = 0; last = 0; }
+                seen = now;
+                ran += (uint32_t)last;
+                if (now - t0 >= 500)
+                {
+                    const double x = (double)ran / ((now - t0) * 0.06);
+                    if (x < 1.15 && speed + extra < cfg.fastSpeed)
+                    {
+                        const int before = speed + extra;
+                        extra += 2;
+                        fprintf(stderr, "[ff] %.2fx with %d frames a picture: %d now (FD-07)\n", x, before, std::min(cfg.fastSpeed, speed + extra));
+                    }
+                    t0 = now;
+                    ran = 0;
+                }
+                speed = std::min(cfg.fastSpeed, speed + extra);
+                last = speed;
+            }
         }
         // Fast forward where the game's 3D runs at 30 pictures a second (the gen 4 overworld: a
         // new 3D frame every second display frame): an odd number of frames a picture (3x, as
