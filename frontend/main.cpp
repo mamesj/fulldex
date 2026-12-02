@@ -102,6 +102,9 @@
 #include "merged.h"
 #include "audiostretch.h"
 #include "../gba/frontend/fast_forward_audio.h"
+#ifdef _WIN32
+#include <io.h> // (_commit, _fileno: FlushSave)
+#endif
 #include "ff_music.h"
 #include "boundless_presentation.h"
 #include "menu_drag.h"
@@ -379,10 +382,13 @@ int LogLevel = 2;
 static std::vector<uint8_t> SaveData;
 static bool SaveIsDirty = false;
 
+static unsigned SaveWrites = 0; // counts the game's writes to its save (the main loop flushes once they stop)
+
 void SaveDirty(const uint8_t* data, uint32_t len)
 {
     SaveData.assign(data, data + len);
     SaveIsDirty = true;
+    SaveWrites++;
 }
 }
 
@@ -605,6 +611,11 @@ static bool FlushSave(const std::string& path)
 #if defined(__linux__)
     if (ok) ok = fflush(f) == 0;
     if (ok) ok = fsync(fileno(f)) == 0;
+#elif defined(_WIN32)
+    // (Windows too: the data reaches the disk before the rename, so a crash or power cut right
+    // after leaves the old save or the new one, never a short file in its place.)
+    if (ok) ok = fflush(f) == 0;
+    if (ok) ok = _commit(_fileno(f)) == 0;
 #endif
     ok = fclose(f) == 0 && ok;
     if (!ok) { fprintf(stderr, "cannot finish writing save %s\n", tmp.c_str()); return false; }
@@ -1484,6 +1495,9 @@ struct Pads
             controllers.push_back(c);
             const char* name = SDL_GameControllerName(c);
             fprintf(stderr, "controller: %s\n", name ? name : "?");
+            // (Its mapping too: which of the device's axes and buttons SDL takes for the left stick,
+            // the D-pad and the rest, for reports of a stick moving the wrong way, #202.)
+            if (char* mapping = SDL_GameControllerMapping(c)) { fprintf(stderr, "controller mapping: %s\n", mapping); SDL_free(mapping); }
             return name ? name : "";
         }
 #ifdef SSR_PHONE
@@ -1660,7 +1674,7 @@ static bool ZoomPressed(const PadState& now, const PadState& before, const Contr
 
 // DS buttons from the controller. With byLabel the button printed "A" is A on any pad;
 // otherwise the DS diamond is mapped by position (right = A, bottom = B).
-static uint32_t PadKeys(const PadState& p, bool byLabel)
+static uint32_t PadKeys(const PadState& p, bool byLabel, bool holdDirs = false)
 {
     uint32_t k = 0;
     if (p.btn[byLabel ? PAD_A : PAD_B]) k |= 1 << KEY_A;
@@ -1675,6 +1689,21 @@ static uint32_t PadKeys(const PadState& p, bool byLabel)
     if (p.btn[PAD_DOWN] || p.ly > 0.5f) k |= 1 << KEY_DOWN;
     if (p.btn[PAD_LEFT] || p.lx < -0.5f) k |= 1 << KEY_LEFT;
     if (p.btn[PAD_RIGHT] || p.lx > 0.5f) k |= 1 << KEY_RIGHT;
+    // (A direction let go for under 45 ms is still held, in the game as in the menus: an 8BitDo
+    // Lite 2 on an iPad (#202) drops the D-pad for a moment while it is held, and the player took
+    // two steps for one press.)
+    if (!holdDirs) return k;
+    static Uint32 seenAt[4] = {};
+    static uint32_t held = 0;
+    const Uint32 now = SDL_GetTicks();
+    static const int dirs[4] = { KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT };
+    for (int i = 0; i < 4; i++)
+    {
+        const uint32_t bit = 1u << dirs[i];
+        if (k & bit) seenAt[i] = now;
+        else if ((held & bit) && now - seenAt[i] < 45) k |= bit;
+    }
+    held = k;
     return k;
 }
 
@@ -12534,7 +12563,7 @@ int main(int argc, char** argv)
             PadState toGame = ps;
             if (cfg.startMenu && ctrlStart && !softResetHeld) toGame.btn[PAD_START] = touchStart; // (START is the menu's, but for the soft reset)
             if (fdNav.open) toGame = PadState(); // (FULLDEX NAV's buttons are its own)
-            keys |= PadKeys(toGame, cfg.byLabel);
+            keys |= PadKeys(toGame, cfg.byLabel, true);
             // Only presses made while the command strip is up count; anything done in the bag or
             // party screens must not move it afterwards, and its next showing starts from the ROM.
             const bool stripUp = singleScreenFlag && (singleScreenFlag[1] == 1 || singleScreenFlag[1] == 2);
@@ -12623,12 +12652,12 @@ int main(int argc, char** argv)
                 if (!fits(oneRefresh, pipelined ? 0.95 : 1.0)) oneRefresh = 0;
                 for (int n = cfg.fastSpeed; n > oneRefresh && n >= 2; n--)
                     if (fits(n, 1.1)) { oneRefresh = n; break; }
-                // (A picture every refresh wherever two frames or more fit in one, whatever the speed
-                // set; a whole number of refreshes apart only where not even two fit. Fewer pictures
-                // of more frames each, 8x on a Steam Deck, which cannot run eight frames a refresh,
-                // was far choppier than 4x. Phones and the Switch too: they kept the older rule, a
-                // picture every refresh only within half the speed set, and stuttered the same way.)
-                if (oneRefresh >= 2) speed = oneRefresh;
+                // (A picture every refresh where the frames that fit in one are at least half the
+                // speed set: 8x on a Steam Deck, which fits four, is a smooth 4x rather than a choppy
+                // 8x. Where fewer fit, the speed set wins and the pictures are a whole number of
+                // refreshes apart: a phone that fits two or three (a Galaxy S23 at 540 lines) was held
+                // to 2-3x by the every-refresh rule in 1.8, where it had run 8x (FD-07).)
+                if (oneRefresh >= 2 && oneRefresh * 2 >= speed) speed = oneRefresh;
                 // Otherwise the pictures are shown a whole number of refreshes apart, as many as
                 // their frames take. Shown as each was ready, pictures 25 ms apart reached a
                 // 60 Hz screen 17 and 33 ms apart by turns, which is the judder in the
@@ -16109,10 +16138,17 @@ int main(int argc, char** argv)
             if (!WriteSnapshot(*nds, opt.stateSave, scriptClock)) fprintf(stderr, "snapshot failed\n");
         }
 
-        const bool cloudDirty = !opt.noSave && frame % 120 == 0 && Host::SaveIsDirty;
+        // The save is written out every 2 seconds while the game changes it, and also as soon as
+        // the game has finished writing it (no write for a quarter of a second): a player who
+        // closes the app right after saving (after the Elite Four, the credits' save) keeps it.
+        static unsigned flushedWrites = 0, quietFrames = 0;
+        if (Host::SaveWrites != flushedWrites) { flushedWrites = Host::SaveWrites; quietFrames = 0; }
+        else if (quietFrames < 1000) quietFrames++;
+        const bool flushNow = frame % 120 == 0 || (Host::SaveIsDirty && quietFrames == 15);
+        const bool cloudDirty = !opt.noSave && flushNow && Host::SaveIsDirty;
         if (!autoStateNote.empty()) { say(autoStateNote); autoStateNote.clear(); }
         if (autoStateTimer.Due(SDL_GetTicks(), autoStateAllowed && cfg.autoState && !autoStateBlocked, paused)) saveAutomatic();
-        if (!opt.noSave && frame % 120 == 0 && !FlushSave(opt.save))
+        if (!opt.noSave && flushNow && !FlushSave(opt.save))
             say("SAVE FAILED - CHECK DISK SPACE AND SAVE FOLDER");
         // (Cloud saves: the save just written goes up a little later; what happened at the start is said.)
         if (cloudDirty && !Host::SaveIsDirty) CloudAuto::Saved();

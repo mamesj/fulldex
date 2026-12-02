@@ -1040,6 +1040,15 @@ struct Metadata
         const bool b2=family=="IRE"||family=="IRD";
         auto msg=Narc(RomFile(rom,gen5?"a/0/0/2":hg?"a/0/2/7":"msgdata/pl_msg.narc"));
         auto bank=[&](int n){return n>=0&&n<(int)msg.size()?Text(msg[n],gen5):std::vector<std::string>{};};
+        // HeartGold and SoulSilver's text banks (the US numbers), or Origin HeartGold's (#295: built on
+        // the Japanese game with 817 banks, each moved 3 to 12 places; found by their sizes, so a
+        // translated copy is found too: 1,439 species names at 232 and 921 moves at 739).
+        struct HgBanks{int species=237,moves=750,items=222,itemDesc=221,places=279,abilities=720,trainerNames=729,trainerClasses=730,dex=803;} hgb;
+        if(hg&&msg.size()==817&&bank(237).size()<494&&bank(232).size()>=1400&&bank(739).size()>=900)
+        {
+            hgb={232,739,219,218,272,711,719,720,791};
+            fprintf(stderr,"[companion] Origin HeartGold's text banks\n");
+        }
         auto upper=[](std::string t){for(char& ch:t)ch=(char)std::toupper((unsigned char)ch);return t;};
         auto checked=[&](int n,int entry,const char* want)
         {
@@ -1054,10 +1063,10 @@ struct Metadata
             places=bank(109);
             LoadGen5National(rom);
         }
-        else {species=bank(gen5?70:hg?237:412);moves=bank(gen5?203:hg?750:647);items=bank(gen5?54:hg?222:392);
+        else {species=bank(gen5?70:hg?hgb.species:412);moves=bank(gen5?203:hg?hgb.moves:647);items=bank(gen5?54:hg?hgb.items:392);
         // HGSS item.c LoadItemDescription: msg_0221; Platinum TEXT_BANK_ITEM_DESCRIPTIONS: 391.
         // Black (U) text bank 53 is also identified by UPR ZX's gen5_offsets.ini.
-        places=bank(gen5?89:hg?279:433);}
+        places=bank(gen5?89:hg?hgb.places:433);}
         // (A hack whose text is laid out otherwise, as Origin HeartGold's (the Japanese game's, its
         // banks moved): nothing read from it, rather than other text in place of its names.)
         if(!gen5&&!b2&&(species.size()<494||moves.size()<400||items.size()<400))
@@ -1146,13 +1155,13 @@ struct Metadata
                 }
         }
         wildRecords=Narc(RomFile(rom,b2?"a/1/2/7":gen5?"a/1/2/6":hg?(ss?"a/1/3/6":"a/0/3/7"):"fielddata/encountdata/pl_enc_data.narc"));
-        itemDescriptions=bank(b2?63:gen5?53:hg?221:391);
-        descriptions=bank(b2?442:gen5?235:hg?(ss?804:803):706);abilities=b2?checked(374,1,"STENCH"):bank(gen5?182:hg?720:610);
+        itemDescriptions=bank(b2?63:gen5?53:hg?hgb.itemDesc:391);
+        descriptions=bank(b2?442:gen5?235:hg?(hgb.dex!=803?hgb.dex:ss?804:803):706);abilities=b2?checked(374,1,"STENCH"):bank(gen5?182:hg?hgb.abilities:610);
         // Trainer layouts and name banks are documented by UPR ZX Gen4/Gen5RomHandler.
         trainerData=Narc(RomFile(rom,b2?"a/0/9/1":gen5?"a/0/9/2":hg?"a/0/5/5":"poketool/trainer/trdata.narc"));
         trainerTeams=Narc(RomFile(rom,b2?"a/0/9/2":gen5?"a/0/9/3":hg?"a/0/5/6":"poketool/trainer/trpoke.narc"));
-        trainerNames=bank(b2?382:gen5?190:hg?729:618);
-        const auto trainerClasses=bank(b2?383:gen5?191:hg?730:619);
+        trainerNames=bank(b2?382:gen5?190:hg?hgb.trainerNames:618);
+        const auto trainerClasses=bank(b2?383:gen5?191:hg?hgb.trainerClasses:619);
         personal=Narc(RomFile(rom,gen5?"a/0/1/6":hg?"a/0/0/2":"poketool/personal/pl_personal.narc"));
         evolutions=Narc(RomFile(rom,gen5?"a/0/1/9":hg?"a/0/3/4":"poketool/personal/evo.narc"));
         learnsets=Narc(RomFile(rom,gen5?"a/0/1/8":hg?"a/0/3/3":"poketool/personal/wotbl.narc"));
