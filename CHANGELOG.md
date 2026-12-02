@@ -56,6 +56,7 @@
 - DS: a HeartGold hack that reports Platinum's game code (Light Platinum DS, #286) is no longer taken for Platinum: it plays as a hack of the Spanish HeartGold it was made on, with HeartGold's widescreen and layouts and a save of its own.
 - Launcher: Sort Games By has A To Z (by the name shown, within each kind of game). On the Switch, Sort steps through it too.
 - GBA: codes of your own are also found in the cheats folder chosen in FOLDERS, with the DS games' codes, as well as beside the GBA saves; the README says where.
+- Fast forward on phones: where the frames shown a picture came to less than normal speed (a Pixel 9 Pro XL in Black ran at 0.7x with fast forward on), it now times what it really does and runs more frames a picture: 1.3x there.
 
 ## FullDex 1.8 (26 November 2026)
 
