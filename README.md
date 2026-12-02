@@ -913,6 +913,53 @@ OLED in handheld mode; a PC has room to spare, and draws the same picture up to
 - **Native ports**: the dream, hopefully for all of them. Optimistic, but we're
   aiming for it.
 
+## Questions
+
+**Will an update lose my saves?** No: the update keeps your ROMs, saves and settings where they
+are, and a `backups` folder beside your saves keeps the last 8 versions of each
+([Use your own save](#use-your-own-save)). Still, copy your `saves` folder somewhere safe before
+any update. Updating by hand:
+- **PC:** unpack the new download over the old folder (or into a new one, then copy your `saves`,
+  `states`, `cheats` and `settings` folders across).
+- **Switch:** unzip the new all-in-one to the root of the SD card, over the old one. Saves stay in
+  `/switch/pokemon-ds-wide/saves/`. Keep any older one-game folders (`/switch/pokemon-black2-wide/`
+  and so on) until the game list shows SAVE FOUND for those games: their saves are in them.
+- **Android:** install the new APK over the one you have. Don't uninstall first: Android then
+  deletes the app's own folder (`Android/data/io.github.mamesj.pokemonds`), which can hold your
+  saves. A **Saves Folder** of your own (Settings > Game List) keeps them out of it.
+- **iPhone and iPad:** sideload the new IPA over the old app; your saves stay.
+
+**I pressed SAVE STATE when I meant LOAD STATE.** The state that was in that slot is kept
+beside it, and the slot's **LOAD PREVIOUS** brings it back. A state never touches your in-game save.
+
+**My 3DS game won't copy to the SD card** (Ultra Sun and Ultra Moon dumps are over 4 GB). A
+card formatted FAT32 can't hold a file over 4 GB. Use a card formatted exFAT (formatting erases
+the card: copy everything off it first), or keep the game on the phone's internal storage on Android.
+
+**Android won't install the APK** (Play Protect). It warns about apps from outside the Play
+Store: choose **More details > Install anyway** (the words vary a little between phones).
+
+**Does it do hardcore RetroAchievements?** No, casual only: save states, fast forward and
+cheats stay available ([RetroAchievements](#retroachievements)).
+
+**Which games?** The ones in [Supported games](#supported-games) and the ROM hacks built on
+them. Not Game Boy or Game Boy Color games, and not Sun and Moon (Ultra Sun and Ultra Moon are in).
+
+**Trade evolutions?** Trade through **the Hub**: a Pokémon moved or swapped with it arrives as a
+trade would, evolving on the way. Online trades and battles through the games' own menus need
+**NINTENDO WFC** ([Use your own save](#use-your-own-save)).
+
+**My save is from RetroArch** (or another emulator). A `.srm` from RetroArch's mGBA or melonDS
+core is a plain save: rename it to the game's save name (`emerald.sav`, `heartgold.sav` ...).
+A `.dsv` goes through the converter first ([Use your own save](#use-your-own-save)).
+
+**Cheats for Platinum or a ROM hack?** Every DS game has 15 built in, and a ROM hack can have its
+own: a text file named after the ROM ([Cheats](#cheats)).
+
+**Where are the Bag and the touch screen?** In the one widescreen picture, the touch screen's
+buttons are beside the action when the game needs them. The swap-screens button (on the Switch, a press
+of the right stick; set yours in **CONTROLS > KEYS AND BUTTONS**) shows the other screen at any time, and **SCREEN LAYOUT** in the settings has both DS screens side by side or stacked.
+
 ## Reporting a bug
 
 Open a **[bug report](https://github.com/mamesj/fulldex/issues/new?template=bug_report.yml)**
