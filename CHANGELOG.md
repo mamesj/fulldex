@@ -51,6 +51,7 @@
 - **Switch: ROMs in folders by system** (Discord request). The game list also looks in the folders inside `/switch/pokemon-ds-wide/roms/` (`roms/NDS`, `roms/3DS` and so on), as it already did for `roms/GBA`; saves stay in the `saves` folder as before.
 - **MORE ROM FOLDERS** (Windows and Linux, #232 and Discord). Settings > MORE ROM FOLDERS adds more folders to look in for games, besides the ROMs folder (another drive, an emulator's folder): their games join the list, their saves go in the saves folder as usual. Choosing a folder already added takes it out again.
 - **Game list: a long name no longer runs into NOT PLAYABLE** on its card; the name is made smaller, or shortened, to leave room for it.
+- **Touch controls editor: controls snap to a grid** (Discord, Miowo). A control you drag lands on a grid of 2% of the screen, so buttons line up with each other, and - / + change a control's size in exact steps.
 
 ## FullDex 1.8 (26 November 2026)
 

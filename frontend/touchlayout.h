@@ -146,8 +146,13 @@ struct Profile
     void Move(const Control& c, int w, int h, float x, float y)
     {
         auto& p = orientations[Orientation(w, h)][c.key];
-        p.x = std::clamp(x, c.rx, w - c.rx) / w;
-        p.y = std::clamp(y, c.ry, h - c.ry) / h;
+        // (On a grid of 2% of the screen, so controls line up with each other; kept on the screen.)
+        auto snap = [](float v, float lo, float hi, float span) {
+            const float g = std::round(v / span * 50.0f) / 50.0f * span;
+            return std::clamp(g, lo, hi) / span;
+        };
+        p.x = snap(std::clamp(x, c.rx, w - c.rx), c.rx, w - c.rx, (float)w);
+        p.y = snap(std::clamp(y, c.ry, h - c.ry), c.ry, h - c.ry, (float)h);
     }
     void Resize(const Control& current, int w, int h, float delta)
     {
@@ -155,7 +160,7 @@ struct Profile
         auto it = entries.find(current.key);
         if (it == entries.end())
             it = entries.emplace(current.key, Placement{current.x / w, current.y / h, 1}).first;
-        it->second.size = std::clamp(it->second.size + delta, 0.5f, 1.75f);
+        it->second.size = std::clamp(std::round((it->second.size + delta) * 20.0f) / 20.0f, 0.5f, 1.75f); // (exact 5% steps, no drift)
     }
     // Takes a control off the screen, or puts it back.
     bool ToggleHidden(const Control& current, int w, int h)
