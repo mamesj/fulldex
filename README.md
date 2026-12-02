@@ -267,7 +267,8 @@ Tell us how yours runs, with its `game.log`.
 
 1. Unzip it to the root of the SD card. It makes `/switch/pokemon-ds-wide/`
    with an empty `roms` folder inside.
-2. Copy your ROMs into `/switch/pokemon-ds-wide/roms/` (any names).
+2. Copy your ROMs into `/switch/pokemon-ds-wide/roms/` (any names; folders inside it, such as
+   `roms/NDS`, `roms/GBA` and `roms/3DS`, are looked in too).
 3. Hold R while starting any game, pick **Pokémon Fulldex**, then the
    game (started from the album there is not enough memory).
 

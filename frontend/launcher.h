@@ -1068,9 +1068,35 @@ inline void FindArt(Game& g, const std::string& listFolder)
 
 // The ROMs in a folder (and in its roms/ folder, with subfolder); their saves go in the folder
 // itself.
+// The folders right inside dir (not deeper), by name; "." and ".." and hidden ones left out.
+inline std::vector<std::string> SubFolders(const std::string& dir)
+{
+    std::vector<std::string> out;
+    if (DIR* d = opendir(dir.c_str()))
+    {
+        while (dirent* e = readdir(d))
+        {
+            if (e->d_name[0] == '.') continue;
+            const std::string p = dir + "/" + e->d_name;
+            struct stat st;
+            if (stat(p.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) out.push_back(p);
+        }
+        closedir(d);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+// (subfolder: also its roms/ folder and the folders right inside that one, such as roms/NDS, for a
+// card sorted by system.)
 inline void ScanFolder(const std::string& folder, std::vector<Game>& out, bool subfolder = true)
 {
-    for (const std::string& dir : { folder, subfolder ? folder + "/roms" : std::string() })
+    std::vector<std::string> dirs = { folder };
+    if (subfolder)
+    {
+        dirs.push_back(folder + "/roms");
+        for (const std::string& sub : SubFolders(folder + "/roms")) dirs.push_back(sub);
+    }
+    for (const std::string& dir : dirs)
     {
         if (dir.empty()) continue;
         DIR* d = opendir(dir.c_str());

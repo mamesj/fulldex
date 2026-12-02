@@ -1416,7 +1416,11 @@ std::vector<Launcher::Game> FindGames(const std::string& dir, bool& ownFolder)
     // Omega Ruby and Alpha Sapphire: the FullDex Builder's folders in /switch (n3ds.h).
     N3ds::AddSwitch(games);
     // (A dump of one with no folder in /switch yet: listed, to be set up on a PC.)
-    N3ds::AddSwitchDumps({ dir, dir + "/roms" }, games);
+    {
+        std::vector<std::string> where = { dir, dir + "/roms" };
+        for (const std::string& sub : Launcher::SubFolders(dir + "/roms")) where.push_back(sub); // (roms/3DS and the like)
+        N3ds::AddSwitchDumps(where, games);
+    }
     // (Their saves: a copy beside the game's folder kept the same as the game's own, n3ds.h.)
     for (Launcher::Game& g : games)
         if (g.platform == Launcher::N3DS && !g.needsSetup)

@@ -48,6 +48,7 @@
 - **DS fast forward held on its button stays fast in menus** (Discord, Totakeke). A new direction pressed in a menu or battle no longer drops to normal speed for a quarter second; that cursor help now comes with SMART FAST (Settings > Playback), which already keeps text and choices at normal speed.
 - **Android: the touch controls' MENU button can be hidden** (Discord, Obby). In the layout editor, HIDE now takes MENU off too, as the phone's Back button opens the menu as well. The editor's hints are now in every language.
 - **GAME CLOCK** (Settings > Playback, Discord request). Moves the DS clock ahead of the real time, by 6 to 18 hours, 1 to 3 days or 1 to 3 months, for events tied to the time of day, the weekday or the season (Black and White's seasons change each month). REAL TIME, the default, keeps it as before.
+- **Switch: ROMs in folders by system** (Discord request). The game list also looks in the folders inside `/switch/pokemon-ds-wide/roms/` (`roms/NDS`, `roms/3DS` and so on), as it already did for `roms/GBA`; saves stay in the `saves` folder as before.
 
 ## FullDex 1.8 (26 November 2026)
 
