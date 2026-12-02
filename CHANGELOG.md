@@ -59,6 +59,7 @@
 - Fast forward on phones: where the frames shown a picture came to less than normal speed (a Pixel 9 Pro XL in Black ran at 0.7x with fast forward on), it now times what it really does and runs more frames a picture: 1.3x there.
 - Black and Black 2, one screen: the save screen's card and YES / NO sit a little lower, below a phone's touch R button and the FPS counter, which covered YES.
 - Pause menu: moving between its tiles draws less (the chosen tile's glow), for phones where each move took about 25 ms.
+- European HeartGold and SoulSilver (English, revision 10): FLY, OPEN PC and the other quick actions, and the field-aware fast forward, now work there as in the US carts.
 
 ## FullDex 1.8 (26 November 2026)
 
