@@ -5640,6 +5640,21 @@ Put your ROMs in the roms folder beside FullDex on your SD card. They show up he
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Coloque suas ROMs (arquivos .nds, .gba e .3ds) na sua pasta de ROMs ou escolha outra. Elas aparecem aqui sozinhas.
 SET UP AGAIN	CONFIGURAR DE NOVO
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	AS PERGUNTAS DA PRIMEIRA INICIALIZAÇÃO DE NOVO: SUAS TELAS, O FORMATO DA IMAGEM, COMO VOCÊ JOGA E ONDE VÃO SUAS ROMS.
+
+# 3DS: Put On My iPhone
+Put On My iPhone	Colocar no meu iPhone
+Copy To Your iPhone	Copiar para o iPhone
+Building {} For Your iPhone	Criando {} para o seu iPhone
+Adding it to FullDex for iPhone	Adicionando ao FullDex para iPhone
+{} For Your iPhone Is Ready	{} para o seu iPhone está pronto
+It is in the folder that opens: {}, FullDex for iPhone and iPad with the game built in.	Está na pasta que se abre: {}, o FullDex para iPhone e iPad com o jogo incluído.
+Install it on your iPhone or iPad the way you installed FullDex, over the one you have: your games and saves stay.	Instale-o no seu iPhone ou iPad como instalou o FullDex, por cima do que já tem: seus jogos e saves continuam lá.
+Then {} runs at full speed.	Depois, {} roda em velocidade total.
+Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again.	Não foi possível encontrar o FullDex para iPhone. Baixe a versão do FullDex para iPhone (o arquivo .ipa) na pasta Downloads deste PC e tente de novo.
+This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC's Downloads folder and try again.	Este FullDex para iPhone ainda não tem jogos de 3DS. Baixe o mais recente na pasta Downloads deste PC e tente de novo.
+Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	Não foi possível adicionar ao FullDex para iPhone. Tente de novo; se falhar outra vez, informe-nos com o registro deste PC.
+{} IS READY FOR YOUR IPHONE	{} ESTÁ PRONTO PARA O SEU IPHONE
+MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CRIANDO {} PARA O SEU IPHONE: AS OPÇÕES DO JOGO MOSTRAM O ANDAMENTO
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {
