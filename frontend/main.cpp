@@ -2439,6 +2439,7 @@ int main(int argc, char** argv)
     if (!nds->ARM9.RecompEnable && !funcWatchOn && rc_num_chunks) rc_watch_attach(*nds);
     // OTHER VERSION POKEMON: both versions' wild Pokemon tables, from this ROM (exclusives.h).
     static GameMusic gameMusic;
+    gameMusic.trackSequencePlayback = boundlessPresentation;
     gameMusic.Attach(*nds);
     static VersionExclusives exclusives;
     // HMS WITHOUT TEACHING (hm_anywhere.h): the gen 4 games' party move check. Not for a ROM hack (its code may differ).
@@ -13840,7 +13841,7 @@ int main(int argc, char** argv)
 
             emuSpeed = speed;
             emuTapSlow = ffTapSlow;
-            ffMusicWanted = !boundlessPresentation && FfMusic::Supported() && !cfg.ffMute && !opt.lockstep;
+            ffMusicWanted = FfMusic::Supported() && !cfg.ffMute && !opt.lockstep;
 #ifndef __ANDROID__
             // (The copy's console made ahead, at the first frame or as FAST FORWARD SOUND is turned
             // on, not as fast forward starts: see FfMusic::Prepare. Here the frames' thread is

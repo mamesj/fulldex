@@ -44,6 +44,46 @@ struct GameMusic
     // each time a song starts or stops.)
     uint32_t musicOn = 0;
     unsigned musicEvent = 0;
+    // Boundless's battle transitions pause the field sequence, then resume it
+    // without sending another START_SEQ. A prepared sequence isn't playing yet.
+    bool trackSequencePlayback = false;
+    uint32_t preparedMusic = 0, pausedMusic = 0;
+
+    void MusicSequence(uint32_t id, unsigned player, bool music, bool paused)
+    {
+        const uint32_t bit = 1u << player, before = musicOn;
+        switch (id)
+        {
+        case 0x00: // START_SEQ
+        case 0x02: // PREPARE_SEQ
+            pausedMusic &= ~bit;
+            preparedMusic &= ~bit;
+            if (music && id == 0x02) preparedMusic |= bit;
+            if (music && id == 0x00) musicOn |= bit;
+            else musicOn &= ~bit;
+            break;
+        case 0x03: // START_PREPARED_SEQ
+            if (preparedMusic & bit) musicOn |= bit;
+            preparedMusic &= ~bit;
+            break;
+        case 0x04: // PAUSE_SEQ (the same command with a false flag resumes it)
+            if (paused && (musicOn & bit)) { musicOn &= ~bit; pausedMusic |= bit; }
+            else if (!paused && (pausedMusic & bit)) { pausedMusic &= ~bit; musicOn |= bit; }
+            break;
+        case 0x01: // STOP_SEQ
+            musicOn &= ~bit;
+            pausedMusic &= ~bit;
+            preparedMusic &= ~bit;
+            break;
+        }
+        // Starting a new song on an already active slot also changes the copy.
+        if (before != musicOn || (id == 0x00 && music))
+        {
+            musicEvent++;
+            if (Log) fprintf(stderr, "[sound] BGM event %u: command %u player %u pause %d (%04x -> %04x)\n",
+                             musicEvent, id, player, paused, before, musicOn);
+        }
+    }
 
     uint8_t* players = nullptr; // the sound processor's 16 players, once found
     unsigned searchWait = 0;
@@ -119,11 +159,14 @@ struct GameMusic
             {
                 const int tracks = Tracks(a1, a2);
                 isMusic[a0] = tracks >= 4;
-                if (isMusic[a0]) { musicOn |= 1u << a0; musicEvent++; }
+                if (trackSequencePlayback) MusicSequence(id, a0, isMusic[a0], false);
+                else if (isMusic[a0]) { musicOn |= 1u << a0; musicEvent++; }
                 else if (musicOn >> a0 & 1) { musicOn &= ~(1u << a0); musicEvent++; }
                 gameVolume[a0] = 0; // (the sound processor starts a player at full: PlayerInit)
                 if (Log) fprintf(stderr, "[sound] player %u starts a sequence of %d tracks: %s\n", a0, tracks, isMusic[a0] ? "music" : "effect");
             }
+            else if (trackSequencePlayback && a0 < 16 && (id == 0x01 || id == 0x03 || id == 0x04))
+                MusicSequence(id, a0, false, a1 != 0);
             else if (id == 0x01 && a0 < 16 && (musicOn >> a0 & 1)) // STOP_SEQ: the song on this player ends
             {
                 musicOn &= ~(1u << a0);
