@@ -13,6 +13,7 @@
 - **The Hub's Pokedex: Alola ends at 807**, and a row ends at the highest number the saves know. Meltan and Melmetal (808 and 809) are in no 3DS game, and with only Sun or Moon (802) Ultra Sun and Ultra Moon's new Pokemon were counted as missing (Discord, KazutoKaen).
 - **Steam Deck: one D-pad press moves the game list once.** Steam Input can send a press as both a controller direction and an arrow key, and the list moved two games; the second of the two is now let go for 150 ms (Discord, dilfat).
 - **Launcher in fullscreen: the mouse pointer hides once a controller is used**, and comes back when the mouse moves, as in the games (Discord, Hardscope).
+- **DS games: MUSIC turns the music down after a game is resumed** (#291). A song already playing when the game came back from its auto-resume state or a loaded state counted as a sound effect: MUSIC at 0 left it at full and SOUND EFFECTS turned it down. The songs playing are now read from the game's sound players when a state is taken in.
 
 ## FullDex 1.8 (26 November 2026)
 

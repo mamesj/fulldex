@@ -33,6 +33,7 @@ struct GameMusic
     bool Log = false;
 
     bool isMusic[16] = {};
+    bool seen[16] = {}; // a START_SEQ seen for this player, or its tracks read (Apply)
     // (Streamed music, as Black 2's opening: the main processor locks two hardware channels at
     // once (LOCK_CHANNEL, a mask of 2 or more), sets each up as PCM (SETUP_CHANNEL_PCM, its volume
     // in the third word's top byte) and fades them (CHANNEL_VOLUME: mask, volume). Those channels'
@@ -119,6 +120,7 @@ struct GameMusic
             {
                 const int tracks = Tracks(a1, a2);
                 isMusic[a0] = tracks >= 4;
+                seen[a0] = true;
                 if (isMusic[a0]) { musicOn |= 1u << a0; musicEvent++; }
                 else if (musicOn >> a0 & 1) { musicOn &= ~(1u << a0); musicEvent++; }
                 gameVolume[a0] = 0; // (the sound processor starts a player at full: PlayerInit)
@@ -161,6 +163,9 @@ struct GameMusic
         }
     }
 
+    // After a snapshot is loaded: the songs playing are read again from the players (Apply).
+    void Resumed() { std::fill(seen, seen + 16, false); }
+
     // Whether 16 players start here: player p's id (byte 1) is p, its flags (byte 0) at most 7.
     static bool PlayersAt(const uint8_t* m)
     {
@@ -202,6 +207,25 @@ struct GameMusic
             players = FindPlayers();
             if (!players) { searchWait = 120; return; }
             if (Log) fprintf(stderr, "[sound] the sound processor's players found\n");
+        }
+        // (A song that started before we were watching: the game resumed from a snapshot, or a
+        // restart that kept the song. No START_SEQ was seen for it, so its player would count as
+        // an effect: MUSIC did nothing and SOUND EFFECTS turned it down, #291. A playing player
+        // (flags bit 0) is music when its sequence holds 4 or more tracks (SNDPlayer.tracks, 16
+        // bytes from +8, 0xFF where unused), as at START_SEQ.)
+        for (int p = 0; p < 16; p++)
+        {
+            const uint8_t* pl = players + p * 0x24;
+            if (!(pl[0] & 1) || seen[p]) continue;
+            int tracks = 0;
+            for (int t = 0; t < 16; t++) tracks += pl[8 + t] != 0xFF;
+            seen[p] = true;
+            const bool music = tracks >= 4;
+            if (music == isMusic[p]) continue;
+            isMusic[p] = music;
+            if (music) musicOn |= 1u << p; else musicOn &= ~(1u << p);
+            musicEvent++;
+            if (Log) fprintf(stderr, "[sound] player %d already playing %d tracks: %s\n", p, tracks, music ? "music" : "effect");
         }
         for (int p = 0; p < 16; p++)
         {

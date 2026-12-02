@@ -2042,6 +2042,9 @@ static bool WriteSnapshot(NDS& nds, const std::string& path, uint32_t frame)
 // Snapshot file: 4-byte frame number, then the core's savestate.
 // *touched is set once the core has started to take the state in: a failure after that
 // leaves the console half-loaded (and its save replaced by the state's).
+// Snapshots taken in (any way): MUSIC reads again which songs are playing (game_music.h, Resumed).
+static unsigned g_snapshotLoads = 0;
+
 static bool ReadSnapshot(NDS& nds, const std::string& path, uint32_t* frame, bool* touched = nullptr)
 {
     if (touched) *touched = false;
@@ -2054,6 +2057,7 @@ static bool ReadSnapshot(NDS& nds, const std::string& path, uint32_t* frame, boo
     if (frame) memcpy(frame, blob.data(), 4);
     rc_reset();
     pk_nds_call_reset();
+    g_snapshotLoads++;
     return true;
 }
 
@@ -2382,6 +2386,7 @@ int main(int argc, char** argv)
     if (!nds->ARM9.RecompEnable && !funcWatchOn && rc_num_chunks) rc_watch_attach(*nds);
     // OTHER VERSION POKEMON: both versions' wild Pokemon tables, from this ROM (exclusives.h).
     static GameMusic gameMusic;
+    static unsigned gameMusicLoads = 0; // g_snapshotLoads when MUSIC last read the songs playing
     gameMusic.Attach(*nds);
     static VersionExclusives exclusives;
     // HMS WITHOUT TEACHING (hm_anywhere.h): the gen 4 games' party move check. Not for a ROM hack (its code may differ).
@@ -9674,6 +9679,7 @@ int main(int argc, char** argv)
             const double f0 = perfNow();
             nds->RunFrame();
             if (testMusicOffAt && rc_frame == testMusicOffAt) gameMusic.Music = 0;
+            if (gameMusicLoads != g_snapshotLoads) { gameMusicLoads = g_snapshotLoads; gameMusic.Resumed(); }
             gameMusic.Apply(); // (MUSIC / SOUND EFFECTS: a change heard at once)
             pokeActions.Frame();
             if (freeFlight.ownGame) pk_nds_call_frame(nds.get(), freeFlight.game); // (Diamond / Pearl: Free Flight's landing job)
@@ -11847,6 +11853,7 @@ int main(int argc, char** argv)
             case M_REWIND:
             {
                 auto bytes=rewindHistory.Pop();
+                g_snapshotLoads++;
                 if(!bytes.empty())
                 {
                     std::vector<u8> keep;
