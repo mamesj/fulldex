@@ -1472,7 +1472,9 @@
       "Back to normal speed as soon as the game carries on.": "Vuelve a la velocidad normal en cuanto el juego continúa.",
       "MUSIC THROUGH JINGLES": "MÚSICA DURANTE LAS FANFARRIAS",
       "While a jingle plays (a level up, an item), the game's music goes on silently instead of pausing, so it comes straight back.": "Mientras suena una fanfarria (subir de nivel, un objeto), la música del juego sigue en silencio en vez de pausarse, así vuelve al instante.",
-      "Off: it pauses, as on a DS, and comes back a note at a time.": "Desactivado: se pausa, como en una DS, y vuelve nota a nota."
+      "Off: it pauses, as on a DS, and comes back a note at a time.": "Desactivado: se pausa, como en una DS, y vuelve nota a nota.",
+      "COPYING THE DUMP": "COPIANDO EL VOLCADO",
+      "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "UN ROM HACK: POR AHORA, LOS ROM HACKS DE 3DS SE JUEGAN EN WINDOWS Y LINUX"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -2946,7 +2948,9 @@
       "Back to normal speed as soon as the game carries on.": "Torna alla velocità normale appena il gioco riprende.",
       "MUSIC THROUGH JINGLES": "MUSICA DURANTE I JINGLE",
       "While a jingle plays (a level up, an item), the game's music goes on silently instead of pausing, so it comes straight back.": "Mentre suona un jingle (un aumento di livello, uno strumento), la musica del gioco continua in silenzio invece di fermarsi, così torna subito.",
-      "Off: it pauses, as on a DS, and comes back a note at a time.": "Disattivato: si mette in pausa, come su un DS, e torna una nota alla volta."
+      "Off: it pauses, as on a DS, and comes back a note at a time.": "Disattivato: si mette in pausa, come su un DS, e torna una nota alla volta.",
+      "COPYING THE DUMP": "COPIA DEL DUMP",
+      "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "UN ROM HACK: PER ORA I ROM HACK 3DS SI GIOCANO SU WINDOWS E LINUX"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4420,7 +4424,9 @@
       "Back to normal speed as soon as the game carries on.": "Revient à la vitesse normale dès que le jeu reprend.",
       "MUSIC THROUGH JINGLES": "MUSIQUE PENDANT LES JINGLES",
       "While a jingle plays (a level up, an item), the game's music goes on silently instead of pausing, so it comes straight back.": "Pendant un jingle (une montée de niveau, un objet), la musique du jeu continue en silence au lieu de se mettre en pause, et revient aussitôt.",
-      "Off: it pauses, as on a DS, and comes back a note at a time.": "Désactivé : elle se met en pause, comme sur une DS, et revient note par note."
+      "Off: it pauses, as on a DS, and comes back a note at a time.": "Désactivé : elle se met en pause, comme sur une DS, et revient note par note.",
+      "COPYING THE DUMP": "COPIE DU DUMP",
+      "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "UN ROM HACK : POUR L'INSTANT, LES ROM HACKS 3DS SE JOUENT SUR WINDOWS ET LINUX"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -5894,7 +5900,9 @@
       "Back to normal speed as soon as the game carries on.": "Zurück zur normalen Geschwindigkeit, sobald das Spiel weiterläuft.",
       "MUSIC THROUGH JINGLES": "MUSIK BEI JINGLES",
       "While a jingle plays (a level up, an item), the game's music goes on silently instead of pausing, so it comes straight back.": "Während ein Jingle spielt (ein Levelaufstieg, ein Item), läuft die Spielmusik stumm weiter, statt zu pausieren, und ist sofort wieder da.",
-      "Off: it pauses, as on a DS, and comes back a note at a time.": "Aus: Sie pausiert wie auf einem DS und kommt Note für Note zurück."
+      "Off: it pauses, as on a DS, and comes back a note at a time.": "Aus: Sie pausiert wie auf einem DS und kommt Note für Note zurück.",
+      "COPYING THE DUMP": "DUMP WIRD KOPIERT",
+      "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "EIN ROM-HACK: 3DS-ROM-HACKS LAUFEN VORERST UNTER WINDOWS UND LINUX"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7368,7 +7376,9 @@
       "Back to normal speed as soon as the game carries on.": "ゲームが進み始めるとすぐに通常の速度に戻ります。",
       "MUSIC THROUGH JINGLES": "ファンファーレ中も音楽を続ける",
       "While a jingle plays (a level up, an item), the game's music goes on silently instead of pausing, so it comes straight back.": "ファンファーレ（レベルアップ、道具など）の間、ゲームの音楽は止まらずに無音で流れ続け、すぐに戻ります。",
-      "Off: it pauses, as on a DS, and comes back a note at a time.": "オフ：DSと同じく一時停止し、音がひとつずつ戻ります。"
+      "Off: it pauses, as on a DS, and comes back a note at a time.": "オフ：DSと同じく一時停止し、音がひとつずつ戻ります。",
+      "COPYING THE DUMP": "ダンプをコピー中",
+      "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "ROMハック: 3DSのROMハックは今のところWINDOWSとLINUXでプレイできます"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -8842,7 +8852,9 @@
       "Back to normal speed as soon as the game carries on.": "게임이 다시 진행되면 바로 보통 속도로 돌아갑니다.",
       "MUSIC THROUGH JINGLES": "팡파르 중에도 음악 유지",
       "While a jingle plays (a level up, an item), the game's music goes on silently instead of pausing, so it comes straight back.": "팡파르(레벨 업, 도구 등)가 나오는 동안 게임 음악이 멈추지 않고 소리 없이 계속 흘러 바로 돌아옵니다.",
-      "Off: it pauses, as on a DS, and comes back a note at a time.": "끄기: DS처럼 일시 정지하고 음이 하나씩 돌아옵니다."
+      "Off: it pauses, as on a DS, and comes back a note at a time.": "끄기: DS처럼 일시 정지하고 음이 하나씩 돌아옵니다.",
+      "COPYING THE DUMP": "덤프 복사 중",
+      "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "롬 해킹: 3DS 롬 해킹은 지금은 WINDOWS와 LINUX에서 플레이할 수 있습니다"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -10316,7 +10328,9 @@
       "Back to normal speed as soon as the game carries on.": "Volta à velocidade normal assim que o jogo continua.",
       "MUSIC THROUGH JINGLES": "MÚSICA DURANTE AS FANFARRAS",
       "While a jingle plays (a level up, an item), the game's music goes on silently instead of pausing, so it comes straight back.": "Enquanto toca uma fanfarra (subir de nível, um item), a música do jogo continua em silêncio em vez de pausar, e volta na hora.",
-      "Off: it pauses, as on a DS, and comes back a note at a time.": "Desligado: pausa, como num DS, e volta nota por nota."
+      "Off: it pauses, as on a DS, and comes back a note at a time.": "Desligado: pausa, como num DS, e volta nota por nota.",
+      "COPYING THE DUMP": "COPIANDO O DUMP",
+      "A ROM HACK: 3DS ROM HACKS PLAY ON WINDOWS AND LINUX FOR NOW": "UM ROM HACK: POR ENQUANTO, ROM HACKS DE 3DS SÃO JOGADOS NO WINDOWS E NO LINUX"
     }
   }
 }
