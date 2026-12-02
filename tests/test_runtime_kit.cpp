@@ -44,6 +44,13 @@ int main(int argc, char** argv)
     assert(Read(dest/"title.so")=="prepared game");
     assert(Read(dest/"data/user/main")=="player save");
     assert(Read(fs::u8path(game.rom))=="synthetic header only");
+    // A game's options list from an older kit is brought up to date; the player's choices are not touched.
+    Put(kit/"titles/0004000000055D00/profile.toml","name = \"Pokemon X\"\n[[option]]\nname = \"Outlines\"\n");
+    Put(dest/"titles/0004000000055D00/profile.toml","name = \"Pokemon X\"\n");
+    Put(dest/"data/settings.toml","Outlines = false\n");
+    assert(N3ds::MakeFolder(root.string(),game));
+    assert(Read(dest/"titles/0004000000055D00/profile.toml")==Read(kit/"titles/0004000000055D00/profile.toml"));
+    assert(Read(dest/"data/settings.toml")=="Outlines = false\n");
 #ifndef _WIN32
     assert((fs::status(dest/"tools/3dsrecomp").permissions()&fs::perms::owner_exec)!=fs::perms::none);
 #endif

@@ -1032,6 +1032,19 @@ inline bool MakeFolder(const std::string& appDir, const Launcher::Game& g)
             && !RuntimeKit::ReplaceWith(from / kAddon, to / kAddon, ec))
             fprintf(stderr, "[3ds] the add-on (%s) to %s: %s\n", kAddon, g.folder.c_str(), ec.message().c_str());
         ec.clear();
+        // (Each game's options kept as the kit has them, titles/<title id>/profile.toml: the program's own
+        // list of what can be changed, never the player's choices, which are in data/settings.toml. A
+        // folder made before a FullDex that added an option (OUTLINES for X, Y, Ultra Sun and Ultra Moon)
+        // kept the older list, CopyMissing never replacing a file, and the option never showed.)
+        for (fs::directory_iterator it(from / "titles", ec), end; !ec && it != end; it.increment(ec))
+        {
+            std::error_code e2;
+            const fs::path kit = it->path() / "profile.toml", mine = to / "titles" / it->path().filename() / "profile.toml";
+            if (fs::is_regular_file(kit, e2) && fs::is_regular_file(mine, e2) && !RuntimeKit::SameBytes(kit, mine)
+                && !RuntimeKit::ReplaceWith(kit, mine, e2))
+                fprintf(stderr, "[3ds] the game's options (%s) to %s: %s\n", it->path().filename().u8string().c_str(), g.folder.c_str(), e2.message().c_str());
+        }
+        ec.clear();
     }
 #if defined(__APPLE__) && TARGET_OS_OSX
     // (macOS: the copied program, its libraries and the compiler keep the download's quarantine mark,
