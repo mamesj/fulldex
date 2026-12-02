@@ -43,7 +43,17 @@ struct Profile
     // How much the controls show over the game, in percent (100: as they always were). One for
     // both orientations; written as a "visible" line, which older versions skip.
     int visible = 100;
-    static bool CanHide(const std::string& key) { return key != "MENU"; } // (the way to the menu stays)
+    // (The way to the menu stays: MENU can't be hidden, except on Android, where the phone's own Back
+    // opens the menu too.)
+    static bool CanHide(const std::string& key)
+    {
+#ifdef __ANDROID__
+        (void)key;
+        return true;
+#else
+        return key != "MENU";
+#endif
+    }
     static int Orientation(int w, int h) { return h > w ? 1 : 0; }
     static std::string Path(const std::string& config, const char* system)
     {
@@ -223,6 +233,7 @@ bool Edit(SDL_Renderer* renderer, Profile& profile, const std::string& path, Def
                     if (action == 1) chosen = (chosen + 1) % controls.size();
                     if (action == 2 || action == 3) working.Resize(controls[chosen], w, h, action == 2 ? -0.1f : 0.1f);
                     if (action == 4 && !working.ToggleHidden(controls[chosen], w, h)) notice = "MENU STAYS: IT OPENS THE MENU.";
+                    else if (action == 4 && controls[chosen].key == "MENU") notice = "THE PHONE'S BACK BUTTON OPENS THE MENU TOO.";
                     if (action == 5) working.NextVisible();
                     if (action == 6) working.orientations[Profile::Orientation(w, h)].clear();
                     if (action == 7) done = true;
@@ -290,7 +301,7 @@ bool Edit(SDL_Renderer* renderer, Profile& profile, const std::string& path, Def
             const int labelScale = std::min(font, rx * 2 >= (int)c.label.size() * 12 ? 2 : 1);
             canvas.Text(cx - ((int)c.label.size() * 6 - 1) * labelScale / 2, cy - 3 * labelScale, c.label, labelScale, 0xFFFFFFFF);
         }
-        text(12, ch - 68, notice, 0xFFC5D3E5);
+        text(12, ch - 68, UiLang::Tr(notice), 0xFFC5D3E5);
         const char* actions[] = { "PREV", "NEXT", "-", "+", controls[chosen].hidden ? "SHOW" : "HIDE", "VISIBILITY", "RESET", "CANCEL", "SAVE" };
         for (int i = 0; i < 9; ++i)
         {
