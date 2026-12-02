@@ -46,6 +46,7 @@
 // Cheats (CHEATS in the pause menu): Fulldex's, from its frontend folder (on the include path when
 // built into it). All off until the player turns one on.
 #if __has_include("gba_cheats.h")
+#include "folders.h"
 #include "gba_cheats.h"
 #define GBAW_CHEATS 1
 #endif
@@ -964,9 +965,15 @@ struct App
         const size_t dot = stem.rfind('.');
         if (dot != std::string::npos) stem = stem.substr(0, dot);
         std::string text, from;
-        for (const std::string& file : { folder + "/" + stem + ".txt", folder + "/" + code + ".txt" })
+        // (Looked for beside the GBA saves (their cheats folder), then in the cheats folder the
+        // player chose in FOLDERS, where the DS games' codes are.)
+        std::vector<std::string> files = { folder + "/" + stem + ".txt", folder + "/" + code + ".txt" };
+        if (!FolderSet::CheatsDir().empty() && FolderSet::CheatsDir() != folder)
+            for (const std::string& name : { stem, code }) files.push_back(FolderSet::CheatsDir() + "/" + name + ".txt");
+        for (const std::string& file : files)
             if (!code.empty() && ReadText(file, text)) { from = file; break; }
         if (from.empty()) return;
+        fprintf(stderr, "[gba] codes of your own: %s\n", from.c_str());
         // (A code line: hex digits, with spaces or a colon between, 12 or more of them. Anything else
         // is a cheat's name; a line starting with # is a note.)
         auto isCode = [](const std::string& l) {
