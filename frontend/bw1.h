@@ -64,11 +64,7 @@ public:
             fclose(f);
         }
         char code[5] = {};
-        if (FILE* f = fopen(romPath.c_str(), "rb"))
-        {
-            if (fseek(f, 0x0C, SEEK_SET) != 0 || fread(code, 1, 4, f) != 4) code[0] = 0;
-            fclose(f);
-        }
+        if (const std::string c = DsHackProfiles::PlayedCode(romPath); c.size() == 4) memcpy(code, c.data(), 4);
         on = IsGame(code, "IRBO") || IsGame(code, "IRAO");
         regionalMenu = RegionalProfiles::Find(code) != nullptr || std::string(code) == "IRBS"; // (Spanish Black: as when it had a profile)
         if (!on) return;

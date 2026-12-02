@@ -2260,6 +2260,9 @@ int main(int argc, char** argv)
 #endif
 
     std::vector<uint8_t> rom = ReadFile(opt.rom);
+    const bool heartGoldUnderPlatinum = DsHackProfiles::FixHeartGoldUnderPlatinum(rom);
+    if (heartGoldUnderPlatinum)
+        fprintf(stderr, "[rom] a HeartGold hack under Platinum's code: played as %s (#286)\n", DsHackProfiles::kHeartGoldUnderPlatinum);
     FuncWatch::RomPath = opt.rom; // (for a function table that reads its first bytes from it)
     // Pokemon SoulSilver (US): its new game's first menu is skipped (see where keys are sent).
     // (HeartGold too: the same game where it matters here.)
@@ -2517,6 +2520,7 @@ int main(int argc, char** argv)
             if (fseek(f, 0x0C, SEEK_SET) != 0 || fread(code, 1, 4, f) != 4) memset(code, 0, 4);
             fclose(f);
         }
+        if (heartGoldUnderPlatinum) memcpy(code, DsHackProfiles::kHeartGoldUnderPlatinum, 4);
         if (portableRom.overlays.Open(opt.rom))
             rc_portable_load(code, [](void* user, int id, unsigned* size, unsigned* ram) -> const unsigned char* {
                 return static_cast<PortableRom*>(user)->Read(id, size, ram);
@@ -3452,11 +3456,7 @@ int main(int argc, char** argv)
         bw1.battleButtons = cfg.battleButtons;
         {
             char code[5] = {};
-            if (FILE* rf = fopen(opt.rom.c_str(), "rb"))
-            {
-                if (fseek(rf, 0x0C, SEEK_SET) != 0 || fread(code, 1, 4, rf) != 4) code[0] = 0;
-                fclose(rf);
-            }
+            if (const std::string c = DsHackProfiles::PlayedCode(opt.rom); c.size() == 4) memcpy(code, c.data(), 4);
             // These modifications use the original game's heap and encounter layouts. A hack
             // keeping the same game code may have repurposed either, so do not attach them.
             // (Three chunks deep for ZOOM AND LOOK AROUND: fixed as the game starts, as the map's memory is sized once

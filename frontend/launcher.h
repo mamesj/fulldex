@@ -728,6 +728,10 @@ inline bool ReadGame(const std::string& rom, const std::string& folder, Game& g)
         g.code.assign((const char*)header + 0x0C, 4);
         for (char c : g.code)
             if (c < 0x20 || c > 0x7E) ok = false;
+        if (ok && DsHackProfiles::HeartGoldUnderPlatinum(header, [&](uint32_t at, uint8_t* to, size_t n) {
+                return (uint64_t)at + n <= (uint64_t)info.st_size && fseek(f, (long)at, SEEK_SET) == 0 && fread(to, 1, n, f) == n;
+            }))
+            g.code = DsHackProfiles::kHeartGoldUnderPlatinum;
     }
     // The banner: version, CRCs, then the icon's 4-bit pixels (4x4 tiles of 8x8), its 16
     // colours (BGR555, the first transparent) and the title in six languages (UTF-16).
