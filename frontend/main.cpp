@@ -103,6 +103,7 @@
 #include "audiostretch.h"
 #include "../gba/frontend/fast_forward_audio.h"
 #include "ff_music.h"
+#include "boundless_presentation.h"
 #include "menu_drag.h"
 #include "companion_tabs.h"
 #include "fulldex_nav.h"
@@ -1125,6 +1126,11 @@ static std::unique_ptr<NDS> MakeConsole(const std::vector<uint8_t>& rom, const s
     // Black 2 and White 2 (US) get 8 MB of main RAM, for their wider map (frontend/bw2map.h).
     const bool largeMainRAM = !AchievementsOn && Bw2Map::WantsLargeRAM(rom);
     NDSCart::NDSCartArgs cartArgs;
+    if (const auto* hack = DsHackProfiles::Match(rom.data(), rom.size()))
+    {
+        cartArgs.ROMParamsCode = DsHackProfiles::CartridgeCode(*hack);
+        cartArgs.RetailSaveMemType = hack->saveMemType;
+    }
     if (!sav.empty())
     {
         cartArgs.SRAM = std::make_unique<u8[]>(sav.size());
@@ -1607,7 +1613,7 @@ static PadState RemapPad(const PadState& p, const Controls::Bindings& b, bool by
         const int in = b.Pad(a, byLabel);
         if (in < 0) continue;
         used[in] = true;
-        if (a == Controls::FAST) o.rt = in == Controls::IN_RT ? p.rt : on(in) ? 1.0f : 0.0f;
+        if (a == Controls::FAST) o.rt = in == Controls::IN_RT ? p.rt : in == Controls::IN_LT ? p.lt : on(in) ? 1.0f : 0.0f;
         else if (a == Controls::SAVE || a == Controls::LOAD || a == Controls::RESET) {} // physical press shortcuts
         else
         {
@@ -2197,6 +2203,13 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    if (const auto* hack = DsHackProfiles::Match(rom.data(), rom.size()))
+    {
+        opt.romHack = true;
+        opt.recomp = false;
+        fprintf(stderr, "[romhacks] %s: cartridge %s, base %s; ROM unchanged\n", hack->name, hack->code, hack->base);
+    }
+
     // Clean regional releases must match their validated profile. Recognised ROM hacks
     // deliberately change its bytes, revision or size; they use normal emulation instead.
     if (const char* problem = RegionalProfiles::Check(rom.data(),rom.size()))
@@ -2269,6 +2282,36 @@ int main(int argc, char** argv)
     if (!nds) return 1;
     // Cheats (cheats.h): from the cheats folder beside the saves, the ones that are on running
     // from the start. (Not in a lockstep test, which compares two runs of the game as it is.)
+    const bool boundlessPresentation = DsHackProfiles::Match(rom.data(), rom.size()) != nullptr;
+    std::vector<uint8_t> boundlessFieldAreas;
+    if (boundlessPresentation)
+    {
+        // Use this ROM's location bank and headers rather than vanilla zone IDs.
+        const auto banks = Companion::Narc(Companion::RomFile(rom, "a/0/0/2"));
+        const auto zones = Companion::Narc(Companion::RomFile(rom, "a/0/1/2"));
+        if (banks.size() > 109 && !zones.empty() && zones[0].size() % 48 == 0)
+        {
+            const auto names = Companion::Text(banks[109], true);
+            for (size_t at = 0; at < zones[0].size(); at += 48)
+            {
+                const unsigned location = zones[0][at + 0x1A];
+                const std::string name = location < names.size() ? names[location] : "";
+                boundlessFieldAreas.push_back(name == "Castelia Sewers" || name == "Desert Resort" ? 1 :
+                    name.find("star Studios") != std::string::npos ? 2 : 0);
+            }
+        }
+    }
+    auto boundlessArea = [&]() -> unsigned {
+        auto valid = [](uint32_t ptr, uint32_t size) { return ptr >= 0x02000000 && ptr <= 0x02400000 - size && !(ptr & 3); };
+        auto read = [&](uint32_t at) { uint32_t v; memcpy(&v, nds->MainRAM + (at - 0x02000000), 4); return v; };
+        if (boundlessFieldAreas.empty()) return 0;
+        const uint32_t field = read(0x021410F4); // Gen 5 GameSystem pointer; same as verified checks for this ROM.
+        if (!valid(field, 0x20)) return 0;
+        const uint32_t data = read(field + 0x1C);
+        if (!valid(data, 0x118)) return 0;
+        const size_t zone = read(data + 0x114) & 0xffff;
+        return zone < boundlessFieldAreas.size() ? boundlessFieldAreas[zone] : 0;
+    };
     Cheats::List cheats;
     const std::string gameCode = rom.size() >= 0x200 ? std::string((const char*)&rom[0x0C], 4) : std::string();
     if (!opt.lockstep && rom.size() >= 0x200)
@@ -2314,7 +2357,7 @@ int main(int argc, char** argv)
     // The cartridge has its own copy now; Black 2's ROM is about 300 MB, which counts on the Switch.
     const int companionRevision=rom.size()>0x1E?rom[0x1E]:-1;
     // (A hack with a code of its own, Boundless Black 2's, read as its game: Black 2's save and text.)
-    const std::string companionCode=OwnCodeHackBase(gameCode)?OwnCodeHackBase(gameCode):gameCode;
+    const std::string companionCode=boundlessPresentation?BaseGameCode(gameCode):gameCode;
     Companion::Profile companionProfile=Companion::ProfileFor(companionCode,companionRevision);
     Companion::Metadata companionMetadata;
     companionMetadata.Load(rom,companionCode,companionProfile);
@@ -2396,6 +2439,7 @@ int main(int argc, char** argv)
     if (!nds->ARM9.RecompEnable && !funcWatchOn && rc_num_chunks) rc_watch_attach(*nds);
     // OTHER VERSION POKEMON: both versions' wild Pokemon tables, from this ROM (exclusives.h).
     static GameMusic gameMusic;
+    gameMusic.trackSequencePlayback = boundlessPresentation;
     gameMusic.Attach(*nds);
     static VersionExclusives exclusives;
     // HMS WITHOUT TEACHING (hm_anywhere.h): the gen 4 games' party move check. Not for a ROM hack (its code may differ).
@@ -3197,6 +3241,10 @@ int main(int argc, char** argv)
         int ballBarCreate = -1, ballBarTask = -1, ballBarDelete = -1;
         std::vector<int> weatherObj; // the weathers with particles (see Scene::weatherObj)
     } bw2;
+    std::vector<int> boundlessDex, boundlessWarp, boundlessCinema, boundlessBattleEffects;
+    auto boundlessWatched = [&](const std::vector<int>& probes, unsigned frames) {
+        return std::any_of(probes.begin(), probes.end(), [&](int id) { return funcWatch.Ran(id, frames); });
+    };
     // Black 2's question on every start, whether to launch the C-Gear (see where keys are sent).
     int cgearStep = 0;
     bool cgearAsked = false;  // its YES / NO was up in the last frame
@@ -3262,6 +3310,17 @@ int main(int argc, char** argv)
         for (const char* w : { "Flake", "Blizzard", "Flutter", "Speck", "Rain", "Thunder", "GustyRain", "Sandstorm" })
             for (const char* phase : { "_Main", "_FadeIn", "_FadeOut" })
                 bw2.weatherObj.push_back(bw2Find((std::string(w) + phase).c_str()));
+        if (boundlessPresentation)
+        {
+            for (const char* f : { "ZukanList_ProcMain", "ZukanDetailProcSys_Main", "ZukanSearch_ProcMain",
+                "ZukanHabitat_ProcMain", "ZukanAreaList_ProcMain" }) boundlessDex.push_back(bw2Find(f));
+            for (const char* f : { "EventMapChangeCore_Callback", "EventMapChangeWarp_Callback",
+                "EventMapChangeEnding_Callback" }) boundlessWarp.push_back(bw2Find(f));
+            for (const char* f : { "CDemo_Main", "Demo3D_Main", "Demo3DEngine_Main", "BadgeView_Main",
+                "BadgeView_SeqMain", "DendouDemo_Main" }) boundlessCinema.push_back(bw2Find(f));
+            for (const char* f : { "BtlvCore_WaitMoveEffect", "BtlvCore_WaitRankEffect", "BtlvScu_WaitMoveEffect" })
+                boundlessBattleEffects.push_back(bw2Find(f));
+        }
         bw1.Init(opt.rom, funcWatch, bw2Names, opt.config); // Pokemon Black and White: their own functions too
         pt.Init(opt.rom, funcWatch, bw2Names);              // Pokemon Platinum: its own functions
         // Screens played only by touch, with no buttons at all: there the stick touch cursor comes
@@ -3342,8 +3401,12 @@ int main(int argc, char** argv)
     Element bw2BoxesTop = {};
     std::vector<Element> bw2Boxes;
     uint32_t bw2BoxesFrame = 0;
+    uint32_t lastBw2SpecialFrame = 0;
     int bw2ChoiceMissing = 0; // frames a battle's choice has not had its bars in their places
     auto weatherParticles = [&]() {
+        // A native HUD/glint in the same OBJ layer must not be duplicated in
+        // the margins in the Sewers or Desert Resort. Keep the original pixels.
+        if (boundlessPresentation && boundlessArea() == 1) return false;
         for (int f : bw2.weatherObj)
             if (funcWatch.Ran(f, 4)) return true;
         return false;
@@ -3441,7 +3504,7 @@ int main(int argc, char** argv)
             const float bandY = 144, bandH = 48, viewL = 128 - viewWidth / 2, viewR = 128 + viewWidth / 2;
             // (Another language's message is longer: "¿Qué debería hacer CHIMCHAR?" ends near x 232, so
             // its box takes up to 60% of the view and the buttons the rest.)
-            const bool translated = BaseGameCode(gameCode) != gameCode;
+            const bool translated = !DsHackProfiles::Find(gameCode) && BaseGameCode(gameCode) != gameCode;
             // A narrow view (4:3, 3:2: under 300 wide) has no room for the message beside the
             // buttons: the buttons take the whole band, the message (the question they answer)
             // left out. Both Pokemon and both HP boxes stay in sight, which the touch screen's
@@ -3869,6 +3932,7 @@ int main(int argc, char** argv)
         }
         return sc;
     };
+    Gen5Strip::Black2MegaNav bw2MegaNav;
     auto pickSceneBw2 = [&](float viewWidth, const ScreenImage* screens) {
         g_ptDexBtns = false;
         Scene sc;
@@ -4018,6 +4082,10 @@ int main(int argc, char** argv)
             sc.items = { FillRect(viewLeft - 1, 0, (int)viewWidth + 3, 192, 0x000000) };
             return sc;
         }
+        // Keep the stock layout for cinematics: never add a touch-screen inset.
+        // Apply only in the cinematic itself, not over another live application.
+        const bool boundlessFilm = boundlessPresentation && boundlessWatched(boundlessCinema, 3) &&
+            !funcWatch.Ran(bw2.battle, 3) && !funcWatch.Ran(bw2.fieldMenu, 3);
         if (focus.manualFlip)
             // The player asked for the other screen (right stick click, F1): an escape hatch
             // for whatever a layout leaves out.
@@ -4028,6 +4096,12 @@ int main(int argc, char** argv)
             // and the battle's layout then hid the keyboard, leaving nothing to answer with
             // (GitHub #63).
             sc = Stack("naming", { Crop(0, 0, 144, 256, 48), Crop(1, 0, 0, 256, 192) }, false, viewWidth);
+        else if (boundlessFilm && screens &&
+                 (AutoFocus::Blank(screens[1].pixels) || AutoFocus::Blank(screens[0].pixels)))
+        {
+            const int screen = AutoFocus::Blank(screens[0].pixels) ? 1 : 0;
+            only("one-screen", screen);
+        }
         else if (pt.on && funcWatch.Ran(pt.battle, 2))
         {
             // Platinum: a battle. Its Bag and party are touch-screen pages; its commands and
@@ -4254,7 +4328,10 @@ int main(int argc, char** argv)
             // ... or the top screen darkened or whitened (master brightness): the holes would show
             // the wide arena at full brightness through it.
             const bool fading = topScreenFaded();
-            if (wideView && (kind == 1 || kind == 2) && !fading && boxesShown)
+            // Do not cut rectangles out of a full-field animation: some BG/OBJ
+            // effects overlap the HP boxes. Use the original pixels in those frames only.
+            const bool fullFieldEffect = boundlessPresentation && boundlessWatched(boundlessBattleEffects, 3);
+            if (wideView && (kind == 1 || kind == 2) && !fading && boxesShown && !fullFieldEffect)
             {
                 // A single battle: the enemy's box covers x 4-109, y 30-51 of the top screen, the
                 // player's x 142-255, y 110-138 (with room for them to shake when hit). A double,
@@ -4308,7 +4385,10 @@ int main(int argc, char** argv)
             const bool moves = funcWatch.Ran(bw2.battleMove, 1), command = !moves && funcWatch.Ran(bw2.battleCommand, 1);
             // Choosing the target of a move in a double, triple or rotation battle: the foes'
             // panels above, the player's side below (touch screen rows 22-131).
-            const bool target = !moves && !command && funcWatch.Ran(bw2.battleTarget, 1);
+            const uint32_t targetFrame = funcWatch.LastFrame(bw2.battleTarget);
+            const bool boundlessTarget = boundlessPresentation && funcWatch.Ran(bw2.battleTarget, 6) &&
+                targetFrame >= std::max(funcWatch.LastFrame(bw2.battleMove), funcWatch.LastFrame(bw2.battleCommand));
+            const bool target = boundlessTarget || (!moves && !command && funcWatch.Ran(bw2.battleTarget, 1));
             // The touch screen's buttons, as BATTLE BUTTONS in the pause menu says (Black's are
             // drawn differently: frontend/bw1.h changes the corner panel made here into its own):
             //   STRIP (the default): the buttons in their own shapes on the message box's band,
@@ -4327,14 +4407,14 @@ int main(int argc, char** argv)
             // (SUN AND MOON: the strip, its command buttons Sun and Moon's: Gen5Strip::Commands.)
             if (style == 4) style = 1;
             const bool strip = style == 1 && (funcWatch.Ran(bw2.battleMove, 4) ||
-                funcWatch.Ran(bw2.battleCommand, 4) || funcWatch.Ran(bw2.battleTarget, 4));
+                funcWatch.Ran(bw2.battleCommand, 4) || funcWatch.Ran(bw2.battleTarget, 4) || boundlessTarget);
             if (!wideView && style != 1) style = 0;
             if (wideView && screens && !bw1.on && kind == 2 && style == 0) style = 2;
             // Boundless Black 2's TERRAIN and WEATHER, on the command menu's touch screen
             // (Gen5Strip::Black2FieldEffects): in the view's upper left corner, as Ultra Sun and
             // Ultra Moon's weather, above the foe's box in a single battle (its piece from row 26),
             // right of the foes' boxes in the others (theirs x 0-123).
-            if (command && screens && !bw1.on)
+            if (boundlessPresentation && command && !target && screens)
             {
                 static Gen5Strip::KeptTab keptTab{ g_keptTab, 7 };
                 Gen5Strip::Black2FieldEffects(sc, screens[1], (wideView ? viewLeft : 0) + (kind == 2 ? 126 : 3), 2, 0.72f, &keptTab);
@@ -4364,38 +4444,40 @@ int main(int argc, char** argv)
                         party.mineTop = piece[1]->dy + 33;
                     }
                 }
-                Gen5Strip::Black2(sc, wideView ? viewRight : 256, screens, moves || target || !command, party);
+                Gen5Strip::Black2(sc, wideView ? viewRight : 256, screens, moves || target || !command, party,
+                    boundlessTarget, boundlessPresentation, boundlessPresentation && !target, bw2MegaNav.focused);
             }
             else if ((moves || command || target) && style == 2)
             {
                 // PANEL: the corner panel's piece as tall as the message box (rows 147-189),
                 // against the view's right edge. (Boundless Black 2's Mega Evolution button at its
                 // right end, as on STRIP: Gen5Strip::Black2Mega.)
-                Element c = moves ? Crop(1, 0, 30, 256, 98) : target ? Crop(1, 0, 22, 256, 110) : Crop(1, 0, 78, 256, 114);
+                Element c = target ? Crop(1, 0, 22, 256, 110) : moves ? Crop(1, 0, 30, 256, 98) : Crop(1, 0, 78, 256, 114);
                 c.scale = 43.0f / c.sh;
-                const int mega = moves && screens ? Gen5Strip::Black2Mega(screens[1]) : -1;
+                const int mega = boundlessPresentation && moves && !target && screens ? Gen5Strip::Black2Mega(screens[1]) : -1;
                 const float megaW = mega >= 0 ? 56 * c.scale : 0;
                 c.dx = viewRight - 2 - c.sw * c.scale - (mega >= 0 ? megaW + 3 : 0);
                 c.dy = 147;
                 c.border = true;
                 sc.items.push_back(c);
-                if (mega >= 0) Gen5Strip::Black2MegaButton(sc, screens[1], mega, viewRight - 2 - megaW, 147, megaW, 43, c.scale);
+                if (mega >= 0) Gen5Strip::Black2MegaButton(sc, screens[1], mega, viewRight - 2 - megaW, 147, megaW, 43, c.scale, bw2MegaNav.focused);
             }
             else if (style == 1) {} // (STRIP between two menus: nothing)
-            else if (moves)
+            else if (moves && !target)
             {
                 // (Boundless Black 2's Mega Evolution button at the right end, the moves left of it.)
-                const int mega = screens ? Gen5Strip::Black2Mega(screens[1]) : -1;
+                const int mega = boundlessPresentation && screens ? Gen5Strip::Black2Mega(screens[1]) : -1;
                 const float megaW = 56 * 0.5f, edge = wideView ? 128 + viewWidth / 2 : 256.0f;
                 cornerPanel(Crop(1, 0, 30, 256, 98), 0.5f, mega >= 0 ? megaW + 4 : 0); // the four moves, two by two (49 high)
-                if (mega >= 0) Gen5Strip::Black2MegaButton(sc, screens[1], mega, edge - 2 - 2 - megaW, 192 - 49 - 2 - 1, megaW, 49, 0.5f);
+                if (mega >= 0) Gen5Strip::Black2MegaButton(sc, screens[1], mega, edge - 2 - 2 - megaW, 192 - 49 - 2 - 1, megaW, 49, 0.5f, bw2MegaNav.focused);
             }
-            else if (command)
-                cornerPanel(Crop(1, 0, 78, 256, 114), 0.44f); // FIGHT above BAG, RUN and POKEMON (50 high)
             else if (target)
                 cornerPanel(Crop(1, 0, 22, 256, 110), 0.45f); // the targets (50 high)
+            else if (command)
+                cornerPanel(Crop(1, 0, 78, 256, 114), 0.44f); // FIGHT above BAG, RUN and POKEMON (50 high)
         }
-        else if (funcWatch.Ran(bw2.save, 8) || (funcWatch.Ran(bw2.saveWrite, 8) && !strcmp(lastKnownBw2.name, "save")))
+        else if (funcWatch.Ran(bw2.save, boundlessPresentation ? 16 : 8) ||
+                 (funcWatch.Ran(bw2.saveWrite, boundlessPresentation ? 16 : 8) && !strcmp(lastKnownBw2.name, "save")))
         {
             // Saving from the X menu: the question, YES / NO, the card of the saved game and
             // the progress of the save are all on the touch screen (the top one keeps the
@@ -4460,13 +4542,14 @@ int main(int argc, char** argv)
                 }
             }
         }
-        else if (funcWatch.Ran(bw2.field, 16))
+        else if (funcWatch.Ran(bw2.field, 16) && !(boundlessPresentation &&
+                 (funcWatch.Ran(bw2.box, 3) || funcWatch.Ran(bw2.dexOpen, 3) || boundlessWatched(boundlessDex, 3))))
         {
             only("top", 0);
             sc.wide = worldWide;
             sc.weatherObj = weatherParticles();
             // (Boundless Black 2's DexNav search: what it is searching for, from the touch screen.)
-            DexNavSearchPieces(sc, wideView, viewRight, screens);
+            if (boundlessPresentation) DexNavSearchPieces(sc, wideView, viewRight, screens);
         }
         else if (funcWatch.Ran(bw2.bag, 2))
             sc = BagScene(viewWidth, screens);
@@ -4484,9 +4567,10 @@ int main(int argc, char** argv)
                  (funcWatch.Ran(bw2.dexApp, 2) && !funcWatch.Ran(bw2.dexList, 2) && !funcWatch.Ran(bw2.dexEntry, 2)))
             // The opening: only the Poke Ball, filling the view, until the list takes over.
             Bw2DexCover(sc, viewWidth, screens);
-        else if (funcWatch.Ran(bw2.dexEntry, 2))
-            only("pokedex-entry", 1); // the other screen is an empty grid
-        else if (funcWatch.Ran(bw2.dexList, 2))
+        else if (funcWatch.Ran(bw2.dexEntry, 2) && !boundlessPresentation)
+            only("pokedex-entry", 1); // the other screen is an empty grid in the original game
+        else if (funcWatch.Ran(bw2.dexList, 2) || (boundlessPresentation &&
+                 (funcWatch.Ran(bw2.dexEntry, 3) || boundlessWatched(boundlessDex, 3))))
         {
             // The list runs on from the top screen into the bottom one: one column, as on the DS,
             // with the background carried on to the edges of a wide view.
@@ -4550,7 +4634,7 @@ int main(int argc, char** argv)
             // The keyboard, below the question it answers ("Your name?", in the message box at
             // the bottom of the other screen).
             sc = Stack("naming", { Crop(0, 0, 144, 256, 48), Crop(1, 0, 0, 256, 192) }, false, viewWidth);
-        else if (funcWatch.Ran(bw2.intro, 2))
+        else if (funcWatch.Ran(bw2.intro, boundlessPresentation ? 16 : 2))
         {
             // A new game's introduction: everything (the professor, the questions, the choice
             // between the two characters) is on the top screen; the other only has a pattern.
@@ -4641,7 +4725,9 @@ int main(int argc, char** argv)
                 lastKnownBw2Frame = funcWatch.CurrentFrame();
                 return sc;
             }
-            if (lastKnownBw2Frame && funcWatch.CurrentFrame() - lastKnownBw2Frame <= 45)
+            const bool wasSpecial = lastBw2SpecialFrame && lastKnownBw2Frame == lastBw2SpecialFrame;
+            const unsigned keepFrames = boundlessPresentation && (wasSpecial || boundlessWatched(boundlessWarp, 8)) ? 90 : 45;
+            if (lastKnownBw2Frame && funcWatch.CurrentFrame() - lastKnownBw2Frame <= keepFrames)
                 return lastKnownBw2;
             // Both screens one colour (a fade to black or white between two screens, however
             // long): the last layout stays, rather than the two screens side by side popping up.
@@ -4707,6 +4793,8 @@ int main(int argc, char** argv)
         }
         lastKnownBw2 = sc;
         lastKnownBw2Frame = funcWatch.CurrentFrame();
+        if (boundlessPresentation && (!strcmp(sc.name, "intro") || !strcmp(sc.name, "save") ||
+            !strcmp(sc.name, "pc-box") || !strcmp(sc.name, "naming"))) lastBw2SpecialFrame = lastKnownBw2Frame;
         return sc;
     };
 
@@ -6462,6 +6550,7 @@ int main(int argc, char** argv)
     std::vector<int> menuIds;
     bool fastLock = cfg.fastLock;
     FastForwardButton fastButton;
+    FastForwardTrigger fastTrigger;
     bool fastInputFocused = true;
     double ffFrameMs = 0; // emulation time of one frame while fast forwarding (see speed)
     // (The same in parts: the frame that is shown, which draws its screens; the one before it,
@@ -8935,6 +9024,7 @@ int main(int argc, char** argv)
     double audioSlow = 1.0;
     // Sound made while fast forwarding, played at its own speed (FastForwardAudio).
     FastForwardAudio ffAudio;
+    BoundlessPresentation::LiveAudio boundlessAudio;
     bool ffInBattle = false;
     bool audioWasFastForward = false;
     bool running = true;
@@ -12373,7 +12463,8 @@ int main(int argc, char** argv)
             }
             splitDown=down;
         }
-        const bool fastDown = kbFast || ps.rt > 0.5f;
+        const bool padFastDown = fastTrigger.Update(ps.rt);
+        const bool fastDown = kbFast || padFastDown;
         if (fastButton.Update(cfg.fastButtonToggle, fastDown, fastInputFocused && !menu.open && !swallowMenuButtons, fastLock))
         {
             cfg.fastLock = fastLock;
@@ -12531,7 +12622,7 @@ int main(int argc, char** argv)
                 if (!told) { told = true; fprintf(stderr, "[ff] the 3D runs at half rate: fast forward in even steps (%d)\n", speed); }
             }
         }
-        // A direction just pressed runs at normal speed for its first quarter of a second. The
+        // With Smart Fast only, a new direction runs normally for its first quarter second. The
         // games repeat a held direction in menus after a few frames: at 4x a quick tap lasted
         // long enough to move the cursor two or three times (shops, the elevator, the Bag).
         // A tap now moves it once; held longer (walking, scrolling), fast forward carries on.
@@ -12554,8 +12645,20 @@ int main(int argc, char** argv)
                 : lastFieldForSpeed;
             // (FAST FORWARD turned on in the menu stays on whatever is pressed (#111): the quarter second is for
             // fast forward held on its button, where a quick tap in a menu would otherwise move two or three places.)
-            if (speed > 1 && dirs && !freeWalk && !fastLock && now - dirSince < 250) { speed = 1; ffTapSlow = true; }
+            if (FastForwardTapBrake(cfg.smartFast, dirs != 0, freeWalk, fastLock, now - dirSince, speed)) { speed = 1; ffTapSlow = true; }
             if (speed == 1) ffRefreshes = 1;
+        }
+        {
+            static const bool traceFast = getenv("SSR_FAST_TRACE") != nullptr;
+            static int lastRequested = -1, lastSpeed = -1, lastTap = -1, lastField = -1;
+            if (traceFast && (lastRequested != (int)fastRequested || lastSpeed != speed ||
+                              lastTap != (int)ffTapSlow || lastField != (int)lastFieldForSpeed))
+            {
+                fprintf(stderr, "[ff-input] frame %u rt=%.3f keyboard=%d down=%d requested=%d speed=%d tap=%d field=%d smart=%d\n",
+                    frame, ps.rt, (int)kbFast, (int)fastDown, (int)fastRequested, speed,
+                    (int)ffTapSlow, (int)lastFieldForSpeed, (int)cfg.smartFast);
+                lastRequested = fastRequested; lastSpeed = speed; lastTap = ffTapSlow; lastField = lastFieldForSpeed;
+            }
         }
         prevPad = ps;
 
@@ -12761,7 +12864,10 @@ int main(int argc, char** argv)
             // nothing meanwhile, the world being paused.)
             static const char* const keepNames[] = { "bag", "party", "pokedex", "pokedex-cover", "pokedex-list", "trainer-card", "options",
                 "summary", "town-map", "start-menu" };
-            const bool fromMenu = std::any_of(std::begin(keepNames), std::end(keepNames), [&](const char* n) { return !strcmp(scene.name, n); });
+            // Boundless also comes back from Box to a live field menu. Keep the renderer ready
+            // during the Box, even if the player spent longer than the usual warm window there.
+            const bool fromMenu = (boundlessPresentation && !strcmp(scene.name, "pc-box")) ||
+                std::any_of(std::begin(keepNames), std::end(keepNames), [&](const char* n) { return !strcmp(scene.name, n); });
             if (funcWatchOn && (scene.wide || (fromMenu && lastWideScene && frame - lastWideScene < 300))) lastWideScene = frame;
             const bool bw2KeepWide = funcWatchOn && (scene.wide || (lastWideScene && frame - lastWideScene < 300) ||
                 funcWatch.Ran(bw2.battle, 2) || funcWatch.Ran(pt.battle, 2));
@@ -12931,7 +13037,7 @@ int main(int argc, char** argv)
                 }
             }
             else if (!scene.wide) heldWorld = WideImage();
-            if (scene.wide && scene.narrow && heldWorld.pixels)
+            if (!boundlessPresentation && scene.wide && scene.narrow && heldWorld.pixels)
             {
                 if (frame - narrowFrame > 1) heldCount++;
                 narrowFrame = frame;
@@ -12993,6 +13099,29 @@ int main(int argc, char** argv)
                 }
                 else if (touchAt(cursorX, cursorY, touchX, touchY)) touching = true;
             }
+        }
+
+        // Mega is an extra cell at the end of the Boundless move grid. Other moves
+        // continue to use the DS cursor; only the extra cell is handled here.
+        if (boundlessPresentation)
+        {
+            using Mega = Gen5Strip::Black2MegaNav;
+            static_assert(Mega::A == (1u << KEY_A) && Mega::B == (1u << KEY_B) &&
+                          Mega::Right == (1u << KEY_RIGHT) && Mega::Left == (1u << KEY_LEFT) &&
+                          Mega::Up == (1u << KEY_UP) && Mega::Down == (1u << KEY_DOWN) && Mega::Y == (1u << KEY_Y));
+            const uint32_t lastMove = funcWatch.LastFrame(bw2.battleMove);
+            const bool shown = merged && scene.black2MegaShown && !paused && !swallowMenuButtons && !fdNav.open &&
+                !opt.lockstep && funcWatch.Ran(bw2.battle, 3) && funcWatch.Ran(bw2.battleMove, 2) &&
+                lastMove >= funcWatch.LastFrame(bw2.battleCommand) && lastMove >= funcWatch.LastFrame(bw2.battleTarget);
+            const bool oldFocus = bw2MegaNav.focused;
+            const u32* touchPixels = nds->GPU.Framebuffer[nds->GPU.FrontBuffer][1].get();
+            const bool rightEdge = shown && !oldFocus && (keys & Mega::Right) &&
+                Gen5Strip::Black2MegaAtRightEdge(touchPixels);
+            const uint32_t beforeMega = keys;
+            keys = bw2MegaNav.Update(keys, shown, rightEdge, touching);
+            if (opt.logSections && (oldFocus != bw2MegaNav.focused || ((keys & ~beforeMega) & Mega::Y)))
+                fprintf(stderr, "[mega-nav] frame %u: focused %d, toggle %d\n", frame,
+                        bw2MegaNav.focused, bool((keys & ~beforeMega) & Mega::Y));
         }
 
         // BATTLE BUTTONS: SUN AND MOON's command buttons (sm_buttons.h), in any DS game: the arrows
@@ -14048,6 +14177,9 @@ int main(int argc, char** argv)
                 if (appActive(app->name)) touchOnly = true;
             for (int f : g_touchOnlyFuncs)
                 if (funcWatch.Ran(f, 2)) touchOnly = true;
+            if (boundlessPresentation && funcWatch.Ran(bw2.battle, 3) &&
+                (funcWatch.Ran(bw2.battleMove, 5) || funcWatch.Ran(bw2.battleTarget, 5)))
+                touchOnly = true; // native right-stick touch, without taking D-pad or A away
             touchOnlyNow = touchOnly;
             bool touchLarge = false;
             for (int f : g_touchLargeFuncs)
@@ -14071,7 +14203,7 @@ int main(int argc, char** argv)
         }
         const bool fieldNow = (rc_probe_last_frame(probeFieldMap) + 1 >= rc_current_frame() && rc_probe_last_frame(probeFieldMap)) ||
             fieldHeldByFade;
-        lastFieldForSpeed=fieldNow && !appBottom;
+        if (!funcWatchOn) lastFieldForSpeed = fieldNow && !appBottom;
         for (u32 sec = 0; sec < rc_num_sections; sec++)
         {
             // (A section that misses a frame or two still counts as running; only a gap of
@@ -14120,6 +14252,8 @@ int main(int argc, char** argv)
             {
                 bw1.topFaded = bw1.on && topScreenFaded();
                 bw1.Adjust(picked, view.width, screenImages); // Pokemon Black and White
+                lastFieldForSpeed = FastForwardWatchedField(
+                    funcWatch.Ran(pt.on ? pt.field : bw2.field, 16), picked.name);
             }
             // A whole screen shown alone whose sides are one colour, not black (a fade to white:
             // the starter chosen, whiting out and its message on white) fills the view with that
@@ -14148,6 +14282,7 @@ int main(int argc, char** argv)
                     }
                 }
             }
+            bool pcBackOnField = false;
             // An application's own layout stays while it fades out: the game is still ending it
             // (and its picture is still what is on the screens) when only a general layout
             // would be chosen, until the overworld runs again or a moment has passed.
@@ -14160,11 +14295,19 @@ int main(int argc, char** argv)
                 const bool isApp = std::any_of(std::begin(appScenes), std::end(appScenes),
                     [&](const char* n) { return !strcmp(picked.name, n); }) || (pt.on && PtFuncs::AppScene(picked.name));
                 const bool generic = !strcmp(picked.name, "top") || !strcmp(picked.name, "bottom") || !strcmp(picked.name, "spread");
+                // The PC's Deposit/Withdraw/Move list is drawn on the overworld. Boundless has
+                // already switched to it when FieldmapProc_Update takes over from Box2Proc_Main;
+                // the original fieldNow detector does not see that handoff and holds the Box layout.
+                pcBackOnField = boundlessPresentation && funcWatchOn && lastAppFrame &&
+                    !strcmp(lastApp.name, "pc-box") && !strcmp(picked.name, "top") &&
+                    funcWatch.Ran(bw2.field, 2) && funcWatch.LastFrame(bw2.field) > funcWatch.LastFrame(bw2.box);
                 if (isApp)
                 {
                     lastApp = picked;
                     lastAppFrame = frame;
                 }
+                else if (pcBackOnField)
+                    lastAppFrame = 0;
                 else if (generic && lastAppFrame && frame - lastAppFrame < 90 && !fieldNow && !appBottomNow &&
                          !(pt.on && funcWatch.Ran(pt.field, 2)))
                     // (Not when another application has started, e.g. the party after a summary;
@@ -14211,7 +14354,9 @@ int main(int argc, char** argv)
             if (writing && !shownName.empty())
                 // The layout on screen stays until the save is written (see probeSaveWrite).
                 pending = 0;
-            else if (shownName.empty() || shownName == picked.name ||
+            // Returning from Boundless's Box: commit before the field fades back in, rather
+            // than drawing the field menu beside C-Gear using the old Box layout.
+            else if (shownName.empty() || shownName == picked.name || pcBackOnField ||
                 // (Back from a menu to the X menu: at once, not the menu's layout over the X menu's
                 // screens for a few frames.)
                 (!strcmp(picked.name, "start-menu") && menuScene(shownName.c_str())) ||
@@ -14345,6 +14490,8 @@ int main(int argc, char** argv)
                 screenImages[s].edgeFlat = nullptr;
             }
             scene.narrow = scene.wide && pictureFrame && frame - pictureFrame < 10;
+            if (boundlessPresentation && scene.narrow)
+                wideImage = WideImage(); // never borrow the old world behind a native bitmap
         }
         if (opt.logSections)
         {
@@ -14377,6 +14524,8 @@ int main(int argc, char** argv)
             // The fast-forward backlog and live audio are different timelines. Discard
             // buffered overlap pieces and timing measurements when changing between them.
             audioStretch.Reset();
+            boundlessAudio.Reset();
+            if (boundlessPresentation && audio) SDL_ClearQueuedAudio(audio);
             audioSlow = 1.0;
             audioTick = 0;
             audioWasFastForward = audioFastForward;
@@ -14433,6 +14582,8 @@ int main(int argc, char** argv)
             got = std::min(emuMusicGot, (int)(audioBuf.size() / 2));
             memcpy(audioBuf.data(), musicBuf.data(), (size_t)got * 4);
         }
+        else if (speed > 1 && boundlessPresentation)
+            got = boundlessAudio.Pull(audioBuf.data(), got, frameTime * ffRefreshes, 48000);
         else if (speed > 1)
         {
             ffAudio.Push(audioBuf.data(), got, 48000);

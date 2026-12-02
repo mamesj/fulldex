@@ -193,6 +193,8 @@ struct Scene
     // layers drawn move with it), so that a list the game scrolls is always shown whole, from
     // its top, its highlight moving down it; the sprites move with it. -1: as scrolled.
     int redrawUnscroll[2] = { -1, -1 };
+    // The merged Boundless move menu is actually showing its Mega Evolution control.
+    bool black2MegaShown = false;
 };
 
 

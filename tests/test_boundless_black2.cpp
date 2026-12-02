@@ -50,23 +50,67 @@ static void MegaButton()
     assert(Gen5Strip::Black2Mega(none[1]) == -1);
     Scene plain;
     Gen5Strip::Black2(plain, 290, none, true, {});
-    assert(!Count(plain, 1, 112, 144, 32, 32));
+    assert(!Count(plain, 1, 112, 144, 32, 32) && !plain.black2MegaShown);
     touch.Fill(114, 146, 141, 173, 0x9A9A9A, LAYER_BG2);
     ScreenImage screens[2] = { top.Image(), touch.Image() };
     assert(Gen5Strip::Black2Mega(screens[1]) == 112);
     Scene sc;
     Gen5Strip::Black2(sc, 290, screens, true, {});
     const Element* key = Find(sc, 1, 112, 144, 32, 32);
+    assert(sc.black2MegaShown);
     assert(key && !(key->drop & LAYER_BG2) && (key->drop & LAYER_BACKDROP) && (key->drop & LAYER_BG1));
     const Element* moves = Find(sc, 1, 0, 32, 256, 96);
     assert(moves);
     // (Right of the moves, inside the view.)
     assert(key->dx > moves->dx + 256 * moves->scale && key->dx + 32 * key->scale <= 290);
+    // (Keep the move/target geometry the same when the game is already polling for a target:
+    // the prior move menu's stone can still be present in the background.)
+    Scene targeting;
+    Gen5Strip::Black2(targeting, 290, screens, true, {}, true, true);
+    assert(!Count(targeting, 1, 112, 144, 32, 32) && !targeting.black2MegaShown);
+    const Element* targets = Find(targeting, 1, 0, 32, 256, 96);
+    const Element* plainMoves = Find(plain, 1, 0, 32, 256, 96);
+    assert(targets && plainMoves && targets->dx == plainMoves->dx && targets->scale == plainMoves->scale);
     // A double battle's: 32 pixels right.
     Screen twin = touch;
     twin.Fill(114, 146, 141, 173, 0x383838, 0x00);
     twin.Fill(146, 146, 173, 173, 0x9A9A9A, LAYER_BG2);
     assert(Gen5Strip::Black2Mega(twin.Image()) == 144);
+}
+
+static void MegaNavigation()
+{
+    using Nav = Gen5Strip::Black2MegaNav;
+    Screen touch;
+    auto rightEdge = [&] { return Gen5Strip::Black2MegaAtRightEdge(touch.px.data()); };
+    assert(!rightEdge());
+    touch.Fill(2, 34, 4, 44, 0xC31028, LAYER_OBJ); // The left move's brackets.
+    touch.Fill(157, 47, 167, 50, 0xEFEFEF, LAYER_OBJ); // A move exists to the right.
+    assert(!rightEdge());
+    touch.Fill(157, 47, 167, 50, 0x383838, LAYER_BG1); // No right move in this row.
+    assert(rightEdge());
+    touch.Fill(2, 34, 4, 44, 0x383838, LAYER_BG1);
+    touch.Fill(251, 82, 253, 92, 0xC31028, LAYER_OBJ);
+    assert(rightEdge()); // Bottom row's rightmost move.
+
+    Nav nav;
+    assert(nav.Update(Nav::Right, false, true, false) == Nav::Right);
+    assert(nav.Update(Nav::Right, true, true, false) == Nav::Right); // Not a fresh press.
+    nav.Update(0, true, true, false);
+    assert(nav.Update(Nav::Right, true, false, false) == Nav::Right && !nav.focused);
+    nav.Update(0, true, true, false);
+    assert(nav.Update(Nav::Right, true, true, false) == 0 && nav.focused);
+    assert(nav.Update(Nav::A, true, true, false) == Nav::Y);
+    assert(nav.Update(Nav::A, true, true, false) == 0);
+    assert(nav.Update(Nav::Left | Nav::A, true, true, false) == 0 && !nav.focused);
+    assert(nav.Update(Nav::Left | Nav::A, false, false, false) == 0);
+    nav.Update(0, true, true, false);
+    assert(nav.Update(Nav::A, true, true, false) == Nav::A);
+    assert(nav.Update(Nav::Y, true, true, false) == Nav::Y);
+    assert(nav.Update(Nav::Right, true, true, false) == 0 && nav.focused);
+    assert(nav.Update(Nav::B, true, true, false) == Nav::B && !nav.focused);
+    assert(nav.Update(Nav::Right, true, true, false) == 0 && nav.focused);
+    assert(nav.Update(0, true, true, true) == 0 && !nav.focused);
 }
 
 // TERRAIN and WEATHER: sprites over the command menu's Ball, in the view's corner instead; the right
@@ -267,6 +311,7 @@ int main()
 {
     assert(SDL_Init(SDL_INIT_VIDEO) == 0);
     MegaButton();
+    MegaNavigation();
     FieldEffects();
     FightBrackets();
     DexNavSearch();

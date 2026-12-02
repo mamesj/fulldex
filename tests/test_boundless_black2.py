@@ -17,7 +17,8 @@ class BoundlessBlack2Tests(unittest.TestCase):
                             '-o', str(exe)], check=True)
             rom = Path(folder) / 'Boundless Black 2 v1.0.nds'
             header = bytearray(0x200)
-            header[0x0C:0x10] = b'IMWE'  # A synthetic header: the hack's game code, nothing of the game.
+            header[:10] = b'POKEMON B2'  # Distinguish the hack from the unrelated DS cartridge with code IMWE.
+            header[0x0C:0x10] = b'IMWE'
             with rom.open('wb') as out:
                 out.write(header)
                 out.truncate(1 << 20)

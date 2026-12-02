@@ -661,6 +661,12 @@ inline const KnownGame* Known(const std::string& code)
 {
     for (const KnownGame& g : KnownGames())
         if (code == g.code) return &g;
+    static const std::vector<KnownGame> hacks = [] {
+        std::vector<KnownGame> list;
+        for (const auto& p : DsHackProfiles::profiles) list.push_back({p.code, p.name, p.save});
+        return list;
+    }();
+    for (const auto& g : hacks) if (code == g.code) return &g;
     return nullptr;
 }
 inline int Order(const std::string& code)
@@ -752,7 +758,19 @@ inline bool ReadGame(const std::string& rom, const std::string& folder, Game& g)
     }
     fclose(f);
     if (!ok) return false;
-    if (const KnownGame* k = Known(g.code))
+    const KnownGame* known = Known(g.code);
+    const auto* namedHack = DsHackProfiles::Match(header, sizeof header);
+    if (DsHackProfiles::Find(g.code) && !namedHack) known = nullptr;
+    if (namedHack)
+    {
+        // A named hack keeps its own expanded save, including saves from the previous FullDex
+        // test builds. Never let this cartridge adopt Black 2's save (or vice versa).
+        g.known = true;
+        g.hack = true;
+        g.name = HackName(rom);
+        g.saveName = namedHack->save;
+    }
+    else if (const KnownGame* k = known)
     {
         g.known = true;
         g.name = k->name;
@@ -767,15 +785,6 @@ inline bool ReadGame(const std::string& rom, const std::string& folder, Game& g)
         }
         else
             TakeBackHackSave(folder, HackSave(rom), g.saveName);
-    }
-    else if (OwnCodeHackBase(g.code) && Known(OwnCodeHackBase(g.code)))
-    {
-        // A hack with a game code of its own (Boundless Black 2, IMWE): played as its game's hack,
-        // by the ROM's name, with a save of its own (never its game's, which it cannot play on).
-        g.known = true;
-        g.hack = true;
-        g.name = HackName(rom);
-        g.saveName = HackSave(rom);
     }
     else
     {

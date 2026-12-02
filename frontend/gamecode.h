@@ -6,15 +6,15 @@
 #include <cstring>
 #include <string>
 #include "regional_profiles.h"
+#include "ds_hack_profiles.h"
 
 // A ROM hack with a game code of its own, which no release has: Boundless Black 2 (IMWE) is Black
 // 2's code kept in place with more on it (its functions start where Black 2's do), so it plays as a
 // hack of Black 2 with Black 2's function table and layouts. nullptr: not one of those.
 inline const char* OwnCodeHackBase(const std::string& code)
 {
-    static const char* const hacks[][2] = { { "IMWE", "IREO" } };
-    for (const auto& hack : hacks) if (code == hack[0]) return hack[1];
-    return nullptr;
+    const auto* profile = DsHackProfiles::Find(code);
+    return profile ? profile->base : nullptr;
 }
 
 inline std::string BaseGameCode(const std::string& code)

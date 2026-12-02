@@ -7,6 +7,7 @@
 //    source's CRC-32; xdelta: the checksum of the first window it makes).
 // Nothing of the games is in here: only the clean ROMs' sizes and checksums.
 #include <algorithm>
+#include "ds_hack_profiles.h"
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -1405,6 +1406,13 @@ inline const std::vector<Fingerprint>& CleanDsFingerprints()
 // DSi part at the end), and a player's own clean game must keep its save and its features.
 inline Kind CheckDs(const std::string& rom, const std::string& code, Cache& cache, bool wait = false)
 {
+    if (DsHackProfiles::Find(code))
+    {
+        FileReader reader;
+        uint8_t header[0x20];
+        if (reader.Open(rom) && reader.Read(0, header, sizeof header) && DsHackProfiles::Match(header, sizeof header))
+            return Kind::Modified;
+    }
     std::vector<const Clean*> mine;
     for (const Clean& c : CleanDs())
         if (code == c.code) mine.push_back(&c);

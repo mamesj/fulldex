@@ -13,7 +13,7 @@ int main(int argc, char** argv)
     assert(BaseGameCode("IMWE") == "IREO" && IsGame("IMWE", "IREO"));
     assert(FuncsCode("IMWE") == "IREO" && FuncsCode("IREO") == "IREO" && FuncsCode("IREJ") == "IREJ");
     assert(Launcher::Order("IMWE") == Launcher::Order("IREO"));
-    assert(!Launcher::Known("IMWE"));
+    assert(Launcher::Known("IMWE"));
     const std::string folder = path.substr(0, path.find_last_of("/\\"));
     Launcher::BeginScan(folder);
     Launcher::Game game;
@@ -22,7 +22,7 @@ int main(int argc, char** argv)
     assert(game.code == "IMWE");
     assert(game.known && game.hack);
     assert(game.baseSave.empty()); // (never Black 2's save: AdoptHackSaves leaves it alone)
-    assert(game.saveName == Launcher::HackSave(path) && game.saveName == "hack-boundless-black-2-v1-0.sav");
+    assert(game.saveName == "boundless-black2.sav"); // (same as the previous Windows integration)
     assert(game.name == "BOUNDLESS BLACK 2 V1.0");
     assert(Launcher::IsHack(game));
 }

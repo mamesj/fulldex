@@ -245,7 +245,8 @@ struct CommandLook
 };
 
 // The four buttons for `look`, the grid's touch-screen pixel (x, y) at (left + x * s, top + y * s).
-inline void Commands(Scene& sc, const ScreenImage& touch, const CommandLook& look, float left, float top, float s, bool mirrorRight = false)
+inline void Commands(Scene& sc, const ScreenImage& touch, const CommandLook& look, float left, float top, float s,
+                     bool mirrorRight = false, bool boundedIcons = false)
 {
     const uint32_t* px = touch.pixels;
     const uint8_t* fl = touch.flags;
@@ -271,8 +272,10 @@ inline void Commands(Scene& sc, const ScreenImage& touch, const CommandLook& loo
     // battle, the player's row of balls starting at row 127).
     int ix0 = 256, iy0 = 192, ix1 = -1, iy1 = -1;
     if (fl)
-        for (int y = 100; y < 127; y++)
-            for (int x = 60; x < 197; x++)
+        // Boundless can show unrelated sprites on the outskirts of this crop.
+        // Limit the source to the actual badge row; button geometry is unchanged.
+        for (int y = boundedIcons ? 109 : 100; y < (boundedIcons ? 126 : 127); y++)
+            for (int x = boundedIcons ? 78 : 60; x < (boundedIcons ? 177 : 197); x++)
                 if (LayerClass(fl[y * 256 + x]) == LAYER_OBJ)
                 {
                     ix0 = std::min(ix0, x); iy0 = std::min(iy0, y);
@@ -413,13 +416,85 @@ inline int Black2Mega(const ScreenImage& touch)
     return -1;
 }
 
+// The native move cursor's red brackets pulse across the corners of one of the four
+// slots. Keep the game's navigation and extend the row only once it reaches its last move.
+inline bool Black2MegaAtRightEdge(const uint32_t* pixels)
+{
+    if (!pixels) return false;
+    int selected = -1, largest = 20;
+    for (int slot = 0; slot < 4; slot++)
+    {
+        const int x = (slot % 2) * 128, y = 31 + (slot / 2) * 48;
+        int red = 0;
+        for (int j = 0; j < 48; j++)
+            for (int i = 0; i < 24; i++)
+            {
+                red += (pixels[(y + j) * 256 + x + i] & 0xFFFFFF) == 0xC31028;
+                red += (pixels[(y + j) * 256 + x + 127 - i] & 0xFFFFFF) == 0xC31028;
+            }
+        if (red > largest) { selected = slot; largest = red; }
+    }
+    if (selected < 0) return false;
+    if (selected % 2) return true;
+    // A short moveset can have an empty right slot. The move name (not the PP
+    // counters, frame, or brackets) distinguishes the empty slot in that row.
+    const int y = 44 + (selected / 2) * 48;
+    int light = 0;
+    for (int j = y; j < y + 11; j++)
+        for (int x = 152; x < 232; x++)
+        {
+            const uint32_t c = pixels[j * 256 + x];
+            light += ((c >> 16) & 0xFF) > 200 && ((c >> 8) & 0xFF) > 200 && (c & 0xFF) > 200;
+        }
+    return light < 12;
+}
+
+class Black2MegaNav
+{
+    uint32_t previous = 0, captured = 0;
+
+public:
+    enum : uint32_t // DS key mask: kept independent of the frontend's physical key bindings.
+    {
+        A = 1u << 0, B = 1u << 1, Right = 1u << 4, Left = 1u << 5,
+        Up = 1u << 6, Down = 1u << 7, Y = 1u << 11
+    };
+    bool focused = false;
+
+    uint32_t Update(uint32_t keys, bool shown, bool rightEdge, bool touching)
+    {
+        const uint32_t edge = keys & ~previous;
+        previous = keys;
+        captured &= keys;
+        uint32_t toggle = 0;
+        const uint32_t focusKeys = A | Right | Left | Up | Down;
+        if (!shown || touching) focused = false;
+        else if (focused)
+        {
+            // Keep the game's cursor where it was. Let B cancel normally; Left
+            // returns to that same move. Never leak a held A into move confirmation.
+            captured |= keys & focusKeys;
+            if (edge & (B | Left)) focused = false;
+            else if (edge & A) toggle = Y; // Native Mega toggle, including eligibility checks.
+        }
+        else if (rightEdge && (edge & Right) && !(keys & (A | B | Left | Y)))
+        {
+            focused = true;
+            captured |= keys & focusKeys;
+        }
+        return (keys & ~captured) | toggle;
+    }
+};
+
 // That button at the right end of the moves as the strip draws them, as Heartfelt Gold's is
 // (HeartGold and SoulSilver's strip): a rounded button in the Ball's dark as tall as their two rows
 // (x, y, w, h in the view), the sphere in its middle without the dark around it, at most as large as
 // leaves it 3 grid pixels clear of the button's sides (s: the grid's scale). A click on it goes to
 // the game's button.
-inline void Black2MegaButton(Scene& sc, const ScreenImage& touch, int windowX, float x, float y, float w, float h, float s)
+inline void Black2MegaButton(Scene& sc, const ScreenImage& touch, int windowX, float x, float y, float w, float h, float s,
+                             bool focused = false)
 {
+    sc.black2MegaShown = true;
     const uint32_t* px = touch.pixels;
     unsigned r = 0, g = 0, bl = 0;
     for (int j = 0; j < 2; j++)
@@ -433,13 +508,31 @@ inline void Black2MegaButton(Scene& sc, const ScreenImage& touch, int windowX, f
     Element e = FillRect(x, y, 1000, (int)std::lround(1000 * h / w), (r / 4) << 16 | (g / 4) << 8 | (bl / 4));
     e.scale = w / 1000;
     e.border = true;
-    e.borderColor = 0xC3C3C3;
+    e.borderColor = focused ? 0x72E5FF : 0xC3C3C3;
+    if (focused) e.borderWidth = 12;
     e.borderRadius = 2.5f;
     sc.items.push_back(e);
+    // A small label in the existing control, without moving or shrinking the moves.
+    static constexpr unsigned label[5][4] = {
+        { 0x11, 0x1F, 0x0F, 0x0E }, { 0x1B, 0x10, 0x10, 0x11 }, { 0x15, 0x1E, 0x13, 0x1F },
+        { 0x11, 0x10, 0x11, 0x11 }, { 0x11, 0x1F, 0x0F, 0x11 }
+    };
+    const float unit = w / 28, labelX = x + (w - 23 * unit) / 2, labelY = y + h - 8 * unit;
+    for (int row = 0; row < 5; row++)
+        for (int letter = 0; letter < 4; letter++)
+            for (int col = 0; col < 5; col++)
+                if (label[row][letter] & (0x10u >> col))
+                {
+                    Element dot = FillRect(labelX + (letter * 6 + col) * unit, labelY + row * unit, 1, 1,
+                                           focused ? 0xA4F0FF : 0xE8E8E8);
+                    dot.scale = unit;
+                    sc.items.push_back(dot);
+                }
     Element k = Crop(1, windowX, 144, 32, 32);
-    k.scale = std::min({ 2.0f * s, (w - 6 * s) / 32, (h - 6 * s) / 32 });
+    const float iconH = labelY - y;
+    k.scale = std::min({ 2.0f * s, (w - 6 * s) / 32, (iconH - 4 * s) / 32 });
     k.dx = x + (w - 32 * k.scale) / 2;
-    k.dy = y + (h - 32 * k.scale) / 2;
+    k.dy = y + (iconH - 32 * k.scale) / 2;
     k.drop = LAYER_BG0 | LAYER_BG1 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP;
     sc.items.push_back(k);
     const int t[4] = { windowX + 2, 146, 28, 28 };
@@ -578,7 +671,8 @@ inline const BelowButton& BlackBack()
 // screen has below them (back, SHIFT, the rotation's) beside them. viewRight: the right edge of the view; grid: the moves or targets
 // rather than the command menu, when the touch screen's layers cannot tell; party: where the
 // parties' rows of balls go.
-inline void Black2(Scene& sc, float viewRight, const ScreenImage* screens, bool grid, const PartyPlaces& party)
+inline void Black2(Scene& sc, float viewRight, const ScreenImage* screens, bool grid, const PartyPlaces& party,
+                   bool targetActive = false, bool boundedIcons = false, bool showMega = true, bool megaFocused = false)
 {
     // Which menu the touch screen shows, by the layers at a few places: the command menu's
     // banners (BG0: BAG, RUN, POKEMON) and the inside of the FIGHT! plate above its banner (the
@@ -601,8 +695,11 @@ inline void Black2(Scene& sc, float viewRight, const ScreenImage* screens, bool 
         const bool buttons = layer(40, 74) == LAYER_BG1 && layer(216, 74) == LAYER_BG1 &&
                              layer(40, 120) == LAYER_BG1 && layer(216, 120) == LAYER_BG1 &&
                              layer(0, 80) == LAYER_BACKDROP && layer(255, 80) == LAYER_BACKDROP;
-        if (!commands && !buttons) return;
-        grid = buttons;
+        // A target can use different layers than a move; the game's own
+        // active target poll is a better signal than those four pixels.
+        const bool targetGrid = targetActive && !commands && screens[1].pixels && !OneColour(screens[1]);
+        if (!commands && !buttons && !targetGrid) return;
+        grid = buttons || targetGrid;
     }
     float right = viewRight - 2;
     // The buttons are drawn smaller where they would reach the message (a long name on a narrow
@@ -617,10 +714,10 @@ inline void Black2(Scene& sc, float viewRight, const ScreenImage* screens, bool 
         // as the moves are with nothing beside them: 113 at 0.44, smaller, to 0.36, where the
         // message leaves less room.
         const float s = std::clamp(room / 256, 0.36f, 0.44f);
-        // (The brackets on FIGHT!: the right ones turned over from the left ones where Boundless Black
-        // 2's right-hand TERRAIN or WEATHER box is under them.)
+        // (Mirror the right-hand FIGHT! brackets where the TERRAIN/WEATHER tab is under them;
+        // use only the doubles icon row for the other sprites copied onto this button.)
         Commands(sc, screens[1], Black2Commands(), right - 256 * s, 148 + (40 - 96 * s) / 2 - 32 * s, s,
-                 Black2FieldEffect(screens[1], 211));
+                 (showMega || boundedIcons) && Black2FieldEffect(screens[1], 211), boundedIcons);
         return;
     }
     // The moves (127 x 44 each, at x 0 and 128, rows 34 and 82: name, type and PP), or the targets
@@ -637,7 +734,7 @@ inline void Black2(Scene& sc, float viewRight, const ScreenImage* screens, bool 
     if (layer(120, 175) == LAYER_BG0) below[n++] = &Black2Turn(1);
     const bool back = layer(216, 175) == LAYER_BG0;
     // (Boundless Black 2's Mega Evolution button, at the right end: Black2Mega.)
-    const int mega = Black2Mega(screens[1]), megaWidth = 56;
+    const int mega = showMega && !targetActive ? Black2Mega(screens[1]) : -1, megaWidth = 56;
     const float gap = 3;
     auto fit = [&](bool withBack) {
         float w = 256, k = 0;
@@ -651,7 +748,7 @@ inline void Black2(Scene& sc, float viewRight, const ScreenImage* screens, bool 
     if (drawBack) below[n++] = &Black2Back();
     if (mega >= 0)
     {
-        Black2MegaButton(sc, screens[1], mega, right - megaWidth * s, 148 + (40 - 96 * s) / 2 + 3 * s, megaWidth * s, 90 * s, s);
+        Black2MegaButton(sc, screens[1], mega, right - megaWidth * s, 148 + (40 - 96 * s) / 2 + 3 * s, megaWidth * s, 90 * s, s, megaFocused);
         right -= megaWidth * s + gap;
     }
     const float left = right - 256 * s, top = 148 + (40 - 96 * s) / 2 - 32 * s;
