@@ -455,6 +455,9 @@ The game's code is built once from your dump for the best speed; until then it c
   into FullDex once (about 2 GB) and starts. In the game's menu, **Build For Best Speed** builds it
   on the phone (about 25 minutes, keep it plugged in), or **Use Game Code From PC** takes the file
   **Put On My Phone** makes in FullDex on a Windows PC (the game's **Game Options**).
+- **Compressed dumps (`.zcci`, made by Azahar's Tools menu):** on Windows, Linux and Android a `.zcci` in your ROMs
+  folder is unpacked once to a `.3ds` beside it, which is played from then on; you can delete the `.zcci` after
+  that to get the space back. A `.zcia` is not played, as a `.cia` is not.
 - **Switch:** use FullDex 1.7 or newer on a Windows PC. Put your own `.3ds` dump in its
   ROMs folder, open the game's **Game Options**, and choose **Put On My Switch**.
   Insert the Switch's SD card and select it, or choose **Save To A Folder Instead**.

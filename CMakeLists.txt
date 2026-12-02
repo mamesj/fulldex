@@ -114,10 +114,15 @@ target_include_directories(rcheevos PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/frontend
 # SDK's decoder (public domain; frontend/thirdparty/lzma, as mGBA carries it).
 add_library(romhacks_lzma OBJECT frontend/romhacks_lzma.c frontend/thirdparty/lzma/LzmaDec.c frontend/thirdparty/lzma/Lzma2Dec.c)
 target_include_directories(romhacks_lzma PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/frontend/thirdparty/lzma")
+# zstd's decoder (frontend/thirdparty/zstd, BSD), for Azahar's compressed 3DS dumps (frontend/z3ds.cpp).
+add_library(zstd_decoder OBJECT frontend/thirdparty/zstd/zstddeclib.c)
+target_compile_definitions(zstd_decoder PRIVATE ZSTD_LEGACY_SUPPORT=0 ZSTD_DISABLE_ASM=1)
 
 set(SSRECOMP_SOURCES
     frontend/main.cpp
     $<TARGET_OBJECTS:romhacks_lzma>
+    $<TARGET_OBJECTS:zstd_decoder>
+    frontend/z3ds.cpp
     frontend/achievements.cpp
     frontend/achievements_http.cpp
     frontend/cloud_saves.cpp

@@ -289,6 +289,26 @@ inline bool RenameCci(std::string& path)
     path = to;
     return true;
 }
+// A dump Azahar compressed (.zcci) is unpacked once to a .3ds of the same name beside it, which is played
+// from then on (the .zcci can then be deleted). g_unpackZ3ds is set by z3ds.cpp, in the program itself, which
+// holds zstd's decoder; it returns "" or why it could not. why is "" when the .zcci is passed over quietly,
+// as when its .3ds is there already (that one is listed).
+inline std::string (*g_unpackZ3ds)(const std::string& from, const std::string& to) = nullptr;
+inline bool UnpackZcci(std::string& path, std::string& why)
+{
+    why.clear();
+    if (!EndsWith(path, ".zcci")) return false;
+    const std::string to = path.substr(0, path.size() - 5) + ".3ds";
+    std::error_code ec;
+    if (std::filesystem::exists(std::filesystem::u8path(to), ec)) return false;
+    if (!g_unpackZ3ds) { why = "UNPACK IT TO .3DS FIRST (AZAHAR'S TOOLS MENU)"; return false; }
+    fprintf(stderr, "[3ds] unpacking %s to .3ds\n", path.c_str());
+    why = g_unpackZ3ds(path, to);
+    if (!why.empty()) { fprintf(stderr, "[3ds] could not unpack %s: %s\n", path.c_str(), why.c_str()); return false; }
+    fprintf(stderr, "[3ds] unpacked %s to .3ds\n", path.c_str());
+    path = to;
+    return true;
+}
 // (path: a .cci dump is renamed to .3ds first, and path is then its new name; not with rename false,
 // for a file FullDex was opened with, which a shortcut may name.)
 // (hack: where a ROM hack with a title id of its own plays (Windows and Linux), it is returned as its game's
@@ -298,7 +318,12 @@ inline const Title* Check(std::string& path, bool rename = true, Hack* hack = nu
 {
     static const char* const kCia = "A .CIA IS NOT PLAYED: THE 3DS GAMES NEED A .3DS DUMP OF THE CARTRIDGE";
     if (hack) *hack = Hack{};
-    if (EndsWith(path, ".cia")) { Skip(path, kCia, 2); return nullptr; }
+    if (EndsWith(path, ".cia") || EndsWith(path, ".zcia")) { Skip(path, kCia, 2); return nullptr; }
+    if (EndsWith(path, ".zcci"))
+    {
+        std::string why;
+        if (!rename || !UnpackZcci(path, why)) { if (!why.empty()) Skip(path, why, 2); return nullptr; }
+    }
     if (EndsWith(path, ".cci") && !(rename && RenameCci(path))) { Skip(path, DumpCrypt(path) < 0 && LooksLikeCia(path) ? kCia : "RENAME IT TO .3DS", 2); return nullptr; }
     if (!EndsWith(path, ".3ds")) return nullptr;
     const int crypt = DumpCrypt(path);
