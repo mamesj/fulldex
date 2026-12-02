@@ -57,6 +57,8 @@
 - Launcher: Sort Games By has A To Z (by the name shown, within each kind of game). On the Switch, Sort steps through it too.
 - GBA: codes of your own are also found in the cheats folder chosen in FOLDERS, with the DS games' codes, as well as beside the GBA saves; the README says where.
 - Fast forward on phones: where the frames shown a picture came to less than normal speed (a Pixel 9 Pro XL in Black ran at 0.7x with fast forward on), it now times what it really does and runs more frames a picture: 1.3x there.
+- Black and Black 2, one screen: the save screen's card and YES / NO sit a little lower, below a phone's touch R button and the FPS counter, which covered YES.
+- Pause menu: moving between its tiles draws less (the chosen tile's glow), for phones where each move took about 25 ms.
 
 ## FullDex 1.8 (26 November 2026)
 
