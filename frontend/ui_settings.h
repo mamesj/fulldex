@@ -1594,7 +1594,8 @@ inline void CoverageSummary(Canvas& c, const Menu::CompanionView::Mon& m, const 
 // COMPANION's pictures of what the game holds now (Menu::CompanionView), in the box x0..x0+w0,
 // top..bottom: a settings page's preview (DrawSettings), the Companion Window and the HUD.
 inline bool CompanionPicture(Canvas& c, const Menu::CompanionView& cv, int kind, int x0, int top, int w0, int bottom, float k,
-                             int chosen = -1, std::vector<std::array<int, 5>>* picks = nullptr, const std::string& title = std::string())
+                             int chosen = -1, std::vector<std::array<int, 5>>* picks = nullptr, const std::string& title = std::string(),
+                             bool compact = false)
 {
     using namespace SettingsArt;
     const uint32_t GlassText = Menu::GlassText, GlassHint = Menu::GlassHint;
@@ -1604,10 +1605,11 @@ inline bool CompanionPicture(Canvas& c, const Menu::CompanionView& cv, int kind,
         // (PARTY: a card for each Pokemon: its icon, name, level, HP and held item.)
         const auto& party = cv.party;
         // (One under another: each name and its HP have the whole width.)
-        const int cols = 1, rows = 6, gap = K(8);
+        // (compact: the Companion Window's, only the Pokemon you have, from the top.)
+        const int cols = 1, rows = compact ? std::max(1, (int)party.size()) : 6, gap = K(8);
         const int cw = w0, ch = std::min(K(62), (bottom - top - (rows - 1) * gap) / rows);
-        const int y0 = top + std::max(0, (bottom - top - rows * ch - (rows - 1) * gap) / 2);
-        for (int i = 0; i < 6; i++)
+        const int y0 = compact ? top : top + std::max(0, (bottom - top - rows * ch - (rows - 1) * gap) / 2);
+        for (int i = 0; i < rows; i++)
         {
             const int cx = x0 + (i % cols) * (cw + gap), cy = y0 + (i / cols) * (ch + gap);
             if (i >= (int)party.size())
@@ -1660,8 +1662,8 @@ inline bool CompanionPicture(Canvas& c, const Menu::CompanionView& cv, int kind,
         // (BAG: each pocket a card with how many kinds of thing it holds and how many in all.)
         const auto& pk = cv.pockets;
         const int n = (int)pk.size(), cols = 2, rows = std::max(1, (n + cols - 1) / cols), gap = K(10);
-        const int cw = (w0 - gap) / cols, ch = std::min(K(64), (bottom - top - (rows - 1) * gap) / rows);
-        const int y0 = top + std::max(0, (bottom - top - rows * ch - (rows - 1) * gap) / 2);
+        const int cw = (w0 - gap) / cols, ch = std::min(K(compact ? 56 : 64), (bottom - top - (rows - 1) * gap) / rows);
+        const int y0 = compact ? top : top + std::max(0, (bottom - top - rows * ch - (rows - 1) * gap) / 2);
         for (int i = 0; i < n; i++)
         {
             const int cx = x0 + (i % cols) * (cw + gap), cy = y0 + (i / cols) * (ch + gap);
@@ -1679,8 +1681,8 @@ inline bool CompanionPicture(Canvas& c, const Menu::CompanionView& cv, int kind,
     {
         // (POKEDEX: seen and caught, each a large number and a bar of the whole Pokedex.)
         const int total = std::max(1, cv.dexTotal);
-        const int bh = K(10), gap = K(46), blockH = 2 * (K(40) + K(14) + bh) + gap;
-        int y = top + std::max(0, (bottom - top - blockH) / 2);
+        const int bh = K(10), gap = K(compact ? 14 : 46), blockH = 2 * (K(40) + K(14) + bh) + gap;
+        int y = compact ? top - K(4) : top + std::max(0, (bottom - top - blockH) / 2);
         if (picks)
         {
             // (POKEDEX's SHOW row: All, Seen and Caught as cards, the one shown lit, each tapped
@@ -2891,6 +2893,33 @@ inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, i
     const float k = full ? std::max(0.5f, std::min(c.w, c.h) / 560.0f * std::min(UiScale(), 1.3f))
                          : std::max(0.42f, large ? std::min(sizePh / 640.0f, pw / 410.0f) : sizePh / 640.0f);
     auto K = [&](float v) { return (int)std::lround(v * k); };
+    // (The window over the game: tight round its tabs and title, and only as tall as what the tab holds,
+    // so it covers no more of the game than it needs. In a battle, the battle's tab keeps its room.)
+    const bool compact = !full;
+    const int edgeIn = compact ? K(10) : K(14), side = compact ? K(12) : K(20);
+    const int tabH = compact ? K(38) : K(44), tabY = py + edgeIn;
+    const int titleGap = compact ? K(10) : K(18), titleH = compact ? K(28) : K(40);
+    static const char* const tabTexts[] = { "Opens by itself when a battle starts: the Pokemon you face, its weaknesses and how your moves do.",
+                                            "Not in this game yet: its battles cannot be read.",
+                                            "Hints for where you are in the game, the answer hidden until you ask." };
+    const char* tabText = tab == 4 ? (cv.battleMapped ? tabTexts[0] : tabTexts[1]) : tabTexts[2];
+    if (compact && !(tab == 4 && !cv.battle.empty()))
+    {
+        const int w0 = pw - 2 * side;
+        int body = 0;
+        if (tab == 0) { const int rows = std::max(1, (int)cv.party.size()); body = rows * K(62) + (rows - 1) * K(8); }
+        else if (tab == 1) { const int rows = std::max(1, ((int)cv.pockets.size() + 1) / 2); body = rows * K(56) + (rows - 1) * K(10); }
+        else if (tab == 2)
+        {
+            if (!cv.place.empty()) body += K(38);
+            if (!cv.area.empty()) body += K(22);
+            if (!cv.map.empty() && cv.mapW > 0 && cv.mapH > 0) body += K(8) + std::min(w0 * cv.mapH / cv.mapW, ph) + K(6);
+        }
+        else if (tab == 3) body = 2 * (K(40) + K(14) + K(10)) + K(14) - K(4);
+        else body = K(4) + (int)Wrap(tabText, K(16), w0, 6).size() * K(24);
+        const int want = edgeIn + tabH + titleGap + titleH + body + K(14);
+        ph = std::max(std::min(ph, want), tabH + 2 * edgeIn);
+    }
     if (panelRect) { panelRect[0] = px; panelRect[1] = py; panelRect[2] = pw; panelRect[3] = ph; }
     // (No shadow round it: over the bright game it reads as a dark border.)
     // (Frosted when the game under it has been read: the menus' glass; else dark glass.)
@@ -2900,30 +2929,27 @@ inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, i
     Glass::Rim(c, px, py, pw, ph, 24 * k, std::max(1.2f, 1.6f * k));
     static const int icons[] = { Glass::I_PEOPLE, Glass::I_LOAD, Glass::I_GLOBE, Glass::I_INFO, Glass::I_SPARKLE, Glass::I_CHEATS };
     static const char* const names[] = { "PARTY", "BAG", "MAP", "POKEDEX", "BATTLE", "GUIDE" };
-    const int n = 6, gap = K(6), tw = (pw - K(28) - (n - 1) * gap) / n, th = K(44), ty = py + K(14);
+    const int n = 6, gap = K(6), tw = (pw - 2 * edgeIn - (n - 1) * gap) / n, th = tabH, ty = tabY;
     for (int i = 0; i < n; i++)
     {
-        const int tx = px + K(14) + i * (tw + gap);
+        const int tx = px + edgeIn + i * (tw + gap);
         const bool on = i == tab;
         Glass::Round(c, tx, ty, tw, th, th * 0.5f, on ? Pill : 0x1AFFFFFF, on ? 0 : 0x26FFFFFF, std::max(1.0f, k));
         Glass::DrawIcon(c, icons[i], tx + tw * 0.5f, ty + th * 0.5f, 10 * k, on ? PillInk : Menu::GlassText);
         if (tabRects) { tabRects[i][0] = tx; tabRects[i][1] = ty; tabRects[i][2] = tw; tabRects[i][3] = th; }
     }
-    const int x0 = px + K(20), w0 = pw - K(40);
-    int top = ty + th + K(18);
-    T(c, x0, top + K(22), names[tab], K(22), Menu::GlassText, true);
-    top += K(40);
-    const int bottom = py + ph - K(18);
+    const int x0 = px + side, w0 = pw - 2 * side;
+    int top = ty + th + titleGap;
+    T(c, x0, top + (compact ? K(17) : K(22)), names[tab], compact ? K(18) : K(22), Menu::GlassText, true);
+    top += titleH;
+    const int bottom = py + ph - (compact ? K(14) : K(18));
     static const int kinds[] = { Menu::P_CPARTY, Menu::P_CBAG, Menu::P_CPLACE, Menu::P_CDEX };
-    if (tab < 4) CompanionPicture(c, cv, kinds[tab], x0, top, w0, tab == 0 ? std::min(bottom, top + 6 * K(68)) : bottom, k); // (the party from the top)
+    if (tab < 4) CompanionPicture(c, cv, kinds[tab], x0, top, w0, tab == 0 && !compact ? std::min(bottom, top + 6 * K(68)) : bottom, k, -1, nullptr, std::string(), compact); // (the party from the top)
     else if (tab == 4 && !cv.battle.empty()) CompanionPicture(c, cv, Menu::P_CBATTLE, x0, top, w0, bottom, k);
     else
     {
-        const char* text = tab == 4 ? (cv.battleMapped ? "Opens by itself when a battle starts: the Pokemon you face, its weaknesses and how your moves do."
-                                                       : "Not in this game yet: its battles cannot be read.")
-                                    : "Hints for where you are in the game, the answer hidden until you ask.";
-        int y = top + K(20);
-        for (const std::string& l : Wrap(text, K(16), w0, 6)) { T(c, x0, y, l, K(16), Desc, false, false); y += K(24); }
+        int y = top + (compact ? K(16) : K(20));
+        for (const std::string& l : Wrap(tabText, K(16), w0, 6)) { T(c, x0, y, l, K(16), Desc, false, false); y += K(24); }
     }
 }
 
