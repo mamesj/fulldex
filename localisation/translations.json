@@ -1564,7 +1564,9 @@
       "Start again from 0: the counts, the target and the time.": "Empieza de nuevo desde 0: las cuentas, el objetivo y el tiempo.",
       "SHOW SPOILERS": "MOSTRAR SPOILERS",
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "Muestra al momento las respuestas de la Guía y los Pokémon de la Pokédex que aún no has visto, sin Revelar.",
-      "Off: each stays hidden until you ask for it.": "Desactivado: cada uno sigue oculto hasta que lo pidas."
+      "Off: each stays hidden until you ask for it.": "Desactivado: cada uno sigue oculto hasta que lo pidas.",
+      "RETRY LAST BATTLE": "REINTENTAR EL ÚLTIMO COMBATE",
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Vuelve al inicio del último combate para intentarlo de nuevo. Tu partida guardada en el juego no cambia."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3130,7 +3132,9 @@
       "Start again from 0: the counts, the target and the time.": "Ricomincia da 0: i conteggi, il bersaglio e il tempo.",
       "SHOW SPOILERS": "MOSTRA SPOILER",
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "Mostra subito le risposte della Guida e i Pokémon del Pokédex che non hai ancora visto, senza Rivela.",
-      "Off: each stays hidden until you ask for it.": "Off: ognuno resta nascosto finché non lo chiedi."
+      "Off: each stays hidden until you ask for it.": "Off: ognuno resta nascosto finché non lo chiedi.",
+      "RETRY LAST BATTLE": "RIPROVA L'ULTIMA LOTTA",
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Torna all'inizio dell'ultima lotta per riprovarla. Il salvataggio nel gioco resta com'è."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4696,7 +4700,9 @@
       "Start again from 0: the counts, the target and the time.": "Recommencer à 0 : les comptes, la cible et le temps.",
       "SHOW SPOILERS": "AFFICHER LES SPOILERS",
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "Affiche tout de suite les réponses du Guide et les Pokémon du Pokédex pas encore vus, sans Révéler.",
-      "Off: each stays hidden until you ask for it.": "Désactivé : chacun reste caché jusqu'à ce que vous le demandiez."
+      "Off: each stays hidden until you ask for it.": "Désactivé : chacun reste caché jusqu'à ce que vous le demandiez.",
+      "RETRY LAST BATTLE": "REFAIRE LE DERNIER COMBAT",
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Revenir au début du dernier combat pour le retenter. Votre sauvegarde dans le jeu reste telle quelle."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6262,7 +6268,9 @@
       "Start again from 0: the counts, the target and the time.": "Von 0 neu beginnen: Zähler, Ziel und Zeit.",
       "SHOW SPOILERS": "SPOILER ZEIGEN",
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "Zeigt die Antworten des Guides und die noch nicht gesehenen Pokémon im Pokédex sofort, ohne Aufdecken.",
-      "Off: each stays hidden until you ask for it.": "Aus: Alles bleibt verborgen, bis du danach fragst."
+      "Off: each stays hidden until you ask for it.": "Aus: Alles bleibt verborgen, bis du danach fragst.",
+      "RETRY LAST BATTLE": "LETZTEN KAMPF WIEDERHOLEN",
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Zurück zum Anfang des letzten Kampfes, um es noch einmal zu versuchen. Dein Spielstand im Spiel bleibt, wie er ist."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7828,7 +7836,9 @@
       "Start again from 0: the counts, the target and the time.": "カウント、目標、時間を0からやり直します。",
       "SHOW SPOILERS": "ネタバレを表示",
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "ガイドの答えと、まだ見ていない図鑑のポケモンを「表示」なしですぐに見せます。",
-      "Off: each stays hidden until you ask for it.": "オフ: 求めるまで隠れたままです。"
+      "Off: each stays hidden until you ask for it.": "オフ: 求めるまで隠れたままです。",
+      "RETRY LAST BATTLE": "直前のバトルをやり直す",
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "直前のバトルの始めに戻ってやり直します。ゲーム内のセーブはそのままです。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9394,7 +9404,9 @@
       "Start again from 0: the counts, the target and the time.": "횟수, 목표, 시간을 0부터 다시 시작합니다.",
       "SHOW SPOILERS": "스포일러 표시",
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "가이드의 답과 아직 보지 못한 도감 포켓몬을 '보기' 없이 바로 보여 줍니다.",
-      "Off: each stays hidden until you ask for it.": "끄기: 요청할 때까지 숨겨집니다."
+      "Off: each stays hidden until you ask for it.": "끄기: 요청할 때까지 숨겨집니다.",
+      "RETRY LAST BATTLE": "마지막 배틀 다시 하기",
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "마지막 배틀의 시작으로 돌아가 다시 도전합니다. 게임 안의 세이브는 그대로입니다."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -10960,7 +10972,9 @@
       "Start again from 0: the counts, the target and the time.": "Recomeçar do 0: as contagens, o alvo e o tempo.",
       "SHOW SPOILERS": "MOSTRAR SPOILERS",
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "Mostra logo as respostas do Guia e os Pokémon da Pokédex que ainda não viu, sem Revelar.",
-      "Off: each stays hidden until you ask for it.": "Desligado: cada um fica escondido até o pedir."
+      "Off: each stays hidden until you ask for it.": "Desligado: cada um fica escondido até o pedir.",
+      "RETRY LAST BATTLE": "REPETIR A ÚLTIMA BATALHA",
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Voltar ao início da última batalha para tentar de novo. O seu save no jogo fica como está."
     }
   }
 }

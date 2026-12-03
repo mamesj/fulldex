@@ -2636,6 +2636,9 @@ int main(int argc, char** argv)
     const std::string quickState = FolderSet::StateOf(opt.save); // (FOLDERS: in the states folder, or beside the save)
     std::string pendingState = quickState;
     const std::string undoLoadState = quickState + ".undo-load";
+    // RETRY LAST BATTLE (the load page): a state made as each battle starts, to go back to its
+    // start after a loss or a bad turn. Loaded as LOAD STATE does: the in-game save kept as it is.
+    const std::string battleRetryState = quickState + ".battle";
     const std::string autoStatePath = AutoState::Path(quickState, autoRomCrc, autoRomBytes);
     const bool autoStateAllowed = !opt.headless && !opt.lockstep && !opt.noSave;
     bool autoStateBlocked = false;
@@ -6713,7 +6716,7 @@ int main(int argc, char** argv)
         M_QUIT_YES, M_RESET_YES, // (QUIT GAME / RESET GAME asked first: PAGE_QUIT_CONFIRM)
         M_SHORTCUTS, // (CONTROLS: Fulldex's own four shortcuts, opening KEYS AND BUTTONS at them)
         M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
-        M_STATES, M_SLOT_SAVE, M_SLOT_LOAD, M_SLOT_PREVIOUS, M_UNDO_LOAD, M_AUTO_STATE, M_AUTO_RESUME, M_BUSY_FAST, M_MUSIC_JINGLES,
+        M_STATES, M_SLOT_SAVE, M_SLOT_LOAD, M_SLOT_PREVIOUS, M_UNDO_LOAD, M_RETRY_BATTLE, M_AUTO_STATE, M_AUTO_RESUME, M_BUSY_FAST, M_MUSIC_JINGLES,
         M_KEY0=94000, M_KEY_LAYER=94900, M_KEY_SPACE, M_KEY_DEL, M_KEY_DONE, M_KEY_SYMBOLS, // (the keyboard's keys, Menu::keyGrid: SEARCH, the log in)
         M_FLY0=96000, M_FREEFLIGHT=95990, M_CFORM0=97000, M_CPARTY0=80000, M_CDEX0=81000, M_CITEM0=83000, M_RRESULT0=86000, M_SLOT0=90000, M_GUIDE0=91000, M_CGUIDE_GYM0=91100,
         M_BACKUP0 = 70000,
@@ -7082,6 +7085,12 @@ int main(int argc, char** argv)
             };
             // (The quick slot is the SAVE STATE / LOAD STATE shortcuts' alone: not shown here.)
             if (!saving && StateSlots::Exists(undoLoadState)) pill(M_UNDO_LOAD, "UNDO LAST LOAD", Glass::I_REWIND);
+            if (!saving && StateSlots::Exists(battleRetryState))
+            {
+                pill(M_RETRY_BATTLE, "RETRY LAST BATTLE", Glass::I_REWIND);
+                menu.items.back().value = StateSlots::Friendly(battleRetryState);
+                menu.items.back().desc = "Back to the start of the last battle, to try it again. Your in-game save stays as it is.";
+            }
             if (!opt.noSave) pill(M_BACKUPS, "SAVE BACKUPS", Glass::I_LOAD);
             add(M_EXTRA0 + 2, "THUMBNAILS", "");
             menu.items.back().kind = Menu::K_TOGGLE;
@@ -12470,6 +12479,7 @@ int main(int argc, char** argv)
             case M_SLOT_LOAD:pendingState=StateSlots::Path(quickState,stateSlot);goPage(PAGE_LOAD_CONFIRM,M_BACK);hit=-1;break;
             case M_SLOT_PREVIOUS:pendingState=StateSlots::Path(quickState,stateSlot)+".previous";goPage(PAGE_LOAD_CONFIRM,M_BACK);hit=-1;break;
             case M_UNDO_LOAD:pendingState=undoLoadState;loadFromSlot=-1;goPage(PAGE_LOAD_CONFIRM,M_BACK);hit=-1;break;
+            case M_RETRY_BATTLE:pendingState=battleRetryState;loadFromSlot=-1;goPage(PAGE_LOAD_CONFIRM,M_BACK);hit=-1;break;
             case M_COMPANION:
                 readCompanion(true);goPage(PAGE_COMPANION,M_CPARTY);hit=-1;break;
             case M_CPARTY:goPage(PAGE_CPARTY,-1);hit=-1;break;
@@ -15051,6 +15061,36 @@ int main(int argc, char** argv)
         // (FULLDEX NAV's COUNTER: a battle starting counts, a moment in, unless the companion can tell
         // it is a trainer's.)
         if (inBattle && !fdNavBattleWas) fdNavBattleAt = frame + 90;
+        if (inBattle && !fdNavBattleWas && !opt.noSave && !opt.lockstep && frame > 60)
+        {
+            // (Taken in memory at once, written by a thread of its own: the state is some 20 MB, and
+            // written here the battle's start would stall on a phone's or the Switch's storage.)
+            static std::atomic<bool> writing{ false };
+            if (!writing.load())
+            {
+                if (pipelined) emuThread.Wait(); // (the frame on the emulation thread first, as SAVE STATE)
+                Savestate st;
+                if (nds->DoSavestate(&st) && !st.Error)
+                {
+                    st.Finish();
+                    auto blob = std::make_shared<std::vector<uint8_t>>(4 + (size_t)st.Length());
+                    memcpy(blob->data(), &frame, 4);
+                    memcpy(blob->data() + 4, st.Buffer(), st.Length());
+                    writing = true;
+                    std::thread([blob, path = battleRetryState, at = frame]() {
+                        const bool kept = StateSlots::Save(path, [&](const std::string& temporary) {
+                            FILE* f = fopen(temporary.c_str(), "wb");
+                            if (!f) return false;
+                            bool ok = fwrite(blob->data(), 1, blob->size(), f) == blob->size();
+                            ok = fclose(f) == 0 && ok;
+                            return ok;
+                        });
+                        fprintf(stderr, "[battle-retry] %s frame=%u\n", kept ? "kept" : "failed", at);
+                        writing = false;
+                    }).detach();
+                }
+            }
+        }
         fdNavBattleWas = inBattle;
         if (fdNavBattleAt && frame >= fdNavBattleAt)
         {
