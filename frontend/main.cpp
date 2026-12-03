@@ -15681,12 +15681,27 @@ int main(int argc, char** argv)
             float hk = std::max(0.42f, std::min(outW, outH) / 720.0f * UiScale());
             // (The HUD's column: below the phone's L button and above its D-pad, the cards and the
             // minimap made smaller to fit there, the minimap left out if they would be too small.)
-            int hudTop = (int)std::lround(16 * hk);
+            int hudTop = (int)std::lround(16 * hk), hudLeft = -1;
             bool hudMap = true;
             if (cfg.partyHud && !cfg.companionOverlay && !avoid.empty())
             {
                 int bottom = outH - (int)std::lround(16 * hk);
                 LiveBand(0, (int)std::lround(160 * hk), outH, (int)std::lround(10 * hk), hudTop, bottom);
+                // (A phone: beside its buttons down the left, rather than squeezed between them, where
+                // the cards' writing was a millimetre high.)
+                {
+                    const int n = (int)liveView.party.size();
+                    const float want = n * 52.0f + 4 + (liveView.map.empty() ? 0 : 132);
+                    if ((bottom - hudTop) < want * hk)
+                    {
+                        int edge = 0;
+                        for (const auto& r : LiveAvoid()) if (r[0] < outW / 3 && r[2] < outW / 2) edge = std::max(edge, r[2]);
+                        const int nx = edge + (int)std::lround(16 * hk);
+                        int t2 = (int)std::lround(16 * hk), b2 = outH - (int)std::lround(16 * hk);
+                        LiveBand(nx, nx + (int)std::lround(160 * hk), outH, (int)std::lround(10 * hk), t2, b2);
+                        if (edge > 0 && b2 - t2 > bottom - hudTop) { hudLeft = nx; hudTop = t2; bottom = b2; }
+                    }
+                }
                 const int n = (int)liveView.party.size();
                 const float unit = n * 52.0f + 4 + (liveView.map.empty() ? 0 : 132);
                 const float room = (float)std::max(0, bottom - hudTop);
@@ -15774,15 +15789,15 @@ int main(int argc, char** argv)
                 for (const auto& m : liveView.party)
                     k += m.name + ' ' + std::to_string(m.level) + ' ' + std::to_string(m.hp) + '/' + std::to_string(m.maxHp) + (m.egg ? "e" : "") +
                         std::to_string(m.iconW) + ' ' + std::to_string(m.icon.empty() ? 0u : m.icon[m.icon.size() / 2]) + ';';
-                k += std::to_string(hudTop) + ' ' + std::to_string(hk);
-                drawPart(0, k, [&] { PartyHud(liveCanvas, liveView, hudTop, hk); });
+                k += std::to_string(hudTop) + ' ' + std::to_string(hk) + ' ' + std::to_string(hudLeft);
+                drawPart(0, k, [&] { PartyHud(liveCanvas, liveView, hudTop, hk, hudLeft); });
                 hudMark(1);
                 // (The minimap: which map, and where on it you are, to a quarter of its pixels.)
                 const int top = hudTop + (int)liveView.party.size() * ((int)std::lround(46 * hk) + (int)std::lround(6 * hk)) + (int)std::lround(4 * hk);
                 char mk[112];
-                snprintf(mk, sizeof(mk), "%d %d %.3f %dx%d %u %d %d", top, (int)hudMap, hk, liveView.mapW, liveView.mapH, liveView.map.empty() ? 0u : liveView.map[liveView.map.size() / 3],
+                snprintf(mk, sizeof(mk), "%d %d %d %.3f %dx%d %u %d %d", top, hudLeft, (int)hudMap, hk, liveView.mapW, liveView.mapH, liveView.map.empty() ? 0u : liveView.map[liveView.map.size() / 3],
                     (int)std::floor(liveView.markerX * liveView.mapW * 4), (int)std::floor(liveView.markerY * liveView.mapH * 4));
-                drawPart(1, mk, [&] { if (hudMap) MiniMap(liveCanvas, liveView, (int)std::lround(16 * hk), top, (int)std::lround(132 * hk), hk); });
+                drawPart(1, mk, [&] { if (hudMap) MiniMap(liveCanvas, liveView, hudLeft >= 0 ? hudLeft : (int)std::lround(16 * hk), top, (int)std::lround(132 * hk), hk); });
                 hudMark(2);
             }
             else hudMark(1);

@@ -2858,13 +2858,25 @@ inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, i
     const bool large = !full && UiLarge();
     int ph = full ? (int)(c.h - 2 * margin) : (int)(c.h * (large ? 0.9f : 0.68f));
     const int pw = full ? (int)(c.w - 2 * margin) : (int)std::min(c.w * (large ? 0.42f : 0.25f), ph * 0.64f);
-    const int px = (int)(c.w - pw - margin);
+    int px = (int)(c.w - pw - margin);
     int py = (int)margin;
     if (!full)
     {
         // (Between the phone's buttons above and below it, when they are in the way: shorter.)
         int top = py, bottom = (int)(c.h - margin);
         LiveBand(px, px + pw, c.h, (int)margin / 2, top, bottom);
+        // (A phone, whose buttons down the right left it a short gap and its writing a millimetre high:
+        // moved in, left of those buttons, where it keeps its height.)
+        if (bottom - top < ph * 0.85f && !LiveAvoid().empty())
+        {
+            int edge = c.w;
+            for (const auto& r : LiveAvoid())
+                if (r[0] > c.w / 2 && r[1] < py + ph && r[3] > py) edge = std::min(edge, r[0]);
+            const int nx = edge - (int)margin - pw;
+            int t2 = py, b2 = (int)(c.h - margin);
+            if (nx > c.w / 3) LiveBand(nx, nx + pw, c.h, (int)margin / 2, t2, b2);
+            if (nx > c.w / 3 && b2 - t2 > bottom - top) { px = nx; top = t2; bottom = b2; }
+        }
         py = top;
         ph = std::max(std::min(ph, bottom - top), (int)(c.h * 0.3f));
     }
@@ -2915,12 +2927,12 @@ inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, i
 // its icon and HP bar (fainted ones dimmed).
 // top, scale: where the cards start and their size (main.cpp: below the phone's L button, small
 // enough to keep above its D-pad); -1 and 0 for the usual.
-inline void PartyHud(Canvas& c, const Menu::CompanionView& cv, int top = -1, float scale = 0)
+inline void PartyHud(Canvas& c, const Menu::CompanionView& cv, int top = -1, float scale = 0, int left = -1)
 {
     using namespace SettingsArt;
     const float k = scale > 0 ? scale : std::max(0.42f, std::min(c.w, c.h) / 720.0f * UiScale());
     auto K = [&](float v) { return (int)std::lround(v * k); };
-    const int cw = K(132), ch = K(46), gap = K(6), x = K(16);
+    const int cw = K(132), ch = K(46), gap = K(6), x = left >= 0 ? left : K(16);
     int y = top >= 0 ? top : K(16);
     for (const auto& m : cv.party)
     {
