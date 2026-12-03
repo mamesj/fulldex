@@ -1749,6 +1749,8 @@ struct Settings : OptionalFeatures
     // the bottom screen up.
     bool padTouch = false;
     bool showFps = false; // frames shown per second, in a corner
+    int fpsSize = 1, fpsStyle = 0, fpsColour = 0; // (its size, the box behind it and its colour, as FPS SIZE, FPS STYLE and FPS COLOUR list them)
+    float fpsX = -1, fpsY = -1; // (where it was dragged, as parts of the screen; -1: its corner)
     // A controller's START (+ on the Switch) opens the pause menu instead of being the DS's
     // START, which the games hardly use (START BUTTON: PAUSE MENU or DS START). On a PC it is
     // the DS's: its controllers have a Guide button for the menu, as well as START and BACK
@@ -1884,6 +1886,10 @@ struct Settings : OptionalFeatures
             else if (k == "fps60") fps60 = v == "1";
             else if (k == "pad_touch") padTouch = v == "1";
             else if (k == "show_fps") showFps = v == "1";
+            else if (k == "fps_size") fpsSize = std::clamp(atoi(v.c_str()), 0, 3);
+            else if (k == "fps_style") fpsStyle = std::clamp(atoi(v.c_str()), 0, 2);
+            else if (k == "fps_colour") fpsColour = std::clamp(atoi(v.c_str()), 0, 3);
+            else if (k == "fps_pos") { if (sscanf(v.c_str(), "%f,%f", &fpsX, &fpsY) != 2 || fpsX > 1 || fpsY > 1) fpsX = fpsY = -1; }
             else if (k == "volume") volume = std::clamp(atoi(v.c_str()) / 10 * 10, 0, 100);
             else if (k == "music") music = std::clamp(atoi(v.c_str()) / 10 * 10, 0, 100);
             else if (k == "effects") effects = std::clamp(atoi(v.c_str()) / 10 * 10, 0, 100);
@@ -1980,6 +1986,8 @@ struct Settings : OptionalFeatures
         f << "fps60=" << (fps60 ? 1 : 0) << "\n";
         f << "pad_touch=" << (padTouch ? 1 : 0) << "\n";
         f << "show_fps=" << (showFps ? 1 : 0) << "\n";
+        f << "fps_size=" << fpsSize << "\n" << "fps_style=" << fpsStyle << "\n" << "fps_colour=" << fpsColour << "\n";
+        if (fpsX >= 0 && fpsY >= 0) f << "fps_pos=" << fpsX << "," << fpsY << "\n";
         f << "ff_low_res=" << (ffLowRes ? 1 : 0) << "\n";
         f << "fast_button=" << (fastButtonToggle ? "toggle" : "hold") << "\n";
         f << "fast_lock=" << (fastLock ? 1 : 0) << "\n";
@@ -6231,6 +6239,16 @@ int main(int argc, char** argv)
     float liveGrabX = 0, liveGrabY = 0, livePanelX0 = 0, livePanelY0 = 0;
     int liveGrabTab = -1;
     bool liveDragged = false;
+    // (The FPS counter is dragged the same way: dragFps while it is the one held. overlayW/H: the
+    // screen the two are drawn on, in the same units as the touches.)
+    int fpsRect[4] = {}, overlayW = 0, overlayH = 0;
+    bool dragFps = false;
+    auto fpsTouch = [&](float x, float y) {
+        if (fpsRect[2] <= 0 || x < fpsRect[0] || y < fpsRect[1] || x >= fpsRect[0] + fpsRect[2] || y >= fpsRect[1] + fpsRect[3]) return false;
+        liveGrabX = x; liveGrabY = y; livePanelX0 = (float)fpsRect[0]; livePanelY0 = (float)fpsRect[1];
+        liveDragged = false; liveGrabTab = -1; dragFps = true;
+        return true;
+    };
     auto liveTouch = [&](float x, float y) {
         if (livePanel[2] <= 0 || x < livePanel[0] || y < livePanel[1] || x >= livePanel[0] + livePanel[2] || y >= livePanel[1] + livePanel[3]) return false;
         liveGrabTab = -1;
@@ -6238,22 +6256,24 @@ int main(int argc, char** argv)
             if (x >= liveTabRects[i][0] && x < liveTabRects[i][0] + liveTabRects[i][2] && y >= liveTabRects[i][1] && y < liveTabRects[i][1] + liveTabRects[i][3])
                 liveGrabTab = i;
         liveGrabX = x; liveGrabY = y; livePanelX0 = (float)livePanel[0]; livePanelY0 = (float)livePanel[1];
-        liveDragged = false;
+        liveDragged = false; dragFps = false;
         return true;
     };
     auto liveDragMove = [&](float x, float y) {
-        const int w = liveCanvas.w, h = liveCanvas.h;
+        const int w = overlayW, h = overlayH;
         if (w <= 0 || h <= 0) return;
         if (!liveDragged && std::hypot(x - liveGrabX, y - liveGrabY) < std::min(w, h) * 0.02f) return;
         liveDragged = true;
-        const float nx = std::clamp(livePanelX0 + x - liveGrabX, 0.0f, (float)std::max(0, w - livePanel[2]));
-        const float ny = std::clamp(livePanelY0 + y - liveGrabY, 0.0f, (float)std::max(0, h - livePanel[3]));
-        cfg.companionX = nx / w; cfg.companionY = ny / h;
+        const int* r = dragFps ? fpsRect : livePanel;
+        const float nx = std::clamp(livePanelX0 + x - liveGrabX, 0.0f, (float)std::max(0, w - r[2]));
+        const float ny = std::clamp(livePanelY0 + y - liveGrabY, 0.0f, (float)std::max(0, h - r[3]));
+        if (dragFps) { cfg.fpsX = nx / w; cfg.fpsY = ny / h; }
+        else { cfg.companionX = nx / w; cfg.companionY = ny / h; }
     };
     auto liveDragEnd = [&]() {
         if (liveDragged) cfg.Save(opt.config);
-        else if (liveGrabTab >= 0) { liveTab = liveGrabTab; liveTabBeforeBattle = -1; }
-        liveDragged = false; liveGrabTab = -1;
+        else if (liveGrabTab >= 0 && !dragFps) { liveTab = liveGrabTab; liveTabBeforeBattle = -1; }
+        liveDragged = false; liveGrabTab = -1; dragFps = false;
     };
     unsigned companionVersion = 0; // (counts the reads: the live companion redraws its picture when it changes)
     auto readCompanion = [&](bool requested=false) {
@@ -6643,7 +6663,7 @@ int main(int argc, char** argv)
     enum
     {
         M_RESUME, M_LAYOUT, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
-        M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_BUTTONS, M_PADTOUCH, M_EMULATION,
+        M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_EMULATION,
         M_CONTROLS, M_TOUCHLAYOUT, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
         M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING,
         M_VOLUME, M_MUSIC, M_EFFECTS, M_MUSICQUIET, M_SONGNAMES, M_FFMUTE, M_ASPECT, M_RA, M_RA_ON, M_RA_ACCOUNT, M_RA_GAME, M_RA_LOGIN, M_RA_TYPED, M_RA_CANCEL, M_RA_BANNER, M_BOTHVER, M_HMANYWHERE,
@@ -7232,6 +7252,18 @@ int main(int argc, char** argv)
                    "A text box brings a zoomed-out view back close while you read it.", "Menus and battles always do.");
             toggle(M_SHOWFPS, "FPS COUNTER", Glass::I_GAUGE, Menu::P_FPS, cfg.showFps,
                    "Show the frames per second in a corner of the screen.", "Shows 60 when the game runs at full speed.");
+            if (cfg.showFps)
+            {
+                picker(M_FPS_SIZE, "FPS SIZE", Glass::I_GAUGE, Menu::P_FPS, { "SMALL", "MEDIUM", "LARGE", "HUGE" }, std::clamp(cfg.fpsSize, 0, 3),
+                       "How large the FPS counter is.", "");
+                picker(M_FPS_STYLE, "FPS STYLE", Glass::I_GAUGE, Menu::P_FPS, { "DARK BOX", "LIGHT BOX", "OUTLINE" }, std::clamp(cfg.fpsStyle, 0, 2),
+                       "Behind the numbers: a dark box, a light box, or nothing, the numbers outlined.", "");
+                picker(M_FPS_COLOUR, "FPS COLOUR", Glass::I_GAUGE, Menu::P_FPS, { "WHITE", "GREEN", "YELLOW", "BY SPEED" }, std::clamp(cfg.fpsColour, 0, 3),
+                       "By speed: green at full speed, yellow when a little slow, red when slow.", "");
+                add(M_FPS_RESET, "RESET POSITION", "");
+                menu.items.back().icon = Glass::I_GAUGE;
+                menu.items.back().desc = "Drag the FPS counter with a finger or the mouse to move it. This puts it back in its corner.";
+            }
             // (COMPANION WINDOW, HUD and STATUS BAR: at the top of COMPANION, as WHILE YOU PLAY.)
             picker(M_SCREEN_FILTER, "SCREEN FILTER", Glass::I_SPARKLE, Menu::P_FILTER, { "OFF", "SCANLINES", "LCD GRID" }, std::clamp(cfg.screenFilter, 0, 2),
                    "A retro look over the picture.", "LCD Grid looks like the DS's own screen up close.");
@@ -7674,6 +7706,12 @@ int main(int argc, char** argv)
                 toggle(M_COMPANION_OVERLAY, "COMPANION WINDOW", Glass::I_WINDOW, Menu::P_NONE, cfg.companionOverlay,
                        "Made for dual screens: party, bag, map, Pokedex, battle and guide beside the game, or in a corner card. Tap a tab or click the left stick to change it. A custom left-stick button binding takes priority.",
                        "Battle opens by itself when a battle starts. The HUD and status bar are hidden while this is on.");
+                if (cfg.companionOverlay)
+                {
+                    add(M_COMPANION_RESET, "RESET POSITION", "");
+                    menu.items.back().icon = Glass::I_WINDOW;
+                    menu.items.back().desc = "Drag the Companion Window with a finger or the mouse to move it. This puts it back in its own place.";
+                }
                 section("YOUR GAME", Glass::I_POKEBALL);
                 if (snap.ready)
                 {
@@ -11035,7 +11073,9 @@ int main(int argc, char** argv)
                         if(ev.type==SDL_FINGERUP){overlayFinger=false;liveDragEnd();}
                         continue;
                     }
-                    if(cfg.companionOverlay&&!menu.open&&ev.type==SDL_FINGERDOWN&&liveTouch(fx,fy))
+                    // (The phone's own buttons first, even under the window or the counter.)
+                    if(!menu.open&&ev.type==SDL_FINGERDOWN&&!(touchPad.visible&&touchPad.HitButton(fx,fy)!=TouchPad::NONE)&&
+                       ((cfg.showFps&&fpsTouch(fx,fy))||(cfg.companionOverlay&&liveTouch(fx,fy))))
                     {overlayFinger=true;overlayFingerId=ev.tfinger.fingerId;continue;}
                     // The pause menu takes taps on itself: a row is chosen and used at once (a
                     // setting changes: the left part of the box back, the rest forward); a tap
@@ -11178,7 +11218,8 @@ int main(int argc, char** argv)
                 else if (ev.type == SDL_MOUSEBUTTONDOWN && ev.button.button == SDL_BUTTON_LEFT)
                 {
                     int x=0,y=0,ow=0,oh=0,ww=0,wh=0;SDL_GetRendererOutputSize(renderer,&ow,&oh);SDL_GetWindowSize(window,&ww,&wh);
-                    if(cfg.companionOverlay&&!menu.open&&ww>0&&wh>0&&liveTouch((float)ev.button.x*ow/ww,(float)ev.button.y*oh/wh))
+                    if(!menu.open&&ww>0&&wh>0&&((cfg.showFps&&fpsTouch((float)ev.button.x*ow/ww,(float)ev.button.y*oh/wh))||
+                       (cfg.companionOverlay&&liveTouch((float)ev.button.x*ow/ww,(float)ev.button.y*oh/wh))))
                     {overlayMouse=true;(void)x;(void)y;}
                     // A quick click can go down and up between two frames, and the game, which reads the
                     // touch screen once a frame, never saw it (the Pokeathlon's START did nothing): a
@@ -12468,7 +12509,13 @@ int main(int argc, char** argv)
 #endif
             case M_SHOWFPS:
                 cfg.showFps = !cfg.showFps;
+                cfg.Save(opt.config);
                 break;
+            case M_FPS_SIZE: cfg.fpsSize = (cfg.fpsSize + (dir < 0 ? 3 : 1)) % 4; cfg.Save(opt.config); break;
+            case M_FPS_STYLE: cfg.fpsStyle = (cfg.fpsStyle + (dir < 0 ? 2 : 1)) % 3; cfg.Save(opt.config); break;
+            case M_FPS_COLOUR: cfg.fpsColour = (cfg.fpsColour + (dir < 0 ? 3 : 1)) % 4; cfg.Save(opt.config); break;
+            case M_FPS_RESET: cfg.fpsX = cfg.fpsY = -1; cfg.Save(opt.config); break;
+            case M_COMPANION_RESET: cfg.companionX = cfg.companionY = -1; cfg.Save(opt.config); break;
 #ifndef __SWITCH__
             case M_BUTTONS:
                 cfg.byLabel = !cfg.byLabel;
@@ -15001,14 +15048,35 @@ int main(int argc, char** argv)
         cornerInset = std::max(4, outW / 20);
         cornerY = std::max(cornerY, outH / 20);
 #endif
+        fpsRect[2] = 0;
         if (cfg.showFps && !opt.headless)
         {
-            int sc = outH / 240 < 1 ? 1 : outH / 240;
+            // (FPS SIZE: small, medium, large or huge; FPS STYLE: a dark box, a light box or the numbers
+            // outlined; FPS COLOUR: white, green, yellow or by speed. Dragged: where it was left.)
+            static const float sizes[] = { 0.75f, 1.0f, 1.5f, 2.0f };
+            const int sc = std::max(1, (int)std::lround((outH / 240 < 1 ? 1 : outH / 240) * sizes[std::clamp(cfg.fpsSize, 0, 3)]));
             const std::string text = std::to_string(shownFps) + " FPS";
-            const int tw = Canvas::TextWidth(text, sc) + 8 * sc;
-            canvas.Fill(outW - cornerInset - tw, cornerY, tw, 13 * sc, 0xC0000000);
-            canvas.Text(outW - cornerInset - tw + 4 * sc, cornerY + 3 * sc, text, sc, 0xFFFFFFFF);
-            cornerY += 13 * sc;
+            const int tw = Canvas::TextWidth(text, sc) + 8 * sc, th = 13 * sc;
+            const bool moved = cfg.fpsX >= 0 && cfg.fpsY >= 0;
+            const int fx = moved ? std::clamp((int)std::lround(cfg.fpsX * outW), 0, std::max(0, outW - tw)) : outW - cornerInset - tw;
+            const int fy = moved ? std::clamp((int)std::lround(cfg.fpsY * outH), 0, std::max(0, outH - th)) : cornerY;
+            uint32_t ink = cfg.fpsColour == 1 ? 0xFF5BD47Au : cfg.fpsColour == 2 ? 0xFFF2C94Cu : 0xFFFFFFFFu;
+            if (cfg.fpsColour == 3) ink = shownFps >= 57 ? 0xFF5BD47Au : shownFps >= 45 ? 0xFFF2C94Cu : 0xFFE5534Bu;
+            if (cfg.fpsStyle == 0) canvas.Fill(fx, fy, tw, th, 0xC0000000);
+            else if (cfg.fpsStyle == 1)
+            {
+                canvas.Fill(fx, fy, tw, th, 0xE0F2F2F2);
+                if (cfg.fpsColour == 0) ink = 0xFF101418u; // (white on white: dark instead)
+                else ink = ((ink >> 1) & 0x007F7F7Fu) | 0xFF000000u; // (a darker shade, to read on the light box)
+            }
+            else
+                for (int oy = -1; oy <= 1; oy++)
+                    for (int ox = -1; ox <= 1; ox++)
+                        if (ox || oy) canvas.Text(fx + 4 * sc + ox * std::max(1, sc / 2), fy + 3 * sc + oy * std::max(1, sc / 2), text, sc, 0xFF000000);
+            canvas.Text(fx + 4 * sc, fy + 3 * sc, text, sc, ink);
+            fpsRect[0] = fx; fpsRect[1] = fy; fpsRect[2] = tw; fpsRect[3] = th;
+            overlayW = outW; overlayH = outH;
+            if (!moved) cornerY += th;
             overlayUsed = true;
         }
         if (speed > 1)
@@ -15814,6 +15882,7 @@ int main(int argc, char** argv)
                 const bool sceneBattle = std::strncmp(scene.name, "battle", 6) == 0; // (any game's: a shorter window)
                 char k[64];
                 CompanionPlace::x = cfg.companionX; CompanionPlace::y = cfg.companionY;
+                overlayW = outW; overlayH = outH;
                 snprintf(k, sizeof(k), "%llx %d %d %.4f %.4f", (unsigned long long)viewHash, liveTab, (int)sceneBattle, cfg.companionX, cfg.companionY);
                 drawPart(0, k, [&] { CompanionWindow(liveCanvas, liveView, liveTab, liveTabRects, livePanel, false, sceneBattle); });
                 hudMark(1);
