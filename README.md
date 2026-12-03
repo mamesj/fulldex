@@ -263,7 +263,8 @@ Tell us how yours runs, with its `game.log`.
 
 ![The Switch game list: the DS games, the GBA games and Omega Ruby (COMING SOON) under their headings, with tabs for each console](docs/screenshots/game-list.gif)
 
-**All seven games in one program** (`pokemon-ds-wide-all-switch.zip`):
+**Every game in one program** (`pokemon-ds-wide-all-switch.zip`): the DS and GBA games, and the 3DS games
+(beta: built once on a PC, [how](#the-3ds-games-beta)).
 
 1. Unzip it to the root of the SD card. It makes `/switch/pokemon-ds-wide/`
    with an empty `roms` folder inside.
