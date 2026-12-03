@@ -1404,8 +1404,9 @@ inline void SyncGbaSettings(const std::string& cfg, const std::string& dataDir)
     set.push_back({ "fast_button", ConfigValue(cfg, "fast_button") == "toggle" ? "toggle" : "hold" });
     const std::string fast = ConfigValue(cfg, "fast_lock");
     if (fast == "0" || fast == "1") set.push_back({ "fast_lock", fast });
-    set.push_back({ "auto_state", ConfigValue(cfg, "auto_state") == "1" ? "1" : "0" });
-    set.push_back({ "auto_resume", ConfigValue(cfg, "auto_resume") == "1" ? "1" : "0" });
+    // (On unless turned off, as the DS games have them: a new player's Continue opens where they left.)
+    set.push_back({ "auto_state", ConfigValue(cfg, "auto_state") == "0" ? "0" : "1" });
+    set.push_back({ "auto_resume", ConfigValue(cfg, "auto_resume") == "0" ? "0" : "1" });
     const std::string vol = ConfigValue(cfg, "volume");
     set.push_back({ "volume", vol.empty() ? "100" : vol });
 #ifndef __SWITCH__
@@ -1437,6 +1438,68 @@ inline void SyncGbaSettings(const std::string& cfg, const std::string& dataDir)
     }
 }
 
+// CHRISTMAS SNOW (Settings > Game List): in December, snow on the launcher's background. On unless
+// turned off (list_season=0). SSR_LIST_MONTH (tests) says which month it is.
+inline bool& SeasonOn() { static bool on = true; return on; }
+inline bool SnowNow()
+{
+    if (!SeasonOn()) return false;
+    if (const char* m = getenv("SSR_LIST_MONTH")) return atoi(m) == 12;
+    const time_t now = time(nullptr);
+    const struct tm* tm = std::localtime(&now);
+    return tm && tm->tm_mon == 11;
+}
+// The snow, drawn into the background once (it is kept with it: nothing moves, so the list is
+// not drawn again for it and a phone's battery is spared): flakes of every size, a few of them
+// six-armed, thinner towards the top, and a drift along the bottom.
+inline void DrawSnow(std::vector<uint32_t>& px, int w, int h)
+{
+    if (w <= 0 || h <= 0 || px.size() != (size_t)w * h) return;
+    const float u = std::max(1.0f, std::min(w, h) / 720.0f);
+    uint32_t seed = 0x5EA50D1Du;
+    auto rnd = [&]() { seed = seed * 1664525u + 1013904223u; return (float)(seed >> 8) / 16777216.0f; };
+    auto blend = [&](int x, int y, float a) {
+        if (x < 0 || y < 0 || x >= w || y >= h || a <= 0) return;
+        a = std::min(1.0f, a);
+        uint32_t& p = px[(size_t)y * w + x];
+        const int r = (int)((p >> 16 & 255) * (1 - a) + 0xF4 * a), g = (int)((p >> 8 & 255) * (1 - a) + 0xF8 * a), b = (int)((p & 255) * (1 - a) + 0xFF * a);
+        p = 0xFF000000u | (uint32_t)r << 16 | (uint32_t)g << 8 | (uint32_t)b;
+    };
+    // (The drift: a soft white rise along the bottom, in gentle waves.)
+    const int dh = std::max(4, (int)(h * 0.06f));
+    for (int x = 0; x < w; x++)
+    {
+        const float wave = 0.55f + 0.25f * std::sin(x / (90.0f * u)) + 0.2f * std::sin(x / (37.0f * u) + 1.3f);
+        const int top = h - (int)(dh * wave);
+        for (int y = std::max(0, top - (int)(6 * u)); y < h; y++)
+            blend(x, y, y < top ? 0.35f * (1 - (top - y) / (6.0f * u)) : 0.35f + 0.4f * (float)(y - top) / std::max(1, h - top));
+    }
+    const int n = std::max(40, (int)((float)w * h / (4200.0f * u * u)));
+    for (int i = 0; i < n; i++)
+    {
+        const float fx = rnd() * w, fy = rnd() * h, big = rnd();
+        // (Fewer near the top, where the page's title is.)
+        if (fy < h * 0.18f && rnd() < 0.6f) continue;
+        const float r = (0.8f + big * big * big * 2.6f) * u, a = 0.30f + rnd() * 0.45f;
+        const int x0 = (int)(fx - r - 1), x1 = (int)(fx + r + 1), y0 = (int)(fy - r - 1), y1 = (int)(fy + r + 1);
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                const float d = std::sqrt((x + 0.5f - fx) * (x + 0.5f - fx) + (y + 0.5f - fy) * (y + 0.5f - fy));
+                blend(x, y, a * std::max(0.0f, std::min(1.0f, r - d + 0.5f)) * (d < r * 0.5f ? 1.0f : 0.8f));
+            }
+        // (One in eleven a crystal: three lines through it, six arms.)
+        if (i % 11 == 0)
+        {
+            const float arm = r * 3.2f + 3 * u;
+            for (int k = 0; k < 3; k++)
+            {
+                const float an = k * 1.0472f + 0.3f, dx = std::cos(an), dy = std::sin(an);
+                for (float t = -arm; t <= arm; t += 0.5f) blend((int)(fx + dx * t), (int)(fy + dy * t), a * 0.55f * (1 - std::fabs(t) / (arm * 1.15f)));
+            }
+        }
+    }
+}
 // The list's look from the settings file (COLOUR, BACKGROUND): the picture read from `folder`
 // (background.jpg or .png), at most 2048 pixels on a side (larger ones are read at a fraction).
 inline void LoadLook(const std::string& cfg, const std::string& folder, Theme& t, Background& b)
@@ -1445,6 +1508,7 @@ inline void LoadLook(const std::string& cfg, const std::string& folder, Theme& t
     UiLang::Set(language.empty() ? ConfigValue(cfg, "language") : language);
     if (const char* lg = getenv("SSR_LIST_LANG")) UiLang::Set(lg); // (test: the launcher in a language)
     t = ThemeNamed(ConfigValue(cfg, "list_colour"));
+    SeasonOn() = ConfigValue(cfg, "list_season") != "0";
     b = Background();
     t.background = nullptr;
     if (ConfigValue(cfg, "list_background") != "picture") return;
@@ -2479,11 +2543,12 @@ inline void GlassBackdrop(Canvas& c, const Game* g)
     const LookPrefs& lp = Look();
     const bool custom = lp.backdrop == "colour", own = lp.backdrop == "picture" && !lp.pic[5].empty(), plain = lp.backdrop == "plain" || (lp.backdrop == "picture" && lp.pic[5].empty());
     const std::string k = !custom && !plain && g && !g->art.empty() ? g->rom + "#" + std::to_string(g->art[(size_t)Art * Art / 2 + Art / 2]) : std::string();
-    const std::string kk = k + "|" + lp.backdrop + "|" + std::to_string(lp.blur) + "|" + std::to_string(lp.dim) + "|" + lp.col[5] + "|" + lp.pic[5] + "|" + HubDir();
+    const bool snow = SnowNow();
+    const std::string kk = k + "|" + lp.backdrop + "|" + std::to_string(lp.blur) + "|" + std::to_string(lp.dim) + "|" + lp.col[5] + "|" + lp.pic[5] + "|" + HubDir() + (snow ? "|snow" : "");
     if (kk == key && kw == c.w && kh == c.h && c.backdrop.size() == (size_t)c.w * c.h) return;
     key = kk; kw = c.w; kh = c.h;
     // (A colour of the player's own: just that, as chosen.)
-    if (custom && !own) { c.backdrop.assign((size_t)c.w * c.h, LookRgb(5)); return; }
+    if (custom && !own) { c.backdrop.assign((size_t)c.w * c.h, LookRgb(5)); if (snow) DrawSnow(c.backdrop, c.w, c.h); return; }
     std::vector<uint32_t> src((size_t)c.w * c.h);
     // (Your picture: read once, again when it changes; then only blurred and dimmed as chosen.)
     static Glass::Picture pic;
@@ -2532,6 +2597,7 @@ inline void GlassBackdrop(Canvas& c, const Game* g)
                 src[(size_t)y * c.w + x] = 0xFF000000u | (r << 16) | (gg << 8) | b;
             }
     Glass::MakeBackdrop(c.backdrop, src.data(), c.w, c.h, Look().blur, Look().dim);
+    if (snow) DrawSnow(c.backdrop, c.w, c.h);
 }
 
 // The ROMs page's list: every ROM found, those taken off the list too (hidden), with the player's names
@@ -8679,6 +8745,7 @@ inline std::vector<Setting> SettingsList()
     // The interface's language (UiLang, ui_lang.h), the first group in the settings, LANGUAGE, on its own.
     l.insert(l.begin(), { "list_lang", "LANGUAGE", UiLang::Choices(), "auto",
                           "THE LANGUAGE OF THE GAME LIST, THE SETTINGS AND THE PAUSE MENU (NOT OF THE GAMES)." });
+    l.push_back({ "list_season", "CHRISTMAS SNOW", onOff, "1", "IN DECEMBER, SNOW ON THE GAME LIST'S BACKGROUND. OFF: THE BACKGROUND AS YOU SET IT, ALL YEAR." });
     size_t extraCount;const auto* extras=OptionalFeatures::Options(extraCount);
     for(size_t i=0;i<extraCount;i++)
     {
@@ -8835,9 +8902,12 @@ struct SettingsPage
             if (g == sel) row = (int)items.size();
             const SettingsGroup& sg = SettingsGroups()[g];
             std::string names;
+            int count = 0;
+            const Setting* only = nullptr;
             for (const Setting& s : all)
-                if (GroupOf(s) == g) names += (names.empty() ? "" : " / ") + UiLang::Tr(s.name);
-            groupText[g] = names + ".";
+                if (GroupOf(s) == g) { names += (names.empty() ? "" : " / ") + UiLang::Tr(s.name); count++; only = &s; }
+            // (A group of one option says what that option does: LANGUAGE said just "Language.")
+            groupText[g] = count == 1 && only && only->text && *only->text ? UiLang::Tr(only->text) : names + ".";
             items.push_back({ sg.key, sg.name, { { "", ">" } }, "", groupText[g].c_str() });
         }
         selected = row;
@@ -8925,6 +8995,7 @@ struct SettingsPage
                 found = true;
             }
         if (!found) lines.push_back(line);
+        if (!strcmp(s.key, "list_season")) SeasonOn() = s.values[next].first != "0";
         if (!strcmp(s.key, "wide_lines"))
         {
             // Match the in-game menu: choosing a manual resolution disables automatic

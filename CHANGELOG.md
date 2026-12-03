@@ -77,6 +77,9 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **Names written as they should be.** "Nintendo WFC" (was "Nintendo Wfc"), "FullDex" in the pause menu and the settings header (was "Fulldex"), and a hack's version kept as written ("Emerald Rogue 2.2.1-EX", was "2.2.1-ex"). The Companion page before a game's data can be read now says "Your team and bag show here once you're in the game" (was "Start or Load A Game to Read Its Data"), in all 8 languages.
 - **Launcher hints readable on light backgrounds.** The labels beside the keys at the bottom (Play, Tabs, Quit) were white on a light theme or a light game picture and could not be read; they now turn dark where the background behind them is light (and light where it is dark).
 - **Emerald Rogue in widescreen on the map.** A GBA game with no widescreen patch that FullDex's map drawing knows is now widescreen while you walk around: the sides are drawn from the game's own map, as ZOOM does (PokeDaisy's EXPAND idea). Battles and menus stay in the GBA's shape. Choose ASPECT RATIO 3:2 to play it as before. First game: Emerald Rogue 2.2.1-EX.
+- **Christmas snow on the launcher**: in December, snow on the game list's background (drawn once with it, so nothing extra runs on a phone). Settings > Game List > CHRISTMAS SNOW turns it off.
+- **GBA games resume where you left off for new players too**: the DS games' new RESUME defaults (on unless turned off) now reach the GBA games, which had them off unless set.
+- **Settings: a group of one option says what it does** (LANGUAGE's side panel said just "Language.").
 
 ## FullDex 1.8 (26 November 2026)
 
