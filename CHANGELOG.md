@@ -63,6 +63,8 @@
 - Diamond and Pearl: the COMPANION now reads them (party, bag, Pokedex, money, badges, where you last went through a door), with their own names, pictures and wild Pokemon from the ROM. The Repel prompt is not in them yet.
 - Pause menu on phones: each tile is kept as drawn when chosen and put back on the next move, so moving round it takes about 7 ms a step instead of about 20 (Pixel 9 Pro XL).
 Phones: the Companion Window and the HUD are larger and readable, the window sitting right of the middle out to the face buttons, the HUD half as large again and moved beside the D-pad when a full party would not fit above it.
+Companion Window: compact, only as tall as the tab needs, with only the Pokemon you have in Party, so it covers less of the game.
+Companion Window: drag it anywhere by touch or with the mouse; it stays where you leave it.
 
 ## FullDex 1.8 (26 November 2026)
 
