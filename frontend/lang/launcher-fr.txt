@@ -817,3 +817,5 @@ Not found	Introuvable
 Backups	Sauvegardes de secours
 Quick Save	Sauvegarde rapide
 Saves Location	Emplacement des sauvegardes
+A Word: Turbo, Rebind, Language...	Un mot : turbo, réassigner, langue...
+Search Settings	Rechercher dans les réglages

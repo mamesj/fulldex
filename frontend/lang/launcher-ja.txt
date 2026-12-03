@@ -817,3 +817,5 @@ Not found	見つかりません
 Backups	バックアップ
 Quick Save	クイックセーブ
 Saves Location	セーブの場所
+A Word: Turbo, Rebind, Language...	ひとこと: ターボ、キー割り当て、言語...
+Search Settings	設定を検索

@@ -817,3 +817,5 @@ Not found	찾을 수 없음
 Backups	백업
 Quick Save	빠른 저장
 Saves Location	세이브 위치
+A Word: Turbo, Rebind, Language...	한 단어: 터보, 키 재설정, 언어...
+Search Settings	설정 검색

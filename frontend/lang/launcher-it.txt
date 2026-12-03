@@ -817,3 +817,5 @@ Not found	Non trovato
 Backups	Backup
 Quick Save	Salvataggio rapido
 Saves Location	Posizione dei salvataggi
+A Word: Turbo, Rebind, Language...	Una parola: turbo, rimappa, lingua...
+Search Settings	Cerca nelle impostazioni

@@ -2685,9 +2685,9 @@ inline int ToolAt(int x, int y)
     return 0;
 }
 // The keyboard's title, line and done key for what it is for (GlassFocus::kbFor).
-inline const char* KbTitle() { const int k = Focus().kbFor; return k == 6 ? "THEME CODE" : k == 5 ? "THEME NAME" : k == 4 ? "TRADE CODE" : k == 1 ? "NEW TAB" : k == 2 ? "SEARCH" : k == 3 ? "RENAME TAB" : "RENAME"; }
-inline const char* KbPrompt() { const int k = Focus().kbFor; return k == 6 ? "A Theme Code" : k == 5 ? "Your Theme's Name" : k == 4 ? "The Other Player's Code" : k == 1 || k == 3 ? "Tab Name" : k == 2 ? "Part Of A Game's Name" : "The Game's Own Name"; }
-inline const char* KbDone() { const int k = Focus().kbFor; return k == 6 ? "Get It" : k == 4 ? "Join" : k == 1 ? "Make Tab" : k == 2 ? "Search" : "Save"; }
+inline const char* KbTitle() { const int k = Focus().kbFor; return k == 7 ? "SEARCH SETTINGS" : k == 6 ? "THEME CODE" : k == 5 ? "THEME NAME" : k == 4 ? "TRADE CODE" : k == 1 ? "NEW TAB" : k == 2 ? "SEARCH" : k == 3 ? "RENAME TAB" : "RENAME"; }
+inline const char* KbPrompt() { const int k = Focus().kbFor; return k == 7 ? "A Word: Turbo, Rebind, Language..." : k == 6 ? "A Theme Code" : k == 5 ? "Your Theme's Name" : k == 4 ? "The Other Player's Code" : k == 1 || k == 3 ? "Tab Name" : k == 2 ? "Part Of A Game's Name" : "The Game's Own Name"; }
+inline const char* KbDone() { const int k = Focus().kbFor; return k == 7 ? "Search" : k == 6 ? "Get It" : k == 4 ? "Join" : k == 1 ? "Make Tab" : k == 2 ? "Search" : "Save"; }
 // Add To Tab (the game's menu): the player's tabs, each marked if the game is in it, New Tab and Close.
 inline void OpenAddToTab(const std::string& rom)
 {
@@ -8846,6 +8846,53 @@ inline int GroupOf(const Setting& s)
     return 3;
 }
 
+// SEARCH SETTINGS (the first row of the settings): what was searched for, and the other words an
+// option is known by, so "turbo" finds FAST FORWARD BUTTON and "rebind" KEYS AND BUTTONS.
+inline std::string& SettingsQuery() { static std::string q; return q; }
+inline const char* SettingSynonyms(const char* key)
+{
+    static const std::pair<const char*, const char*> k[] = {
+        { "fast_button", "turbo speed up fast forward ff hold toggle" }, { "ff_low_res", "turbo fast forward speed" },
+        { "!keys", "rebind remap bind map keys buttons keyboard controller hotkeys" }, { "buttons", "abxy nintendo xbox playstation swap layout" },
+        { "start_button", "pause menu start select" }, { "pad_touch", "mouse pointer cursor stick touch" },
+        { "aspect", "widescreen 16:9 4:3 stretch ratio shape" }, { "view", "layout screens dual single merged hybrid side by side vertical" },
+        { "large_screen", "big screen layout" }, { "fullscreen", "window windowed full screen borderless" }, { "smooth", "blur sharp scaling pixels filter" },
+        { "screen_filter", "shader crt scanlines lcd retro filter" }, { "gba_lcd", "shader lcd grid gba" }, { "show_fps", "framerate frames performance" },
+        { "fps60", "framerate frames smooth 60fps" }, { "wide", "widescreen world 16:9" }, { "wide_lines", "resolution quality detail upscale hd" },
+        { "busy_detail", "performance lag slow" }, { "volume", "sound music audio mute quiet loud" },
+        { "ra", "achievements cheevos trophies" }, { "!ra_login", "achievements account login sign in" },
+        { "!updates", "update version new download upgrade" }, { "!releases", "changelog notes version new" },
+        { "list_lang", "language translate idioma sprache langue lingua" }, { "list_season", "christmas xmas snow winter december" },
+        { "list_row_desc", "help text description explain" }, { "!shortcuts", "desktop icons shortcut" }, { "!forwarders", "home menu icons forwarder" },
+        { "!saves_folder", "saves location sync dropbox onedrive syncthing cloud" }, { "!roms_folder", "roms games folder location where" },
+        { "!more_roms", "roms games folders" }, { "!setup", "first start wizard again reset" }, { "!folders", "tidy folders organise organize" },
+        { "ui_size", "text size font big small zoom scale" }, { "battle_buttons", "battle menu touch buttons" } };
+    for (const auto& e : k)
+        if (key && !strcmp(key, e.first)) return e.second;
+    return "";
+}
+// Whether an option has every word of q in its name, what it does (in English and the player's
+// language), its key or its other words.
+inline bool SettingMatches(const Setting& s, const std::string& q)
+{
+    auto low = [](std::string t) { for (char& ch : t) if (ch >= 'A' && ch <= 'Z') ch = (char)(ch - 'A' + 'a'); return t; };
+    const std::string hay = low(std::string(s.name) + " " + (s.text ? s.text : "") + " " + UiLang::Tr(s.name) + " " + (s.text ? UiLang::Tr(s.text) : std::string()) + " " +
+                                (s.key ? s.key : "") + " " + SettingSynonyms(s.key));
+    const std::string ql = low(q);
+    bool any = false;
+    for (size_t at = 0; at < ql.size();)
+    {
+        size_t end = ql.find(' ', at);
+        if (end == std::string::npos) end = ql.size();
+        const std::string w = ql.substr(at, end - at);
+        at = end + 1;
+        if (w.empty()) continue;
+        any = true;
+        if (hay.find(w) == std::string::npos) return false;
+    }
+    return any;
+}
+
 struct SettingsPage
 {
     std::string path;
@@ -8896,6 +8943,11 @@ struct SettingsPage
         group = -1;
         items.clear();
         int row = 0;
+#ifndef __SWITCH__
+        // (SEARCH SETTINGS first: its keyboard is the game list's, which the Switch's list draws its own way.)
+        searchText = SettingsQuery().empty() ? std::string("SEARCH") : "\"" + SettingsQuery() + "\"";
+        items.push_back({ "!search", "SEARCH SETTINGS", { { "", searchText } }, "", "FIND AN OPTION BY A WORD: ITS NAME, WHAT IT DOES OR ANOTHER WORD FOR IT (TURBO, REBIND, BOX ART)." });
+#endif
         for (int g = 0; g < (int)SettingsGroups().size(); g++)
         {
             bool any = false;
@@ -8916,6 +8968,20 @@ struct SettingsPage
         scroll = 0;
         follow = true;
     }
+    std::string searchText;
+    static const int kSearchGroup = 10; // (group: the options found by SEARCH SETTINGS)
+    // The options that match q (SettingMatches), as a group of their own; B goes back to the groups.
+    void Search(const std::string& q)
+    {
+        group = kSearchGroup;
+        items.clear();
+        for (const Setting& s : all)
+            if (SettingMatches(s, q)) items.push_back(s);
+        if (items.empty()) items.push_back({ nullptr, "NOTHING FOUND", {}, "", "NO OPTION HAS THAT WORD. TRY ANOTHER, OR ONE OF THE GROUPS." });
+        selected = 0;
+        scroll = 0;
+        follow = true;
+    }
     // Group g's options.
     void Enter(int g)
     {
@@ -8931,7 +8997,8 @@ struct SettingsPage
     bool Back()
     {
         if (group < 0) return false;
-        ShowGroups(group);
+        ShowGroups(group == kSearchGroup ? -1 : group);
+        if (group < 0 && selected < 0) selected = 0;
         return true;
     }
     std::string Stored(const std::string& key) const
@@ -9042,7 +9109,8 @@ struct SettingsPage
         c.Fill(0, 0, c.w, c.h, th.bg);
         c.Fill(0, 0, c.w, (c.h > c.w ? 43 : 22) * s, th.band);
         c.Fill(0, (c.h > c.w ? 43 : 22) * s, c.w, th.bandLineH * s, th.bandLine);
-        const std::string title = group < 0 ? "SETTINGS" : std::string("SETTINGS: ") + UiLang::Tr(SettingsGroups()[group].name);
+        const std::string title = group < 0 ? "SETTINGS" : group >= (int)SettingsGroups().size() ? std::string("SETTINGS: ") + UiLang::Tr("SEARCH")
+                                                                              : std::string("SETTINGS: ") + UiLang::Tr(SettingsGroups()[group].name);
         int titleScale=s+1;
         while(titleScale>1 && Canvas::TextWidth(title,titleScale)>c.w-8)--titleScale;
         c.Text((c.w-Canvas::TextWidth(title,titleScale))/2,6*s,title,titleScale,th.title);
@@ -9167,6 +9235,7 @@ inline int SettingIcon(const Setting& s, int group)
     static const int groupIcon[] = { Glass::I_GLOBE, Glass::I_MONITOR, Glass::I_SPEAKER, Glass::I_LAYERS, Glass::I_PAD, Glass::I_WINDOW,
                                      Glass::I_GRID, Glass::I_TROPHY, Glass::I_INFO, Glass::I_SPARKLE };
     if (s.key && !strncmp(s.key, "!group", 6)) { const int g = atoi(s.key + 6); return g >= 0 && g < 10 ? groupIcon[g] : Glass::I_GEAR; }
+    if (s.key && !strcmp(s.key, "!search")) return Glass::I_SEARCH;
     if (!s.key) return Glass::I_INFO;
     static const std::pair<const char*, int> own[] = {
         { "view", Glass::I_LAYOUT }, { "large_screen", Glass::I_EXPAND }, { "fullscreen", Glass::I_FULLSCREEN }, { "aspect", Glass::I_RATIO }, { "smooth", Glass::I_SCREENS },
@@ -9265,6 +9334,13 @@ inline void PreviewFrames(Canvas& c, const std::vector<Game>& games)
     }
 }
 
+// The settings page's title: Settings, a group's name, or what was searched for.
+inline std::string SettingsPageTitle(const SettingsPage& p)
+{
+    if (p.group < 0) return "Settings";
+    if (p.group >= (int)SettingsGroups().size()) return LauncherText::Tr("Search") + ": \"" + SettingsQuery() + "\""; // (in quotes: the page's title case leaves what was typed as it was)
+    return SettingsGroups()[p.group].name;
+}
 inline void BuildSettingsMenu(Menu& m, std::vector<int>& map, const SettingsPage& p, bool onBack)
 {
     m.items.clear();

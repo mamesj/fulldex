@@ -820,6 +820,8 @@ Not found	Nicht gefunden
 Backups	Sicherungen
 Quick Save	Schnellspeicher
 Saves Location	Speicherort
+A Word: Turbo, Rebind, Language...	Ein Wort: Turbo, Belegung, Sprache ...
+Search Settings	Einstellungen durchsuchen
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -1640,6 +1642,8 @@ Not found	No encontrado
 Backups	Copias
 Quick Save	Guardado rápido
 Saves Location	Ubicación de las partidas
+A Word: Turbo, Rebind, Language...	Una palabra: turbo, reasignar, idioma...
+Search Settings	Buscar en los ajustes
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -2460,6 +2464,8 @@ Not found	Introuvable
 Backups	Sauvegardes de secours
 Quick Save	Sauvegarde rapide
 Saves Location	Emplacement des sauvegardes
+A Word: Turbo, Rebind, Language...	Un mot : turbo, réassigner, langue...
+Search Settings	Rechercher dans les réglages
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -3280,6 +3286,8 @@ Not found	Non trovato
 Backups	Backup
 Quick Save	Salvataggio rapido
 Saves Location	Posizione dei salvataggi
+A Word: Turbo, Rebind, Language...	Una parola: turbo, rimappa, lingua...
+Search Settings	Cerca nelle impostazioni
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -4100,6 +4108,8 @@ Not found	見つかりません
 Backups	バックアップ
 Quick Save	クイックセーブ
 Saves Location	セーブの場所
+A Word: Turbo, Rebind, Language...	ひとこと: ターボ、キー割り当て、言語...
+Search Settings	設定を検索
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -4920,6 +4930,8 @@ Not found	찾을 수 없음
 Backups	백업
 Quick Save	빠른 저장
 Saves Location	세이브 위치
+A Word: Turbo, Rebind, Language...	한 단어: 터보, 키 재설정, 언어...
+Search Settings	설정 검색
 )FDXLANG";
 static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
 Game Options	Opções do jogo
@@ -5725,6 +5737,8 @@ Not found	Não encontrado
 Backups	Cópias de segurança
 Quick Save	Gravação rápida
 Saves Location	Local dos saves
+A Word: Turbo, Rebind, Language...	Uma palavra: turbo, remapear, idioma...
+Search Settings	Pesquisar definições
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {

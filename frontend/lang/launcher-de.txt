@@ -817,3 +817,5 @@ Not found	Nicht gefunden
 Backups	Sicherungen
 Quick Save	Schnellspeicher
 Saves Location	Speicherort
+A Word: Turbo, Rebind, Language...	Ein Wort: Turbo, Belegung, Sprache ...
+Search Settings	Einstellungen durchsuchen

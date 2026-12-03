@@ -83,6 +83,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **Game Info in Manage Saves**: the ROM's file, size, CRC32 and SHA-1, the save, its backups and save states and FullDex's version in one place, and Save As A Text File to send with a question or a bug report.
 - **A line under every setting**: each option and group in Settings now says what it does under its name (the whole text stays beside the list). Settings > Game List > DESCRIPTIONS UNDER OPTIONS turns it off for a shorter list.
 - **Cut text no longer ends in a broken letter** in Japanese, Korean and other languages (a line cut to fit kept half of a letter).
+- **Search the settings**: SEARCH SETTINGS, the first row of Settings, finds an option by a word from its name, what it does or another word for it (turbo finds FAST FORWARD BUTTON, rebind KEYS AND BUTTONS). On Windows, Mac, Linux and Android.
 
 ## FullDex 1.8 (26 November 2026)
 

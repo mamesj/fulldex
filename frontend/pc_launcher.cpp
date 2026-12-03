@@ -1362,6 +1362,12 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     };
     // (SSR_LIST_GUIDE=n: the settings open, on group n (-1: the list of groups), for the test picture.)
     if (const char* gd = getenv("SSR_LIST_GUIDE")) { guide = true; page.Open(fo.cfg); if (atoi(gd) >= 0) page.Enter(atoi(gd)); }
+    // (SSR_LIST_SETSEARCH=words: SEARCH SETTINGS' results for them; "#kb": its keyboard open, for the test pictures.)
+    if (const char* ss = getenv("SSR_LIST_SETSEARCH"))
+    {
+        if (!strcmp(ss, "#kb")) { guide = false; Launcher::Focus().kbFor = 7; Launcher::Focus().text = "turbo"; Launcher::Focus().dialog = 3; Launcher::Focus().drow = 0; }
+        else { guide = true; page.Open(fo.cfg); Launcher::SettingsQuery() = ss; page.Search(ss); }
+    }
     // KEYS AND BUTTONS (the settings page's CONTROLS): each action's key or controller button,
     // changed as in the pause menu (main.cpp): choose one, then press what it should be (ESC or 5
     // seconds: as it was). Kept in the settings file's map_ lines (Controls::Bindings::SaveTo).
@@ -1534,6 +1540,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
 #if (defined(_WIN32) || defined(__linux__)) && !defined(__ANDROID__)
         if (key && !strcmp(key, "!more_roms")) { pickMoreRoms(); return; }
 #endif
+        if (key && !strcmp(key, "!search")) { guide = false; Launcher::GlassFocus& K = Launcher::Focus(); K.kbFor = 7; K.text = Launcher::SettingsQuery(); K.dialog = 3; K.drow = 0; StartListKeyboard(); return; }
         if (key && !strcmp(key, "!setup")) { if (guide) toggleGuide(); Launcher::Focus().page = -1; Launcher::Focus().side = -1; Launcher::OpenSetup(0); return; }
         if (key && !strcmp(key, "!ra_login"))
         {
@@ -2164,7 +2171,17 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     std::vector<int> kbIds;
     int kbLayer = 0;
     auto kbBuild = [&]() { Launcher::BuildKeyboard(kb, kbIds, Launcher::Focus().text, kbLayer, Launcher::KbPrompt(), Launcher::KbDone()); };
-    auto dialogClose = [&]() { Launcher::Focus().dialog = 0; kb.open = false; SDL_StopTextInput(); };
+    auto dialogClose = [&]() {
+        Launcher::Focus().dialog = 0; kb.open = false; SDL_StopTextInput();
+        // (SEARCH SETTINGS' keyboard, done or not: back to the settings, on what was found.)
+        if (Launcher::Focus().kbFor == 7)
+        {
+            Launcher::Focus().kbFor = 0;
+            guide = true; onBack = false;
+            page.Open(fo.cfg);
+            if (!Launcher::SettingsQuery().empty()) page.Search(Launcher::SettingsQuery());
+        }
+    };
     auto importPicture = [&](const std::string& rom, const std::string& path) {
         std::string error;
         const bool ok = Launcher::ImportArt(rom, fo.settings, path, error);
@@ -2450,6 +2467,18 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 reorderLibrary();
                 note = !ok ? "COULD NOT SAVE THE PICTURE" : F.drow == 2 ? "PLAIN CARD" : "ORIGINAL PICTURE BACK";
                 return;
+            }
+            dialogClose();
+            return;
+        }
+        if (F.dialog == 3 && F.kbFor == 7)
+        {
+            if (F.drow == 0)
+            {
+                std::string q = F.text;
+                while (!q.empty() && q.back() == ' ') q.pop_back();
+                while (!q.empty() && q.front() == ' ') q.erase(0, 1);
+                Launcher::SettingsQuery() = q;
             }
             dialogClose();
             return;
@@ -3743,7 +3772,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 { static int lastSel = -99; if (page.selected != lastSel) { lastSel = page.selected; setMenu.freeScroll = false; } }
                 Launcher::BuildSettingsMenu(setMenu, setMap, page, onBack);
                 Launcher::PreviewFrames(canvas, games);
-                Launcher::DrawSettingsPage(canvas, setMenu, games, tab, scroll, page.group < 0 ? "Settings" : Launcher::SettingsGroups()[page.group].name,
+                Launcher::DrawSettingsPage(canvas, setMenu, games, tab, scroll, Launcher::SettingsPageTitle(page),
                                            padIn ? btn(Controls::A) + (page.group < 0 ? ": OPEN    " : ": CHANGE    ") + btn(Controls::B) + ": BACK"
                                                  : std::string(page.group < 0 ? "ENTER: OPEN    ESC: BACK" : "ENTER: CHANGE    ESC: BACK"), theme);
             }

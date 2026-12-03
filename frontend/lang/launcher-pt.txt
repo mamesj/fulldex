@@ -802,3 +802,5 @@ Not found	Não encontrado
 Backups	Cópias de segurança
 Quick Save	Gravação rápida
 Saves Location	Local dos saves
+A Word: Turbo, Rebind, Language...	Uma palavra: turbo, remapear, idioma...
+Search Settings	Pesquisar definições

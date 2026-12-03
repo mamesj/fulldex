@@ -817,3 +817,5 @@ Not found	No encontrado
 Backups	Copias
 Quick Save	Guardado rápido
 Saves Location	Ubicación de las partidas
+A Word: Turbo, Rebind, Language...	Una palabra: turbo, reasignar, idioma...
+Search Settings	Buscar en los ajustes
