@@ -281,6 +281,7 @@ struct Menu
     bool freeScroll = false; // (a finger has scrolled the list: the chosen row need not be in view)
     bool tallRows = false;
     float rowTall = 1.0f; // (a settings page's rows this many times as high, their text and icons a little larger: BAG)
+    bool rowSubs = false; // (the launcher's settings: each row's sub, a line on what it does, under its name)
     // COMPANION's previews (P_CPARTY, P_CBAG, P_CDEX, P_CPLACE): what the game holds now, read by
     // the companion (companion_data.h); icons and the map from the player's own ROM, ARGB.
     struct CompanionView

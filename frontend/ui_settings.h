@@ -2103,7 +2103,7 @@ inline void Menu::DrawSettings(Canvas& c, const std::string& title, const std::s
                     std::string sub = UiLang::Tr(it.sub);
                     if (W(sub, spx, false, false) > maxW)
                     {
-                        while (sub.size() > 1 && W(sub + "...", spx, false, false) > maxW) { sub.pop_back(); while (!sub.empty() && (sub.back() & 0xC0) == 0x80) sub.pop_back(); }
+                        while (sub.size() > 1 && W(sub + "...", spx, false, false) > maxW) { while (!sub.empty() && ((unsigned char)sub.back() & 0xC0) == 0x80) sub.pop_back(); if (!sub.empty()) sub.pop_back(); } // (a whole letter at a time: a lead byte left alone drew a broken one)
                         sub += "...";
                     }
                     T(c, tx, y + (int)(rowH * 0.77f), sub, spx, Desc, false, false);
@@ -2173,7 +2173,22 @@ inline void Menu::DrawSettings(Canvas& c, const std::string& title, const std::s
                     while (label.size() > 1 && W(label + "...", lp2, bold) > maxW) label.pop_back();
                     label += "...";
                 }
-                if (line2.empty()) T(c, listX + KR(76) + in, base, label, lp2, ink, bold);
+                const bool subLine = rowSubs && !it.sub.empty() && line2.empty() && rowH >= KR(52);
+                if (subLine)
+                {
+                    // (DESCRIPTIONS UNDER OPTIONS: the name a little higher, a line on what it does under it, cut to fit.)
+                    const int spx = KR(14);
+                    T(c, listX + KR(76) + in, base - (int)(rowH * 0.16f), label, lp2, ink, bold);
+                    std::string sub = it.sub;
+                    if (W(sub, spx, false, false) > maxW)
+                    {
+                        while (sub.size() > 1 && W(sub + "...", spx, false, false) > maxW) { while (!sub.empty() && ((unsigned char)sub.back() & 0xC0) == 0x80) sub.pop_back(); if (!sub.empty()) sub.pop_back(); } // (a whole letter at a time: a lead byte left alone drew a broken one)
+                        while (!sub.empty() && (sub.back() == ' ' || sub.back() == ',' || sub.back() == ':')) sub.pop_back();
+                        sub += "...";
+                    }
+                    T(c, listX + KR(76) + in, base + (int)(rowH * 0.21f), sub, spx, off ? GlassOff : Desc, false, false);
+                }
+                else if (line2.empty()) T(c, listX + KR(76) + in, base, label, lp2, ink, bold);
                 else
                 {
                     T(c, listX + KR(76) + in, base - lp2 * 3 / 5, label, lp2, ink, bold);

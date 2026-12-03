@@ -8745,6 +8745,8 @@ inline std::vector<Setting> SettingsList()
     // The interface's language (UiLang, ui_lang.h), the first group in the settings, LANGUAGE, on its own.
     l.insert(l.begin(), { "list_lang", "LANGUAGE", UiLang::Choices(), "auto",
                           "THE LANGUAGE OF THE GAME LIST, THE SETTINGS AND THE PAUSE MENU (NOT OF THE GAMES)." });
+    l.push_back({ "list_row_desc", "DESCRIPTIONS UNDER OPTIONS", onOff, "1",
+                  "A LINE ON WHAT EACH OPTION DOES, UNDER ITS NAME (THE WHOLE TEXT IS BESIDE THE LIST). OFF: THE NAMES ONLY, MORE OF THEM ON THE PAGE." });
     l.push_back({ "list_season", "CHRISTMAS SNOW", onOff, "1", "IN DECEMBER, SNOW ON THE GAME LIST'S BACKGROUND. OFF: THE BACKGROUND AS YOU SET IT, ALL YEAR." });
     size_t extraCount;const auto* extras=OptionalFeatures::Options(extraCount);
     for(size_t i=0;i<extraCount;i++)
@@ -9271,12 +9273,17 @@ inline void BuildSettingsMenu(Menu& m, std::vector<int>& map, const SettingsPage
     m.items.push_back({ "BACK", "" });
     m.items.back().kind = Menu::K_BACK;
     map.push_back(-1);
+    // DESCRIPTIONS UNDER OPTIONS (on unless turned off): each row taller, with a line on what it does.
+    const bool subs = p.Stored("list_row_desc") != "0";
+    m.rowSubs = subs;
+    m.rowTall = subs ? 1.5f : 1.0f;
     for (size_t i = 0; i < p.items.size(); i++)
     {
         const Setting& s = p.items[i];
         MenuItem it;
         it.label = UiLang::Tr(s.name);
         it.desc = SettingSentence(UiLang::Tr(s.text ? s.text : ""));
+        if (subs) it.sub = it.desc;
         it.icon = SettingIcon(s, p.group);
         if (p.group < 0) it.kind = Menu::K_LINK;
         else if (!s.key) it.kind = Menu::K_PLAIN;
