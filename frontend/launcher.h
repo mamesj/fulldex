@@ -7446,6 +7446,20 @@ inline void DrawMusicSquare(Canvas& c, int x, int y, int sz, float u)
     Glass::DrawIcon(c, Glass::I_PREV, cx - gap, cy, 6.5f * u, m.canPrev ? ink : inkOff);
     Glass::DrawIcon(c, Glass::I_NEXT, cx + gap, cy, 6.5f * u, m.canNext ? ink : inkOff);
 }
+// The colour to write `ink` in over what is drawn at (x, y, w, h) already: kept where it stands out,
+// otherwise near black on a light background or near white on a dark one (a light theme's picture under
+// the white hints at the bottom left them unreadable).
+inline uint32_t InkOver(const Canvas& c, int x, int y, int w, int h, uint32_t ink)
+{
+    auto luma = [](uint32_t p) { return (int)(((p >> 16) & 255) * 299 + ((p >> 8) & 255) * 587 + (p & 255) * 114) / 1000; };
+    long long sum = 0, n = 0;
+    for (int yy = std::max(0, y); yy < std::min(c.h, y + h); yy += 2)
+        for (int xx = std::max(0, x); xx < std::min(c.w, x + w); xx += 2) { sum += luma(c.px[(size_t)yy * c.w + xx]); n++; }
+    if (n == 0) return ink;
+    const int bg = (int)(sum / n), fg = luma(ink);
+    if (std::abs(fg - bg) >= 90) return ink;
+    return bg > 128 ? 0xFF141414u : 0xFFF5F5F5u;
+}
 inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, int tab, int selected, int& scroll,
                       const std::string& note, const std::string& hintText, bool follow, bool onTabs, bool settingsChosen,
                       int menuGame = -1)
@@ -8330,7 +8344,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
                     GT(c, x + (kw - GW(it.key, fp * 0.9f, true)) / 2, cy, it.key, fp * 0.9f, Glass::ButtonInk(), true);
                     x += kw + (int)(fp * 0.6f);
                 }
-                GT(c, x, cy, it.act, fp, text, true);
+                GT(c, x, cy, it.act, fp, InkOver(c, x, (int)(cy - fp * 0.6f), GW(it.act, fp, true), (int)(fp * 1.2f), text), true);
                 x += GW(it.act, fp, true) + (int)(fp * 2.4f);
             }
         }
