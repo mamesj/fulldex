@@ -15689,7 +15689,7 @@ int main(int argc, char** argv)
             {
                 int bottom = outH - (int)std::lround(16 * hk);
                 LiveBand(0, (int)std::lround(160 * hk), outH, (int)std::lround(10 * hk), hudTop, bottom);
-                // (A phone: beside its buttons down the left, rather than squeezed between them, where
+                // (A phone: beside its buttons down the left, rather than crammed between them, where
                 // the cards' writing was a millimetre high.)
                 {
                     const int n = (int)liveView.party.size();
