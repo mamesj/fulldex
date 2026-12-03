@@ -61,6 +61,7 @@
 - Pause menu: moving between its tiles draws less (the chosen tile's glow), for phones where each move took about 25 ms.
 - European HeartGold and SoulSilver (English, revision 10): FLY, OPEN PC and the other quick actions, and the field-aware fast forward, now work there as in the US carts.
 - Diamond and Pearl: the COMPANION now reads them (party, bag, Pokedex, money, badges, where you last went through a door), with their own names, pictures and wild Pokemon from the ROM. The Repel prompt is not in them yet.
+- Pause menu on phones: each tile is kept as drawn when chosen and put back on the next move, so moving round it takes about 7 ms a step instead of about 20 (Pixel 9 Pro XL).
 
 ## FullDex 1.8 (26 November 2026)
 
