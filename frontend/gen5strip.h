@@ -10,7 +10,6 @@
 // comes with the button it is on.
 #pragma once
 #include <algorithm>
-#include <cstdio>
 #include <cstdint>
 #include <vector>
 
@@ -706,8 +705,6 @@ inline void Black2(Scene& sc, float viewRight, const ScreenImage* screens, bool 
         if (buttons || targetGrid) buttonsHeld = 8;
         else if (commands || !screens[1].pixels || OneColour(screens[1])) buttonsHeld = 0;
         const bool heldGrid = !buttons && !targetGrid && buttonsHeld > 0 && buttonsHeld--;
-        { static int dbgN = 0; if (!commands && screens[1].pixels && !OneColour(screens[1]) && dbgN++ < 400)
-            fprintf(stderr, "[stripdbg] b%d %d %d %d %d e%d %d\n", (int)buttons, layer(40, 74), layer(216, 74), layer(40, 120), layer(216, 120), layer(0, 80), layer(255, 80)); }
         if (!commands && !buttons && !targetGrid && !heldGrid) return;
         grid = buttons || targetGrid || heldGrid;
     }
