@@ -634,6 +634,19 @@ struct Menu
     // chosen tile over it. Drawn whole each time, the Switch took about 200 ms a press.)
     mutable std::vector<uint32_t> tilesBase;
     mutable std::string tilesBaseKey;
+    // (Each tile as drawn chosen, its glow and the quarter of a tile round it, kept while the page's
+    // base is: chosen again, it is put back rather than drawn again. A phone took 8 ms for the glow
+    // and 2 for the frost on each move, the page not being solid there.)
+    mutable std::vector<std::vector<uint32_t>> chosenPatches;
+    mutable uint32_t chosenPatchAccent = 0;
+    bool ChosenPatchRect(int i, int cw, int ch, int& x0, int& y0, int& x1, int& y1) const
+    {
+        if (npFocus >= 0 || i < 0 || i >= (int)items.size() || i >= (int)tileX.size() || tileSize <= 0) return false;
+        const int m = tileSize / 4;
+        x0 = std::max(0, tileX[i] - m); y0 = std::max(0, tileY[i] - m);
+        x1 = std::min(cw, tileX[i] + tileSize + m); y1 = std::min(ch, tileY[i] + tileSize + m);
+        return x1 > x0 && y1 > y0;
+    }
     void DrawTiles(Canvas& c, const std::string& hint) const
     {
         std::string key = std::to_string(c.w) + "x" + std::to_string(c.h) + " " + std::to_string(c.BackdropSig()) + " " + std::to_string(columns) + " " + std::to_string(npFocus) + " " + hint + "|" +
@@ -646,7 +659,23 @@ struct Menu
         {
             { Glass::ProfScope prof(4); std::copy(tilesBase.begin(), tilesBase.end(), c.px.begin()); }
             Glass::Mark(c, 0, 0, c.w, c.h);
+            int x0, y0, x1, y1;
+            if (!ChosenPatchRect(selected, c.w, c.h, x0, y0, x1, y1)) { DrawChosenTile(c); return; }
+            if (chosenPatches.size() != items.size() || chosenPatchAccent != Glass::Accent())
+            {
+                chosenPatches.assign(items.size(), {});
+                chosenPatchAccent = Glass::Accent();
+            }
+            std::vector<uint32_t>& patch = chosenPatches[selected];
+            const int w = x1 - x0;
+            if (patch.size() == (size_t)w * (y1 - y0))
+            {
+                for (int y = y0; y < y1; y++) std::copy_n(patch.data() + (size_t)(y - y0) * w, w, c.px.data() + (size_t)y * c.w + x0);
+                return;
+            }
             DrawChosenTile(c);
+            patch.resize((size_t)w * (y1 - y0));
+            for (int y = y0; y < y1; y++) std::copy_n(c.px.data() + (size_t)y * c.w + x0, w, patch.data() + (size_t)(y - y0) * w);
             return;
         }
         const bool solid = Glass::Backdrop(c);
@@ -717,6 +746,7 @@ struct Menu
         tilesScale = scale;
         tilesBase = c.px;
         tilesBaseKey = key;
+        chosenPatches.clear();
         DrawChosenTile(c);
     }
     mutable bool tilesSolid = false;
