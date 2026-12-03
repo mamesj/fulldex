@@ -691,10 +691,13 @@ inline void Black2(Scene& sc, float viewRight, const ScreenImage* screens, bool 
                               layer(216, 170) == LAYER_BG0 && layer(128, 70) == LAYER_BACKDROP &&
                               layer(39, 146) == LAYER_BG0 && layer(127, 156) == LAYER_BG0 && layer(216, 146) == LAYER_BG0;
         // (Inside the buttons below their words, which are on other layers; row 80 at the
-        // screen's edges is between them, and the Ball's red on the command menu.)
+        // screen's edges is between them, and the Ball's red on the command menu. While a target
+        // is chosen its blinking cursor, a sprite, covers the left edge every other moment: the
+        // strip vanished then, and the targets flickered in double battles.)
+        auto clear = [&](int x, int y) { const int l = layer(x, y); return l == LAYER_BACKDROP || l == LAYER_OBJ; };
         const bool buttons = layer(40, 74) == LAYER_BG1 && layer(216, 74) == LAYER_BG1 &&
                              layer(40, 120) == LAYER_BG1 && layer(216, 120) == LAYER_BG1 &&
-                             layer(0, 80) == LAYER_BACKDROP && layer(255, 80) == LAYER_BACKDROP;
+                             clear(0, 80) && clear(255, 80);
         // A target can use different layers than a move; the game's own
         // active target poll is a better signal than those four pixels.
         const bool targetGrid = targetActive && !commands && screens[1].pixels && !OneColour(screens[1]);

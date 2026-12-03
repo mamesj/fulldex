@@ -565,9 +565,12 @@ private:
             // (Inside the hexagons below their words: the moves' names, types and PP and the
             // targets' names are on other layers. Rows 80 at the screen's edges are between
             // them; across the command menu's Ball they are its dark seam, BG1.)
+            // (The target cursor, a sprite, blinks over the left edge while a target is chosen:
+            // taken as clear, or the strip vanished every other moment in double battles.)
+            auto clear = [&](int x, int y) { const int l = layer(x, y); return l == LAYER_BACKDROP || l == LAYER_OBJ; };
             const bool hexagons = layer(40, 74) == LAYER_BG1 && layer(216, 74) == LAYER_BG1 &&
                                   layer(40, 120) == LAYER_BG1 && layer(216, 120) == LAYER_BG1 &&
-                                  layer(0, 80) == LAYER_BACKDROP && layer(255, 80) == LAYER_BACKDROP;
+                                  clear(0, 80) && clear(255, 80);
             if (!commands && !hexagons) return;
             grid = hexagons;
         }
