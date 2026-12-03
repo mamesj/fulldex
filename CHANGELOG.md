@@ -80,6 +80,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **Christmas snow on the launcher**: in December, snow on the game list's background (drawn once with it, so nothing extra runs on a phone). Settings > Game List > CHRISTMAS SNOW turns it off.
 - **GBA games resume where you left off for new players too**: the DS games' new RESUME defaults (on unless turned off) now reach the GBA games, which had them off unless set.
 - **Settings: a group of one option says what it does** (LANGUAGE's side panel said just "Language.").
+- **Game Info in Manage Saves**: the ROM's file, size, CRC32 and SHA-1, the save, its backups and save states and FullDex's version in one place, and Save As A Text File to send with a question or a bug report.
 
 ## FullDex 1.8 (26 November 2026)
 

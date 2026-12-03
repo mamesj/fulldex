@@ -808,3 +808,12 @@ Put your ROMs in the roms folder beside FullDex on your SD card. They show up he
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	ROM(.nds, .gba, .3ds 파일)을 ROM 폴더에 넣거나 다른 폴더를 선택하세요. 여기에 저절로 나타나요.
 SET UP AGAIN	다시 설정
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	처음 시작할 때의 질문 다시: 화면, 화면 모양, 플레이 방법, ROM 위치.
+Game Info	게임 정보
+File, size, CRC32 and SHA-1, for a question or a bug report	파일, 크기, CRC32, SHA-1. 질문이나 버그 보고용
+Save As A Text File	텍스트 파일로 저장
+Saved as {}, in the exports folder beside your saves.	{}(으)로 세이브 옆 exports 폴더에 저장했습니다.
+Could not save it in the exports folder.	exports 폴더에 저장하지 못했습니다.
+Not found	찾을 수 없음
+Backups	백업
+Quick Save	빠른 저장
+Saves Location	세이브 위치

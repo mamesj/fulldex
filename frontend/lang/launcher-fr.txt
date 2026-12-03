@@ -808,3 +808,12 @@ Put your ROMs in the roms folder beside FullDex on your SD card. They show up he
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Mettez vos ROMs (fichiers .nds, .gba et .3ds) dans votre dossier de ROMs, ou choisissez-en un autre. Elles apparaissent ici toutes seules.
 SET UP AGAIN	RECONFIGURER
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	LES QUESTIONS DU PREMIER LANCEMENT À NOUVEAU : VOS ÉCRANS, LA FORME DE L'IMAGE, COMMENT VOUS JOUEZ ET OÙ VONT VOS ROMS.
+Game Info	Infos du jeu
+File, size, CRC32 and SHA-1, for a question or a bug report	Fichier, taille, CRC32 et SHA-1, pour une question ou un rapport de bug
+Save As A Text File	Enregistrer en fichier texte
+Saved as {}, in the exports folder beside your saves.	Enregistré sous {}, dans le dossier exports à côté de vos sauvegardes.
+Could not save it in the exports folder.	Impossible de l'enregistrer dans le dossier exports.
+Not found	Introuvable
+Backups	Sauvegardes de secours
+Quick Save	Sauvegarde rapide
+Saves Location	Emplacement des sauvegardes

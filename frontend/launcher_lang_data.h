@@ -811,6 +811,15 @@ Put your ROMs in the roms folder beside FullDex on your SD card. They show up he
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Lege deine ROMs (.nds-, .gba- und .3ds-Dateien) in deinen ROM-Ordner oder wähle einen anderen. Sie erscheinen hier von selbst.
 SET UP AGAIN	NEU EINRICHTEN
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	DIE FRAGEN DES ERSTEN STARTS NOCHMAL: DEINE BILDSCHIRME, DIE FORM DES BILDES, WIE DU SPIELST UND WO DEINE ROMS LIEGEN.
+Game Info	Spielinfo
+File, size, CRC32 and SHA-1, for a question or a bug report	Datei, Größe, CRC32 und SHA-1, für eine Frage oder einen Fehlerbericht
+Save As A Text File	Als Textdatei speichern
+Saved as {}, in the exports folder beside your saves.	Gespeichert als {}, im Ordner exports neben deinen Spielständen.
+Could not save it in the exports folder.	Konnte nicht im Ordner exports gespeichert werden.
+Not found	Nicht gefunden
+Backups	Sicherungen
+Quick Save	Schnellspeicher
+Saves Location	Speicherort
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -1622,6 +1631,15 @@ Put your ROMs in the roms folder beside FullDex on your SD card. They show up he
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Pon tus ROMs (archivos .nds, .gba y .3ds) en tu carpeta de ROMs o elige otra. Aparecerán aquí solas.
 SET UP AGAIN	CONFIGURAR DE NUEVO
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	LAS PREGUNTAS DEL PRIMER INICIO OTRA VEZ: TUS PANTALLAS, LA FORMA DE LA IMAGEN, CÓMO JUEGAS Y DÓNDE VAN TUS ROMS.
+Game Info	Información del juego
+File, size, CRC32 and SHA-1, for a question or a bug report	Archivo, tamaño, CRC32 y SHA-1, para una pregunta o un informe de error
+Save As A Text File	Guardar como archivo de texto
+Saved as {}, in the exports folder beside your saves.	Guardado como {}, en la carpeta exports junto a tus partidas.
+Could not save it in the exports folder.	No se pudo guardar en la carpeta exports.
+Not found	No encontrado
+Backups	Copias
+Quick Save	Guardado rápido
+Saves Location	Ubicación de las partidas
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -2433,6 +2451,15 @@ Put your ROMs in the roms folder beside FullDex on your SD card. They show up he
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Mettez vos ROMs (fichiers .nds, .gba et .3ds) dans votre dossier de ROMs, ou choisissez-en un autre. Elles apparaissent ici toutes seules.
 SET UP AGAIN	RECONFIGURER
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	LES QUESTIONS DU PREMIER LANCEMENT À NOUVEAU : VOS ÉCRANS, LA FORME DE L'IMAGE, COMMENT VOUS JOUEZ ET OÙ VONT VOS ROMS.
+Game Info	Infos du jeu
+File, size, CRC32 and SHA-1, for a question or a bug report	Fichier, taille, CRC32 et SHA-1, pour une question ou un rapport de bug
+Save As A Text File	Enregistrer en fichier texte
+Saved as {}, in the exports folder beside your saves.	Enregistré sous {}, dans le dossier exports à côté de vos sauvegardes.
+Could not save it in the exports folder.	Impossible de l'enregistrer dans le dossier exports.
+Not found	Introuvable
+Backups	Sauvegardes de secours
+Quick Save	Sauvegarde rapide
+Saves Location	Emplacement des sauvegardes
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -3244,6 +3271,15 @@ Put your ROMs in the roms folder beside FullDex on your SD card. They show up he
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Metti le tue ROM (file .nds, .gba e .3ds) nella tua cartella delle ROM, o scegline un'altra. Appaiono qui da sole.
 SET UP AGAIN	CONFIGURA DI NUOVO
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	LE DOMANDE DEL PRIMO AVVIO DI NUOVO: I TUOI SCHERMI, LA FORMA DELL'IMMAGINE, COME GIOCHI E DOVE VANNO LE TUE ROM.
+Game Info	Info sul gioco
+File, size, CRC32 and SHA-1, for a question or a bug report	File, dimensione, CRC32 e SHA-1, per una domanda o una segnalazione
+Save As A Text File	Salva come file di testo
+Saved as {}, in the exports folder beside your saves.	Salvato come {}, nella cartella exports accanto ai tuoi salvataggi.
+Could not save it in the exports folder.	Impossibile salvarlo nella cartella exports.
+Not found	Non trovato
+Backups	Backup
+Quick Save	Salvataggio rapido
+Saves Location	Posizione dei salvataggi
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -4055,6 +4091,15 @@ Put your ROMs in the roms folder beside FullDex on your SD card. They show up he
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	ROM（.nds・.gba・.3dsファイル）をROMフォルダーに入れるか、別のフォルダーを選んでください。ここに自動で表示されます。
 SET UP AGAIN	もう一度設定
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	最初の起動時の質問をもう一度：画面、画像の形、遊び方、ROMの場所。
+Game Info	ゲーム情報
+File, size, CRC32 and SHA-1, for a question or a bug report	ファイル、サイズ、CRC32、SHA-1。質問やバグ報告に
+Save As A Text File	テキストファイルに保存
+Saved as {}, in the exports folder beside your saves.	{} として、セーブの横の exports フォルダに保存しました。
+Could not save it in the exports folder.	exports フォルダに保存できませんでした。
+Not found	見つかりません
+Backups	バックアップ
+Quick Save	クイックセーブ
+Saves Location	セーブの場所
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -4866,6 +4911,15 @@ Put your ROMs in the roms folder beside FullDex on your SD card. They show up he
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	ROM(.nds, .gba, .3ds 파일)을 ROM 폴더에 넣거나 다른 폴더를 선택하세요. 여기에 저절로 나타나요.
 SET UP AGAIN	다시 설정
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	처음 시작할 때의 질문 다시: 화면, 화면 모양, 플레이 방법, ROM 위치.
+Game Info	게임 정보
+File, size, CRC32 and SHA-1, for a question or a bug report	파일, 크기, CRC32, SHA-1. 질문이나 버그 보고용
+Save As A Text File	텍스트 파일로 저장
+Saved as {}, in the exports folder beside your saves.	{}(으)로 세이브 옆 exports 폴더에 저장했습니다.
+Could not save it in the exports folder.	exports 폴더에 저장하지 못했습니다.
+Not found	찾을 수 없음
+Backups	백업
+Quick Save	빠른 저장
+Saves Location	세이브 위치
 )FDXLANG";
 static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
 Game Options	Opções do jogo
@@ -5662,6 +5716,15 @@ This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC'
 Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	Não foi possível adicionar ao FullDex para iPhone. Tente de novo; se falhar outra vez, informe-nos com o registro deste PC.
 {} IS READY FOR YOUR IPHONE	{} ESTÁ PRONTO PARA O SEU IPHONE
 MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CRIANDO {} PARA O SEU IPHONE: AS OPÇÕES DO JOGO MOSTRAM O ANDAMENTO
+Game Info	Informações do jogo
+File, size, CRC32 and SHA-1, for a question or a bug report	Ficheiro, tamanho, CRC32 e SHA-1, para uma pergunta ou um relatório de erro
+Save As A Text File	Guardar como ficheiro de texto
+Saved as {}, in the exports folder beside your saves.	Guardado como {}, na pasta exports ao lado dos seus saves.
+Could not save it in the exports folder.	Não foi possível guardar na pasta exports.
+Not found	Não encontrado
+Backups	Cópias de segurança
+Quick Save	Gravação rápida
+Saves Location	Local dos saves
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {

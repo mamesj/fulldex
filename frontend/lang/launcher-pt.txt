@@ -793,3 +793,12 @@ This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC'
 Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	Não foi possível adicionar ao FullDex para iPhone. Tente de novo; se falhar outra vez, informe-nos com o registro deste PC.
 {} IS READY FOR YOUR IPHONE	{} ESTÁ PRONTO PARA O SEU IPHONE
 MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CRIANDO {} PARA O SEU IPHONE: AS OPÇÕES DO JOGO MOSTRAM O ANDAMENTO
+Game Info	Informações do jogo
+File, size, CRC32 and SHA-1, for a question or a bug report	Ficheiro, tamanho, CRC32 e SHA-1, para uma pergunta ou um relatório de erro
+Save As A Text File	Guardar como ficheiro de texto
+Saved as {}, in the exports folder beside your saves.	Guardado como {}, na pasta exports ao lado dos seus saves.
+Could not save it in the exports folder.	Não foi possível guardar na pasta exports.
+Not found	Não encontrado
+Backups	Cópias de segurança
+Quick Save	Gravação rápida
+Saves Location	Local dos saves

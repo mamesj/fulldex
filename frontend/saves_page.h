@@ -16,7 +16,7 @@
 // The platform does what only it can (Saves().request): open a folder, choose a file (Windows),
 // start the game from a state (PlayState). Included by launcher.h, inside namespace Launcher.
 
-enum { SV_SAVE, SV_RESTORE, SV_EXPORT, SV_IMPORT, SV_QUICK, SV_UNDO, SV_FOLDER, SV_DELETE, SV_LINK };
+enum { SV_SAVE, SV_RESTORE, SV_EXPORT, SV_IMPORT, SV_QUICK, SV_UNDO, SV_FOLDER, SV_DELETE, SV_LINK, SV_INFO };
 struct SaveHealth { int state = 0; std::string label, why; }; // 0 no save yet, 1 looks right, 2 a problem
 struct SavesState
 {
@@ -232,6 +232,7 @@ inline std::vector<int> SavesRowIds()
     if (s.link) r.push_back(SV_LINK);
     if (s.ds && StateSlots::Exists(SavesStatePath())) r.push_back(SV_QUICK);
     if (!s.deleted.empty() && SvExists(s.deleted + ".deleted")) r.push_back(SV_UNDO);
+    r.push_back(SV_INFO);
     r.push_back(SV_FOLDER);
     r.push_back(SV_DELETE);
     return r;
@@ -314,6 +315,64 @@ inline const std::string& SavesLinkSub()
 }
 
 // A on a row of the page.
+// GAME INFO: what support asks first, in one place: the ROM's file, size, CRC32 and SHA-1 (read
+// when asked: a DS ROM takes a moment), the save, its backups and save states, FullDex's version.
+// Save As A Text File writes it to the exports folder, to send with a question.
+inline std::string& SvInfoText() { static std::string t; return t; }
+inline std::string SavesInfo()
+{
+    const SavesState& s = Saves();
+    namespace fs = std::filesystem;
+    auto tr = [](const char* w) { return LauncherText::Tr(w); };
+    std::string out;
+    auto line = [&](const char* label, const std::string& v) { out += (out.empty() ? "" : "\n") + tr(label) + ": " + v; };
+    std::error_code ec;
+    const long long size = (long long)fs::file_size(fs::u8path(s.rom), ec);
+    line("ROM", SvFile(s.rom));
+    line("Folder", SvDir(s.rom));
+    if (ec) line("Size", tr("Not found"));
+    else
+    {
+        char mb[32];
+        snprintf(mb, sizeof mb, "%.1f MB (%lld bytes)", size / 1048576.0, size);
+        line("Size", mb);
+        uint32_t table[256];
+        for (uint32_t i = 0; i < 256; i++) { uint32_t c = i; for (int k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1; table[i] = c; }
+        uint32_t crc = 0xFFFFFFFFu;
+        SHA1_CTX ctx;
+        SHA1Init(&ctx);
+        if (FILE* f = fopen(s.rom.c_str(), "rb"))
+        {
+            std::vector<unsigned char> buf(1 << 20);
+            size_t got;
+            while ((got = fread(buf.data(), 1, buf.size(), f)) > 0)
+            {
+                for (size_t i = 0; i < got; i++) crc = table[(crc ^ buf[i]) & 0xFF] ^ (crc >> 8);
+                SHA1Update(&ctx, buf.data(), (uint32_t)got);
+            }
+            fclose(f);
+            unsigned char d[20];
+            SHA1Final(d, &ctx);
+            char hex[41] = {};
+            for (int i = 0; i < 20; i++) snprintf(hex + 2 * i, 3, "%02x", d[i]);
+            char c8[16];
+            snprintf(c8, sizeof c8, "%08x", crc ^ 0xFFFFFFFFu);
+            line("CRC32", c8);
+            line("SHA-1", hex);
+        }
+    }
+    line("Save File", SvExists(s.save) ? SvFile(s.save) + ", " + SvKB(SvSize(s.save)) + ", " + StateSlots::Friendly(s.save) : tr("None yet"));
+    line("Saves Location", SvDir(s.save));
+    line("Backups", std::to_string(SaveBackups::List(s.save).size()));
+    if (s.ds)
+    {
+        int slots = 0;
+        for (int i = 0; i < 10; i++) slots += StateSlots::Exists(SavesSlot(i));
+        line("Save States", std::to_string(slots) + (StateSlots::Exists(SavesStatePath()) ? " + " + tr("Quick Save") : std::string()));
+    }
+    line("FullDex", FULLDEX_VERSION);
+    return out;
+}
 inline bool SavesEnter(int row)
 {
     SavesState& s = Saves();
@@ -414,6 +473,13 @@ inline bool SavesEnter(int row)
         s.deleted.clear();
     }
     else if (id == SV_FOLDER) s.request = "#folder:" + SvDir(s.save);
+    else if (id == SV_INFO)
+    {
+        SvInfoText() = SavesInfo();
+        std::string shown = SvInfoText();
+        for (size_t at; (at = shown.find('\n')) != std::string::npos;) shown.replace(at, 1, ".   ");
+        SavesDialog(17, LauncherText::Tr("Game Info") + ": " + s.name, shown, { "Save As A Text File", "Close" }, { "#info", "#close" }, 1);
+    }
     else if (id == SV_DELETE)
     {
         if (!has) { SavesSay("There is no save to delete."); return true; }
@@ -466,6 +532,18 @@ inline void SavesPick(const std::string& pick)
     auto after = [&](const std::string& said) { close(); SavesSay(said); if (SavesCloudOn()) SavesSync(-1); };
     std::error_code ec;
     if (pick.empty() || pick == "#close") { close(); return; }
+    if (pick == "#info")
+    {
+        const std::string dir = SvDir(s.save) + "/exports";
+        fs::create_directories(fs::u8path(dir), ec);
+        const std::string out = dir + "/" + fs::u8path(s.save).stem().u8string() + " info.txt";
+        bool ok = false;
+        if (FILE* f = fopen(out.c_str(), "w")) { ok = fputs((SvInfoText() + "\n").c_str(), f) >= 0; ok = fclose(f) == 0 && ok; }
+        close();
+        if (ok) { SavesSay("Saved as " + SvFile(out) + ", in the exports folder beside your saves."); s.request = "#folder:" + dir; }
+        else SavesSay("Could not save it in the exports folder.");
+        return;
+    }
     if (pick == "#sync" || pick == "#keepthis" || pick == "#keepcloud")
     {
         close();
@@ -778,6 +856,7 @@ inline void DrawSavesPage(Canvas& c, bool solid, float u, int L, int R, int top,
         case SV_LINK: name = "Memory Link"; icon = Glass::I_SPARKLE; sub = SavesLinkSub(); break;
         case SV_QUICK: name = "Play From Quick Save"; icon = Glass::I_PLAY; sub = "Saved " + StateSlots::Friendly(SavesStatePath()); break;
         case SV_UNDO: name = "Undo Delete"; icon = Glass::I_REWIND; sub = "The slot deleted last comes back"; break;
+        case SV_INFO: name = "Game Info"; icon = Glass::I_INFO; sub = "File, size, CRC32 and SHA-1, for a question or a bug report"; break;
         case SV_FOLDER: name = "Open Saves Folder"; icon = Glass::I_LAYERS; sub = SvDir(s.save); break;
         default: name = "Delete Save"; icon = Glass::I_BACK; ink = red; sub = cloud ? "Here and in " + SavesProvider() + ". A backup is kept" : "Asks first. A backup is kept"; break;
         }
