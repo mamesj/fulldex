@@ -1600,7 +1600,7 @@ inline bool CompanionPicture(Canvas& c, const Menu::CompanionView& cv, int kind,
     using namespace SettingsArt;
     const uint32_t GlassText = Menu::GlassText, GlassHint = Menu::GlassHint;
     auto K = [&](float v) { return (int)std::lround(v * k); };
-    if (kind == Menu::P_CPARTY && bottom - top > K(80))
+    if (kind == Menu::P_CPARTY && (compact || bottom - top > K(80)))
     {
         // (PARTY: a card for each Pokemon: its icon, name, level, HP and held item.)
         const auto& party = cv.party;
@@ -1657,7 +1657,7 @@ inline bool CompanionPicture(Canvas& c, const Menu::CompanionView& cv, int kind,
             }
         }
     }
-    else if (kind == Menu::P_CBAG && bottom - top > K(60))
+    else if (kind == Menu::P_CBAG && (compact || bottom - top > K(60)))
     {
         // (BAG: each pocket a card with how many kinds of thing it holds and how many in all.)
         const auto& pk = cv.pockets;
@@ -1677,7 +1677,7 @@ inline bool CompanionPicture(Canvas& c, const Menu::CompanionView& cv, int kind,
             T(c, cx + K(14), cy + ch / 2 + K(16), sub, K(12), on ? 0xB30B1018u : GlassHint, false, false);
         }
     }
-    else if (kind == Menu::P_CDEX && bottom - top > K(80))
+    else if (kind == Menu::P_CDEX && (compact || bottom - top > K(80)))
     {
         // (POKEDEX: seen and caught, each a large number and a bar of the whole Pokedex.)
         const int total = std::max(1, cv.dexTotal);
@@ -1715,7 +1715,7 @@ inline bool CompanionPicture(Canvas& c, const Menu::CompanionView& cv, int kind,
             y = by + bh + gap;
         }
     }
-    else if (kind == Menu::P_CPLACE && bottom - top > K(60))
+    else if (kind == Menu::P_CPLACE && (compact || bottom - top > K(60)))
     {
         // (LOCATION: the place's name, then the region's map from the ROM with the player on it.)
         int y = top;
