@@ -88,6 +88,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **COMPANION: SHINY HUNT** (the DS games): counts each wild battle and the time you hunt, the first wild Pokémon met becoming the target, with the odds (1 in 8,192) and the chance of a shiny by now. +1 ENCOUNTER for soft resets and eggs, HUNT THIS POKEMON in a battle, NEW HUNT. Kept beside the save, apart from it and from save states.
 - **COMPANION: SHOW SPOILERS**: on, the Guide's answers and the Pokédex's Pokémon you have not seen yet show at once, without Reveal (A still hides one again). Off, as before: each stays hidden until you ask for it.
 - **RETRY LAST BATTLE** (the DS games, Load page): a state is kept as each battle starts (taken at once, written in the background), to go back to the battle's start after a loss or a bad turn. Your in-game save stays as it is, and UNDO LAST LOAD works after it.
+- **Readable on a light background**: the game list's heading, its count and the empty list's line turn dark on a light background of your own, as the hint labels do.
 
 ## FullDex 1.8 (26 November 2026)
 

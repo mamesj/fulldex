@@ -7875,11 +7875,16 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     bool anyGame = !SearchText().empty();
     for (const Game& g : games) anyGame |= !g.comingSoon;
     // "Your Games" and how many.
-    if (anyGame && !PanelOn() && !TilesOn() && !PhoneLook()) GT(c, sp.tabsX, sp.headY + 14 * u, SearchText().empty() ? std::string("Your Games") : "Results For \"" + SearchText() + "\"", 24 * u, text, true);
+    if (anyGame && !PanelOn() && !TilesOn() && !PhoneLook())
+    {
+        // (On a light background of the player's own, the heading, the count and the empty list's line turn dark, as the hints do.)
+        const std::string head = SearchText().empty() ? std::string("Your Games") : "Results For \"" + SearchText() + "\"";
+        GT(c, sp.tabsX, sp.headY + 14 * u, head, 24 * u, InkOver(c, sp.tabsX, (int)(sp.headY + 14 * u - 14 * u), GW(head, 24 * u, true), (int)(28 * u), text), true);
+    }
     if (anyGame && !PanelOn() && !TilesOn() && !PhoneLook())
     {
         const std::string n = std::to_string(v.spots.size()) + (v.spots.size() == 1 ? " Game" : " Games");
-        GT(c, sp.bannerX + sp.bannerW - GW(n, 16 * u, true), sp.headY + 14 * u, n, 16 * u, hint, true);
+        GT(c, sp.bannerX + sp.bannerW - GW(n, 16 * u, true), sp.headY + 14 * u, n, 16 * u, InkOver(c, sp.bannerX + sp.bannerW - GW(n, 16 * u, true), (int)(sp.headY + 4 * u), GW(n, 16 * u, true), (int)(20 * u), hint), true);
     }
 
     // The cards (none chosen: the chosen one is drawn over them below).
@@ -7938,7 +7943,10 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
                                    : tab >= TABS ? std::string("Add Games To This Tab From A Game's Menu (A On A Game)")
                                    : tab == TAB_HOME ? "Add Games To Home From A Game's Menu (A On A Game)"
                                    : tab == TAB_HACKS ? "No Romhacks Yet" : "No " + std::string(TabLabel(tab)) + " Games Yet";
-            GT(c, (TilesHome() ? grid.gx : sp.tabsX) + (grid.cols * grid.colStep - GW(none, 16 * u, true)) / 2, (grid.top + grid.bottom) * 0.5f, none, 16 * u, hint, true);
+            {
+                const int nx = (TilesHome() ? grid.gx : sp.tabsX) + (grid.cols * grid.colStep - GW(none, 16 * u, true)) / 2;
+                GT(c, nx, (grid.top + grid.bottom) * 0.5f, none, 16 * u, InkOver(c, nx, (int)((grid.top + grid.bottom) * 0.5f - 10 * u), GW(none, 16 * u, true), (int)(20 * u), hint), true);
+            }
             if (SearchText().empty() && (!any || (tab != TAB_HOME && tab < TABS)))
             {
                 // (Add ROMs: where they go, and Choose ROMs Folder where there is one.)
