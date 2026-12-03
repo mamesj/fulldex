@@ -1887,8 +1887,8 @@ struct Settings : OptionalFeatures
             else if (k == "pad_touch") padTouch = v == "1";
             else if (k == "show_fps") showFps = v == "1";
             else if (k == "fps_size") fpsSize = std::clamp(atoi(v.c_str()), 0, 3);
-            else if (k == "fps_style") fpsStyle = std::clamp(atoi(v.c_str()), 0, 2);
-            else if (k == "fps_colour") fpsColour = std::clamp(atoi(v.c_str()), 0, 3);
+            else if (k == "fps_style") fpsStyle = std::clamp(atoi(v.c_str()), 0, 3);
+            else if (k == "fps_colour") fpsColour = std::clamp(atoi(v.c_str()), 0, 7);
             else if (k == "fps_pos") { if (sscanf(v.c_str(), "%f,%f", &fpsX, &fpsY) != 2 || fpsX > 1 || fpsY > 1) fpsX = fpsY = -1; }
             else if (k == "volume") volume = std::clamp(atoi(v.c_str()) / 10 * 10, 0, 100);
             else if (k == "music") music = std::clamp(atoi(v.c_str()) / 10 * 10, 0, 100);
@@ -7256,10 +7256,10 @@ int main(int argc, char** argv)
             {
                 picker(M_FPS_SIZE, "FPS SIZE", Glass::I_GAUGE, Menu::P_FPS, { "SMALL", "MEDIUM", "LARGE", "HUGE" }, std::clamp(cfg.fpsSize, 0, 3),
                        "How large the FPS counter is.", "");
-                picker(M_FPS_STYLE, "FPS STYLE", Glass::I_GAUGE, Menu::P_FPS, { "DARK BOX", "LIGHT BOX", "OUTLINE" }, std::clamp(cfg.fpsStyle, 0, 2),
-                       "Behind the numbers: a dark box, a light box, or nothing, the numbers outlined.", "");
-                picker(M_FPS_COLOUR, "FPS COLOUR", Glass::I_GAUGE, Menu::P_FPS, { "WHITE", "GREEN", "YELLOW", "BY SPEED" }, std::clamp(cfg.fpsColour, 0, 3),
-                       "By speed: green at full speed, yellow when a little slow, red when slow.", "");
+                picker(M_FPS_STYLE, "FPS STYLE", Glass::I_GAUGE, Menu::P_FPS, { "DARK BOX", "LIGHT BOX", "OUTLINE", "NONE" }, std::clamp(cfg.fpsStyle, 0, 3),
+                       "Round the numbers: a dark box, a light box, an outline, or nothing at all.", "");
+                picker(M_FPS_COLOUR, "FPS COLOUR", Glass::I_GAUGE, Menu::P_FPS, { "WHITE", "BLACK", "GREEN", "YELLOW", "RED", "BLUE", "PINK", "BY SPEED" }, std::clamp(cfg.fpsColour, 0, 7),
+                       "The numbers' colour. By speed: green at full speed, yellow when a little slow, red when slow.", "");
                 add(M_FPS_RESET, "RESET POSITION", "");
                 menu.items.back().icon = Glass::I_GAUGE;
                 menu.items.back().kind = Menu::K_ACTION;
@@ -12514,8 +12514,8 @@ int main(int argc, char** argv)
                 cfg.Save(opt.config);
                 break;
             case M_FPS_SIZE: cfg.fpsSize = (cfg.fpsSize + (dir < 0 ? 3 : 1)) % 4; cfg.Save(opt.config); break;
-            case M_FPS_STYLE: cfg.fpsStyle = (cfg.fpsStyle + (dir < 0 ? 2 : 1)) % 3; cfg.Save(opt.config); break;
-            case M_FPS_COLOUR: cfg.fpsColour = (cfg.fpsColour + (dir < 0 ? 3 : 1)) % 4; cfg.Save(opt.config); break;
+            case M_FPS_STYLE: cfg.fpsStyle = (cfg.fpsStyle + (dir < 0 ? 3 : 1)) % 4; cfg.Save(opt.config); break;
+            case M_FPS_COLOUR: cfg.fpsColour = (cfg.fpsColour + (dir < 0 ? 7 : 1)) % 8; cfg.Save(opt.config); break;
             case M_FPS_RESET: cfg.fpsX = cfg.fpsY = -1; cfg.Save(opt.config); break;
             case M_COMPANION_RESET: cfg.companionX = cfg.companionY = -1; cfg.Save(opt.config); break;
 #ifndef __SWITCH__
@@ -15053,8 +15053,9 @@ int main(int argc, char** argv)
         fpsRect[2] = 0;
         if (cfg.showFps && !opt.headless)
         {
-            // (FPS SIZE: small, medium, large or huge; FPS STYLE: a dark box, a light box or the numbers
-            // outlined; FPS COLOUR: white, green, yellow or by speed. Dragged: where it was left.)
+            // (FPS SIZE: small, medium, large or huge; FPS STYLE: a dark box, a light box, the numbers
+            // outlined or nothing round them; FPS COLOUR: the numbers' colour, or by speed. Dragged: where
+            // it was left.)
             static const float sizes[] = { 0.75f, 1.0f, 1.5f, 2.0f };
             const int sc = std::max(1, (int)std::lround((outH / 240 < 1 ? 1 : outH / 240) * sizes[std::clamp(cfg.fpsSize, 0, 3)]));
             const std::string text = std::to_string(shownFps) + " FPS";
@@ -15062,19 +15063,20 @@ int main(int argc, char** argv)
             const bool moved = cfg.fpsX >= 0 && cfg.fpsY >= 0;
             const int fx = moved ? std::clamp((int)std::lround(cfg.fpsX * outW), 0, std::max(0, outW - tw)) : outW - cornerInset - tw;
             const int fy = moved ? std::clamp((int)std::lround(cfg.fpsY * outH), 0, std::max(0, outH - th)) : cornerY;
-            uint32_t ink = cfg.fpsColour == 1 ? 0xFF5BD47Au : cfg.fpsColour == 2 ? 0xFFF2C94Cu : 0xFFFFFFFFu;
-            if (cfg.fpsColour == 3) ink = shownFps >= 57 ? 0xFF5BD47Au : shownFps >= 45 ? 0xFFF2C94Cu : 0xFFE5534Bu;
+            static const uint32_t inks[] = { 0xFFFFFFFFu, 0xFF101418u, 0xFF5BD47Au, 0xFFF2C94Cu, 0xFFE5534Bu, 0xFF4C9BF2u, 0xFFF27BC4u };
+            uint32_t ink = inks[std::clamp(cfg.fpsColour, 0, 6)];
+            if (cfg.fpsColour == 7) ink = shownFps >= 57 ? 0xFF5BD47Au : shownFps >= 45 ? 0xFFF2C94Cu : 0xFFE5534Bu;
             if (cfg.fpsStyle == 0) canvas.Fill(fx, fy, tw, th, 0xC0000000);
             else if (cfg.fpsStyle == 1)
             {
                 canvas.Fill(fx, fy, tw, th, 0xE0F2F2F2);
                 if (cfg.fpsColour == 0) ink = 0xFF101418u; // (white on white: dark instead)
-                else ink = ((ink >> 1) & 0x007F7F7Fu) | 0xFF000000u; // (a darker shade, to read on the light box)
+                else if (cfg.fpsColour != 1) ink = ((ink >> 1) & 0x007F7F7Fu) | 0xFF000000u; // (a darker shade, to read on the light box)
             }
-            else
+            else if (cfg.fpsStyle == 2)
                 for (int oy = -1; oy <= 1; oy++)
                     for (int ox = -1; ox <= 1; ox++)
-                        if (ox || oy) canvas.Text(fx + 4 * sc + ox * std::max(1, sc / 2), fy + 3 * sc + oy * std::max(1, sc / 2), text, sc, 0xFF000000);
+                        if (ox || oy) canvas.Text(fx + 4 * sc + ox * std::max(1, sc / 2), fy + 3 * sc + oy * std::max(1, sc / 2), text, sc, cfg.fpsColour == 1 ? 0xFFFFFFFFu : 0xFF000000u);
             canvas.Text(fx + 4 * sc, fy + 3 * sc, text, sc, ink);
             fpsRect[0] = fx; fpsRect[1] = fy; fpsRect[2] = tw; fpsRect[3] = th;
             overlayW = outW; overlayH = outH;

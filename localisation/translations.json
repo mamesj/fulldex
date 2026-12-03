@@ -1514,15 +1514,17 @@
       "LARGE": "GRANDE",
       "HUGE": "ENORME",
       "FPS STYLE": "ESTILO DE FPS",
-      "Behind the numbers: a dark box, a light box, or nothing, the numbers outlined.": "Detrás de los números: un recuadro oscuro, uno claro o nada, con los números perfilados.",
       "DARK BOX": "RECUADRO OSCURO",
       "LIGHT BOX": "RECUADRO CLARO",
       "OUTLINE": "CONTORNO",
       "FPS COLOUR": "COLOR DE FPS",
-      "By speed: green at full speed, yellow when a little slow, red when slow.": "Según la velocidad: verde a toda velocidad, amarillo si va algo lento, rojo si va lento.",
       "WHITE": "BLANCO",
       "YELLOW": "AMARILLO",
-      "BY SPEED": "SEGÚN VELOCIDAD"
+      "BY SPEED": "SEGÚN VELOCIDAD",
+      "Round the numbers: a dark box, a light box, an outline, or nothing at all.": "Alrededor de los números: un recuadro oscuro, uno claro, un contorno o nada.",
+      "The numbers' colour. By speed: green at full speed, yellow when a little slow, red when slow.": "El color de los números. Según la velocidad: verde a toda velocidad, amarillo si va algo lento, rojo si va lento.",
+      "NONE": "NINGUNO",
+      "BLACK": "NEGRO"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3038,15 +3040,17 @@
       "LARGE": "GRANDE",
       "HUGE": "ENORME",
       "FPS STYLE": "STILE FPS",
-      "Behind the numbers: a dark box, a light box, or nothing, the numbers outlined.": "Dietro i numeri: un riquadro scuro, uno chiaro o niente, con i numeri contornati.",
       "DARK BOX": "RIQUADRO SCURO",
       "LIGHT BOX": "RIQUADRO CHIARO",
       "OUTLINE": "CONTORNO",
       "FPS COLOUR": "COLORE FPS",
-      "By speed: green at full speed, yellow when a little slow, red when slow.": "In base alla velocità: verde a piena velocità, giallo se un po' lento, rosso se lento.",
       "WHITE": "BIANCO",
       "YELLOW": "GIALLO",
-      "BY SPEED": "IN BASE ALLA VELOCITÀ"
+      "BY SPEED": "IN BASE ALLA VELOCITÀ",
+      "Round the numbers: a dark box, a light box, an outline, or nothing at all.": "Intorno ai numeri: un riquadro scuro, uno chiaro, un contorno o niente.",
+      "The numbers' colour. By speed: green at full speed, yellow when a little slow, red when slow.": "Il colore dei numeri. In base alla velocità: verde a piena velocità, giallo se un po' lento, rosso se lento.",
+      "NONE": "NESSUNO",
+      "BLACK": "NERO"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4562,15 +4566,17 @@
       "LARGE": "GRAND",
       "HUGE": "ÉNORME",
       "FPS STYLE": "STYLE DES FPS",
-      "Behind the numbers: a dark box, a light box, or nothing, the numbers outlined.": "Derrière les chiffres : un cadre sombre, un cadre clair ou rien, les chiffres détourés.",
       "DARK BOX": "CADRE SOMBRE",
       "LIGHT BOX": "CADRE CLAIR",
       "OUTLINE": "CONTOUR",
       "FPS COLOUR": "COULEUR DES FPS",
-      "By speed: green at full speed, yellow when a little slow, red when slow.": "Selon la vitesse : vert à pleine vitesse, jaune un peu lent, rouge lent.",
       "WHITE": "BLANC",
       "YELLOW": "JAUNE",
-      "BY SPEED": "SELON LA VITESSE"
+      "BY SPEED": "SELON LA VITESSE",
+      "Round the numbers: a dark box, a light box, an outline, or nothing at all.": "Autour des chiffres : un cadre sombre, un cadre clair, un contour ou rien du tout.",
+      "The numbers' colour. By speed: green at full speed, yellow when a little slow, red when slow.": "La couleur des chiffres. Selon la vitesse : vert à pleine vitesse, jaune un peu lent, rouge lent.",
+      "NONE": "AUCUN",
+      "BLACK": "NOIR"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6086,15 +6092,17 @@
       "LARGE": "GROSS",
       "HUGE": "RIESIG",
       "FPS STYLE": "FPS-STIL",
-      "Behind the numbers: a dark box, a light box, or nothing, the numbers outlined.": "Hinter den Zahlen: ein dunkler Kasten, ein heller oder nichts, die Zahlen umrandet.",
       "DARK BOX": "DUNKLER KASTEN",
       "LIGHT BOX": "HELLER KASTEN",
       "OUTLINE": "UMRANDUNG",
       "FPS COLOUR": "FPS-FARBE",
-      "By speed: green at full speed, yellow when a little slow, red when slow.": "Nach Tempo: grün bei vollem Tempo, gelb wenn etwas langsam, rot wenn langsam.",
       "WHITE": "WEISS",
       "YELLOW": "GELB",
-      "BY SPEED": "NACH TEMPO"
+      "BY SPEED": "NACH TEMPO",
+      "Round the numbers: a dark box, a light box, an outline, or nothing at all.": "Um die Zahlen: ein dunkler Kasten, ein heller, eine Umrandung oder gar nichts.",
+      "The numbers' colour. By speed: green at full speed, yellow when a little slow, red when slow.": "Die Farbe der Zahlen. Nach Tempo: grün bei vollem Tempo, gelb wenn etwas langsam, rot wenn langsam.",
+      "NONE": "KEINE",
+      "BLACK": "SCHWARZ"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7610,15 +7618,17 @@
       "LARGE": "大",
       "HUGE": "特大",
       "FPS STYLE": "FPSの見た目",
-      "Behind the numbers: a dark box, a light box, or nothing, the numbers outlined.": "数字の後ろ：暗い枠、明るい枠、または枠なし（数字に縁取り）。",
       "DARK BOX": "暗い枠",
       "LIGHT BOX": "明るい枠",
       "OUTLINE": "縁取り",
       "FPS COLOUR": "FPSの色",
-      "By speed: green at full speed, yellow when a little slow, red when slow.": "速度別：全速なら緑、少し遅いと黄、遅いと赤。",
       "WHITE": "白",
       "YELLOW": "黄",
-      "BY SPEED": "速度別"
+      "BY SPEED": "速度別",
+      "Round the numbers: a dark box, a light box, an outline, or nothing at all.": "数字のまわり：暗い枠、明るい枠、縁取り、または何もなし。",
+      "The numbers' colour. By speed: green at full speed, yellow when a little slow, red when slow.": "数字の色。速度別：全速なら緑、少し遅いと黄、遅いと赤。",
+      "NONE": "なし",
+      "BLACK": "黒"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9134,15 +9144,17 @@
       "LARGE": "크게",
       "HUGE": "아주 크게",
       "FPS STYLE": "FPS 스타일",
-      "Behind the numbers: a dark box, a light box, or nothing, the numbers outlined.": "숫자 뒤: 어두운 상자, 밝은 상자, 또는 없음(숫자에 테두리).",
       "DARK BOX": "어두운 상자",
       "LIGHT BOX": "밝은 상자",
       "OUTLINE": "테두리",
       "FPS COLOUR": "FPS 색",
-      "By speed: green at full speed, yellow when a little slow, red when slow.": "속도별: 최고 속도면 초록, 조금 느리면 노랑, 느리면 빨강.",
       "WHITE": "흰색",
       "YELLOW": "노랑",
-      "BY SPEED": "속도별"
+      "BY SPEED": "속도별",
+      "Round the numbers: a dark box, a light box, an outline, or nothing at all.": "숫자 주위: 어두운 상자, 밝은 상자, 테두리, 또는 아무것도 없음.",
+      "The numbers' colour. By speed: green at full speed, yellow when a little slow, red when slow.": "숫자 색. 속도별: 최고 속도면 초록, 조금 느리면 노랑, 느리면 빨강.",
+      "NONE": "없음",
+      "BLACK": "검정"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -10658,15 +10670,17 @@
       "LARGE": "GRANDE",
       "HUGE": "ENORME",
       "FPS STYLE": "ESTILO DO FPS",
-      "Behind the numbers: a dark box, a light box, or nothing, the numbers outlined.": "Atrás dos números: uma caixa escura, uma clara ou nada, com os números contornados.",
       "DARK BOX": "CAIXA ESCURA",
       "LIGHT BOX": "CAIXA CLARA",
       "OUTLINE": "CONTORNO",
       "FPS COLOUR": "COR DO FPS",
-      "By speed: green at full speed, yellow when a little slow, red when slow.": "Pela velocidade: verde na velocidade máxima, amarelo um pouco lento, vermelho lento.",
       "WHITE": "BRANCO",
       "YELLOW": "AMARELO",
-      "BY SPEED": "PELA VELOCIDADE"
+      "BY SPEED": "PELA VELOCIDADE",
+      "Round the numbers: a dark box, a light box, an outline, or nothing at all.": "Em volta dos números: uma caixa escura, uma clara, um contorno ou nada.",
+      "The numbers' colour. By speed: green at full speed, yellow when a little slow, red when slow.": "A cor dos números. Pela velocidade: verde na velocidade máxima, amarelo um pouco lento, vermelho lento.",
+      "NONE": "NENHUM",
+      "BLACK": "PRETO"
     }
   }
 }
