@@ -60,6 +60,7 @@
 - Black and Black 2, one screen: the save screen's card and YES / NO sit a little lower, below a phone's touch R button and the FPS counter, which covered YES.
 - Pause menu: moving between its tiles draws less (the chosen tile's glow), for phones where each move took about 25 ms.
 - European HeartGold and SoulSilver (English, revision 10): FLY, OPEN PC and the other quick actions, and the field-aware fast forward, now work there as in the US carts.
+- Diamond and Pearl: the COMPANION now reads them (party, bag, Pokedex, money, badges, where you last went through a door), with their own names, pictures and wild Pokemon from the ROM. The Repel prompt is not in them yet.
 
 ## FullDex 1.8 (26 November 2026)
 

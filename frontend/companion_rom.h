@@ -353,6 +353,7 @@ struct Metadata
     std::vector<Bytes> wildRecords;
     std::vector<std::pair<int,int>> placePoints;
     bool hgss=false;
+    bool dpGame=false; // (Diamond or Pearl: Load)
     std::vector<std::string> trainerNames;
     std::vector<Bytes> trainerData,trainerTeams;
     static std::string Name(const std::vector<std::string>& names,int id,const char* fallback)
@@ -1035,10 +1036,13 @@ struct Metadata
         const std::string family=code.substr(0,std::min<size_t>(3,code.size()));
         bool hg=family=="IPK"||family=="IPG";hgss=hg;
         const bool ss=family=="IPG";
+        // (Diamond and Pearl: Platinum's engine with their own archives (no pl_ prefix) and text banks,
+        // found by what they hold in the US carts: species 362, moves 588, items 344, places 382.)
+        const bool dp=family=="ADA"||family=="APA",pearl=family=="APA";dpGame=dp;
         // (Black 2 and White 2: UPR ZX's gen5_offsets.ini text banks and archives, each bank checked
         // by what it holds and else looked for.)
         const bool b2=family=="IRE"||family=="IRD";
-        auto msg=Narc(RomFile(rom,gen5?"a/0/0/2":hg?"a/0/2/7":"msgdata/pl_msg.narc"));
+        auto msg=Narc(RomFile(rom,gen5?"a/0/0/2":hg?"a/0/2/7":dp?"msgdata/msg.narc":"msgdata/pl_msg.narc"));
         auto bank=[&](int n){return n>=0&&n<(int)msg.size()?Text(msg[n],gen5):std::vector<std::string>{};};
         // HeartGold and SoulSilver's text banks (the US numbers), or Origin HeartGold's (#295: built on
         // the Japanese game with 817 banks, each moved 3 to 12 places; found by their sizes, so a
@@ -1063,10 +1067,10 @@ struct Metadata
             places=bank(109);
             LoadGen5National(rom);
         }
-        else {species=bank(gen5?70:hg?hgb.species:412);moves=bank(gen5?203:hg?hgb.moves:647);items=bank(gen5?54:hg?hgb.items:392);
+        else {species=bank(gen5?70:hg?hgb.species:dp?362:412);moves=bank(gen5?203:hg?hgb.moves:dp?588:647);items=bank(gen5?54:hg?hgb.items:dp?344:392);
         // HGSS item.c LoadItemDescription: msg_0221; Platinum TEXT_BANK_ITEM_DESCRIPTIONS: 391.
         // Black (U) text bank 53 is also identified by UPR ZX's gen5_offsets.ini.
-        places=bank(gen5?89:hg?hgb.places:433);}
+        places=bank(gen5?89:hg?hgb.places:dp?382:433);}
         // (A hack whose text is laid out otherwise, as Origin HeartGold's (the Japanese game's, its
         // banks moved): nothing read from it, rather than other text in place of its names.)
         if(!gen5&&!b2&&(species.size()<494||moves.size()<400||items.size()<400))
@@ -1075,7 +1079,7 @@ struct Metadata
             return;
         }
         regionMap=ReferenceMap(Narc(RomFile(rom,gen5?"a/0/8/5":hg?"a/1/4/4":"graphic/tmap_gra.narc")),gen5,hg);
-        if(!gen5){monIcons=Narc(RomFile(rom,hg?"a/0/2/0":"poketool/icongra/pl_poke_icon.narc"));if(!monIcons.empty())iconPalettes=CompanionIcons::Palettes(monIcons[0]);}
+        if(!gen5){monIcons=Narc(RomFile(rom,hg?"a/0/2/0":dp?"poketool/icongra/poke_icon.narc":"poketool/icongra/pl_poke_icon.narc"));if(!monIcons.empty())iconPalettes=CompanionIcons::Palettes(monIcons[0]);}
         else
         {
             monIcons=Narc(RomFile(rom,"a/0/0/7"));
@@ -1097,7 +1101,7 @@ struct Metadata
                     mapPlaces.push_back(record.place);mapRecords.push_back(record);
                 }
         }
-        const size_t wildRecordCount=Narc(RomFile(rom,b2?"a/1/2/7":gen5?"a/1/2/6":hg?(ss?"a/1/3/6":"a/0/3/7"):"fielddata/encountdata/pl_enc_data.narc")).size();
+        const size_t wildRecordCount=Narc(RomFile(rom,b2?"a/1/2/7":gen5?"a/1/2/6":hg?(ss?"a/1/3/6":"a/0/3/7"):dp?(pearl?"fielddata/encountdata/p_enc_data.narc":"fielddata/encountdata/d_enc_data.narc"):"fielddata/encountdata/pl_enc_data.narc")).size();
         if(!gen5)
         {
             auto arm=RomArm9(rom),names=RomFile(rom,"fielddata/maptable/mapname.bin");
@@ -1154,18 +1158,18 @@ struct Metadata
                     if(map<(int)mapPlaces.size()&&mapPlaces[map]<(int)placePoints.size()&&x<regionMap.width&&y<regionMap.height)placePoints[mapPlaces[map]]={x,y};
                 }
         }
-        wildRecords=Narc(RomFile(rom,b2?"a/1/2/7":gen5?"a/1/2/6":hg?(ss?"a/1/3/6":"a/0/3/7"):"fielddata/encountdata/pl_enc_data.narc"));
-        itemDescriptions=bank(b2?63:gen5?53:hg?hgb.itemDesc:391);
-        descriptions=bank(b2?442:gen5?235:hg?(hgb.dex!=803?hgb.dex:ss?804:803):706);abilities=b2?checked(374,1,"STENCH"):bank(gen5?182:hg?hgb.abilities:610);
+        wildRecords=Narc(RomFile(rom,b2?"a/1/2/7":gen5?"a/1/2/6":hg?(ss?"a/1/3/6":"a/0/3/7"):dp?(pearl?"fielddata/encountdata/p_enc_data.narc":"fielddata/encountdata/d_enc_data.narc"):"fielddata/encountdata/pl_enc_data.narc"));
+        itemDescriptions=bank(b2?63:gen5?53:hg?hgb.itemDesc:dp?343:391);
+        descriptions=bank(b2?442:gen5?235:hg?(hgb.dex!=803?hgb.dex:ss?804:803):dp?(pearl?616:615):706);abilities=b2?checked(374,1,"STENCH"):bank(gen5?182:hg?hgb.abilities:dp?552:610);
         // Trainer layouts and name banks are documented by UPR ZX Gen4/Gen5RomHandler.
         trainerData=Narc(RomFile(rom,b2?"a/0/9/1":gen5?"a/0/9/2":hg?"a/0/5/5":"poketool/trainer/trdata.narc"));
         trainerTeams=Narc(RomFile(rom,b2?"a/0/9/2":gen5?"a/0/9/3":hg?"a/0/5/6":"poketool/trainer/trpoke.narc"));
-        trainerNames=bank(b2?382:gen5?190:hg?hgb.trainerNames:618);
-        const auto trainerClasses=bank(b2?383:gen5?191:hg?hgb.trainerClasses:619);
-        personal=Narc(RomFile(rom,gen5?"a/0/1/6":hg?"a/0/0/2":"poketool/personal/pl_personal.narc"));
+        trainerNames=bank(b2?382:gen5?190:hg?hgb.trainerNames:dp?559:618);
+        const auto trainerClasses=bank(b2?383:gen5?191:hg?hgb.trainerClasses:dp?560:619);
+        personal=Narc(RomFile(rom,gen5?"a/0/1/6":hg?"a/0/0/2":dp?(pearl&&!RomFile(rom,"poketool/personal/personal_pearl.narc").empty()?"poketool/personal/personal_pearl.narc":"poketool/personal/personal.narc"):"poketool/personal/pl_personal.narc"));
         evolutions=Narc(RomFile(rom,gen5?"a/0/1/9":hg?"a/0/3/4":"poketool/personal/evo.narc"));
         learnsets=Narc(RomFile(rom,gen5?"a/0/1/8":hg?"a/0/3/3":"poketool/personal/wotbl.narc"));
-        moveRecords=Narc(RomFile(rom,gen5?"a/0/2/1":hg?"a/0/1/1":"poketool/waza/pl_waza_tbl.narc"));
+        moveRecords=Narc(RomFile(rom,gen5?"a/0/2/1":hg?"a/0/1/1":dp?"poketool/waza/waza_tbl.narc":"poketool/waza/pl_waza_tbl.narc"));
         if(b2)FindGen5Later(RomArm9(rom));
         LoadDex(rom,hg,b2);
         // (An HG-Engine hack: its own tables in place of HeartGold's.)
@@ -1429,7 +1433,7 @@ struct Metadata
         // Only the members a front picture uses are kept (the archive also has backs and animations).
         // (A Black 2 hack's later Pokemon: their twenty from gen5PictureBase.)
         const int later=gen5PictureBase;
-        battlePics=Narc(RomFile(rom,gen5?"a/0/0/4":hg?"a/0/0/4":"poketool/pokegra/pl_pokegra.narc"),
+        battlePics=Narc(RomFile(rom,gen5?"a/0/0/4":hg?"a/0/0/4":dpGame?"poketool/pokegra/pokegra.narc":"poketool/pokegra/pl_pokegra.narc"),
             gen5?std::function<bool(size_t)>([later](size_t i){const size_t k=later>=0&&i>=(size_t)later?(i-later)%20:i%20;return k<=1||k>=18;}):std::function<bool(size_t)>([](size_t i){return i%6>=2;}));
     }
 };
