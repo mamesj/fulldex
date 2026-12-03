@@ -7262,6 +7262,7 @@ int main(int argc, char** argv)
                        "By speed: green at full speed, yellow when a little slow, red when slow.", "");
                 add(M_FPS_RESET, "RESET POSITION", "");
                 menu.items.back().icon = Glass::I_GAUGE;
+                menu.items.back().kind = Menu::K_ACTION;
                 menu.items.back().desc = "Drag the FPS counter with a finger or the mouse to move it. This puts it back in its corner.";
             }
             // (COMPANION WINDOW, HUD and STATUS BAR: at the top of COMPANION, as WHILE YOU PLAY.)
@@ -7710,6 +7711,7 @@ int main(int argc, char** argv)
                 {
                     add(M_COMPANION_RESET, "RESET POSITION", "");
                     menu.items.back().icon = Glass::I_WINDOW;
+                    menu.items.back().kind = Menu::K_ACTION;
                     menu.items.back().desc = "Drag the Companion Window with a finger or the mouse to move it. This puts it back in its own place.";
                 }
                 section("YOUR GAME", Glass::I_POKEBALL);
