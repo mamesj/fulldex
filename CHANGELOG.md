@@ -70,6 +70,7 @@ Reset Position for the Companion Window and the FPS counter, in their settings, 
 Phones: the touch buttons keep working under the Companion Window and the FPS counter.
 Black 2, White 2, Black and White: in double battles the target buttons on the STRIP no longer flicker while you choose a target.
 Controls: SELECT SHORTCUTS (off to start): hold SELECT, then L saves a state and R loads it. SELECT pressed on its own still reaches the game.
+GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUTTONS work there too (F5 and F8 to start), for a quick restart without the menu.
 
 ## FullDex 1.8 (26 November 2026)
 

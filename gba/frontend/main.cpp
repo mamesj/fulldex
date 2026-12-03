@@ -6927,6 +6927,25 @@ struct App
                         due = 0;
                     }
                 }
+                // SAVE STATE, LOAD STATE and RESET GAME as KEYS AND BUTTONS sets them, as in the DS games (a
+                // quick restart without the menu): once as each goes down, not while paused.
+                {
+                    static bool was[3] = {};
+                    const int acts[3] = { Controls::SAVE, Controls::LOAD, Controls::RESET };
+                    for (int i = 0; i < 3; i++)
+                    {
+                        const int sc = ctl.Key(acts[i]);
+                        const bool down = !paused && ((sc > 0 && sc < SDL_NUM_SCANCODES && key[sc]) || PadAct(acts[i]));
+                        if (down && !was[i])
+                        {
+                            fprintf(stderr, "[gba] shortcut: %s\n", i == 0 ? "save state" : i == 1 ? "load state" : "reset");
+                            if (i == 0) SaveState();
+                            else if (i == 1) LoadState();
+                            else { ResetGame(); Toast("GAME RESET"); }
+                        }
+                        was[i] = down;
+                    }
+                }
                 int speed = FastForward() ? std::max(2, set.Int("ff_speed")) : SceneSpeed();
                 {
                     const uint32_t dirMask = (1u << K_UP) | (1u << K_DOWN) | (1u << K_LEFT) | (1u << K_RIGHT);
