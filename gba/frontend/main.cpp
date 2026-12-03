@@ -1476,6 +1476,7 @@ struct App
             SDL_ClearQueuedAudio(audio);
             SDL_PauseAudioDevice(audio, 0);
         }
+        if (noPatch) fprintf(stderr, "[gba] no widescreen patch: %s%s\n", g.why.c_str(), expandOnly ? " (the map in widescreen)" : "");
         if (expandOnly) Toast("WIDESCREEN ON THE MAP: BATTLES AND MENUS IN THE GBA'S SHAPE", 4000);
         else if (g.patch.empty()) Toast("NO WIDESCREEN FOR THIS ROM: " + g.why, 4000);
         else if (g.forced && !ownShape) Toast("ROM HACK: GLITCHY SIDES? TRY ASPECT RATIO 3:2", 6000);

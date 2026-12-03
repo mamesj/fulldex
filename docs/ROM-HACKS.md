@@ -41,7 +41,7 @@ original base dumps and are not checked yet.
 | Unbound | 2.1.1.1 | Yes | Yes | |
 | Emerald Legacy | 1.1.4 | Yes (November) | Yes | |
 | Inclement Emerald | 1.13 | Yes (November) | Yes | No box art in the list yet |
-| Monomyth | 1.0, 1.1 and 1.2 | Yes | Yes | 1.2 has its own patch |
+| Monomyth | 1.0, 1.1 and 1.2 | Yes | Yes | 1.0 and 1.2 have their own patches |
 | Emerald Imperium | 1.3.1 | Yes (November) | Yes | |
 | Gen 3 Evolved | 1.0.22 | Yes (November) | Yes | Patch by Saiborg23 |
 | Ultra Violet | 1.22 (LSA) | Yes (November) | Yes | A FireRed hack |

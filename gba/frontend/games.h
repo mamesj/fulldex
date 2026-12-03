@@ -483,6 +483,25 @@ inline void Identify(Game& g, const std::vector<uint8_t>& rom)
 // game needs the whole ROM read, which takes seconds from an SD card. A line per ROM (or .ips
 // with its base): what it was keyed on (path, size and time of the files), then the Game's
 // fields, separated by tabs. Only the lines used in the last look are kept.
+// What the cache lines were made with: their format and the widescreen patches this build has. A
+// newer FullDex with a patch for a game it had none for (Monomyth 1.0) then looks at that ROM
+// again instead of keeping the old answer, "no widescreen patch".
+inline const std::string& ScanCacheVersion()
+{
+    static const std::string v = [] {
+        unsigned long h = 2166136261u;
+        for (const WidePatch& p : kWidePatches)
+        {
+            for (const char* c = p.name; *c; c++) h = (h ^ (unsigned char)*c) * 16777619u;
+            for (const char* c = p.safety; *c; c++) h = (h ^ (unsigned char)*c) * 16777619u;
+        }
+        char b[24];
+        snprintf(b, sizeof b, "4-%08lx", h & 0xFFFFFFFFul);
+        return std::string(b);
+    }();
+    return v;
+}
+
 struct ScanCache
 {
     std::string path;
@@ -520,7 +539,7 @@ struct ScanCache
             }
             // (An older list's lines: looked at again. 13 fields since #163: a hack using the
             // widescreen patch's space is no longer listed as one to try widescreen on.)
-            if (f.size() != 13 || f[12] != "3") continue;
+            if (f.size() != 13 || f[12] != ScanCacheVersion()) continue;
             Game g;
             g.rom = f[1];
             g.ips = f[2];
@@ -574,7 +593,7 @@ struct ScanCache
             snprintf(colour, sizeof colour, "%08X", (unsigned)g.colour);
             out += clean(e.first) + "\t" + clean(g.rom) + "\t" + clean(g.ips) + "\t" + clean(g.fileName) + "\t" + clean(g.key) +
                    "\t" + clean(g.name) + "\t" + g.sha1 + "\t" + g.patch + "\t" + clean(g.why) + "\t" + colour + "\t" +
-                   (g.known ? "1" : "0") + "\t" + (g.forced ? "1" : "0") + "\t3\n";
+                   (g.known ? "1" : "0") + "\t" + (g.forced ? "1" : "0") + "\t" + ScanCacheVersion() + "\n";
         }
         WriteFile(path, std::vector<uint8_t>(out.begin(), out.end()));
         changed = false;
