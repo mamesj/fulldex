@@ -84,6 +84,8 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **A line under every setting**: each option and group in Settings now says what it does under its name (the whole text stays beside the list). Settings > Game List > DESCRIPTIONS UNDER OPTIONS turns it off for a shorter list.
 - **Cut text no longer ends in a broken letter** in Japanese, Korean and other languages (a line cut to fit kept half of a letter).
 - **Search the settings**: SEARCH SETTINGS, the first row of Settings, finds an option by a word from its name, what it does or another word for it (turbo finds FAST FORWARD BUTTON, rebind KEYS AND BUTTONS). On Windows, Mac, Linux and Android.
+- **GUIDE: ALL BOSSES** (Black, HeartGold, SoulSilver, Platinum): every gym leader, the Elite Four and the champion in the order they come, with each one's highest level and the ones your badges say you have beaten. Behind Reveal like the rest of the Guide.
+- **COMPANION: SHINY HUNT** (the DS games): counts each wild battle and the time you hunt, the first wild Pokémon met becoming the target, with the odds (1 in 8,192) and the chance of a shiny by now. +1 ENCOUNTER for soft resets and eggs, HUNT THIS POKEMON in a battle, NEW HUNT. Kept beside the save, apart from it and from save states.
 
 ## FullDex 1.8 (26 November 2026)
 

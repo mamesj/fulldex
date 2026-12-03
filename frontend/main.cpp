@@ -88,6 +88,7 @@
 #include "companion_battle.h"
 #include "optional_features.h"
 #include "nuzlocke_tracker.h"
+#include "shiny_hunt.h"
 #include "pokedaisy_actions.h"
 #include "pokedaisy_fly.h"
 #include "ds_zoom.h"
@@ -6233,6 +6234,7 @@ int main(int argc, char** argv)
         memcpy(out,nds->MainRAM+offset,count);return true;
     };
     NuzlockeTracker nuzlocke;nuzlocke.Load(opt.save+".nuzlocke");
+    ShinyHunt shinyHunt;shinyHunt.Load(opt.save+".shinyhunt");bool shinyHuntWriteFailed=false;
     bool nuzlockeWriteFailed=false;
     Companion::Snapshot companionSnapshot;
     CompanionPanel companionPanel,mapPanel;
@@ -6250,7 +6252,7 @@ int main(int argc, char** argv)
     std::vector<uint32_t> splitPx;
     unsigned splitDrawnVersion = ~0u;
     int splitDrawnTab = -1, splitBarFor = -1, splitTabRects[6][4] = {};
-    auto liveCompanionWanted = [&]() {return cfg.liveCompanion||cfg.companionOverlay||cfg.partyHud||cfg.statusBar||nuzlocke.Enabled()||cfg.levelCapWarn||DsDisplayState::Mode(secondDisplay.State())==4
+    auto liveCompanionWanted = [&]() {return cfg.liveCompanion||cfg.companionOverlay||cfg.partyHud||cfg.statusBar||nuzlocke.Enabled()||shinyHunt.Enabled()||cfg.levelCapWarn||DsDisplayState::Mode(secondDisplay.State())==4
                                              ||(splitCompanion&&DsDisplayState::Mode(secondDisplay.State())==2);};
     // The live companion (COMPANION WINDOW, HUD, STATUS BAR): its picture from the latest read, the
     // window's tab (Battle while a battle runs, then back) and where it was drawn, for taps.
@@ -6358,6 +6360,7 @@ int main(int argc, char** argv)
             lastReadHash = key;
         }
         if(!opt.noSave && !nuzlocke.Observe(companionSnapshot))nuzlockeWriteFailed=true;
+        if(!opt.noSave && !shinyHunt.Observe(companionSnapshot))shinyHuntWriteFailed=true;
         static int companionDiagnosticLive=-1;
         if(getenv("SSR_COMPANION_DIAGNOSTICS") && (companionDiagnosticReady!=(int)companionSnapshot.ready || companionDiagnosticCount!=(int)companionSnapshot.party.size() || companionDiagnosticLive!=(int)companionSnapshot.locationLive))
         {
@@ -6702,7 +6705,7 @@ int main(int argc, char** argv)
         M_CSEARCH, M_SEARCH_LETTER, M_SEARCH_DELETE, M_SEARCH_SPACE, M_SEARCH_CLEAR, M_SEARCH_DONE,
         M_CDETAIL_TOGGLE, M_CINFO, M_BACKUPS, M_RESTORE_CONFIRM, M_LOAD_CONFIRM,
         M_MATCHUPS, M_TYPE1, M_TYPE2, M_SECOND_SCREEN, M_UISIZE,
-        M_COMPANION, M_CPARTY, M_CBAG, M_CDEX, M_CLOCATION, M_CMAP, M_CENCOUNTERS, M_REFERENCE, M_REFERENCE_KIND, M_REFERENCE_QUERY, M_CPOCKET, M_CDEX_FILTER, M_CDEX_TYPE, M_CDEX_SEARCH, M_CBATTLE, M_CGUIDE, M_CGUIDE_REVEAL, M_CGUIDE_NEXT, M_CGUIDE_HERE, M_NUZLOCKE, M_RUN_ENABLED, M_RUN_RESET, M_RUN_RESET_CONFIRM, M_QUICK_ACTIONS, M_OPEN_PC, M_FLY, M_HUB_SAVE, M_HUB_LOAD, M_HUB_CHEATS, M_HUB_FAST, M_HUB_SETTINGS, M_HUB_QUIT,
+        M_COMPANION, M_CPARTY, M_CBAG, M_CDEX, M_CLOCATION, M_CMAP, M_CENCOUNTERS, M_REFERENCE, M_REFERENCE_KIND, M_REFERENCE_QUERY, M_CPOCKET, M_CDEX_FILTER, M_CDEX_TYPE, M_CDEX_SEARCH, M_CBATTLE, M_CGUIDE, M_CGUIDE_REVEAL, M_CGUIDE_NEXT, M_CGUIDE_HERE, M_NUZLOCKE, M_RUN_ENABLED, M_RUN_RESET, M_RUN_RESET_CONFIRM, M_SHINY, M_SHINY_ON, M_SHINY_ADD, M_SHINY_TARGET, M_SHINY_RESET, M_QUICK_ACTIONS, M_OPEN_PC, M_FLY, M_HUB_SAVE, M_HUB_LOAD, M_HUB_CHEATS, M_HUB_FAST, M_HUB_SETTINGS, M_HUB_QUIT,
         M_QUIT_YES, M_RESET_YES, // (QUIT GAME / RESET GAME asked first: PAGE_QUIT_CONFIRM)
         M_SHORTCUTS, // (CONTROLS: Fulldex's own four shortcuts, opening KEYS AND BUTTONS at them)
         M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
@@ -6715,7 +6718,7 @@ int main(int argc, char** argv)
         M_CHEAT_ON = 49000, // ON NOW: every cheat that is on, from any folder
         M_CFOLDER0 = 50000  // (M_CFOLDER0 + i: folder i of the cheat database)
     };
-    enum { PAGE_MAIN, PAGE_KEYS, PAGE_DISPLAY, PAGE_GRAPHICS, PAGE_CONTROLS, PAGE_CHEATS, PAGE_RA, PAGE_SOUND, PAGE_RA_LIST, PAGE_RA_DETAIL, PAGE_CSEARCH, PAGE_CDETAIL, PAGE_CINFO, PAGE_BACKUPS, PAGE_RESTORE_CONFIRM, PAGE_LOAD_CONFIRM, PAGE_MATCHUPS, PAGE_COMPANION, PAGE_CPARTY, PAGE_CMON, PAGE_CBAG, PAGE_CDEX, PAGE_CDEXDETAIL, PAGE_CLOCATION, PAGE_PLAYBACK, PAGE_STATES, PAGE_SLOT, PAGE_CBATTLE, PAGE_CGUIDE, PAGE_CGUIDEENTRY, PAGE_NUZLOCKE, PAGE_RUN_CONFIRM, PAGE_QUICK_ACTIONS, PAGE_EXTRAS, PAGE_CITEM, PAGE_REFERENCE, PAGE_RSEARCH, PAGE_RDETAIL, PAGE_CMAP, PAGE_CENCOUNTERS, PAGE_HUB_SAVE, PAGE_HUB_LOAD, PAGE_HUB_CHEATS, PAGE_HUB_SETTINGS, PAGE_HUB_QUIT, PAGE_QUIT_CONFIRM, PAGE_SLOT_REPLACE, PAGE_FLY, PAGE_DIAGNOSTICS, PAGE_COUNT };
+    enum { PAGE_MAIN, PAGE_KEYS, PAGE_DISPLAY, PAGE_GRAPHICS, PAGE_CONTROLS, PAGE_CHEATS, PAGE_RA, PAGE_SOUND, PAGE_RA_LIST, PAGE_RA_DETAIL, PAGE_CSEARCH, PAGE_CDETAIL, PAGE_CINFO, PAGE_BACKUPS, PAGE_RESTORE_CONFIRM, PAGE_LOAD_CONFIRM, PAGE_MATCHUPS, PAGE_COMPANION, PAGE_CPARTY, PAGE_CMON, PAGE_CBAG, PAGE_CDEX, PAGE_CDEXDETAIL, PAGE_CLOCATION, PAGE_PLAYBACK, PAGE_STATES, PAGE_SLOT, PAGE_CBATTLE, PAGE_CGUIDE, PAGE_CGUIDEENTRY, PAGE_NUZLOCKE, PAGE_SHINY, PAGE_RUN_CONFIRM, PAGE_QUICK_ACTIONS, PAGE_EXTRAS, PAGE_CITEM, PAGE_REFERENCE, PAGE_RSEARCH, PAGE_RDETAIL, PAGE_CMAP, PAGE_CENCOUNTERS, PAGE_HUB_SAVE, PAGE_HUB_LOAD, PAGE_HUB_CHEATS, PAGE_HUB_SETTINGS, PAGE_HUB_QUIT, PAGE_QUIT_CONFIRM, PAGE_SLOT_REPLACE, PAGE_FLY, PAGE_DIAGNOSTICS, PAGE_COUNT };
     // UI SIZE's values (Settings::uiSize, ui.h UiScaleFor), in the picker's order; and the height
     // of the display the window is on, which "auto" goes by (not the window's own: a small window on
     // a large screen keeps the menus as they were).
@@ -7454,6 +7457,51 @@ int main(int argc, char** argv)
             for(auto entry:nuzlocke.Encounters())noted(UiLang::F("MAP {0}",{std::to_string(entry.first)}),Cheats::Fit(companionMetadata.Species(entry.second),22));
             if(nuzlocke.Encounters().empty())noted("NONE YET","");
         }
+        else if(menuPage==PAGE_SHINY)
+        {
+            // SHINY HUNT: on or off, the counts, the odds and the time; +1 by hand, a new target, a new hunt.
+            settingsPage(Glass::I_SPARKLE);
+            auto noted=[&](const std::string& label,const std::string& value,const char* desc){
+                add(M_NOTHING,label.c_str(),value,true);
+                menu.items.back().kind=Menu::K_PLAIN;
+                if(desc)menu.items.back().desc=desc;
+            };
+            section("HUNT",Glass::I_SPARKLE);
+            toggle(M_SHINY_ON,"COUNTING",Glass::I_POWER,Menu::P_NONE,shinyHunt.Enabled(),
+                   "Counts each wild battle as an encounter, and the time you hunt. The first wild Pok\xC3\xA9mon you meet is the target.",
+                   "A count only: the game, its save and the odds are not changed.");
+            if(shinyHuntWriteFailed)noted("THE COUNT COULD NOT BE SAVED","",nullptr);
+            const int n=shinyHunt.Encounters();
+            noted("ENCOUNTERS",std::to_string(n),"Wild battles since the hunt began, and any added by hand.");
+            if(shinyHunt.Target()>0)
+                noted("TARGET",Cheats::Fit(companionMetadata.Species(shinyHunt.Target()),18)+"  \xC2\xB7  "+std::to_string(shinyHunt.TargetSeen()),
+                      "The Pok\xC3\xA9mon you are hunting, and how many of it you have met.");
+            noted("ODDS","1 / 8192","Each wild Pok\xC3\xA9mon in these games is shiny 1 time in 8,192.");
+            {
+                char pc[16];
+                snprintf(pc,sizeof pc,"%.1f%%",ShinyHunt::ChanceBy(n)*100.0);
+                noted("CHANCE BY NOW",pc,"The chance of having met at least one shiny in this many encounters. Unlucky after 50%? It happens.");
+            }
+            {
+                const long long t=shinyHunt.Seconds();
+                char tm[24];
+                snprintf(tm,sizeof tm,"%lld:%02lld",t/3600,(t/60)%60);
+                noted("TIME",tm,"How long you have hunted with the counter on, in hours and minutes.");
+            }
+            add(M_SHINY_ADD,"+1 ENCOUNTER","");
+            menu.items.back().kind=Menu::K_LINK; menu.items.back().icon=Glass::I_CHEVRON_U;
+            menu.items.back().desc="Count one by hand: a soft reset for a legendary, an egg hatched, a Pok\xC3\xA9mon from the Poke Radar.";
+            if(companionSnapshot.battlers.size()>1&&companionSnapshot.battlers[1].species>0&&!companionSnapshot.trainerBattle)
+            {
+                add(M_SHINY_TARGET,"HUNT THIS POKEMON",Cheats::Fit(companionMetadata.Species(companionSnapshot.battlers[1].species),18));
+                menu.items.back().kind=Menu::K_LINK; menu.items.back().icon=Glass::I_POKEBALL;
+                menu.items.back().desc="Make the wild Pok\xC3\xA9mon in this battle the target.";
+            }
+            add(M_SHINY_RESET,"NEW HUNT","");
+            menu.items.back().kind=Menu::K_LINK; menu.items.back().icon=Glass::I_REWIND;
+            menu.items.back().desc="Start again from 0: the counts, the target and the time.";
+            menu.items.back().tip="Your game and its save are not changed.";
+        }
         else if(menuPage==PAGE_RUN_CONFIRM)
         {
             // (A card with two buttons, as QUIT GAME?: Menu::DrawDialog.)
@@ -7776,6 +7824,8 @@ int main(int argc, char** argv)
                 if (!companionGuide.empty())
                     link(M_CGUIDE, "GUIDE", Glass::I_CHEATS, Menu::P_NONE, UiLang::F("{0} PAGES", { std::to_string(companionGuide.size()) }),
                          "Hints for each part of the game, the answer hidden until you ask for it.", "From PokeDaisy's guides.");
+                link(M_SHINY, "SHINY HUNT", Glass::I_SPARKLE, Menu::P_NONE, shinyHunt.Enabled() ? std::to_string(shinyHunt.Encounters()) : onOff(false),
+                     "Counts your encounters, the time and the chance of a shiny by now.");
                 link(M_NUZLOCKE, "NUZLOCKE TRACKER", Glass::I_POWER, Menu::P_NONE, onOff(nuzlocke.Enabled()),
                      "Keeps the rules of a Nuzlocke run: one catch per area, and fainted Pok\xC3\xA9" "mon count as gone.");
                 link(M_REFERENCE, "SEARCH REFERENCE", Glass::I_GLOBE, Menu::P_NONE, "",
@@ -8383,6 +8433,74 @@ int main(int argc, char** argv)
                         it.icon = a.shown ? Glass::I_SPARKLE : Glass::I_TROPHY;
                         it.choice = (int)menu.companion.guide.size() - 1;
                         it.desc = GuideText::Tr("Hint: ") + guideText(nb.hint);
+                    }
+                }
+                // (ALL BOSSES: every gym leader, the Elite Four and the champion in the order they come,
+                // each with its highest level and whether the save's badges say it is beaten: the
+                // level curve at a glance. Behind REVEAL like the rest; GYMS below has each team.)
+                {
+                    struct Line { std::string name, place; int high; int beaten; }; // (beaten: 1 yes, 0 no, -1 not known)
+                    std::vector<Line> lines;
+                    const int badges = companionSnapshot.badges;
+                    const bool hg = gameCode == "IPKE" || gameCode == "IPGE";
+                    // (Names as the Elite Four card has them, Bugsy not BUGSY: the page's title case only starts each line.)
+                    auto disp = [](const char* n) { std::string d = n; bool start = true; for (char& c : d) { if (c == '_') c = ' '; c = start ? (char)std::toupper((unsigned char)c) : (char)std::tolower((unsigned char)c); start = c == ' ' || c == '/' || c == '.'; } return d; };
+                    if (gameCode == "IRBO")
+                    {
+                        int n = 0; const Companion::BlackBoss* bl = Companion::BlackBossList(n);
+                        for (int i = 0; i < n; i++)
+                        {
+                            const Companion::BlackBoss& bb = bl[i];
+                            if (!strcmp(bb.key, "CILAN") || !strcmp(bb.key, "CRESS")) continue; // (one STRIATON line)
+                            int hi = 0; for (int k = 0; k < bb.count; k++) hi = std::max(hi, bb.team[k].level);
+                            const bool gym = bb.badgeIndex < 8;
+                            lines.push_back({ disp(!strcmp(bb.key, "CHILI") ? "CHILI / CILAN / CRESS" : bb.title), bb.place, hi,
+                                              gym ? (badges > bb.badgeIndex ? 1 : 0) : -1 });
+                        }
+                    }
+                    else if (hg || gameCode == "CPUE")
+                    {
+                        static const char* const hgN[] = {"FALKNER","BUGSY","WHITNEY","MORTY","CHUCK","JASMINE","PRYCE","CLAIR","WILL","KOGA","BRUNO","KAREN","LANCE",
+                                                          "BROCK","MISTY","LT_SURGE","ERIKA","JANINE","SABRINA","BLAINE","BLUE","RED"};
+                        static const char* const ptN[] = {"ROARK","GARDENIA","FANTINA","MAYLENE","WAKE","BYRON","CANDICE","VOLKNER","AARON","BERTHA","FLINT","LUCIAN","CYNTHIA"};
+                        const char* const* names = hg ? hgN : ptN;
+                        const int count = hg ? 22 : 13;
+                        for (int i = 0; i < count; i++)
+                        {
+                            const Companion::Gen4Boss* gb = findBoss(names[i], hg);
+                            if (!gb) continue;
+                            int hi = 0; for (int k = 0; k < gb->count; k++) hi = std::max(hi, gb->team[k].level);
+                            // (Beaten: a gym whose badge the save has; HeartGold's League once Kanto's badges start.)
+                            int beaten = i < 8 ? (badges > i ? 1 : 0) : -1;
+                            if (hg && i >= 8 && i <= 12) beaten = badges > 8 ? 1 : -1;
+                            if (hg && i >= 13 && i <= 20) beaten = badges > i - 5 ? 1 : 0;
+                            lines.push_back({ disp(names[i]), i < 8 || (hg && i >= 13 && i <= 20) ? "GYM" : i == count - 1 || (hg && i == 12) ? "CHAMPION" : "ELITE FOUR", hi, beaten });
+                        }
+                        if (hg && !lines.empty() && lines.back().name == "RED") lines.back().place = "MT. SILVER";
+                    }
+                    if (!lines.empty())
+                    {
+                        int done = 0, known = 0, top = 0;
+                        std::string text;
+                        for (const Line& l : lines)
+                        {
+                            if (l.beaten >= 0) { known++; done += l.beaten; }
+                            top = std::max(top, l.high);
+                            text += (text.empty() ? "" : "\n") + l.name + ", " + GuideText::Tr(l.place.c_str()) + ": " +
+                                    GuideText::Fmt(GuideText::Tr("HIGHEST Lv {0}"), { std::to_string(l.high) }) + (l.beaten == 1 ? "  (" + GuideText::Tr("BEATEN") + ")" : "");
+                        }
+                        Menu::CompanionView::GuideAnswer a;
+                        a.text = guideText(text);
+                        a.shown = companionGymShown.count(39) > 0;
+                        menu.companion.guide.push_back(a);
+                        add(M_CGUIDE_GYM0 + 39, guideText(GuideText::Tr("ALL BOSSES")).c_str(), a.shown ? "Shown" : "", true);
+                        MenuItem& it = menu.items.back();
+                        it.kind = Menu::K_LINK;
+                        it.preview = Menu::P_CGUIDE;
+                        it.icon = a.shown ? Glass::I_SPARKLE : Glass::I_TROPHY;
+                        it.choice = (int)menu.companion.guide.size() - 1;
+                        it.desc = GuideText::Tr("Hint: ") + guideText(GuideText::Fmt(GuideText::Tr("{0} OF {1} BEATEN"), { std::to_string(done), std::to_string(known) }) + "  \xC2\xB7  " +
+                                                                      GuideText::Fmt(GuideText::Tr("HIGHEST Lv {0}"), { std::to_string(top) }));
                     }
                 }
                 // (HERE: the place the player is in, with the game's wild list for it.)
@@ -12236,6 +12354,11 @@ int main(int argc, char** argv)
                 break;
             case M_FLY:if(startFly()){menu.open=false;swallowMenuButtons=true;hit=-1;}break;
             case M_NUZLOCKE:goPage(PAGE_NUZLOCKE,M_RUN_ENABLED);hit=-1;break;
+            case M_SHINY:goPage(PAGE_SHINY,M_SHINY_ON);hit=-1;break;
+            case M_SHINY_ON:shinyHuntWriteFailed=!shinyHunt.SetEnabled(!shinyHunt.Enabled());readCompanion();break;
+            case M_SHINY_ADD:shinyHuntWriteFailed=!shinyHunt.AddOne();break;
+            case M_SHINY_TARGET:if(companionSnapshot.battlers.size()>1)shinyHuntWriteFailed=!shinyHunt.SetTarget(companionSnapshot.battlers[1].species);break;
+            case M_SHINY_RESET:shinyHuntWriteFailed=!shinyHunt.Reset();break;
             case M_RUN_ENABLED:nuzlockeWriteFailed=!nuzlocke.SetEnabled(!nuzlocke.Enabled());break;
             case M_RUN_RESET:goPage(PAGE_RUN_CONFIRM,M_BACK);hit=-1;break;
             case M_RUN_RESET_CONFIRM:nuzlockeWriteFailed=!nuzlocke.Reset();goPage(PAGE_NUZLOCKE,M_RUN_ENABLED);hit=-1;break;
@@ -12443,6 +12566,7 @@ int main(int argc, char** argv)
                 if(menuPage==PAGE_QUICK_ACTIONS){goPage(PAGE_MAIN,M_QUICK_ACTIONS);hit=-1;break;}
                 if(menuPage==PAGE_RUN_CONFIRM){goPage(PAGE_NUZLOCKE,M_RUN_RESET);hit=-1;break;}
                 if(menuPage==PAGE_NUZLOCKE){goPage(PAGE_COMPANION,M_NUZLOCKE);hit=-1;break;}
+                if(menuPage==PAGE_SHINY){goPage(PAGE_COMPANION,M_SHINY);hit=-1;break;}
                 if(menuPage==PAGE_CGUIDEENTRY){goPage(PAGE_CGUIDE,M_GUIDE0+companionGuideChoice);hit=-1;break;}
                 if(menuPage==PAGE_CGUIDE){goPage(PAGE_COMPANION,M_CGUIDE);hit=-1;break;}
                 if(menuPage==PAGE_CBATTLE){goPage(PAGE_COMPANION,M_CBATTLE);hit=-1;break;}
@@ -14345,7 +14469,8 @@ int main(int argc, char** argv)
                     for(size_t i=0;i<menu.items.size();i++)if([&]{std::string a=menu.items[i].label,b=r;for(char& ch:a)ch=(char)std::toupper((unsigned char)ch);for(char& ch:b)ch=(char)std::toupper((unsigned char)ch);return a.find(b)!=std::string::npos;}())
                     {menu.selected=(int)std::min(menu.items.size()-1,i+(menu.items[i].kind==Menu::K_SECTION?1:0));break;}
                 // (SSR_TEST_GUIDE=1: the GUIDE's NEXT BOSS page, its answer shown, for pictures.)
-                if(const char* g=getenv("SSR_TEST_GUIDE")){const bool here=!strncmp(g,"here",4);const bool shown=strchr(g,'1')!=nullptr;if(here)companionHereShown=shown;else companionNextBossShown=shown;goPage(PAGE_CGUIDE,here?M_CGUIDE_HERE:M_CGUIDE_NEXT);
+                if(const char* g=getenv("SSR_TEST_GUIDE");g&&!strncmp(g,"all",3)){if(strchr(g,'1'))companionGymShown.insert(39);goPage(PAGE_CGUIDE,M_CGUIDE_GYM0+39);} // (ALL BOSSES)
+                else if(const char* g=getenv("SSR_TEST_GUIDE")){const bool here=!strncmp(g,"here",4);const bool shown=strchr(g,'1')!=nullptr;if(here)companionHereShown=shown;else companionNextBossShown=shown;goPage(PAGE_CGUIDE,here?M_CGUIDE_HERE:M_CGUIDE_NEXT);
                     if(const char* s=getenv("SSR_TEST_GUIDE_SCROLL")){const int n=atoi(s);if(menu.selected>=0&&menu.selected<(int)menu.items.size()){const MenuItem& it=menu.items[menu.selected];if(it.preview==Menu::P_CGUIDE&&it.choice>=0&&it.choice<(int)menu.companion.guide.size())menu.companion.guide[it.choice].scroll=std::max(0,n);}}}}
         }
         // (Test runs: SSR_TEST_WHEEL=<frame>,<steps>: a wheel notch pushed at that frame, for the
@@ -16058,7 +16183,7 @@ int main(int argc, char** argv)
             std::string hint = touchPadUsed && touchPad.visible ? "TAP: CHOOSE   OUTSIDE: BACK"
                                : btn(Controls::A) + ": SELECT   " + btn(Controls::B) + ": BACK";
             const int selId = menu.selected >= 0 && menu.selected < (int)menuIds.size() ? menuIds[menu.selected] : -1;
-            static const char* pageTitle[] = { "", "KEYS AND BUTTONS", "DISPLAY", "GRAPHICS", "CONTROLS", "CHEATS", "RETROACHIEVEMENTS", "SOUND", "ACHIEVEMENTS", "ACHIEVEMENT", "SEARCH CHEATS", "CHEAT DETAILS", "DATABASE INFO", "SAVE BACKUPS", "RESTORE SAVE", "LOAD STATE", "TYPE MATCHUPS", "COMPANION", "PARTY", "POKEMON", "BAG", "POKEDEX", "POKEDEX ENTRY", "LOCATION", "PLAYBACK", "STATE SLOTS", "STATE SLOT", "BATTLE INFO", "GUIDE", "GUIDE HINT", "NUZLOCKE TRACKER", "RESET TRACKER", "QUICK ACTIONS", "OPTIONAL FEATURES", "ITEM DETAILS", "SEARCH REFERENCE", "SEARCH REFERENCE", "REFERENCE ENTRY", "REFERENCE MAP", "ENCOUNTERS HERE" , "SAVE", "LOAD", "CHEATS", "SETTINGS", "QUIT GAME", "QUIT GAME", "REPLACE SLOT", "FLY", "REPORT A BUG" };
+            static const char* pageTitle[] = { "", "KEYS AND BUTTONS", "DISPLAY", "GRAPHICS", "CONTROLS", "CHEATS", "RETROACHIEVEMENTS", "SOUND", "ACHIEVEMENTS", "ACHIEVEMENT", "SEARCH CHEATS", "CHEAT DETAILS", "DATABASE INFO", "SAVE BACKUPS", "RESTORE SAVE", "LOAD STATE", "TYPE MATCHUPS", "COMPANION", "PARTY", "POKEMON", "BAG", "POKEDEX", "POKEDEX ENTRY", "LOCATION", "PLAYBACK", "STATE SLOTS", "STATE SLOT", "BATTLE INFO", "GUIDE", "GUIDE HINT", "NUZLOCKE TRACKER", "SHINY HUNT", "RESET TRACKER", "QUICK ACTIONS", "OPTIONAL FEATURES", "ITEM DETAILS", "SEARCH REFERENCE", "SEARCH REFERENCE", "REFERENCE ENTRY", "REFERENCE MAP", "ENCOUNTERS HERE" , "SAVE", "LOAD", "CHEATS", "SETTINGS", "QUIT GAME", "QUIT GAME", "REPLACE SLOT", "FLY", "REPORT A BUG" };
             static_assert(sizeof(pageTitle)/sizeof(pageTitle[0])==PAGE_COUNT,"Every menu page needs a title");
             if (menuPage == PAGE_KEYS)
             {
