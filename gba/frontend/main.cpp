@@ -764,6 +764,10 @@ struct App
     // patch), the camera, the frame's middle 240 x 160 as WIDE wants it, and the window drawn after the last frame
     // (shown instead of the picture while zoomShown: past what the widescreen patch draws).
     bool pkWide = false;
+    // EXPAND (PokeDaisy's way, GPL-3.0): a game with no widescreen patch that WIDE knows (Emerald Rogue) is still
+    // widescreen on the map, the sides drawn from the game's map by WIDE's view, as ZOOM at 1x. noPatch: this game
+    // has no patch (the picture stays the GBA's own 240 wide); expandOnly: and WIDE knows it.
+    bool noPatch = false, expandOnly = false;
     // GAMEPLAY (gameplay.h): the ROM's writes for INSTANT TEXT and REUSABLE TMS, which of them are in, the game's wild
     // encounter switch, and whether pk_wide.c knows this game's field (RUN INDOORS, WILD ENCOUNTERS).
     std::vector<GbaGameplay::Write> gpText, gpTms;
@@ -1343,6 +1347,8 @@ struct App
             Toast(error, 5000);
             return false;
         }
+        noPatch = g.patch.empty();
+        expandOnly = false;
         core = mCoreCreate(mPLATFORM_GBA);
         if (!core || !core->init(core))
         {
@@ -1415,6 +1421,7 @@ struct App
         CompanionTypes::romChart.clear();
         dexPicFor = -1;
         pkWide = pk_wide_configure(doCrc32(sold.data(), sold.size())) != 0;
+        expandOnly = noPatch && pkWide && !ownShape;
         {
             // (GAMEPLAY: what this ROM's own code lets through; INSTANT TEXT and REUSABLE TMS written now.)
             const std::vector<uint8_t>& id = sold.empty() ? rom : sold;
@@ -1469,7 +1476,8 @@ struct App
             SDL_ClearQueuedAudio(audio);
             SDL_PauseAudioDevice(audio, 0);
         }
-        if (g.patch.empty()) Toast("NO WIDESCREEN FOR THIS ROM: " + g.why, 4000);
+        if (expandOnly) Toast("WIDESCREEN ON THE MAP: BATTLES AND MENUS IN THE GBA'S SHAPE", 4000);
+        else if (g.patch.empty()) Toast("NO WIDESCREEN FOR THIS ROM: " + g.why, 4000);
         else if (g.forced && !ownShape) Toast("ROM HACK: GLITCHY SIDES? TRY ASPECT RATIO 3:2", 6000);
 #ifdef GBAW_EMBEDDED
         // The ROM RetroAchievements knows is the one sold (sold), not the widescreen patch.
@@ -1737,6 +1745,7 @@ struct App
     // How many columns the picture gets on each side: the window's shape, or WIDESCREEN.
     int WantedExtra() const
     {
+        if (noPatch) return 0; // (no patch: the game draws its own 240; EXPAND, if any, fills the sides)
         const std::string w = set.Get("widescreen");
         double aspect;
         if (w == "off" || w == "3:2" || w == "4:3") return 0;
@@ -1887,12 +1896,13 @@ struct App
         // is inside the picture.)
         const bool idle = camera.level == 0 && std::fabs(camera.stickX) < 0.2f && std::fabs(camera.stickY) < 0.2f;
         // (DAY AND NIGHT goes by the scene too: a one-pixel view then.)
-        if (!shown || !w.valid || (idle && camera.Plain() && !SceneWanted() && !flying))
+        // (EXPAND, expandOnly: no patch draws the sides, so the plain 1x view is WIDE's too.)
+        if (!shown || !w.valid || (idle && camera.Plain() && !SceneWanted() && !flying && !expandOnly))
         {
             pk_wide_skip(core, frame240.data());
             return;
         }
-        if ((camera.Plain() || inside) && !flying)
+        if (((camera.Plain() && !expandOnly) || inside) && !flying)
         {
             uint32_t px = 0;
             struct PkWideView one = { 0, 0, 1, 1 };
@@ -1925,7 +1935,7 @@ struct App
 
     bool FlightView() const { return flightRec && pkWide && pk_flight_state() != PK_FLIGHT_IDLE; }
     // ZOOM AND LOOK AROUND on, for a game WIDE knows.
-    bool ZoomOn() const { return pkWide && set.Get("zoom") == "1"; }
+    bool ZoomOn() const { return pkWide && (set.Get("zoom") == "1" || expandOnly); }
 
     // ZOOM: the next step out (back to 1x after the last), said in a toast.
     void ZoomCycle()

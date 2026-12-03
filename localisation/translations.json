@@ -1528,7 +1528,8 @@
       "SELECT SHORTCUTS": "ATAJOS CON SELECT",
       "Hold SELECT on a controller: L saves a state, R loads it.": "Mantén SELECT en un mando: L guarda un estado, R lo carga.",
       "SELECT pressed on its own still reaches the game, as you let go.": "SELECT pulsado solo sigue llegando al juego, al soltarlo.",
-      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "TU EQUIPO Y TU MOCHILA SE VEN AQUÍ EN CUANTO ESTÉS EN EL JUEGO"
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "TU EQUIPO Y TU MOCHILA SE VEN AQUÍ EN CUANTO ESTÉS EN EL JUEGO",
+      "WIDESCREEN ON THE MAP: BATTLES AND MENUS IN THE GBA'S SHAPE": "PANORÁMICO EN EL MAPA: COMBATES Y MENÚS CON LA FORMA DE LA GBA"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3058,7 +3059,8 @@
       "SELECT SHORTCUTS": "SCORCIATOIE CON SELECT",
       "Hold SELECT on a controller: L saves a state, R loads it.": "Tieni premuto SELECT su un controller: L salva uno stato, R lo carica.",
       "SELECT pressed on its own still reaches the game, as you let go.": "SELECT premuto da solo arriva ancora al gioco, quando lo rilasci.",
-      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "LA TUA SQUADRA E LA BORSA APPAIONO QUI APPENA SEI NEL GIOCO"
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "LA TUA SQUADRA E LA BORSA APPAIONO QUI APPENA SEI NEL GIOCO",
+      "WIDESCREEN ON THE MAP: BATTLES AND MENUS IN THE GBA'S SHAPE": "WIDESCREEN SULLA MAPPA: LOTTE E MENU NELLA FORMA DEL GBA"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4588,7 +4590,8 @@
       "SELECT SHORTCUTS": "RACCOURCIS SELECT",
       "Hold SELECT on a controller: L saves a state, R loads it.": "Maintenez SELECT sur une manette : L sauvegarde un état, R le charge.",
       "SELECT pressed on its own still reaches the game, as you let go.": "SELECT pressé seul parvient toujours au jeu, quand vous le relâchez.",
-      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "TON ÉQUIPE ET TON SAC S'AFFICHENT ICI DÈS QUE TU ES DANS LE JEU"
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "TON ÉQUIPE ET TON SAC S'AFFICHENT ICI DÈS QUE TU ES DANS LE JEU",
+      "WIDESCREEN ON THE MAP: BATTLES AND MENUS IN THE GBA'S SHAPE": "ÉCRAN LARGE SUR LA CARTE : COMBATS ET MENUS AU FORMAT DE LA GBA"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6118,7 +6121,8 @@
       "SELECT SHORTCUTS": "SELECT-KÜRZEL",
       "Hold SELECT on a controller: L saves a state, R loads it.": "SELECT am Controller halten: L speichert einen Zustand, R lädt ihn.",
       "SELECT pressed on its own still reaches the game, as you let go.": "SELECT allein gedrückt erreicht weiterhin das Spiel, beim Loslassen.",
-      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "DEIN TEAM UND DEIN BEUTEL ERSCHEINEN HIER, SOBALD DU IM SPIEL BIST"
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "DEIN TEAM UND DEIN BEUTEL ERSCHEINEN HIER, SOBALD DU IM SPIEL BIST",
+      "WIDESCREEN ON THE MAP: BATTLES AND MENUS IN THE GBA'S SHAPE": "BREITBILD AUF DER KARTE: KÄMPFE UND MENÜS IM FORMAT DES GBA"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7648,7 +7652,8 @@
       "SELECT SHORTCUTS": "SELECTのショートカット",
       "Hold SELECT on a controller: L saves a state, R loads it.": "コントローラーのSELECTを押したまま、Lでステートセーブ、Rでステートロード。",
       "SELECT pressed on its own still reaches the game, as you let go.": "SELECTだけを押した場合は、離したときにゲームに届きます。",
-      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "ゲームが始まると、ここに手持ちとバッグが表示されます"
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "ゲームが始まると、ここに手持ちとバッグが表示されます",
+      "WIDESCREEN ON THE MAP: BATTLES AND MENUS IN THE GBA'S SHAPE": "マップはワイド画面、バトルとメニューはGBAの画面比率です"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9178,7 +9183,8 @@
       "SELECT SHORTCUTS": "SELECT 단축키",
       "Hold SELECT on a controller: L saves a state, R loads it.": "컨트롤러의 SELECT를 누른 채로 L은 상태 저장, R은 상태 불러오기.",
       "SELECT pressed on its own still reaches the game, as you let go.": "SELECT만 눌렀다면 손을 뗄 때 게임에 전달됩니다.",
-      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "게임을 시작하면 여기에 파티와 가방이 표시됩니다"
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "게임을 시작하면 여기에 파티와 가방이 표시됩니다",
+      "WIDESCREEN ON THE MAP: BATTLES AND MENUS IN THE GBA'S SHAPE": "맵은 와이드 화면, 배틀과 메뉴는 GBA 화면 비율입니다"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -10708,7 +10714,8 @@
       "SELECT SHORTCUTS": "ATALHOS COM SELECT",
       "Hold SELECT on a controller: L saves a state, R loads it.": "Segure SELECT no controle: L salva um estado, R o carrega.",
       "SELECT pressed on its own still reaches the game, as you let go.": "SELECT pressionado sozinho ainda chega ao jogo, ao soltar.",
-      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "A TUA EQUIPA E A MOCHILA APARECEM AQUI ASSIM QUE ESTIVERES NO JOGO"
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "A TUA EQUIPA E A MOCHILA APARECEM AQUI ASSIM QUE ESTIVERES NO JOGO",
+      "WIDESCREEN ON THE MAP: BATTLES AND MENUS IN THE GBA'S SHAPE": "ECRÃ PANORÂMICO NO MAPA: BATALHAS E MENUS NO FORMATO DA GBA"
     }
   }
 }

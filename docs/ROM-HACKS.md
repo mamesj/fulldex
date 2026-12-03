@@ -45,7 +45,7 @@ original base dumps and are not checked yet.
 | Emerald Imperium | 1.3.1 | Yes (November) | Yes | |
 | Gen 3 Evolved | 1.0.22 | Yes (November) | Yes | Patch by Saiborg23 |
 | Ultra Violet | 1.22 (LSA) | Yes (November) | Yes | A FireRed hack |
-| Emerald Rogue | 2.2.1-EX | Yes | No | Its code is arranged differently: played in the GBA's shape, centred |
+| Emerald Rogue | 2.2.1-EX | Yes | On the map | No widescreen patch fits its code, so the map's sides are drawn from the game's own map (as ZOOM does); battles and menus stay in the GBA's shape |
 | FireRed Reignited | | Reported | No | Reported 17 November: no widescreen |
 
 ## 3DS hacks
