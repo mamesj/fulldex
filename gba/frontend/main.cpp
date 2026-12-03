@@ -1490,6 +1490,7 @@ struct App
     void Stop()
     {
         if (!core) return;
+        FinishSaveInProgress(3000); // (a save the game was still writing: finished first)
 #ifdef GBAW_EMBEDDED
         SaveAutomatic();
         if (raReady && ra->end) ra->end(ra->ud);
@@ -1659,6 +1660,27 @@ struct App
     }
 
 #ifdef GBAW_EMBEDDED
+    // A save in progress finishes before the game stops (after PokeDaisy's pk_ndsm_finish_save, GPL-3.0): a GBA
+    // Pokemon save writes its sectors over a few hundred frames, and stopping in the middle (QUIT, or a phone
+    // closing the app in the background) keeps the save before it instead. While mGBA still counts the save as
+    // being written (savedata.dirty, cleared a few frames after the last write), frames go on with no buttons held,
+    // for at most maxMs; deinit then writes the save out.
+    void FinishSaveInProgress(unsigned maxMs)
+    {
+        if (!core || core->platform(core) != mPLATFORM_GBA) return;
+        struct GBA* gba = (struct GBA*)core->board;
+        if (!gba->memory.savedata.dirty) return;
+        const Uint32 start = SDL_GetTicks();
+        core->setKeys(core, 0);
+        int ran = 0;
+        while (gba->memory.savedata.dirty && SDL_GetTicks() - start < maxMs)
+        {
+            core->runFrame(core);
+            ran++;
+        }
+        fprintf(stderr, "[save] let the save in progress finish: %d frames%s\n", ran, gba->memory.savedata.dirty ? " (time up)" : "");
+    }
+
     void SaveAutomatic()
     {
         if (!core || !autoStatePlayed || autoStateBlocked || autoStatePath.empty() || set.Get("auto_state") != "1") return;
@@ -6383,6 +6405,7 @@ struct App
 #ifdef GBAW_EMBEDDED
             case SDL_APP_WILLENTERBACKGROUND:
             case SDL_APP_TERMINATING:
+                FinishSaveInProgress(1500);
                 SaveAutomatic();
                 break;
 #endif

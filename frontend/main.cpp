@@ -599,6 +599,34 @@ static std::vector<uint8_t> ReadFile(const std::string& path)
     return data;
 }
 
+// Frames since the game last wrote to its save (the main loop counts them; 1000 = long ago).
+static unsigned g_saveQuietFrames = 1000;
+
+// A save in progress finishes before the game stops (after PokeDaisy's pk_ndsm_finish_save, GPL-3.0):
+// a DS game writes its save over several frames, and stopping in the middle of them (QUIT, or a phone
+// closing the app in the background) could keep a save that is half old and half new. While the game
+// wrote to its save in the last 30 frames, frames go on with no buttons held, until 30 frames pass
+// with no write or maxMs is up; the caller then writes the save out. Returns the frames run.
+static int FinishSaveInProgress(melonDS::NDS& nds, unsigned maxMs)
+{
+    if (g_saveQuietFrames >= 30) return 0;
+    const Uint32 start = SDL_GetTicks();
+    unsigned writes = Host::SaveWrites, quiet = g_saveQuietFrames;
+    nds.SetKeyMask(0xFFF);
+    nds.ReleaseScreen();
+    int ran = 0;
+    while (quiet < 30 && SDL_GetTicks() - start < maxMs)
+    {
+        nds.RunFrame();
+        ran++;
+        if (Host::SaveWrites != writes) { writes = Host::SaveWrites; quiet = 0; }
+        else quiet++;
+    }
+    g_saveQuietFrames = quiet;
+    fprintf(stderr, "[save] let the save in progress finish: %d frames%s\n", ran, quiet < 30 ? " (time up)" : "");
+    return ran;
+}
+
 static bool FlushSave(const std::string& path)
 {
     if (!Host::SaveIsDirty) return true;
@@ -11066,6 +11094,11 @@ int main(int argc, char** argv)
                 else if (ev.type == SDL_APP_WILLENTERBACKGROUND || ev.type == SDL_APP_TERMINATING)
                 {
                     // A phone may close the app at any time once it is in the background.
+                    if (!opt.noSave)
+                    {
+                        if (pipelined) emuThread.Wait(); // (the frame on the emulation thread first)
+                        FinishSaveInProgress(*nds, 1500);
+                    }
                     saveAutomatic();
                     if (!opt.noSave) FlushSave(opt.save);
                     cfg.Save(opt.config);
@@ -16461,7 +16494,8 @@ int main(int argc, char** argv)
         // The save is written out every 2 seconds while the game changes it, and also as soon as
         // the game has finished writing it (no write for a quarter of a second): a player who
         // closes the app right after saving (after the Elite Four, the credits' save) keeps it.
-        static unsigned flushedWrites = 0, quietFrames = 0;
+        static unsigned flushedWrites = 0;
+        unsigned& quietFrames = g_saveQuietFrames;
         if (Host::SaveWrites != flushedWrites) { flushedWrites = Host::SaveWrites; quietFrames = 0; }
         else if (quietFrames < 1000) quietFrames++;
         const bool flushNow = frame % 120 == 0 || (Host::SaveIsDirty && quietFrames == 15);
@@ -16487,6 +16521,7 @@ int main(int argc, char** argv)
     // (The emulation thread is idle between frames: ended before anything else.)
     emuThread.Stop();
     if (timingFile) fclose(timingFile);
+    if (!opt.noSave) FinishSaveInProgress(*nds, 3000); // (a save the game was still writing: finished first)
 
     // Shutting down. The save and the settings are written first, before anything that could
     // go wrong; each step is logged, so that a log shows how far it got if it ever stops.
