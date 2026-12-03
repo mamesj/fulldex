@@ -1864,6 +1864,7 @@ struct Settings : OptionalFeatures
     int battleButtons = 1;
     bool encountersShown = false; // ENCOUNTERS ON SCREEN (FULLDEX NAV's count on the picture)
     bool levelCapWarn = false; // WARN OVER THE CAP (Nuzlocke page): a note when a party Pokemon levels past the cap
+    bool spoilersShown = false; // SHOW SPOILERS (COMPANION): the Guide's answers and the Pokedex's unseen entries shown at once
     bool repelPrompt = true; // REPEL PROMPT: the Nav opens on Repel when one wears off (games that don't ask themselves)
     int navStyle = 0; // NAV STYLE (FULLDEX NAV): 0 MODERN, 1 CLASSIC, 2 SIMPLE, 3 WHEEL, 4 OFF (#181: L3 as before)
     // The PC all-games program: the window's size when it last closed (0: 1280x720, a wide view).
@@ -1981,6 +1982,7 @@ struct Settings : OptionalFeatures
             else if (k == "encounters_shown") encountersShown = v == "1";
             else if (k == "repel_prompt") repelPrompt = v == "1";
             else if (k == "level_cap_warn") levelCapWarn = v == "1";
+            else if (k == "companion_spoilers") spoilersShown = v == "1";
             else if (k == "nav_style") navStyle = v == "classic" ? 1 : v == "simple" ? 2 : v == "wheel" ? 3 : v == "off" ? 4 : 0;
             else if (k == "window")
             {
@@ -2065,6 +2067,7 @@ struct Settings : OptionalFeatures
         f << "encounters_shown=" << (encountersShown ? 1 : 0) << "\n";
         f << "repel_prompt=" << (repelPrompt ? 1 : 0) << "\n";
         f << "level_cap_warn=" << (levelCapWarn ? 1 : 0) << "\n";
+        f << "companion_spoilers=" << (spoilersShown ? 1 : 0) << "\n";
         f << "nav_style=" << (navStyle == 1 ? "classic" : navStyle == 2 ? "simple" : navStyle == 3 ? "wheel" : navStyle == 4 ? "off" : "modern") << "\n";
         controls.Save(f);
         f << "both_versions=" << (bothVersions ? 1 : 0) << "\n";
@@ -2680,6 +2683,7 @@ int main(int argc, char** argv)
 #endif
 #endif
     if (!opt.headless) cfg.Load(opt.config);
+    if (getenv("SSR_TEST_SPOILERS")) cfg.spoilersShown = true; // (test runs read no settings file: SHOW SPOILERS on, for the pictures)
     g_clockShift = cfg.clockShift; // (GAME CLOCK)
     if (g_clockShift && !opt.headless) SetClock(*nds, false);
     gameMusic.Music = cfg.music;
@@ -6705,7 +6709,7 @@ int main(int argc, char** argv)
         M_CSEARCH, M_SEARCH_LETTER, M_SEARCH_DELETE, M_SEARCH_SPACE, M_SEARCH_CLEAR, M_SEARCH_DONE,
         M_CDETAIL_TOGGLE, M_CINFO, M_BACKUPS, M_RESTORE_CONFIRM, M_LOAD_CONFIRM,
         M_MATCHUPS, M_TYPE1, M_TYPE2, M_SECOND_SCREEN, M_UISIZE,
-        M_COMPANION, M_CPARTY, M_CBAG, M_CDEX, M_CLOCATION, M_CMAP, M_CENCOUNTERS, M_REFERENCE, M_REFERENCE_KIND, M_REFERENCE_QUERY, M_CPOCKET, M_CDEX_FILTER, M_CDEX_TYPE, M_CDEX_SEARCH, M_CBATTLE, M_CGUIDE, M_CGUIDE_REVEAL, M_CGUIDE_NEXT, M_CGUIDE_HERE, M_NUZLOCKE, M_RUN_ENABLED, M_RUN_RESET, M_RUN_RESET_CONFIRM, M_SHINY, M_SHINY_ON, M_SHINY_ADD, M_SHINY_TARGET, M_SHINY_RESET, M_QUICK_ACTIONS, M_OPEN_PC, M_FLY, M_HUB_SAVE, M_HUB_LOAD, M_HUB_CHEATS, M_HUB_FAST, M_HUB_SETTINGS, M_HUB_QUIT,
+        M_COMPANION, M_CPARTY, M_CBAG, M_CDEX, M_CLOCATION, M_CMAP, M_CENCOUNTERS, M_REFERENCE, M_REFERENCE_KIND, M_REFERENCE_QUERY, M_CPOCKET, M_CDEX_FILTER, M_CDEX_TYPE, M_CDEX_SEARCH, M_CBATTLE, M_CGUIDE, M_CGUIDE_REVEAL, M_CGUIDE_NEXT, M_CGUIDE_HERE, M_NUZLOCKE, M_RUN_ENABLED, M_RUN_RESET, M_RUN_RESET_CONFIRM, M_SHINY, M_SHINY_ON, M_SHINY_ADD, M_SHINY_TARGET, M_SHINY_RESET, M_SPOILERS, M_QUICK_ACTIONS, M_OPEN_PC, M_FLY, M_HUB_SAVE, M_HUB_LOAD, M_HUB_CHEATS, M_HUB_FAST, M_HUB_SETTINGS, M_HUB_QUIT,
         M_QUIT_YES, M_RESET_YES, // (QUIT GAME / RESET GAME asked first: PAGE_QUIT_CONFIRM)
         M_SHORTCUTS, // (CONTROLS: Fulldex's own four shortcuts, opening KEYS AND BUTTONS at them)
         M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
@@ -7720,7 +7724,7 @@ int main(int argc, char** argv)
                 Menu::CompanionView::DexEntry e;
                 e.id = id; e.seen = seen; e.caught = caught;
                 if (companionMetadata.engine.on || !companionMetadata.gen5National.empty()) e.number = companionMetadata.DexNumber(id);
-                e.hidden = !seen && !companionRevealed.count(id);
+                e.hidden = !cfg.spoilersShown && !seen && !companionRevealed.count(id);
                 e.name = title(species(id));
                 companionMetadata.MonIcon(id, false, e.icon);
                 if (!e.hidden)
@@ -7833,6 +7837,9 @@ int main(int argc, char** argv)
                 link(M_MATCHUPS, "TYPE MATCHUPS", Glass::I_GRID, Menu::P_NONE, "",
                      "How well each type of attack does against one or two types.");
                 section("OPTIONS", Glass::I_GEAR);
+                toggle(M_SPOILERS, "SHOW SPOILERS", Glass::I_INFO, Menu::P_NONE, cfg.spoilersShown,
+                       "Shows the Guide's answers and the Pok\xC3\xA9" "dex's Pok\xC3\xA9mon you have not seen yet at once, without Reveal.",
+                       "Off: each stays hidden until you ask for it.");
                 toggle(M_EXTRA0 + 0, "LIVE UPDATES", Glass::I_SPARKLE, Menu::P_NONE, cfg.liveCompanion,
                        "Keep these pages up to date as you play.", "Off: they are read when you open them.");
                 toggle(M_EXTRA0 + 1, "QUICK ACTIONS", Glass::I_FAST, Menu::P_NONE, cfg.quickActions,
@@ -8167,7 +8174,7 @@ int main(int argc, char** argv)
                     const bool caught = snap.dexReady && id < (int)snap.caught.size() && snap.caught[id];
                     if (companionDexFilter == 1 && !seen) continue;
                     if (companionDexFilter == 2 && !caught) continue;
-                    if (typeWanted >= 0 && ((!seen && !companionRevealed.count(id)) || (companionMetadata.Type(id, 0) != typeWanted && companionMetadata.Type(id, 1) != typeWanted))) continue;
+                    if (typeWanted >= 0 && ((!cfg.spoilersShown && !seen && !companionRevealed.count(id)) || (companionMetadata.Type(id, 0) != typeWanted && companionMetadata.Type(id, 1) != typeWanted))) continue;
                     Menu::CompanionView::DexEntry e = dexEntry(id);
                     if (!companionDexQuery.empty())
                     {
@@ -8424,7 +8431,7 @@ int main(int argc, char** argv)
                         section(guideText(GuideText::Tr("NEXT BOSS")).c_str(), Glass::I_TROPHY);
                         Menu::CompanionView::GuideAnswer a;
                         a.text = guideText(nb.answer);
-                        a.shown = companionNextBossShown;
+                        a.shown = cfg.spoilersShown != companionNextBossShown;
                         menu.companion.guide.push_back(a);
                         add(M_CGUIDE_NEXT, guideText(nb.title).c_str(), a.shown ? "Shown" : "", true);
                         MenuItem& it = menu.items.back();
@@ -8491,7 +8498,7 @@ int main(int argc, char** argv)
                         }
                         Menu::CompanionView::GuideAnswer a;
                         a.text = guideText(text);
-                        a.shown = companionGymShown.count(39) > 0;
+                        a.shown = cfg.spoilersShown != (companionGymShown.count(39) > 0);
                         menu.companion.guide.push_back(a);
                         add(M_CGUIDE_GYM0 + 39, guideText(GuideText::Tr("ALL BOSSES")).c_str(), a.shown ? "Shown" : "", true);
                         MenuItem& it = menu.items.back();
@@ -8511,7 +8518,7 @@ int main(int argc, char** argv)
                         section(guideText(GuideText::Tr("HERE")).c_str(), Glass::I_GLOBE);
                         Menu::CompanionView::GuideAnswer a;
                         a.text = guideText(here.answer);
-                        a.shown = companionHereShown;
+                        a.shown = cfg.spoilersShown != companionHereShown;
                         menu.companion.guide.push_back(a);
                         add(M_CGUIDE_HERE, guideText(here.title).c_str(), a.shown ? "Shown" : "", true);
                         MenuItem& it = menu.items.back();
@@ -8554,7 +8561,7 @@ int main(int argc, char** argv)
                             if (!gymsShown) { section(guideText(GuideText::Tr("GYMS")).c_str(), Glass::I_TROPHY); gymsShown = true; }
                             Menu::CompanionView::GuideAnswer a;
                             a.text = guideText(team);
-                            a.shown = companionGymShown.count(i) > 0;
+                            a.shown = cfg.spoilersShown != (companionGymShown.count(i) > 0);
                             menu.companion.guide.push_back(a);
                             std::string disp = rows[i].name;
                             for (char& c : disp) if (c == '_') c = ' ';
@@ -8581,7 +8588,7 @@ int main(int argc, char** argv)
                     }
                     Menu::CompanionView::GuideAnswer answer;
                     answer.text = guideText(GuideText::Tr(companionGuide[i].answer));
-                    answer.shown = companionGuideShown.count((int)i) > 0;
+                    answer.shown = cfg.spoilersShown != (companionGuideShown.count((int)i) > 0); // (SHOW SPOILERS: shown until A hides it)
                     // (An item the bag holds: the row says HAVE, so WHERE IS doubles as a checklist.)
                     bool have = false;
                     if (companionGuide[i].item > 0)
@@ -12382,6 +12389,7 @@ int main(int argc, char** argv)
             case M_ENCSHOWN: cfg.encountersShown = !cfg.encountersShown; cfg.Save(opt.config); break;
             case M_REPELPROMPT: cfg.repelPrompt = !cfg.repelPrompt; cfg.Save(opt.config); break;
             case M_LEVELCAPWARN: cfg.levelCapWarn = !cfg.levelCapWarn; cfg.Save(opt.config); break;
+            case M_SPOILERS: cfg.spoilersShown = !cfg.spoilersShown; cfg.Save(opt.config); break;
             case M_ZOOM:cfg.zoom=!cfg.zoom;cfg.Save(opt.config);break;
             case M_ZOOM_TEXT:cfg.zoomText=!cfg.zoomText;cfg.Save(opt.config);break;
             case M_CLOCK_SHIFT:
