@@ -2868,12 +2868,13 @@ inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, i
         // (A phone, whose buttons down the right left it a short gap and its writing a millimetre high:
         // moved in, left of those buttons, where it keeps its height.)
         // (As large menus have it, from the right of the screen's middle, where the player stands, to
-        // those buttons: the writing sized by its height and width.)
+        // the face buttons below the top row: the writing sized by its height and width. The top row
+        // only shortens it.)
         if (bottom - top < ph * 0.85f && !LiveAvoid().empty())
         {
             int edge = c.w;
             for (const auto& r : LiveAvoid())
-                if (r[0] > c.w * 0.6f && r[1] < py + (int)(c.h * 0.9f) && r[3] > py) edge = std::min(edge, r[0]);
+                if (r[0] > c.w * 0.6f && r[1] > c.h * 0.15f && r[1] < py + (int)(c.h * 0.9f)) edge = std::min(edge, r[0]);
             const int right = edge - (int)margin;
             const int nx = std::max((int)(c.w * 0.56f), right - (int)std::min(c.w * 0.42f, c.h * 0.9f * 0.64f));
             int t2 = py, b2 = (int)(c.h - margin);
