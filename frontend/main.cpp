@@ -1772,6 +1772,7 @@ struct Settings : OptionalFeatures
     bool autoState = false, autoResume = false;
     int screenFilter=0;
     bool companionOverlay=false,partyHud=false;
+    float companionX=-1,companionY=-1; // (where the Companion Window was dragged; -1: its own place)
     // STATUS BAR: a slim strip at the top while you play: the area, Poke Balls, the time, the battery.
     bool statusBar=false;
     // FROSTED GLASS behind the HUD, status bar and Companion Window: the game under them read back and
@@ -1910,6 +1911,7 @@ struct Settings : OptionalFeatures
             else if (k == "clock_shift") clockShift = std::clamp(atoi(v.c_str()), 0, 9); // (kClockShifts: 10)
             else if (k == "rewind_mb") rewindMb = v=="128"?128:v=="64"?64:0;
             else if (k == "companion_overlay") companionOverlay=v=="1";
+            else if (k == "companion_pos") { if (sscanf(v.c_str(), "%f,%f", &companionX, &companionY) != 2 || companionX > 1 || companionY > 1) companionX = companionY = -1; }
             else if (k == "party_hud") partyHud=v=="1";
             else if (k == "status_bar") statusBar=v=="1";
             else if (k == "live_glass") liveGlass=v=="1";
@@ -1988,6 +1990,7 @@ struct Settings : OptionalFeatures
         f << "clock_shift=" << clockShift << "\n";
         f << "rewind_mb=" << rewindMb << "\n";
         f << "companion_overlay=" << companionOverlay << "\n";
+        if (companionX >= 0 && companionY >= 0) f << "companion_pos=" << companionX << "," << companionY << "\n";
         f << "party_hud=" << partyHud << "\n";
         f << "status_bar=" << statusBar << "\n";
         f << "live_glass=" << liveGlass << "\n";
@@ -6223,13 +6226,34 @@ int main(int argc, char** argv)
     bool secondDrawnGlass = false;
     int liveTab = 0, liveTabBeforeBattle = -1, liveTabRects[6][4] = {}, livePanel[4] = {};
     bool liveWasInBattle = false;
-    // A tap or click at (x, y) on the screen: on a tab, that tab; anywhere on the window, kept from the game.
+    // A tap or click at (x, y) on the screen: anywhere on the window, kept from the game. Let go
+    // where it went down, on a tab: that tab. Moved: the window dragged with it, and kept there.
+    float liveGrabX = 0, liveGrabY = 0, livePanelX0 = 0, livePanelY0 = 0;
+    int liveGrabTab = -1;
+    bool liveDragged = false;
     auto liveTouch = [&](float x, float y) {
         if (livePanel[2] <= 0 || x < livePanel[0] || y < livePanel[1] || x >= livePanel[0] + livePanel[2] || y >= livePanel[1] + livePanel[3]) return false;
+        liveGrabTab = -1;
         for (int i = 0; i < 6; i++)
             if (x >= liveTabRects[i][0] && x < liveTabRects[i][0] + liveTabRects[i][2] && y >= liveTabRects[i][1] && y < liveTabRects[i][1] + liveTabRects[i][3])
-            { liveTab = i; liveTabBeforeBattle = -1; }
+                liveGrabTab = i;
+        liveGrabX = x; liveGrabY = y; livePanelX0 = (float)livePanel[0]; livePanelY0 = (float)livePanel[1];
+        liveDragged = false;
         return true;
+    };
+    auto liveDragMove = [&](float x, float y) {
+        const int w = liveCanvas.w, h = liveCanvas.h;
+        if (w <= 0 || h <= 0) return;
+        if (!liveDragged && std::hypot(x - liveGrabX, y - liveGrabY) < std::min(w, h) * 0.02f) return;
+        liveDragged = true;
+        const float nx = std::clamp(livePanelX0 + x - liveGrabX, 0.0f, (float)std::max(0, w - livePanel[2]));
+        const float ny = std::clamp(livePanelY0 + y - liveGrabY, 0.0f, (float)std::max(0, h - livePanel[3]));
+        cfg.companionX = nx / w; cfg.companionY = ny / h;
+    };
+    auto liveDragEnd = [&]() {
+        if (liveDragged) cfg.Save(opt.config);
+        else if (liveGrabTab >= 0) { liveTab = liveGrabTab; liveTabBeforeBattle = -1; }
+        liveDragged = false; liveGrabTab = -1;
     };
     unsigned companionVersion = 0; // (counts the reads: the live companion redraws its picture when it changes)
     auto readCompanion = [&](bool requested=false) {
@@ -10758,6 +10782,14 @@ int main(int argc, char** argv)
             {
                 menuEvents++; // (the pause menu is drawn again after any input: see menuKeep)
 #if !defined(__SWITCH__) && !defined(SSR_PHONE)
+                // (The Companion Window dragged with the mouse.)
+                if (ev.type == SDL_MOUSEMOTION && overlayMouse && ev.motion.which != SDL_TOUCH_MOUSEID)
+                {
+                    int ow = 0, oh = 0, ww = 0, wh = 0;
+                    SDL_GetRendererOutputSize(renderer, &ow, &oh);
+                    SDL_GetWindowSize(window, &ww, &wh);
+                    if (ww > 0 && wh > 0) liveDragMove((float)ev.motion.x * ow / ww, (float)ev.motion.y * oh / wh);
+                }
                 if ((ev.type == SDL_MOUSEMOTION && ev.motion.which != SDL_TOUCH_MOUSEID) ||
                     (ev.type == SDL_MOUSEBUTTONDOWN && ev.button.which != SDL_TOUCH_MOUSEID))
                 {
@@ -10999,7 +11031,8 @@ int main(int argc, char** argv)
                     float fx = ev.tfinger.x * ow, fy = ev.tfinger.y * oh;
                     if(overlayFinger && ev.tfinger.fingerId==overlayFingerId)
                     {
-                        if(ev.type==SDL_FINGERUP)overlayFinger=false;
+                        if(ev.type==SDL_FINGERMOTION)liveDragMove(fx,fy);
+                        if(ev.type==SDL_FINGERUP){overlayFinger=false;liveDragEnd();}
                         continue;
                     }
                     if(cfg.companionOverlay&&!menu.open&&ev.type==SDL_FINGERDOWN&&liveTouch(fx,fy))
@@ -11153,7 +11186,7 @@ int main(int argc, char** argv)
                     else { mouseDown = true; mouseTapHold = 4; }
                 }
                 else if (ev.type == SDL_MOUSEBUTTONUP && ev.button.button == SDL_BUTTON_LEFT)
-                {overlayMouse=false;mouseDown=false;}
+                {if(overlayMouse)liveDragEnd();overlayMouse=false;mouseDown=false;}
                 // (Every joystick is announced by SDL_JOYDEVICEADDED, game controllers also
                 // by SDL_CONTROLLERDEVICEADDED; Open takes each once.)
                 else if (ev.type == SDL_JOYDEVICEADDED || ev.type == SDL_CONTROLLERDEVICEADDED)
@@ -15780,7 +15813,8 @@ int main(int argc, char** argv)
                 }
                 const bool sceneBattle = std::strncmp(scene.name, "battle", 6) == 0; // (any game's: a shorter window)
                 char k[64];
-                snprintf(k, sizeof(k), "%llx %d %d", (unsigned long long)viewHash, liveTab, (int)sceneBattle);
+                CompanionPlace::x = cfg.companionX; CompanionPlace::y = cfg.companionY;
+                snprintf(k, sizeof(k), "%llx %d %d %.4f %.4f", (unsigned long long)viewHash, liveTab, (int)sceneBattle, cfg.companionX, cfg.companionY);
                 drawPart(0, k, [&] { CompanionWindow(liveCanvas, liveView, liveTab, liveTabRects, livePanel, false, sceneBattle); });
                 hudMark(1);
             }

@@ -2848,6 +2848,9 @@ inline void LiveBand(int x0, int x1, int h, int gap, int& top, int& bottom)
 // glass panel down the right of the screen, its tabs as icons along its top, the chosen tab's
 // picture under them. Tinted glass with a lit rim, no frost (it is drawn every frame over a moving
 // game). tabRects: where each tab was drawn, for taps.
+// Where you dragged the Companion Window: its top left corner as parts of the screen across and
+// down, -1 where it was never moved (it then finds its own place).
+namespace CompanionPlace { inline float x = -1, y = -1; }
 inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, int (*tabRects)[4] = nullptr, int* panelRect = nullptr, bool full = false,
     bool inBattle = false)
 {
@@ -2897,7 +2900,7 @@ inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, i
     // so it covers no more of the game than it needs. In a battle, the battle's tab keeps its room.)
     const bool compact = !full;
     const int edgeIn = compact ? K(10) : K(14), side = compact ? K(12) : K(20);
-    const int tabH = compact ? K(38) : K(44), tabY = py + edgeIn;
+    const int tabH = compact ? K(38) : K(44);
     const int titleGap = compact ? K(10) : K(18), titleH = compact ? K(28) : K(40);
     static const char* const tabTexts[] = { "Opens by itself when a battle starts: the Pokemon you face, its weaknesses and how your moves do.",
                                             "Not in this game yet: its battles cannot be read.",
@@ -2913,12 +2916,18 @@ inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, i
         {
             if (!cv.place.empty()) body += K(38);
             if (!cv.area.empty()) body += K(22);
-            if (!cv.map.empty() && cv.mapW > 0 && cv.mapH > 0) body += K(8) + std::min(w0 * cv.mapH / cv.mapW, ph) + K(6);
+            if (!cv.map.empty() && cv.mapW > 0 && cv.mapH > 0) body += K(8) + std::min(w0 * cv.mapH / cv.mapW, ph) + K(12);
         }
         else if (tab == 3) body = 2 * (K(40) + K(14) + K(10)) + K(14) - K(4);
         else body = K(4) + (int)Wrap(tabText, K(16), w0, 6).size() * K(24);
         const int want = edgeIn + tabH + titleGap + titleH + body + K(14);
         ph = std::max(std::min(ph, want), tabH + 2 * edgeIn);
+    }
+    // (Where you dragged it, kept on the screen.)
+    if (!full && CompanionPlace::x >= 0 && CompanionPlace::y >= 0)
+    {
+        px = std::clamp((int)std::lround(CompanionPlace::x * c.w), 0, std::max(0, c.w - pw));
+        py = std::clamp((int)std::lround(CompanionPlace::y * c.h), 0, std::max(0, c.h - ph));
     }
     if (panelRect) { panelRect[0] = px; panelRect[1] = py; panelRect[2] = pw; panelRect[3] = ph; }
     // (No shadow round it: over the bright game it reads as a dark border.)
@@ -2929,7 +2938,7 @@ inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, i
     Glass::Rim(c, px, py, pw, ph, 24 * k, std::max(1.2f, 1.6f * k));
     static const int icons[] = { Glass::I_PEOPLE, Glass::I_LOAD, Glass::I_GLOBE, Glass::I_INFO, Glass::I_SPARKLE, Glass::I_CHEATS };
     static const char* const names[] = { "PARTY", "BAG", "MAP", "POKEDEX", "BATTLE", "GUIDE" };
-    const int n = 6, gap = K(6), tw = (pw - 2 * edgeIn - (n - 1) * gap) / n, th = tabH, ty = tabY;
+    const int n = 6, gap = K(6), tw = (pw - 2 * edgeIn - (n - 1) * gap) / n, th = tabH, ty = py + edgeIn;
     for (int i = 0; i < n; i++)
     {
         const int tx = px + edgeIn + i * (tw + gap);
