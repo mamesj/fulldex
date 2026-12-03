@@ -956,7 +956,7 @@ Store: choose **More details > Install anyway** (the words vary a little between
 cheats stay available ([RetroAchievements](#retroachievements)).
 
 **Which games?** The ones in [Supported games](#supported-games) and the ROM hacks built on
-them. Not Game Boy or Game Boy Color games, and not Sun and Moon (Ultra Sun and Ultra Moon are in).
+them. Not Game Boy or Game Boy Color games, and not Sun and Moon (Ultra Sun and Ultra Moon are in). Which hack versions have been checked: [ROM hacks: what works](docs/ROM-HACKS.md).
 
 **Trade evolutions?** Trade through **the Hub**: a Pokémon moved or swapped with it arrives as a
 trade would, evolving on the way. Online trades and battles through the games' own menus need
