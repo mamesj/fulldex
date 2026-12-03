@@ -7254,11 +7254,12 @@ int main(int argc, char** argv)
                    "Show the frames per second in a corner of the screen.", "Shows 60 when the game runs at full speed.");
             if (cfg.showFps)
             {
-                // (Each choice's picture: the counter with that choice and the others as they are.)
+                // (Each choice's picture: the counter with that choice and the others as they are, large
+                // enough to see in the style and colour pictures.)
                 auto fpsArt = [&](int which, int n) {
                     std::vector<int> a;
                     for (int i = 0; i < n; i++)
-                        a.push_back(1000 + (which == 0 ? i : cfg.fpsSize) * 100 + (which == 1 ? i : cfg.fpsStyle) * 10 + (which == 2 ? i : cfg.fpsColour));
+                        a.push_back(1000 + (which == 0 ? i : std::max(cfg.fpsSize, 2)) * 100 + (which == 1 ? i : cfg.fpsStyle) * 10 + (which == 2 ? i : cfg.fpsColour));
                     return a;
                 };
                 picker(M_FPS_SIZE, "FPS SIZE", Glass::I_GAUGE, Menu::P_FPS, { "SMALL", "MEDIUM", "LARGE", "HUGE" }, std::clamp(cfg.fpsSize, 0, 3),
