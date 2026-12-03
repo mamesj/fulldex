@@ -72,6 +72,8 @@ Black 2, White 2, Black and White: in double battles the target buttons on the S
 Controls: SELECT SHORTCUTS (off to start): hold SELECT, then L saves a state and R loads it. SELECT pressed on its own still reaches the game.
 GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUTTONS work there too (F5 and F8 to start), for a quick restart without the menu.
 - **A save in progress finishes before the game closes (DS and GBA, every platform).** Quitting, or a phone closing FullDex in the background, while the game was still writing its save ("Saving... Don't turn off the power") could keep the save before it. The game now runs on for a moment with no buttons held until the save is written, then closes (at most 3 seconds; 1.5 on a phone going to the background). Tested on Windows: Emerald and Black 2 quit in the middle of a save now keep the complete new save; 1.8 kept a half-written one. The idea is PokeDaisy's (GPL-3.0).
+- **New players see the companion and pick up where they left off.** The HUD (party and mini map) is on to start with, and AUTO SAVE STATE and RESUME ON START are on, so Continue opens the game where it was closed (DS and GBA; the in-game save is kept as before). Only for a new settings file: settings already saved stay as they are.
+- **Names written as they should be.** "Nintendo WFC" (was "Nintendo Wfc"), "FullDex" in the pause menu and the settings header (was "Fulldex"), and a hack's version kept as written ("Emerald Rogue 2.2.1-EX", was "2.2.1-ex"). The Companion page before a game's data can be read now says "Your team and bag show here once you're in the game" (was "Start or Load A Game to Read Its Data"), in all 8 languages.
 
 ## FullDex 1.8 (26 November 2026)
 

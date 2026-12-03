@@ -442,7 +442,7 @@ inline Snapshot Read(const Profile& given,const Reader& read)
         if(!base&&!p.pointer)base=FindSave(old,read);
         if(base&&!magic(base+p.dex)&&magic(base+old.dex)){p=old;s.heartGoldSave=true;}
     }
-    if(!base){s.message="START OR LOAD A GAME TO READ ITS DATA";return s;}
+    if(!base){s.message="YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME";return s;}
     auto head=bytes(base+p.party,8);
     if(head.size()!=8||U32(head.data())!=6||U32(head.data()+4)>6){s.message="PARTY DATA IS NOT READY";return s;}
     int count=U32(head.data()+4),stride=p.gen5?0xDC:0xEC;

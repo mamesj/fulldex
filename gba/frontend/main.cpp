@@ -281,9 +281,9 @@ const std::vector<Setting>& SettingsList()
         // (FAST FORWARD on or off, in CONTROLS: the pause menu's tiles are the DS games' eight.)
         { "fast_lock", "FAST FORWARD", { { "0", "OFF" }, { "1", "ON" } }, "0",
           "FAST FORWARD ON OR OFF UNTIL IT IS CHANGED AGAIN, AS THE FAST FORWARD BUTTON TOGGLES IT." },
-        { "auto_state", "AUTO SAVE STATE", { { "0", "OFF" }, { "1", "ON" } }, "0",
+        { "auto_state", "AUTO SAVE STATE", { { "0", "OFF" }, { "1", "ON" } }, "1",
           "KEEP A SEPARATE STATE EVERY MINUTE, WHEN BACKGROUNDED AND ON EXIT. MANUAL SLOTS STAY AS THEY ARE. KEEP SAVING IN THE GAME TOO." },
-        { "auto_resume", "RESUME ON START", { { "0", "OFF" }, { "1", "ON" } }, "0",
+        { "auto_resume", "RESUME ON START", { { "0", "OFF" }, { "1", "ON" } }, "1",
           "RESUME THIS ROM'S AUTOMATIC STATE ON THE NEXT START, KEEPING ITS NORMAL SAVE. TURN OFF TO START NORMALLY." },
 #endif
         { "fast_button", "FAST FORWARD BUTTON", { { "hold", "HOLD" }, { "toggle", "TOGGLE" } }, "hold",

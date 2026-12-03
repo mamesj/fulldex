@@ -231,7 +231,7 @@ inline std::string Title(const std::string& s)
 {
     static const char* const keep[] = { "FPS", "HD", "HUD", "GBA", "DS", "3DS", "PC", "RA", "3D", "2D", "USB", "ID", "OK", "A", "B", "X", "Y", "L", "R",
                                         "ZL", "ZR", "PP", "HP", "IV", "IVS", "EV", "EVS", "TM", "HM", "HMS", "TMS", "NDS", "SD", "UI", "LCD", "CRT",
-                                        "MB", "GB", "KB", "AI", "TV", "CPU", "GPU", "SFX", "BGM", "XP", "EXP", "PS", "XBOX", "HGSS", "BW", "B2W2", "UV", "IPS", "BPS",
+                                        "MB", "GB", "KB", "AI", "TV", "CPU", "GPU", "SFX", "BGM", "XP", "EXP", "PS", "XBOX", "HGSS", "BW", "B2W2", "UV", "IPS", "BPS", "WFC", "GTS", "ROM", "USA", "IR",
                                         "LB", "RB", "LT", "RT", "L1", "R1", "L2", "R2", "L3", "R3", "ZL", "ZR", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" };
     static const char* const small[] = { "OF", "AND", "THE", "TO", "IN", "FOR", "OR", "AT", "BY", "WITH", "DE", "DI", "DEL", "LA", "LE", "EL", "Y",
                                          "EN", "CON", "DU", "DES", "AUX", "SUR", "UND", "IM", "VOM", "ZUM", "NEL", "NELLA", "SUL", "PER", "DELLA", "E", "O", "U" };
@@ -258,6 +258,8 @@ inline std::string Title(const std::string& s)
             if (word == "POKEMON") word = "Pokémon";
             else if (word == "POKEDEX") word = "Pokédex";
             else if (word == "POKEDAISY") word = "PokéDaisy";
+            else if (word == "FULLDEX") word = "FullDex";
+            else if (word == "ROMS") word = "ROMs";
             else if (word == "TMS" || word == "HMS" || word == "IVS" || word == "EVS") word = word.substr(0, 2) + "s";
             else if (word == "RETROACHIEVEMENTS") word = "RetroAchievements";
             else if (!kept && !digits)

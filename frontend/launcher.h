@@ -689,11 +689,19 @@ inline int Order(const std::string& code)
 inline std::string TitleCase(const std::string& name)
 {
     std::string out;
-    bool start = true;
-    for (char c : name)
+    // (Word by word: a word with a digit in it is kept as it is, a version such as "2.2.1-EX".)
+    size_t i = 0;
+    while (i < name.size())
     {
-        out += start ? (char)toupper((unsigned char)c) : (char)tolower((unsigned char)c);
-        start = c == ' ';
+        size_t j = name.find(' ', i);
+        if (j == std::string::npos) j = name.size();
+        const std::string w = name.substr(i, j - i);
+        bool digit = false;
+        for (char c : w) if (c >= '0' && c <= '9') digit = true;
+        for (size_t k = 0; k < w.size(); k++)
+            out += digit ? w[k] : k == 0 ? (char)toupper((unsigned char)w[k]) : (char)tolower((unsigned char)w[k]);
+        if (j < name.size()) out += ' ';
+        i = j + 1;
     }
     for (const char* word : { "Firered", "Leafgreen" })
     {
@@ -5459,7 +5467,7 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
     const int L = sp.bannerX, R = sp.bannerX + sp.bannerW, top = sp.pageTop > 0 ? sp.pageTop : barH + (int)((portP ? 10 : 18) * u), bottom = sp.pageBottom > 0 ? sp.pageBottom : PhoneLook() && c.h > c.w && sp.navY > 0 ? sp.navY - (int)(12 * u) : c.h - (int)((LargeUi() ? 38 : ShortNow() ? 14 : 64) * u); // (a phone sideways: the panels run to the foot of the screen, the back button is in the bar)
     const float titleY = sp.pageTitleY > 0 ? (float)sp.pageTitleY : barH * 0.5f;
     GT(c, sp.tabsX + (int)(6 * u), titleY, F.page == SIDE_ROMS ? "ROMs" : F.page == SIDE_HUB ? (Mover().open ? "Move Pok\xC3\xA9mon" : HubMode() == 1 ? "Cloud Saves" : HubMode() == 2 ? "Trade" : HubMode() == 3 ? SavesTitle() : HubMode() == 4 ? std::string("Pok\xC3\xA9" "dex") : std::string("Hub")) : F.page == SIDE_SETTINGS ? (F.pageTitle.empty() ? std::string("Settings") : F.pageTitle) : F.page == SIDE_LAUNCHER ? (LauncherMode() == 1 ? "Theme Editor" : LauncherMode() == 2 ? "My Themes" : LauncherMode() == 3 ? "Theme Library" : LauncherMode() == 5 ? "Theme Gallery" : LauncherMode() == 4 ? "Font" : "Launcher") : "About", 26 * u, text, true);
-    const std::string where = std::string("Fulldex   \xC2\xB7   ") + PlatformLabel();
+    const std::string where = std::string("FullDex   \xC2\xB7   ") + PlatformLabel();
     if (!ShortNow() && !portP) GT(c, R - GW(where, 16 * u, true), titleY, where, 16 * u, hint, true);
     if (F.page == SIDE_ROMS)
     {
@@ -7265,7 +7273,7 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
         static const char* const licUrl[6] = { "https://github.com/mamesj/fulldex", "https://github.com/melonDS-emu/melonDS", "https://github.com/lidor30/pokedaisy",
             "https://github.com/switchbrew/nx-hbloader", "https://mgba.io", "https://github.com/mamesj/fulldex/blob/main/frontend/fonts/FONT-LICENSES.txt" };
         static const char* lic[][2] = {
-            { "Fulldex", "GPL-3.0-or-later" }, { "melonDS", "GPL-3.0" }, { "Pok\xC3\xA9" "Daisy readers", "GPL-3.0" },
+            { "FullDex", "GPL-3.0-or-later" }, { "melonDS", "GPL-3.0" }, { "Pok\xC3\xA9" "Daisy readers", "GPL-3.0" },
             { "HOME Menu icon loader (nx-hbloader)", "GPL-3.0" }, { "mGBA", "MPL-2.0" }, { "The launcher's fonts", "SIL Open Font License" } };
         // (LargeUi: the licence under the name, as both on one line ran into each other.)
         const bool twoLine = LargeUi();
@@ -9030,7 +9038,7 @@ inline std::string SettingSentence(const std::string& s)
                                         "CPU", "JIT", "LCD", "ROM", "ROMS", "SD", "HOME", "USB", "AUTO", "PS", "NDS", "UI", "4X", "2X", "16:9" };
     static const std::pair<const char*, const char*> spelt[] = { { "POKEMON", "Pok\xC3\xA9mon" }, { "POKEDEX", "Pok\xC3\xA9" "dex" },
         { "GITHUB", "GitHub" }, { "RETROACHIEVEMENTS", "RetroAchievements" }, { "XBOX", "Xbox" }, { "JOY", "Joy" },
-        { "MISSIONCONTROL", "MissionControl" }, { "SYS", "sys" }, { "FULLDEX", "Fulldex" }, { "WINDOWS", "Windows" }, { "MAC", "Mac" },
+        { "MISSIONCONTROL", "MissionControl" }, { "SYS", "sys" }, { "FULLDEX", "FullDex" }, { "WINDOWS", "Windows" }, { "MAC", "Mac" },
         { "LINUX", "Linux" }, { "ANDROID", "Android" }, { "IPHONE", "iPhone" }, { "SWITCH", "Switch" }, { "STEAM", "Steam" } };
     std::string out;
     bool start = true;
@@ -9102,7 +9110,7 @@ inline void DrawSettingsPage(Canvas& c, Menu& m, const std::vector<Game>& games,
         shown += b < 128 ? (char)(start ? toupper(b) : tolower(b)) : ch;
         start = b == ' ' || b == '/' || b == '-';
     }
-    for (const auto& r : std::vector<std::pair<std::string, std::string>>{ { "Retroachievements", "RetroAchievements" }, { "Fps", "FPS" }, { "Roms", "ROMs" }, { "Rom ", "ROM " }, { "Gba", "GBA" }, { "Ds ", "DS " } })
+    for (const auto& r : std::vector<std::pair<std::string, std::string>>{ { "Retroachievements", "RetroAchievements" }, { "Fps", "FPS" }, { "Roms", "ROMs" }, { "Rom ", "ROM " }, { "Gba", "GBA" }, { "Ds ", "DS " }, { "Fulldex", "FullDex" }, { "Wfc", "WFC" } })
         for (size_t at = shown.find(r.first); at != std::string::npos; at = shown.find(r.first, at + r.second.size())) shown.replace(at, r.first.size(), r.second);
     F.page = SIDE_SETTINGS; F.side = -1; F.popup = -1; F.dialog = 0; F.onSort = false; F.pageTitle = shown;
     F.sW = 0;

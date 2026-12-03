@@ -698,7 +698,7 @@ struct Menu
         drawnX = gx - gap; drawnY = gy - gap; drawnW = gridW + 2 * gap; drawnH = gridH + 2 * gap;
         drawnLineH = 0; drawnFirstY = 0; scroll = 0;
         const int headY = gy - 9 * scale - gap;
-        TXRaw(c, gx, headY, "Fulldex", scale, GlassText);
+        TXRaw(c, gx, headY, "FullDex", scale, GlassText);
         // (One size for every tile's name: the largest at which the longest still fits. Larger
         // menus: clean text a pixel at a time, as in whole steps of the pixel font's scale one long
         // name, as ACHIEVEMENTS, halved them all.)

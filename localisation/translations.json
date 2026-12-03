@@ -1527,7 +1527,8 @@
       "BLACK": "NEGRO",
       "SELECT SHORTCUTS": "ATAJOS CON SELECT",
       "Hold SELECT on a controller: L saves a state, R loads it.": "Mantén SELECT en un mando: L guarda un estado, R lo carga.",
-      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT pulsado solo sigue llegando al juego, al soltarlo."
+      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT pulsado solo sigue llegando al juego, al soltarlo.",
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "TU EQUIPO Y TU MOCHILA SE VEN AQUÍ EN CUANTO ESTÉS EN EL JUEGO"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3056,7 +3057,8 @@
       "BLACK": "NERO",
       "SELECT SHORTCUTS": "SCORCIATOIE CON SELECT",
       "Hold SELECT on a controller: L saves a state, R loads it.": "Tieni premuto SELECT su un controller: L salva uno stato, R lo carica.",
-      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT premuto da solo arriva ancora al gioco, quando lo rilasci."
+      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT premuto da solo arriva ancora al gioco, quando lo rilasci.",
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "LA TUA SQUADRA E LA BORSA APPAIONO QUI APPENA SEI NEL GIOCO"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4585,7 +4587,8 @@
       "BLACK": "NOIR",
       "SELECT SHORTCUTS": "RACCOURCIS SELECT",
       "Hold SELECT on a controller: L saves a state, R loads it.": "Maintenez SELECT sur une manette : L sauvegarde un état, R le charge.",
-      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT pressé seul parvient toujours au jeu, quand vous le relâchez."
+      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT pressé seul parvient toujours au jeu, quand vous le relâchez.",
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "TON ÉQUIPE ET TON SAC S'AFFICHENT ICI DÈS QUE TU ES DANS LE JEU"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6114,7 +6117,8 @@
       "BLACK": "SCHWARZ",
       "SELECT SHORTCUTS": "SELECT-KÜRZEL",
       "Hold SELECT on a controller: L saves a state, R loads it.": "SELECT am Controller halten: L speichert einen Zustand, R lädt ihn.",
-      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT allein gedrückt erreicht weiterhin das Spiel, beim Loslassen."
+      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT allein gedrückt erreicht weiterhin das Spiel, beim Loslassen.",
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "DEIN TEAM UND DEIN BEUTEL ERSCHEINEN HIER, SOBALD DU IM SPIEL BIST"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7643,7 +7647,8 @@
       "BLACK": "黒",
       "SELECT SHORTCUTS": "SELECTのショートカット",
       "Hold SELECT on a controller: L saves a state, R loads it.": "コントローラーのSELECTを押したまま、Lでステートセーブ、Rでステートロード。",
-      "SELECT pressed on its own still reaches the game, as you let go.": "SELECTだけを押した場合は、離したときにゲームに届きます。"
+      "SELECT pressed on its own still reaches the game, as you let go.": "SELECTだけを押した場合は、離したときにゲームに届きます。",
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "ゲームが始まると、ここに手持ちとバッグが表示されます"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9172,7 +9177,8 @@
       "BLACK": "검정",
       "SELECT SHORTCUTS": "SELECT 단축키",
       "Hold SELECT on a controller: L saves a state, R loads it.": "컨트롤러의 SELECT를 누른 채로 L은 상태 저장, R은 상태 불러오기.",
-      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT만 눌렀다면 손을 뗄 때 게임에 전달됩니다."
+      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT만 눌렀다면 손을 뗄 때 게임에 전달됩니다.",
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "게임을 시작하면 여기에 파티와 가방이 표시됩니다"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -10701,7 +10707,8 @@
       "BLACK": "PRETO",
       "SELECT SHORTCUTS": "ATALHOS COM SELECT",
       "Hold SELECT on a controller: L saves a state, R loads it.": "Segure SELECT no controle: L salva um estado, R o carrega.",
-      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT pressionado sozinho ainda chega ao jogo, ao soltar."
+      "SELECT pressed on its own still reaches the game, as you let go.": "SELECT pressionado sozinho ainda chega ao jogo, ao soltar.",
+      "YOUR TEAM AND BAG SHOW HERE ONCE YOU'RE IN THE GAME": "A TUA EQUIPA E A MOCHILA APARECEM AQUI ASSIM QUE ESTIVERES NO JOGO"
     }
   }
 }

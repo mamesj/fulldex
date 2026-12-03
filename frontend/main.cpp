@@ -1800,9 +1800,9 @@ struct Settings : OptionalFeatures
     int zoomLevel = 0; // ZOOM's step last chosen (the map zoom), kept between launches (#298)
     bool fastButtonToggle = false;
     bool fastLock = false; // pause-menu FAST FORWARD, retained for the next launch
-    bool autoState = false, autoResume = false;
+    bool autoState = true, autoResume = true; // (on for a new player: Continue opens where they left; the in-game save is kept)
     int screenFilter=0;
-    bool companionOverlay=false,partyHud=false;
+    bool companionOverlay=false,partyHud=true; // (the HUD on for a new player: the companion is seen from the start)
     float companionX=-1,companionY=-1; // (where the Companion Window was dragged; -1: its own place)
     // STATUS BAR: a slim strip at the top while you play: the area, Poke Balls, the time, the battery.
     bool statusBar=false;
