@@ -2855,9 +2855,9 @@ inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, i
     // the blurred game already in it.)
     const float margin = std::min(c.w, c.h) * (full ? 0.035f : 0.03f);
     // (Larger menus, on a small screen: taller and wider, its writing larger with it.)
-    const bool large = !full && UiLarge();
+    bool large = !full && UiLarge();
     int ph = full ? (int)(c.h - 2 * margin) : (int)(c.h * (large ? 0.9f : 0.68f));
-    const int pw = full ? (int)(c.w - 2 * margin) : (int)std::min(c.w * (large ? 0.42f : 0.25f), ph * 0.64f);
+    int pw = full ? (int)(c.w - 2 * margin) : (int)std::min(c.w * (large ? 0.42f : 0.25f), ph * 0.64f);
     int px = (int)(c.w - pw - margin);
     int py = (int)margin;
     if (!full)
@@ -2867,15 +2867,18 @@ inline void CompanionWindow(Canvas& c, const Menu::CompanionView& cv, int tab, i
         LiveBand(px, px + pw, c.h, (int)margin / 2, top, bottom);
         // (A phone, whose buttons down the right left it a short gap and its writing a millimetre high:
         // moved in, left of those buttons, where it keeps its height.)
+        // (As large menus have it, from the right of the screen's middle, where the player stands, to
+        // those buttons: the writing sized by its height and width.)
         if (bottom - top < ph * 0.85f && !LiveAvoid().empty())
         {
             int edge = c.w;
             for (const auto& r : LiveAvoid())
-                if (r[0] > c.w / 2 && r[1] < py + ph && r[3] > py) edge = std::min(edge, r[0]);
-            const int nx = edge - (int)margin - pw;
+                if (r[0] > c.w * 0.6f && r[1] < py + (int)(c.h * 0.9f) && r[3] > py) edge = std::min(edge, r[0]);
+            const int right = edge - (int)margin;
+            const int nx = std::max((int)(c.w * 0.56f), right - (int)std::min(c.w * 0.42f, c.h * 0.9f * 0.64f));
             int t2 = py, b2 = (int)(c.h - margin);
-            if (nx > c.w / 3) LiveBand(nx, nx + pw, c.h, (int)margin / 2, t2, b2);
-            if (nx > c.w / 3 && b2 - t2 > bottom - top) { px = nx; top = t2; bottom = b2; }
+            if (right - nx > pw * 0.6f) LiveBand(nx, right, c.h, (int)margin / 2, t2, b2);
+            if (right - nx > pw * 0.6f && b2 - t2 > bottom - top) { px = nx; pw = right - nx; top = t2; bottom = b2; large = true; ph = (int)(c.h * 0.9f); }
         }
         py = top;
         ph = std::max(std::min(ph, bottom - top), (int)(c.h * 0.3f));
