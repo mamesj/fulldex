@@ -698,8 +698,15 @@ inline void Black2(Scene& sc, float viewRight, const ScreenImage* screens, bool 
         // A target can use different layers than a move; the game's own
         // active target poll is a better signal than those four pixels.
         const bool targetGrid = targetActive && !commands && screens[1].pixels && !OneColour(screens[1]);
-        if (!commands && !buttons && !targetGrid) return;
-        grid = buttons || targetGrid;
+        // (The targets blink while one is chosen, and for a few frames at a time the four points
+        // miss them: the strip vanished and came back, flickering. Kept for 8 frames after the
+        // buttons were last seen, unless the command menu or a blank screen comes in between.)
+        static int buttonsHeld = 0;
+        if (buttons || targetGrid) buttonsHeld = 8;
+        else if (commands || !screens[1].pixels || OneColour(screens[1])) buttonsHeld = 0;
+        const bool heldGrid = !buttons && !targetGrid && buttonsHeld > 0 && buttonsHeld--;
+        if (!commands && !buttons && !targetGrid && !heldGrid) return;
+        grid = buttons || targetGrid || heldGrid;
     }
     float right = viewRight - 2;
     // The buttons are drawn smaller where they would reach the message (a long name on a narrow
