@@ -599,34 +599,6 @@ static std::vector<uint8_t> ReadFile(const std::string& path)
     return data;
 }
 
-// Frames since the game last wrote to its save (the main loop counts them; 1000 = long ago).
-static unsigned g_saveQuietFrames = 1000;
-
-// A save in progress finishes before the game stops (after PokeDaisy's pk_ndsm_finish_save, GPL-3.0):
-// a DS game writes its save over several frames, and stopping in the middle of them (QUIT, or a phone
-// closing the app in the background) could keep a save that is half old and half new. While the game
-// wrote to its save in the last 30 frames, frames go on with no buttons held, until 30 frames pass
-// with no write or maxMs is up; the caller then writes the save out. Returns the frames run.
-static int FinishSaveInProgress(melonDS::NDS& nds, unsigned maxMs)
-{
-    if (g_saveQuietFrames >= 30) return 0;
-    const Uint32 start = SDL_GetTicks();
-    unsigned writes = Host::SaveWrites, quiet = g_saveQuietFrames;
-    nds.SetKeyMask(0xFFF);
-    nds.ReleaseScreen();
-    int ran = 0;
-    while (quiet < 30 && SDL_GetTicks() - start < maxMs)
-    {
-        nds.RunFrame();
-        ran++;
-        if (Host::SaveWrites != writes) { writes = Host::SaveWrites; quiet = 0; }
-        else quiet++;
-    }
-    g_saveQuietFrames = quiet;
-    fprintf(stderr, "[save] let the save in progress finish: %d frames%s\n", ran, quiet < 30 ? " (time up)" : "");
-    return ran;
-}
-
 static bool FlushSave(const std::string& path)
 {
     if (!Host::SaveIsDirty) return true;
@@ -685,6 +657,34 @@ static bool FlushSave(const std::string& path)
     fflush(stderr);
     Host::SaveIsDirty = false;
     return true;
+}
+
+// Frames since the game last wrote to its save (the main loop counts them; 1000 = long ago).
+static unsigned g_saveQuietFrames = 1000;
+
+// A save in progress finishes before the game stops (after PokeDaisy's pk_ndsm_finish_save, GPL-3.0):
+// a DS game writes its save over several frames, and stopping in the middle of them (QUIT, or a phone
+// closing the app in the background) could keep a save that is half old and half new. While the game
+// wrote to its save in the last 30 frames, frames go on with no buttons held, until 30 frames pass
+// with no write or maxMs is up; the caller then writes the save out. Returns the frames run.
+static int FinishSaveInProgress(melonDS::NDS& nds, unsigned maxMs)
+{
+    if (g_saveQuietFrames >= 30) return 0;
+    const Uint32 start = SDL_GetTicks();
+    unsigned writes = Host::SaveWrites, quiet = g_saveQuietFrames;
+    nds.SetKeyMask(0xFFF);
+    nds.ReleaseScreen();
+    int ran = 0;
+    while (quiet < 30 && SDL_GetTicks() - start < maxMs)
+    {
+        nds.RunFrame();
+        ran++;
+        if (Host::SaveWrites != writes) { writes = Host::SaveWrites; quiet = 0; }
+        else quiet++;
+    }
+    g_saveQuietFrames = quiet;
+    fprintf(stderr, "[save] let the save in progress finish: %d frames%s\n", ran, quiet < 30 ? " (time up)" : "");
+    return ran;
 }
 
 // Copies of the save in a backups folder beside it (backups/soulsilver-20261101-164500.sav), the
