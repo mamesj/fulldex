@@ -62,6 +62,7 @@
 - European HeartGold and SoulSilver (English, revision 10): FLY, OPEN PC and the other quick actions, and the field-aware fast forward, now work there as in the US carts.
 - Diamond and Pearl: the COMPANION now reads them (party, bag, Pokedex, money, badges, where you last went through a door), with their own names, pictures and wild Pokemon from the ROM. The Repel prompt is not in them yet.
 - Pause menu on phones: each tile is kept as drawn when chosen and put back on the next move, so moving round it takes about 7 ms a step instead of about 20 (Pixel 9 Pro XL).
+Phones: the Companion Window and the HUD are larger and readable, the window sitting right of the middle out to the face buttons, the HUD half as large again and moved beside the D-pad when a full party would not fit above it.
 
 ## FullDex 1.8 (26 November 2026)
 
