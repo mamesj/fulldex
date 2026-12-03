@@ -15679,6 +15679,8 @@ int main(int argc, char** argv)
                 panelsNew = true;
             }
             float hk = std::max(0.42f, std::min(outW, outH) / 720.0f * UiScale());
+            // (A phone, its screen small and sharp: half as large again, so its writing can be read.)
+            if (cfg.partyHud && !cfg.companionOverlay && !avoid.empty()) hk *= 1.5f;
             // (The HUD's column: below the phone's L button and above its D-pad, the cards and the
             // minimap made smaller to fit there, the minimap left out if they would be too small.)
             int hudTop = (int)std::lround(16 * hk), hudLeft = -1;
@@ -15695,7 +15697,7 @@ int main(int argc, char** argv)
                     if ((bottom - hudTop) < want * hk)
                     {
                         int edge = 0;
-                        for (const auto& r : LiveAvoid()) if (r[0] < outW / 3 && r[2] < outW / 2) edge = std::max(edge, r[2]);
+                        for (const auto& r : LiveAvoid()) if (r[0] < outW / 3 && r[2] < outW / 2 && r[1] > outH * 0.15f) edge = std::max(edge, r[2]);
                         const int nx = edge + (int)std::lround(16 * hk);
                         int t2 = (int)std::lround(16 * hk), b2 = outH - (int)std::lround(16 * hk);
                         LiveBand(nx, nx + (int)std::lround(160 * hk), outH, (int)std::lround(10 * hk), t2, b2);
