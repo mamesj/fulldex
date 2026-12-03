@@ -955,6 +955,11 @@ Store: choose **More details > Install anyway** (the words vary a little between
 **Does it do hardcore RetroAchievements?** No, casual only: save states, fast forward and
 cheats stay available ([RetroAchievements](#retroachievements)).
 
+**A 4:3 handheld (Retroid Pocket Nova, RG35XX style)?** Set **ASPECT RATIO** to **4:3** and use the
+**MERGED** or **SINGLE** layout: the game then fills the whole screen. SIDE BY SIDE and VERTICAL show both
+DS screens, smaller; HYBRID puts the touch screen in a corner over the game. Nothing is cut off in any of
+them (checked at 1024x768).
+
 **Which games?** The ones in [Supported games](#supported-games) and the ROM hacks built on
 them. Not Game Boy or Game Boy Color games, and not Sun and Moon (Ultra Sun and Ultra Moon are in). Which hack versions have been checked: [ROM hacks: what works](docs/ROM-HACKS.md).
 
