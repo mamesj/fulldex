@@ -1748,6 +1748,7 @@ struct Settings : OptionalFeatures
     // and the stick clicks that switch screens. Off unless asked for: brushing the stick put
     // the bottom screen up.
     bool padTouch = false;
+    bool selectCombos = false; // (SELECT SHORTCUTS: hold SELECT, L saves a state and R loads it)
     bool showFps = false; // frames shown per second, in a corner
     int fpsSize = 1, fpsStyle = 0, fpsColour = 0; // (its size, the box behind it and its colour, as FPS SIZE, FPS STYLE and FPS COLOUR list them)
     float fpsX = -1, fpsY = -1; // (where it was dragged, as parts of the screen; -1: its corner)
@@ -1885,6 +1886,7 @@ struct Settings : OptionalFeatures
             else if (k == "buttons") byLabel = v != "positions";
             else if (k == "fps60") fps60 = v == "1";
             else if (k == "pad_touch") padTouch = v == "1";
+            else if (k == "select_combos") selectCombos = v == "1";
             else if (k == "show_fps") showFps = v == "1";
             else if (k == "fps_size") fpsSize = std::clamp(atoi(v.c_str()), 0, 3);
             else if (k == "fps_style") fpsStyle = std::clamp(atoi(v.c_str()), 0, 3);
@@ -1985,6 +1987,7 @@ struct Settings : OptionalFeatures
         f << "buttons=" << (byLabel ? "labels" : "positions") << "\n";
         f << "fps60=" << (fps60 ? 1 : 0) << "\n";
         f << "pad_touch=" << (padTouch ? 1 : 0) << "\n";
+        f << "select_combos=" << (selectCombos ? 1 : 0) << "\n";
         f << "show_fps=" << (showFps ? 1 : 0) << "\n";
         f << "fps_size=" << fpsSize << "\n" << "fps_style=" << fpsStyle << "\n" << "fps_colour=" << fpsColour << "\n";
         if (fpsX >= 0 && fpsY >= 0) f << "fps_pos=" << fpsX << "," << fpsY << "\n";
@@ -6663,7 +6666,7 @@ int main(int argc, char** argv)
     enum
     {
         M_RESUME, M_LAYOUT, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
-        M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_EMULATION,
+        M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_SELECTCOMBOS, M_EMULATION,
         M_CONTROLS, M_TOUCHLAYOUT, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
         M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING,
         M_VOLUME, M_MUSIC, M_EFFECTS, M_MUSICQUIET, M_SONGNAMES, M_FFMUTE, M_ASPECT, M_RA, M_RA_ON, M_RA_ACCOUNT, M_RA_GAME, M_RA_LOGIN, M_RA_TYPED, M_RA_CANCEL, M_RA_BANNER, M_BOTHVER, M_HMANYWHERE,
@@ -6771,6 +6774,7 @@ int main(int argc, char** argv)
     bool navHoldOff = false; // (the button just given: ignored by the menu until let go)
     PadState physPad, prevPhysPad; // the controller as it is, before RemapPad
     bool saveEdge = false, loadEdge = false, resetEdge = false, zoomEdge = false; // physical shortcut presses
+    bool comboSave = false, comboLoad = false; // (SELECT SHORTCUTS: SELECT + L, SELECT + R)
     const int ctlRow0 = ctlHasKeyboard ? 1 : 0; // the first action's row
     const int ctlRowReset = ctlRow0 + Controls::COUNT, ctlRowBack = ctlRowReset + 1;
     // KEYS AND BUTTONS as a settings page: what each row is (an action, 0 and up, or KR_*), as the
@@ -8938,6 +8942,8 @@ int main(int argc, char** argv)
                     if (!b.hidden) menu.touchShapes.push_back({ b.x / tw, b.y / th, b.r / th, b.w / tw, b.h / th, b.label ? b.label : "" });
             }
 #endif
+            toggle(M_SELECTCOMBOS, "SELECT SHORTCUTS", Glass::I_PAD, Menu::P_NONE, cfg.selectCombos,
+                   "Hold SELECT on a controller: L saves a state, R loads it.", "SELECT pressed on its own still reaches the game, as you let go.");
             toggle(M_STARTBTN, "START BUTTON", Glass::I_PLAY, Menu::P_NONE, cfg.startMenu,
                    "What the controller's Start button does: the DS's Start, or open this menu.", "The pause menu key or button opens it either way.");
             menu.items.back().choices = { "DS START", "PAUSE MENU" };
@@ -11508,6 +11514,32 @@ int main(int argc, char** argv)
             if (ev.lt != 0) ps.lt = ev.lt;
             if (ev.rt != 0) ps.rt = ev.rt;
         }
+        // SELECT SHORTCUTS (FD-19): while SELECT is held (as CONTROLS maps it), L saves a state and R loads it,
+        // neither reaching the game. SELECT goes to the game only when let go with nothing pressed
+        // beside it (a short tap then). With START held as well, nothing is taken: START and SELECT
+        // open the menu, and L, R, START and SELECT are the games' own soft reset.
+        if (cfg.selectCombos && !menu.open)
+        {
+            static bool held = false, used = false, prevL = false, prevR = false;
+            static int tap = 0;
+            const bool back = ps.btn[PAD_BACK], start = ps.btn[PAD_START];
+            if (back && !start)
+            {
+                if (!held) { held = true; used = false; }
+                if (ps.btn[PAD_LB] && !prevL) { comboSave = true; used = true; fprintf(stderr, "[controls] SELECT + L: save state\n"); }
+                if (ps.btn[PAD_RB] && !prevR) { comboLoad = true; used = true; fprintf(stderr, "[controls] SELECT + R: load state\n"); }
+                prevL = ps.btn[PAD_LB]; prevR = ps.btn[PAD_RB];
+                ps.btn[PAD_BACK] = ps.btn[PAD_LB] = ps.btn[PAD_RB] = false;
+            }
+            else
+            {
+                if (held && !start && !used) tap = 4;
+                if (start) used = true;
+                held = back; prevL = prevR = false;
+                if (tap == 4) fprintf(stderr, "[controls] SELECT tapped alone: to the game\n");
+        if (tap > 0) { ps.btn[PAD_BACK] = true; tap--; }
+            }
+        }
 
         // CONTROLS waiting for a controller's button: once every button is let go, the next one
         // pressed. Nothing else happens meanwhile (and the button stays out of the menu).
@@ -11552,8 +11584,9 @@ int main(int argc, char** argv)
             const int saveIn = cfg.controls.Pad(Controls::SAVE, cfg.byLabel);
             const int loadIn = cfg.controls.Pad(Controls::LOAD, cfg.byLabel);
             const int resetIn = cfg.controls.Pad(Controls::RESET, cfg.byLabel);
-            saveEdge = !menu.open && InputHeld(physPad, saveIn) && !InputHeld(prevPhysPad, saveIn);
-            loadEdge = !menu.open && InputHeld(physPad, loadIn) && !InputHeld(prevPhysPad, loadIn);
+            saveEdge = !menu.open && ((InputHeld(physPad, saveIn) && !InputHeld(prevPhysPad, saveIn)) || comboSave);
+            loadEdge = !menu.open && ((InputHeld(physPad, loadIn) && !InputHeld(prevPhysPad, loadIn)) || comboLoad);
+            comboSave = comboLoad = false;
             resetEdge = fastInputFocused && !menu.open && InputHeld(physPad, resetIn) && !InputHeld(prevPhysPad, resetIn);
             zoomEdge = !menu.open && ZoomPressed(physPad, prevPhysPad, cfg.controls, cfg.byLabel);
         }
@@ -12577,6 +12610,10 @@ int main(int argc, char** argv)
                 break;
             case M_STARTBTN:
                 cfg.startMenu = !cfg.startMenu;
+                break;
+            case M_SELECTCOMBOS:
+                cfg.selectCombos = !cfg.selectCombos;
+                cfg.Save(opt.config);
                 break;
             case M_FAST:
                 fastLock = !fastLock;

@@ -69,6 +69,7 @@ FPS counter: drag it anywhere, and choose its size (Small to Huge), what is roun
 Reset Position for the Companion Window and the FPS counter, in their settings, after dragging them.
 Phones: the touch buttons keep working under the Companion Window and the FPS counter.
 Black 2, White 2, Black and White: in double battles the target buttons on the STRIP no longer flicker while you choose a target.
+Controls: SELECT SHORTCUTS (off to start): hold SELECT, then L saves a state and R loads it. SELECT pressed on its own still reaches the game.
 
 ## FullDex 1.8 (26 November 2026)
 
