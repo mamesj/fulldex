@@ -1421,6 +1421,16 @@ struct App
         CompanionTypes::romChart.clear();
         dexPicFor = -1;
         pkWide = pk_wide_configure(doCrc32(sold.data(), sold.size())) != 0;
+        if (!pkWide && !g.patch.empty())
+        {
+            // (A hack whose patch is a known build's but whose CRC isn't, Monomyth made from another Emerald: Zoom and
+            // the rest by that build's row, its RAM and tables being the hack's own.)
+            static const struct { const char* patch; uint32_t crc; } kSameAs[] = {
+                { "monomyth10", 0x8441c61b }, { "monomyth", 0x6ea29055 }, { "monomyth12", 0xc17b3cf0 } };
+            const uint32_t crc = doCrc32(sold.data(), sold.size());
+            for (const auto& k : kSameAs)
+                if (g.patch == k.patch && pk_wide_add_same_as(crc, k.crc)) pkWide = pk_wide_configure(crc) != 0;
+        }
         expandOnly = noPatch && pkWide && !ownShape;
         {
             // (GAMEPLAY: what this ROM's own code lets through; INSTANT TEXT and REUSABLE TMS written now.)

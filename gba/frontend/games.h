@@ -235,6 +235,48 @@ inline bool PatchFits(const std::vector<uint8_t>& rom, const WidePatch& patch, s
     return true;
 }
 
+// How nearly a patch fits a ROM it doesn't fit exactly: the number of its "same" lines (the code it
+// hooks, written over) that match, or -1 when something it can't do without is in the way (its
+// free space used, a function it calls changed, the ROM too small). A hack made from another
+// copy of its game (Monomyth put on an Emerald other than the clean US one: its patch copies much
+// of that Emerald) differs in a few of those places only, and plays as the build the patch is for;
+// another version of the hack (its code moved) matches none of them.
+inline int PatchNearFit(const std::vector<uint8_t>& rom, const WidePatch& patch, int& total)
+{
+    int same = 0;
+    total = 0;
+    const char* s = patch.safety;
+    while (*s)
+    {
+        const char* end = strchr(s, '\n');
+        const std::string line(s, end ? end - s : strlen(s));
+        s = end ? end + 1 : s + line.size();
+        char kind[8] = {}, name[96] = {};
+        unsigned off = 0, size = 0, crc = 0;
+        const int got = sscanf(line.c_str(), "%7s %x %x %x %95s", kind, &off, &size, &crc, name);
+        if (got < 3) continue;
+        if (!strcmp(kind, "free"))
+        {
+            for (unsigned i = 0; i < size && off + i < rom.size(); i++)
+                if (rom[off + i] != 0xFF) return -1;
+        }
+        else if ((size_t)off + size > rom.size())
+            return -1;
+        else if (got >= 4)
+        {
+            const bool ok = doCrc32(rom.data() + off, size) == crc;
+            if (!strcmp(kind, "same"))
+            {
+                total++;
+                same += ok;
+            }
+            else if (!ok)
+                return -1;
+        }
+    }
+    return same;
+}
+
 // Why a hack can't take its game's widescreen patch even when tried anyway, or "" if it can be
 // tried: the patch's code calls the game's own functions where they are in the original (its
 // .safety list's call lines), and is written into space left free (its free lines). A hack
@@ -458,6 +500,25 @@ inline void Identify(Game& g, const std::vector<uint8_t>& rom)
                      : !strncmp(p.name, "sapphire", 8) ? 0xFF2A4A8A : 0xFF8A3A30;
             return;
         }
+    // Nearly: three in four of the code it hooks as the patch expects, the rest only where the hack
+    // was put on another copy of its game (above). Taken as that build, "tried anyway".
+    {
+        const WidePatch* best = nullptr;
+        int bestSame = 0;
+        for (const WidePatch& p : kWidePatches)
+        {
+            int total = 0;
+            const int same = PatchNearFit(rom, p, total);
+            if (total >= 4 && same * 4 >= total * 3 && same > bestSame) best = &p, bestSame = same;
+        }
+        if (best)
+        {
+            g.patch = best->name;
+            g.forced = true;
+            g.colour = !strncmp(best->name, "monomyth", 8) ? 0xFF2A6E50 : 0xFF8A3A30;
+            return;
+        }
+    }
     const std::string code = Header(rom, 0xAC, 4);
     const WidePatch* p = PatchForVersion(code, rom.size() > 0xBC ? rom[0xBC] : 0);
     if (!p)
@@ -501,7 +562,7 @@ inline const std::string& ScanCacheVersion()
             for (const char* c = p.safety; *c; c++) h = (h ^ (unsigned char)*c) * 16777619u;
         }
         char b[24];
-        snprintf(b, sizeof b, "4-%08lx", h & 0xFFFFFFFFul);
+        snprintf(b, sizeof b, "5-%08lx", h & 0xFFFFFFFFul);
         return std::string(b);
     }();
     return v;
