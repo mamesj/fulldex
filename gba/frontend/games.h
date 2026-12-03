@@ -477,6 +477,11 @@ inline void Identify(Game& g, const std::vector<uint8_t>& rom)
             g.forced = true;
         }
     }
+    // Monomyth (its name in the header) that none of its patches fit: its patch copies much of
+    // the Emerald it is put on, so one made from another Emerald (or a pre-patched download) is
+    // a build of its own. Said plainly, with the two ways to the build FullDex knows.
+    if (g.patch.empty() && Header(rom, 0xA0, 12) == "POKEMON MONO")
+        g.why = "THIS MONOMYTH WAS MADE FROM ANOTHER EMERALD. PATCH A CLEAN EMERALD (USA), OR PUT THE .BPS IN THE ROMS FOLDER";
 }
 
 // What the ROMs in the folder were found to be, kept in a file (saves/rom-list.txt): telling a
