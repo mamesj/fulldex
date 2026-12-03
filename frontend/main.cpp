@@ -7254,12 +7254,19 @@ int main(int argc, char** argv)
                    "Show the frames per second in a corner of the screen.", "Shows 60 when the game runs at full speed.");
             if (cfg.showFps)
             {
+                // (Each choice's picture: the counter with that choice and the others as they are.)
+                auto fpsArt = [&](int which, int n) {
+                    std::vector<int> a;
+                    for (int i = 0; i < n; i++)
+                        a.push_back(1000 + (which == 0 ? i : cfg.fpsSize) * 100 + (which == 1 ? i : cfg.fpsStyle) * 10 + (which == 2 ? i : cfg.fpsColour));
+                    return a;
+                };
                 picker(M_FPS_SIZE, "FPS SIZE", Glass::I_GAUGE, Menu::P_FPS, { "SMALL", "MEDIUM", "LARGE", "HUGE" }, std::clamp(cfg.fpsSize, 0, 3),
-                       "How large the FPS counter is.", "");
+                       "How large the FPS counter is.", "", fpsArt(0, 4));
                 picker(M_FPS_STYLE, "FPS STYLE", Glass::I_GAUGE, Menu::P_FPS, { "DARK BOX", "LIGHT BOX", "OUTLINE", "NONE" }, std::clamp(cfg.fpsStyle, 0, 3),
-                       "Round the numbers: a dark box, a light box, an outline, or nothing at all.", "");
+                       "Round the numbers: a dark box, a light box, an outline, or nothing at all.", "", fpsArt(1, 4));
                 picker(M_FPS_COLOUR, "FPS COLOUR", Glass::I_GAUGE, Menu::P_FPS, { "WHITE", "BLACK", "GREEN", "YELLOW", "RED", "BLUE", "PINK", "BY SPEED" }, std::clamp(cfg.fpsColour, 0, 7),
-                       "The numbers' colour. By speed: green at full speed, yellow when a little slow, red when slow.", "");
+                       "The numbers' colour. By speed: green at full speed, yellow when a little slow, red when slow.", "", fpsArt(2, 8));
                 add(M_FPS_RESET, "RESET POSITION", "");
                 menu.items.back().icon = Glass::I_GAUGE;
                 menu.items.back().kind = Menu::K_ACTION;

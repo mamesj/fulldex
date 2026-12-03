@@ -844,6 +844,34 @@ inline void Picture(Canvas& c, int kind, int art, int x, int y, int w, int h, fl
             Glass::Round(c, x + pad, y + pad, bw, bh, 3 * k, 0xC8000000);
             T(c, x + pad + px / 2, y + pad + bh - px / 3 - 1, "60 FPS", px, 0xFF7CF29A, true, false);
         }
+        else if (art >= 1000)
+        {
+            // (FPS SIZE, STYLE and COLOUR: 1000 + size * 100 + style * 10 + colour, the counter as it
+            // would look with that choice and the others as they are.)
+            static const float sizes[] = { 0.75f, 1.0f, 1.5f, 2.0f };
+            static const uint32_t inks[] = { 0xFFFFFFFFu, 0xFF101418u, 0xFF5BD47Au, 0xFFF2C94Cu, 0xFFE5534Bu, 0xFF4C9BF2u, 0xFFF27BC4u, 0xFF5BD47Au };
+            const int size = std::clamp((art - 1000) / 100, 0, 3), style = std::clamp((art / 10) % 10, 0, 3), colour = std::clamp(art % 10, 0, 7);
+            const int px = std::max(6, (int)(h * 0.11f * sizes[size]));
+            const int bw = W("60 FPS", px, true, false) + px, bh = px + px / 2;
+            const int bx = x + w - pad - bw, by = y + pad;
+            uint32_t ink = inks[colour];
+            if (style == 0) Glass::Round(c, bx, by, bw, bh, 3 * k, 0xC8000000);
+            else if (style == 1)
+            {
+                Glass::Round(c, bx, by, bw, bh, 3 * k, 0xE8F2F2F2);
+                if (colour == 0) ink = 0xFF101418u;
+                else if (colour != 1) ink = ((ink >> 1) & 0x007F7F7Fu) | 0xFF000000u;
+            }
+            const int tx = bx + px / 2, ty = by + bh - px / 3 - 1;
+            if (style == 2)
+            {
+                const int o = std::max(1, px / 10);
+                for (int oy = -1; oy <= 1; oy++)
+                    for (int ox = -1; ox <= 1; ox++)
+                        if (ox || oy) T(c, tx + ox * o, ty + oy * o, "60 FPS", px, colour == 1 ? 0xFFFFFFFFu : 0xFF000000u, true, false);
+            }
+            T(c, tx, ty, "60 FPS", px, ink, true, false);
+        }
         break;
     case Menu::P_COMPANION:
         Whole(c, Frame(c), x, y, w, h, r);
