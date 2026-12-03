@@ -953,10 +953,27 @@ struct WideAccess
     // to the view's edge, it ran on down it as a long rail.)
     static bool IsLayer(const Polygon* poly, s32 w0, s32 w1, s32 farW)
     {
-        if ((s64)w1 * 10 >= (s64)farW * 9) return (s64)w0 * 6 >= (s64)w1 * 5;
+        s32 x0 = INT32_MAX, x1 = INT32_MIN, y0 = INT32_MAX, y1 = INT32_MIN, s0 = INT32_MAX, s1 = INT32_MIN, t0 = INT32_MAX, t1 = INT32_MIN;
+        if ((s64)w1 * 10 >= (s64)farW * 9)
+        {
+            if ((s64)w0 * 6 < (s64)w1 * 5) return false;
+            // (Not a picture cut out by its transparent parts, drawn solid, under a quarter of the
+            // view wide: a tree, not a layer. In White, looking down on a forest from a rooftop,
+            // every treetop at the top of the view was as far as the furthest thing there, and
+            // as one went out at the left side it was continued to the view's edge, the tree
+            // drawn wide. A haze is drawn see-through, and a sky's layers are wider or solid.)
+            const u32 fmt = (poly->TexParam >> 26) & 7, alpha = (poly->Attr >> 16) & 31;
+            const bool cutOut = fmt == 1 || fmt == 6 || (fmt >= 2 && fmt <= 4 && (poly->TexParam & (1 << 29)));
+            if (!cutOut || alpha != 31) return true;
+            for (u32 v = 0; v < poly->NumVertices; v++)
+            {
+                x0 = std::min(x0, poly->Vertices[v]->HiresPosition[0]);
+                x1 = std::max(x1, poly->Vertices[v]->HiresPosition[0]);
+            }
+            return x1 - x0 >= 256 * 16 / 4;
+        }
         if (!poly->Translucent || (s64)w1 * 2 < farW) return false;
         if (!((poly->TexParam >> 26) & 7)) return true;
-        s32 x0 = INT32_MAX, x1 = INT32_MIN, y0 = INT32_MAX, y1 = INT32_MIN, s0 = INT32_MAX, s1 = INT32_MIN, t0 = INT32_MAX, t1 = INT32_MIN;
         for (u32 v = 0; v < poly->NumVertices; v++)
         {
             const Vertex* p = poly->Vertices[v];
