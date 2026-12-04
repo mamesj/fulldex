@@ -12985,9 +12985,10 @@ int main(int argc, char** argv)
                 cfg.byLabel = !cfg.byLabel;
                 break;
 #endif
-#if !defined(__SWITCH__) && !defined(SSR_PHONE)
+            // (BUTTON LOOK and FADE WHEN IDLE: the phones' on-screen buttons.)
             case M_TOUCHLOOK: cfg.touchLook = (cfg.touchLook + (dir < 0 ? 2 : 1)) % 3; touchPad.look = cfg.touchLook; cfg.Save(opt.config); break;
             case M_TOUCHFADE: cfg.touchFade = !cfg.touchFade; touchPad.fadeIdle = cfg.touchFade; touchPad.lastUse = SDL_GetTicks(); cfg.Save(opt.config); break;
+#if !defined(__SWITCH__) && !defined(SSR_PHONE)
             case M_PADTOUCH:
                 cfg.padTouch = !cfg.padTouch;
                 break;
