@@ -8644,6 +8644,10 @@ inline std::vector<Setting> SettingsList()
                   "TO BACK THEM UP OR SHARE THEM BETWEEN DEVICES: THEY ARE COPIED THERE (NOTHING THERE IS REPLACED) AND IT IS USED AT ONCE. "
                   "CHOOSE AGAIN TO GO BACK TO FULLDEX'S OWN." });
 #endif
+    l.push_back({ "!settings_export", "EXPORT SETTINGS", { { "", "SAVE" } }, "",
+                  "SAVES YOUR SETTINGS AS A FILE IN THE EXPORTS FOLDER BESIDE THEM, TO KEEP OR TO TAKE TO ANOTHER DEVICE. YOUR FOLDERS AND RETROACHIEVEMENTS LOGIN ARE LEFT OUT." });
+    l.push_back({ "!settings_import", "IMPORT SETTINGS", { { "", "LOAD" } }, "",
+                  "LOADS THE SETTINGS FILE FROM THE EXPORTS FOLDER (PUT ONE THERE FROM ANOTHER DEVICE). YOUR FOLDERS AND RETROACHIEVEMENTS LOGIN STAY AS THEY ARE." });
     l.push_back({ "!releases", "RELEASE PAGE", { { "", "OPEN" } }, "",
                   "OPENS THE LIST OF RELEASES ON GITHUB: THE CHANGES IN EACH VERSION, AND THE DOWNLOADS." });
     l.push_back({ nullptr, "RELEASE NOTES", {}, "",
@@ -8836,6 +8840,7 @@ inline int GroupOf(const Setting& s)
     if (s.key && !strcmp(s.key, "!saves_folder")) return 6; // (GAME LIST)
     if (s.key && (!strcmp(s.key, "!roms_folder") || !strcmp(s.key, "!more_roms"))) return 6;
     if (s.key && !strcmp(s.key, "!setup")) return 6;
+    if (s.key && !strncmp(s.key, "!settings_", 10) && strcmp(s.key, "!settings_folder")) return 6; // (EXPORT / IMPORT SETTINGS)
     if (s.key && (!strcmp(s.key, "!folders") || !strcmp(s.key, "!states_folder") || !strcmp(s.key, "!cheats_folder") || !strcmp(s.key, "!settings_folder"))) return 6;
     if (!s.key) return !strcmp(s.name, "KEYS AND BUTTONS") ? 3 : !strcmp(s.name, "RELEASE NOTES") ? 8 : 7;
     if (!strncmp(s.key,"extra_",6)) return 9;
@@ -8874,7 +8879,8 @@ inline const char* SettingSynonyms(const char* key)
         { "list_row_desc", "help text description explain" }, { "!shortcuts", "desktop icons shortcut" }, { "!forwarders", "home menu icons forwarder" },
         { "!saves_folder", "saves location sync dropbox onedrive syncthing cloud" }, { "!roms_folder", "roms games folder location where" },
         { "!more_roms", "roms games folders" }, { "!setup", "first start wizard again reset" }, { "!folders", "tidy folders organise organize" },
-        { "ui_size", "text size font big small zoom scale" }, { "battle_buttons", "battle menu touch buttons" } };
+        { "ui_size", "text size font big small zoom scale" },
+        { "!settings_export", "backup copy transfer move devices export save" }, { "!settings_import", "backup copy transfer move devices import load restore" }, { "battle_buttons", "battle menu touch buttons" } };
     for (const auto& e : k)
         if (key && !strcmp(key, e.first)) return e.second;
     return "";
@@ -9435,4 +9441,53 @@ inline void SetConfigValues(const std::string& cfg, const std::vector<std::pair<
         if (ok) std::filesystem::rename(tmp, cfg, ec);
         if (!ok || ec) fprintf(stderr, "[launcher] settings could not be saved: %s\n", cfg.c_str());
     }
+}
+
+// EXPORT SETTINGS / IMPORT SETTINGS: settings.cfg as a file in the exports folder beside it, to keep
+// or to take to another device. This device's own things stay out of it: the RetroAchievements
+// login, folders and anything that is a path.
+inline std::string SettingsExportPath(const std::string& cfg)
+{
+    const std::size_t cut = cfg.find_last_of("/\\");
+    return (cut == std::string::npos ? std::string(".") : cfg.substr(0, cut)) + "/exports/FullDex settings.cfg";
+}
+inline bool SettingPortable(const std::string& key, const std::string& value)
+{
+    if (key.empty() || key[0] == '#' || value.empty()) return false;
+    if (key == "ra_user" || key == "ra_token" || key.find("folder") != std::string::npos || key.find("roms") != std::string::npos) return false;
+    if (key.find("token") != std::string::npos || key.find("steam") != std::string::npos || key.find("window") != std::string::npos) return false;
+    return value.find('/') == std::string::npos && value.find('\\') == std::string::npos;
+}
+inline std::string ExportSettings(const std::string& cfg)
+{
+    std::vector<std::string> out;
+    const bool read = ConfigLines::ForEach(cfg, [&](const std::string& line) {
+        const std::size_t eq = line.find('=');
+        if (eq != std::string::npos && SettingPortable(line.substr(0, eq), line.substr(eq + 1))) out.push_back(line);
+    });
+    if (!read || out.empty()) return "NOTHING TO SAVE";
+    const std::string path = SettingsExportPath(cfg);
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::u8path(path).parent_path(), ec);
+    FILE* f = fopen(path.c_str(), "wb");
+    if (!f) return "COULD NOT SAVE";
+    bool ok = fprintf(f, "# FullDex settings (IMPORT SETTINGS loads them)\n") > 0;
+    for (const std::string& l : out) ok = fprintf(f, "%s\n", l.c_str()) > 0 && ok;
+    ok = fclose(f) == 0 && ok;
+    fprintf(stderr, "[launcher] settings exported: %s (%d)\n", path.c_str(), (int)out.size());
+    return ok ? "SAVED IN EXPORTS" : "COULD NOT SAVE";
+}
+inline std::string ImportSettings(const std::string& cfg)
+{
+    std::vector<std::pair<std::string, std::string>> values;
+    const std::string path = SettingsExportPath(cfg);
+    if (!ConfigLines::ForEach(path, [&](const std::string& line) {
+            const std::size_t eq = line.find('=');
+            if (eq != std::string::npos && SettingPortable(line.substr(0, eq), line.substr(eq + 1))) values.push_back({ line.substr(0, eq), line.substr(eq + 1) });
+        }))
+        return "NO FILE IN EXPORTS";
+    if (values.empty()) return "NOTHING TO LOAD";
+    SetConfigValues(cfg, values);
+    fprintf(stderr, "[launcher] settings imported: %s (%d)\n", path.c_str(), (int)values.size());
+    return "LOADED";
 }

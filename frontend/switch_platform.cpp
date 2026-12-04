@@ -340,6 +340,21 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
     auto change = [&](int d) {
         const char* key = page.Change(d);
         if (key && !strncmp(key, "list_", 5)) Launcher::LoadLook(cfgPath, listDir, theme, background);
+        if (key && (!strcmp(key, "!settings_export") || !strcmp(key, "!settings_import")))
+        {
+            const bool imp = key[10] == 'i';
+            const int g = page.group, sel = page.selected;
+            const std::string said = imp ? ImportSettings(cfgPath) : ExportSettings(cfgPath);
+            if (imp)
+            {
+                page.Open(cfgPath, true);
+                if (g == Launcher::SettingsPage::kSearchGroup) page.Search(Launcher::SettingsQuery()); else page.Enter(g);
+                page.selected = std::max(0, std::min(sel, (int)page.items.size() - 1));
+                Launcher::LoadLook(cfgPath, listDir, theme, background);
+            }
+            if (page.selected < (int)page.items.size() && !page.items[page.selected].values.empty()) page.items[page.selected].values[0].second = said;
+            return;
+        }
         if (key && !strcmp(key, "!search")) { guide = false; Launcher::GlassFocus& K = Launcher::Focus(); K.kbFor = 7; K.text = Launcher::SettingsQuery(); K.dialog = 3; K.drow = 0; kbLayer = 0; kbBuild(); return; }
         if (key && !strcmp(key, "!releases")) { page.items[page.selected].values[0].second = "PHONE OR PC"; return; } // (No browser here: the release page is for another device.)
         if (key && !strcmp(key, "!keys"))

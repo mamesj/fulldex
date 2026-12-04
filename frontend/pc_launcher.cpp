@@ -1365,6 +1365,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     };
     // (SSR_LIST_GUIDE=n: the settings open, on group n (-1: the list of groups), for the test picture.)
     if (const char* gd = getenv("SSR_LIST_GUIDE")) { guide = true; page.Open(fo.cfg); if (atoi(gd) >= 0) page.Enter(atoi(gd)); }
+    // (Tests: SSR_TEST_SETTINGS_IO=export or import, as if chosen.)
+    if (const char* io = getenv("SSR_TEST_SETTINGS_IO")) fprintf(stderr, "[test] settings %s: %s\n", io, (io[0] == 'i' ? ImportSettings(fo.cfg) : ExportSettings(fo.cfg)).c_str());
     // (SSR_LIST_SETSEARCH=words: SEARCH SETTINGS' results for them; "#kb": its keyboard open, for the test pictures.)
     if (const char* ss = getenv("SSR_LIST_SETSEARCH"))
     {
@@ -1539,6 +1541,21 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         if (key && !strncmp(key, "list_", 5)) Launcher::LoadLook(fo.cfg, fo.art, theme, background);
         if(key && !strcmp(key,"list_sort"))reorderLibrary();
         if(key && !strcmp(key,"!favourite"))toggleFavourite();
+        if (key && (!strcmp(key, "!settings_export") || !strcmp(key, "!settings_import")))
+        {
+            const bool imp = key[10] == 'i';
+            const int g = page.group, sel = page.selected;
+            const std::string said = imp ? ImportSettings(fo.cfg) : ExportSettings(fo.cfg);
+            if (imp)
+            {
+                page.Open(fo.cfg, true);
+                if (g == Launcher::SettingsPage::kSearchGroup) page.Search(Launcher::SettingsQuery()); else page.Enter(g);
+                page.selected = std::max(0, std::min(sel, (int)page.items.size() - 1));
+                Launcher::LoadLook(fo.cfg, fo.art, theme, background); reorderLibrary();
+            }
+            if (page.selected < (int)page.items.size() && !page.items[page.selected].values.empty()) page.items[page.selected].values[0].second = said;
+            return;
+        }
         if (key && !strcmp(key, "!roms_folder") && Launcher::CanChooseRomFolder()) { pickRomFolder(); return; }
 #if (defined(_WIN32) || defined(__linux__)) && !defined(__ANDROID__)
         if (key && !strcmp(key, "!more_roms")) { pickMoreRoms(); return; }
