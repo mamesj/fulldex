@@ -16484,6 +16484,12 @@ int main(int argc, char** argv)
             {
                 title = loadFromSlot >= 0 && loadFromSlot < 10 ? UiLang::F("LOAD SLOT {0}?", { std::to_string(loadFromSlot + 1) }) : pendingState == undoLoadState ? "UNDO LAST LOAD?" : "LOAD STATE?";
                 note = "Your cartridge save is kept. Saving in the game after loading an older state can still replace newer progress.";
+                // (SHINY HUNT: the wild Pokemon in this battle is shiny, and loading would lose it.)
+                if (companionSnapshot.battlers.size() > 1 && !companionSnapshot.trainerBattle && Companion::Shiny(companionSnapshot.battlers[1]))
+                {
+                    title = "LOSE THIS SHINY?";
+                    note = "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.";
+                }
             }
             if(menuPage == PAGE_SLOT_REPLACE)
             {

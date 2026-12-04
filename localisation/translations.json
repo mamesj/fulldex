@@ -1594,7 +1594,9 @@
       "SHINY FOUND": "VARIOCOLOR ENCONTRADO",
       "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "El variocolor que encontraste y tras cuántos encuentros. Atrápalo antes de cargar un estado o reiniciar.",
       "SHINY CHECK": "DETECTAR VARIOCOLOR",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Se comprueba cada Pokémon salvaje que encuentras, y FullDex avisa cuando uno es variocolor. Por ahora Platino, HeartGold y SoulSilver."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Se comprueba cada Pokémon salvaje que encuentras, y FullDex avisa cuando uno es variocolor. Por ahora Platino, HeartGold y SoulSilver.",
+      "LOSE THIS SHINY?": "¿PERDER ESTE VARIOCOLOR?",
+      "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "El Pokémon salvaje de este combate es variocolor. Cargar un estado ahora lo pierde: atrápalo primero."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3190,7 +3192,9 @@
       "SHINY FOUND": "CROMATICO TROVATO",
       "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "Il cromatico che hai incontrato e dopo quanti incontri. Catturalo prima di caricare uno stato o riavviare.",
       "SHINY CHECK": "CONTROLLO CROMATICI",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Ogni Pokémon selvatico che incontri viene controllato e FullDex avvisa quando è cromatico. Per ora Platino, HeartGold e SoulSilver."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Ogni Pokémon selvatico che incontri viene controllato e FullDex avvisa quando è cromatico. Per ora Platino, HeartGold e SoulSilver.",
+      "LOSE THIS SHINY?": "PERDERE QUESTO CROMATICO?",
+      "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "Il Pokémon selvatico in questa lotta è cromatico. Caricare uno stato ora lo perde: catturalo prima."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4786,7 +4790,9 @@
       "SHINY FOUND": "CHROMATIQUE TROUVÉ",
       "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "Le chromatique rencontré, et après combien de rencontres. Capturez-le avant de charger un état ou de redémarrer.",
       "SHINY CHECK": "DÉTECTION CHROMATIQUE",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Chaque Pokémon sauvage rencontré est vérifié, et FullDex prévient quand il est chromatique. Pour l'instant Platine, HeartGold et SoulSilver."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Chaque Pokémon sauvage rencontré est vérifié, et FullDex prévient quand il est chromatique. Pour l'instant Platine, HeartGold et SoulSilver.",
+      "LOSE THIS SHINY?": "PERDRE CE CHROMATIQUE ?",
+      "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "Le Pokémon sauvage de ce combat est chromatique. Charger un état maintenant le fait perdre : capturez-le d'abord."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6382,7 +6388,9 @@
       "SHINY FOUND": "SHINY GEFUNDEN",
       "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "Das Shiny, das du getroffen hast, und nach wie vielen Begegnungen. Fang es, bevor du einen Spielstand lädst oder neu startest.",
       "SHINY CHECK": "SHINY-PRÜFUNG",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Jedes wilde Pokémon, dem du begegnest, wird geprüft, und FullDex sagt, wenn es ein Shiny ist. Vorerst Platin, HeartGold und SoulSilver."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Jedes wilde Pokémon, dem du begegnest, wird geprüft, und FullDex sagt, wenn es ein Shiny ist. Vorerst Platin, HeartGold und SoulSilver.",
+      "LOSE THIS SHINY?": "DIESES SHINY VERLIEREN?",
+      "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "Das wilde Pokémon in diesem Kampf ist ein Shiny. Lädst du jetzt einen Spielstand, ist es weg: Fang es zuerst."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7978,7 +7986,9 @@
       "SHINY FOUND": "色違いを発見",
       "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "出会った色違いと、何回目の遭遇か。ステートを読み込んだりリセットしたりする前に捕まえましょう。",
       "SHINY CHECK": "色違いチェック",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "出会う野生のポケモンを毎回調べ、色違いならFullDexが知らせます。今はプラチナ、ハートゴールド、ソウルシルバーのみ。"
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "出会う野生のポケモンを毎回調べ、色違いならFullDexが知らせます。今はプラチナ、ハートゴールド、ソウルシルバーのみ。",
+      "LOSE THIS SHINY?": "この色違いを逃しますか?",
+      "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "この戦闘の野生のポケモンは色違いです。今ステートを読み込むと逃します。先に捕まえましょう。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9574,7 +9584,9 @@
       "SHINY FOUND": "이로치 발견",
       "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "만난 이로치와 몇 번째 만남인지. 상태를 불러오거나 리셋하기 전에 잡으세요.",
       "SHINY CHECK": "이로치 확인",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "만나는 야생 포켓몬을 모두 확인하고, 이로치면 FullDex가 알려 줍니다. 지금은 플라티나, 하트골드, 소울실버만."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "만나는 야생 포켓몬을 모두 확인하고, 이로치면 FullDex가 알려 줍니다. 지금은 플라티나, 하트골드, 소울실버만.",
+      "LOSE THIS SHINY?": "이 이로치를 놓칠까요?",
+      "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "이 배틀의 야생 포켓몬은 이로치입니다. 지금 상태를 불러오면 놓칩니다. 먼저 잡으세요."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -11170,7 +11182,9 @@
       "SHINY FOUND": "SHINY ENCONTRADO",
       "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "O shiny que encontrou e após quantos encontros. Apanhe-o antes de carregar um estado ou reiniciar.",
       "SHINY CHECK": "VERIFICAR SHINY",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Cada Pokémon selvagem que encontra é verificado, e o FullDex avisa quando um é shiny. Por agora Platinum, HeartGold e SoulSilver."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Cada Pokémon selvagem que encontra é verificado, e o FullDex avisa quando um é shiny. Por agora Platinum, HeartGold e SoulSilver.",
+      "LOSE THIS SHINY?": "PERDER ESTE SHINY?",
+      "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "O Pokémon selvagem nesta batalha é shiny. Carregar um estado agora perde-o: apanhe-o primeiro."
     }
   }
 }

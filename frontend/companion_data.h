@@ -372,7 +372,8 @@ struct Battler
     uint32_t pid=0,otId=0;bool idKnown=false;
 };
 // Shiny: the two halves of the trainer's ID and of the personality value, XORed, under 8.
-inline bool Shiny(const Battler& m){return m.idKnown&&m.species>0&&(((m.otId>>16)^(m.otId&0xFFFF)^(m.pid>>16)^(m.pid&0xFFFF))<8);}
+inline bool Shiny(const Battler& m){static const bool test=getenv("SSR_TEST_SHINY")!=nullptr; // (tests: every wild one read taken as shiny)
+    if(test&&m.idKnown&&m.species>0)return true;return m.idKnown&&m.species>0&&(((m.otId>>16)^(m.otId&0xFFFF)^(m.pid>>16)^(m.pid&0xFFFF))<8);}
 struct Snapshot
 {
     bool supported=false,ready=false,dexReady=false,locationLive=false,trainerBattle=false;
