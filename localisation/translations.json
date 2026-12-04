@@ -1596,7 +1596,10 @@
       "SHINY CHECK": "DETECTAR VARIOCOLOR",
       "LOSE THIS SHINY?": "¿PERDER ESTE VARIOCOLOR?",
       "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "El Pokémon salvaje de este combate es variocolor. Cargar un estado ahora lo pierde: atrápalo primero.",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "Se comprueba cada Pokémon salvaje que encuentras, y FullDex avisa cuando uno es variocolor. Por ahora Platino, HeartGold, SoulSilver y los juegos de Negro y Blanco."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "Se comprueba cada Pokémon salvaje que encuentras, y FullDex avisa cuando uno es variocolor. Por ahora Platino, HeartGold, SoulSilver y los juegos de Negro y Blanco.",
+      "KNOWS IT": "YA LO SABE",
+      "CAN LEARN": "PUEDE APRENDER",
+      "CAN'T LEARN": "NO PUEDE"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3194,7 +3197,10 @@
       "SHINY CHECK": "CONTROLLO CROMATICI",
       "LOSE THIS SHINY?": "PERDERE QUESTO CROMATICO?",
       "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "Il Pokémon selvatico in questa lotta è cromatico. Caricare uno stato ora lo perde: catturalo prima.",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "Ogni Pokémon selvatico che incontri viene controllato e FullDex avvisa quando è cromatico. Per ora Platino, HeartGold, SoulSilver e i giochi Nero e Bianco."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "Ogni Pokémon selvatico che incontri viene controllato e FullDex avvisa quando è cromatico. Per ora Platino, HeartGold, SoulSilver e i giochi Nero e Bianco.",
+      "KNOWS IT": "LA CONOSCE",
+      "CAN LEARN": "PUÒ IMPARARE",
+      "CAN'T LEARN": "NON PUÒ"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4792,7 +4798,10 @@
       "SHINY CHECK": "DÉTECTION CHROMATIQUE",
       "LOSE THIS SHINY?": "PERDRE CE CHROMATIQUE ?",
       "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "Le Pokémon sauvage de ce combat est chromatique. Charger un état maintenant le fait perdre : capturez-le d'abord.",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "Chaque Pokémon sauvage rencontré est vérifié, et FullDex prévient quand il est chromatique. Pour l'instant Platine, HeartGold, SoulSilver et les jeux Noir et Blanc."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "Chaque Pokémon sauvage rencontré est vérifié, et FullDex prévient quand il est chromatique. Pour l'instant Platine, HeartGold, SoulSilver et les jeux Noir et Blanc.",
+      "KNOWS IT": "LA CONNAÎT",
+      "CAN LEARN": "PEUT APPRENDRE",
+      "CAN'T LEARN": "NE PEUT PAS"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6390,7 +6399,10 @@
       "SHINY CHECK": "SHINY-PRÜFUNG",
       "LOSE THIS SHINY?": "DIESES SHINY VERLIEREN?",
       "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "Das wilde Pokémon in diesem Kampf ist ein Shiny. Lädst du jetzt einen Spielstand, ist es weg: Fang es zuerst.",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "Jedes wilde Pokémon, dem du begegnest, wird geprüft, und FullDex sagt, wenn es ein Shiny ist. Vorerst Platin, HeartGold, SoulSilver und die Spiele Schwarz und Weiß."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "Jedes wilde Pokémon, dem du begegnest, wird geprüft, und FullDex sagt, wenn es ein Shiny ist. Vorerst Platin, HeartGold, SoulSilver und die Spiele Schwarz und Weiß.",
+      "KNOWS IT": "KANN ES SCHON",
+      "CAN LEARN": "KANN ES LERNEN",
+      "CAN'T LEARN": "KANN ES NICHT"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7988,7 +8000,10 @@
       "SHINY CHECK": "色違いチェック",
       "LOSE THIS SHINY?": "この色違いを逃しますか?",
       "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "この戦闘の野生のポケモンは色違いです。今ステートを読み込むと逃します。先に捕まえましょう。",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "出会う野生のポケモンを毎回調べ、色違いならFullDexが知らせます。今はプラチナ、ハートゴールド、ソウルシルバー、ブラック・ホワイトのゲーム。"
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "出会う野生のポケモンを毎回調べ、色違いならFullDexが知らせます。今はプラチナ、ハートゴールド、ソウルシルバー、ブラック・ホワイトのゲーム。",
+      "KNOWS IT": "覚えている",
+      "CAN LEARN": "覚えられる",
+      "CAN'T LEARN": "覚えられない"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9586,7 +9601,10 @@
       "SHINY CHECK": "이로치 확인",
       "LOSE THIS SHINY?": "이 이로치를 놓칠까요?",
       "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "이 배틀의 야생 포켓몬은 이로치입니다. 지금 상태를 불러오면 놓칩니다. 먼저 잡으세요.",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "만나는 야생 포켓몬을 모두 확인하고, 이로치면 FullDex가 알려 줍니다. 지금은 플라티나, 하트골드, 소울실버, 블랙·화이트 게임."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "만나는 야생 포켓몬을 모두 확인하고, 이로치면 FullDex가 알려 줍니다. 지금은 플라티나, 하트골드, 소울실버, 블랙·화이트 게임.",
+      "KNOWS IT": "이미 앎",
+      "CAN LEARN": "배울 수 있음",
+      "CAN'T LEARN": "배울 수 없음"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -11184,7 +11202,10 @@
       "SHINY CHECK": "VERIFICAR SHINY",
       "LOSE THIS SHINY?": "PERDER ESTE SHINY?",
       "The wild Pokemon in this battle is shiny. Loading a state now loses it: catch it first.": "O Pokémon selvagem nesta batalha é shiny. Carregar um estado agora perde-o: apanhe-o primeiro.",
-      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "Cada Pokémon selvagem que encontra é verificado, e o FullDex avisa quando um é shiny. Por agora Platinum, HeartGold, SoulSilver e os jogos Black e White."
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.": "Cada Pokémon selvagem que encontra é verificado, e o FullDex avisa quando um é shiny. Por agora Platinum, HeartGold, SoulSilver e os jogos Black e White.",
+      "KNOWS IT": "JÁ SABE",
+      "CAN LEARN": "PODE APRENDER",
+      "CAN'T LEARN": "NÃO PODE"
     }
   }
 }

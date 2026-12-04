@@ -107,6 +107,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - SHINY HUNT's shiny check works in Black, White, Black 2 and White 2 too.
 - Android without song names allowed: the YOUR MUSIC card shows only while some app's sound is playing, not all the time.
 - CHRISTMAS SNOW falls now, and piles up behind the game list: from a drift along the bottom to the top of the screen over ten minutes on the list, starting again after a game. The cards and buttons stay on top.
+- Companion, Bag: a TM or HM's page lists your party with KNOWS IT, CAN LEARN or CAN'T LEARN for each. Black and White's TMs and HMs now show the move they teach too.
 
 ## FullDex 1.8 (26 November 2026)
 

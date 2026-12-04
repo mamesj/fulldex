@@ -8214,7 +8214,27 @@ int main(int argc, char** argv)
                     int machine=-1;
                     if(m.engine.on&&!m.engine.machines.empty()){for(int i=0;i<(int)m.engine.machineItems.size();i++)if(m.engine.machineItems[i]==companionItem)machine=i;}
                     else if(!m.gen5&&companionItem>=328&&companionItem<=427)machine=companionItem-328;
-                    if(machine>=0&&machine<(int)m.machineMoves.size())row("TEACHES",CleanFont::Title(m.Move(m.machineMoves[machine])));
+                    // (Black and White: TM01-92 and HM01-06 from item 328, TM93-95 at 618.)
+                    else if(m.gen5&&companionItem>=328&&companionItem<=425)machine=companionItem-328;
+                    else if(m.gen5&&companionItem>=618&&companionItem<=620)machine=98+companionItem-618;
+                    if(machine>=0&&machine<(int)m.machineMoves.size())
+                    {
+                        const int move=m.machineMoves[machine];
+                        row("TEACHES",CleanFont::Title(m.Move(move)));
+                        // (Who in the party can learn it, from the ROM's own lists; one that knows it already says so.)
+                        if(!companionSnapshot.party.empty())
+                        {
+                            section("YOUR PARTY",Glass::I_POKEBALL);
+                            for(const auto& mon:companionSnapshot.party)
+                            {
+                                if(mon.egg||mon.species<=0)continue;
+                                const auto can=m.Machines(mon.species);
+                                const bool knows=std::find(mon.moves.begin(),mon.moves.end(),move)!=mon.moves.end();
+                                const bool learns=std::find(can.begin(),can.end(),machine)!=can.end();
+                                row(mon.nickname.empty()?CleanFont::Title(m.Species(mon.species)):mon.nickname,knows?"KNOWS IT":learns?"CAN LEARN":"CAN'T LEARN");
+                            }
+                        }
+                    }
                 }
                 // (Where it is found: given, an item ball or hidden, from each map's scripts and events.)
                 const auto& spots=companionMetadata.ItemSpots(companionItem);
@@ -14589,7 +14609,7 @@ int main(int argc, char** argv)
         // the PAGE_ list) at that frame, counted from the run's start, for pictures of a menu.)
         {
             static int testPageAt=-2,testPage=0;static uint32_t testPageFrames=0;
-            if(testPageAt==-2){testPageAt=-1;if(const char* t=getenv("SSR_TEST_PAGE"))sscanf(t,"%d,%d",&testPageAt,&testPage);if(const char* t=getenv("SSR_TEST_SPECIES"))companionSpecies=std::max(1,atoi(t));
+            if(testPageAt==-2){testPageAt=-1;if(const char* t=getenv("SSR_TEST_PAGE"))sscanf(t,"%d,%d",&testPageAt,&testPage);if(const char* t=getenv("SSR_TEST_SPECIES"))companionSpecies=std::max(1,atoi(t));if(const char* t=getenv("SSR_TEST_ITEM"))companionItem=atoi(t);
                 // (SSR_TEST_ITEM=<item>: ITEM's; SSR_TEST_REF=<kind>,<id>: a reference entry's; SSR_TEST_QUERY=<text>:
                 // SEARCH REFERENCE's search; SSR_TEST_ROW=<text>: the row after the first whose label has that
                 // text chosen, so the page shows it.)
