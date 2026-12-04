@@ -3321,33 +3321,31 @@ int main(int argc, char** argv)
     if (hackProbes) fprintf(stderr, "[recomp] %s: the watched functions at its own addresses\n", hackProbes->title);
     NdsOverlays hackOverlays;
     if (hackProbes) hackOverlays.Open(opt.rom);
-    auto focusProbe = [&](const char* name) {
-        if (hackProbes)
+    // A probe at SoulSilver's section and address, or for such a hack at its own address (none
+    // where the hack changed the function).
+    auto placeProbe = [&](const char* section, unsigned addr) -> int {
+        if (!hackProbes) return rc_add_probe(section, addr);
+        for (unsigned i = 0; i < hackProbes->count; i++)
         {
-            for (unsigned i = 0; i < hackProbes->count; i++)
+            const HackProbes::Probe& hp = hackProbes->probes[i];
+            if (hp.ssAddr != addr || strcmp(hp.section, section)) continue;
+            unsigned char expect[16] = {};
+            unsigned n = 0;
+            if (hp.overlay >= 0)
             {
-                const HackProbes::Probe& hp = hackProbes->probes[i];
-                if (strcmp(hp.name, name)) continue;
-                const char* section = nullptr;
-                for (unsigned j = 0; j < rc_num_focus_syms; j++)
-                    if (!strcmp(rc_focus_syms[j].name, name)) section = rc_focus_syms[j].section;
-                if (!section) return -1;
-                unsigned char expect[16] = {};
-                unsigned n = 0;
-                if (hp.overlay >= 0)
-                {
-                    const auto* ov = hackOverlays.Get((uint32_t)hp.overlay);
-                    if (!ov || hp.addr < ov->ram || hp.addr + 16 > ov->ram + ov->data.size()) return -1;
-                    memcpy(expect, ov->data.data() + (hp.addr - ov->ram), 16);
-                    n = 16;
-                }
-                return rc_add_probe_at(section, hp.addr, 1, expect, n);
+                const auto* ov = hackOverlays.Get((uint32_t)hp.overlay);
+                if (!ov || hp.addr < ov->ram || hp.addr + 16 > ov->ram + ov->data.size()) return -1;
+                memcpy(expect, ov->data.data() + (hp.addr - ov->ram), 16);
+                n = 16;
             }
-            return -1;
+            return rc_add_probe_at(section, hp.addr, 1, expect, n);
         }
+        return -1;
+    };
+    auto focusProbe = [&](const char* name) {
         for (unsigned i = 0; i < rc_num_focus_syms; i++)
             if (!strcmp(rc_focus_syms[i].name, name))
-                return rc_add_probe(rc_focus_syms[i].section, rc_focus_syms[i].execAddr);
+                return placeProbe(rc_focus_syms[i].section, rc_focus_syms[i].execAddr);
         return -1;
     };
     const int probeStartMenu = focusProbe("Task_StartMenu");
@@ -3467,12 +3465,12 @@ int main(int argc, char** argv)
     std::vector<std::pair<const char*, int>> appMainProbes; // the per-frame functions alone
     for (unsigned i = 0; i < rc_num_apps; i++)
     {
-        appProbes.emplace_back(rc_apps[i].name, rc_add_probe(rc_apps[i].section, rc_apps[i].execAddr));
+        appProbes.emplace_back(rc_apps[i].name, placeProbe(rc_apps[i].section, rc_apps[i].execAddr));
         appMainProbes.push_back(appProbes.back());
         if (rc_apps[i].initAddr)
-            appProbes.emplace_back(rc_apps[i].name, rc_add_probe(rc_apps[i].initSection, rc_apps[i].initAddr));
+            appProbes.emplace_back(rc_apps[i].name, placeProbe(rc_apps[i].initSection, rc_apps[i].initAddr));
         if (rc_apps[i].exitAddr)
-            appProbes.emplace_back(rc_apps[i].name, rc_add_probe(rc_apps[i].exitSection, rc_apps[i].exitAddr));
+            appProbes.emplace_back(rc_apps[i].name, placeProbe(rc_apps[i].exitSection, rc_apps[i].exitAddr));
     }
     // The application's per-frame function alone, without its start and end: what the test
     // options that wait for a battle (--battle-mash, --nav-stop-on-battle) go by.
