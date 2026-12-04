@@ -636,6 +636,16 @@ static bool FlushSave(const std::string& path)
 #else
     // std::filesystem::rename replaces an existing file on Windows too (plain rename()
     // fails there when the target exists, which kept every save after the first).
+#ifdef _WIN32
+    // (Windows: the rename itself is on the disk before this returns (write-through), so a power
+    // cut just after a save keeps the new one, not the one before.)
+    if (!MoveFileExW(std::filesystem::path(tmp).wstring().c_str(), std::filesystem::path(path).wstring().c_str(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+    {
+        fprintf(stderr, "cannot write save %s: error %lu\n", path.c_str(), (unsigned long)GetLastError());
+        return false;
+    }
+#else
     std::error_code err;
     std::filesystem::rename(tmp, path, err);
     if (err)
@@ -643,6 +653,7 @@ static bool FlushSave(const std::string& path)
         fprintf(stderr, "cannot write save %s: %s\n", path.c_str(), err.message().c_str());
         return false;
     }
+#endif
 #endif
 #if defined(__linux__)
     // Persist the directory entry after replacing the file. Leave the save dirty on error
@@ -16721,6 +16732,7 @@ int main(int argc, char** argv)
     };
     exitStep("saving");
     saveAutomatic();
+    if (getenv("SSR_TEST_FLUSH")) Host::SaveIsDirty = true; // (tests: the save written on the way out)
     if (!opt.noSave && !FlushSave(opt.save) && !opt.headless)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "FullDex save failed",
             "Your latest progress could not be written reliably. Check disk space and save-folder permissions. Keep the save and .tmp files for recovery.", window);
