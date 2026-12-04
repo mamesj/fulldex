@@ -48,6 +48,7 @@
 #undef STB_IMAGE_IMPLEMENTATION
 #include "launcher.h"
 #include "diagnostics.h" // (REPORT A BUG: the version, the device and the end of game.log)
+#include "crash_note.h" // (crash.txt beside game.log when FullDex stops unexpectedly)
 #include "n3ds.h" // (Omega Ruby and Alpha Sapphire: listed and started)
 #include "now_playing.h" // (the music bar on the home screen)
 #include "discord_presence.h" // (Discord shows "In the launcher" or the game being played; needs an Application ID)
@@ -1014,6 +1015,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         note = "FOLDERS TIDIED: SAVES, STATES, CHEATS AND SETTINGS EACH HAVE ONE. SETTINGS TO UNDO.";
         SetConfigValues(fo.cfg, { { "folders_moved", "shown" } });
     }
+    // (FullDex stopped unexpectedly last time: said once; REPORT A BUG includes crash.txt.)
+    if (note.empty() && CrashNote::TakeNote(fo.dir + "/crash.txt")) { note = "FULLDEX CLOSED UNEXPECTEDLY LAST TIME. REPORT A BUG IN SUPPORT HAS THE DETAILS"; }
     // (A 3DS file with the ROMs that is not listed: why, #155.)
     if (note.empty() && !N3ds::SkipNote().empty()) note = N3ds::SkipNote();
     if (getenv("SSR_TEST_FOLDERS_SWITCH")) note = SwitchFolders(fo, games); // (tests: the FOLDERS option chosen once)
@@ -4722,7 +4725,9 @@ bool Start(int& argc, char**& argv)
     }
     if (freopen(logPath.c_str(), "w", stderr)) setvbuf(stderr, nullptr, _IOLBF, 0);
     Diagnostics::SetLogPath(logPath);
+    CrashNote::Install(fo.dir + "/crash.txt", FULLDEX_VERSION);
     fprintf(stderr, "[launcher] FullDex %s\n", FULLDEX_VERSION);
+    if (getenv("SSR_TEST_CRASH")) { fflush(stderr); *(volatile int*)nullptr = 1; } // (tests: crash.txt written)
     fprintf(stderr, "[launcher] folder %s\n", fo.dir.c_str());
     if (fo.saves != fo.dir + "/saves") fprintf(stderr, "[launcher] saves folder %s\n", fo.saves.c_str()); // (SAVES FOLDER, or the phone's ROM folder)
     ResolveFolders(fo, true);

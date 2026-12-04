@@ -91,6 +91,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **Readable on a light background**: the game list's heading, its count and the empty list's line turn dark on a light background of your own, as the hint labels do.
 - **SEARCH SETTINGS on the Switch too**, with its own on-screen keyboard (+ searches, B goes back to the settings).
 - Resume after closing never goes back over a save that changed since: if the save file is different (another device, a restored backup), the game starts from the save and says why.
+- When FullDex closes unexpectedly it writes crash.txt beside game.log; the game list says so once on the next start, and Report A Bug includes it.
 
 ## FullDex 1.8 (26 November 2026)
 
