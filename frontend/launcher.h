@@ -1449,55 +1449,94 @@ inline bool SnowNow()
     const struct tm* tm = std::localtime(&now);
     return tm && tm->tm_mon == 11;
 }
-// The snow, drawn into the background once (it is kept with it: nothing moves, so the list is
-// not drawn again for it and a phone's battery is spared): flakes of every size, a few of them
-// six-armed, thinner towards the top, and a drift along the bottom.
-inline void DrawSnow(std::vector<uint32_t>& px, int w, int h)
+// The snow's clock: minutes on the game list since it opened, or since a game was last started
+// (SnowReset). The pile rises over ten minutes to the top of the screen, behind the cards.
+// SSR_LIST_SNOWMIN (tests) says how many minutes it has been.
+inline std::chrono::steady_clock::time_point& SnowStart() { static auto t = std::chrono::steady_clock::now(); return t; }
+inline void SnowReset() { SnowStart() = std::chrono::steady_clock::now(); }
+inline float SnowSeconds()
+{
+    if (const char* t = getenv("SSR_LIST_SNOWSEC")) return (float)atof(t); // (tests: the falling snow at this moment)
+    return std::chrono::duration<float>(std::chrono::steady_clock::now() - SnowStart()).count();
+}
+inline float SnowPile()
+{
+    const float minutes = getenv("SSR_LIST_SNOWMIN") ? (float)atof(getenv("SSR_LIST_SNOWMIN")) : SnowSeconds() / 60.0f;
+    return std::max(0.0f, std::min(1.0f, minutes / 10.0f));
+}
+// (The pile changes the background in 120 steps, one every five seconds: each makes the list's glass again.)
+inline int SnowStep() { return SnowNow() ? (int)(SnowPile() * 120.0f) : -1; }
+// The pile's top at column x (rows from the top): a gentle drift at first, the whole height at ten minutes.
+inline float SnowTop(int x, int w, int h, float pile)
+{
+    const float u = std::max(1.0f, std::min(w, h) / 720.0f);
+    const float base = std::max(4.0f, h * 0.06f), level = base + pile * (h - base);
+    const float wave = 0.55f + 0.25f * std::sin(x / (90.0f * u)) + 0.2f * std::sin(x / (37.0f * u) + 1.3f);
+    const float lumps = 0.5f + 0.5f * std::sin(x / (23.0f * u) + 0.7f) * std::sin(x / (61.0f * u));
+    return h - level + (base * 0.5f + pile * 18.0f * u) * (0.55f - wave) * 2.0f - pile * 6.0f * u * lumps;
+}
+inline void SnowBlend(uint32_t& p, float a)
+{
+    a = std::min(1.0f, a);
+    const int r = (int)((p >> 16 & 255) * (1 - a) + 0xF4 * a), g = (int)((p >> 8 & 255) * (1 - a) + 0xF8 * a), b = (int)((p & 255) * (1 - a) + 0xFF * a);
+    p = 0xFF000000u | (uint32_t)r << 16 | (uint32_t)g << 8 | (uint32_t)b;
+}
+// The pile, into the background (behind the cards, so they stay as they are and can be used).
+inline void DrawSnow(std::vector<uint32_t>& px, int w, int h, float pile)
 {
     if (w <= 0 || h <= 0 || px.size() != (size_t)w * h) return;
     const float u = std::max(1.0f, std::min(w, h) / 720.0f);
-    uint32_t seed = 0x5EA50D1Du;
-    auto rnd = [&]() { seed = seed * 1664525u + 1013904223u; return (float)(seed >> 8) / 16777216.0f; };
-    auto blend = [&](int x, int y, float a) {
-        if (x < 0 || y < 0 || x >= w || y >= h || a <= 0) return;
-        a = std::min(1.0f, a);
-        uint32_t& p = px[(size_t)y * w + x];
-        const int r = (int)((p >> 16 & 255) * (1 - a) + 0xF4 * a), g = (int)((p >> 8 & 255) * (1 - a) + 0xF8 * a), b = (int)((p & 255) * (1 - a) + 0xFF * a);
-        p = 0xFF000000u | (uint32_t)r << 16 | (uint32_t)g << 8 | (uint32_t)b;
-    };
-    // (The drift: a soft white rise along the bottom, in gentle waves.)
-    const int dh = std::max(4, (int)(h * 0.06f));
     for (int x = 0; x < w; x++)
     {
-        const float wave = 0.55f + 0.25f * std::sin(x / (90.0f * u)) + 0.2f * std::sin(x / (37.0f * u) + 1.3f);
-        const int top = h - (int)(dh * wave);
+        const int top = (int)SnowTop(x, w, h, pile);
         for (int y = std::max(0, top - (int)(6 * u)); y < h; y++)
-            blend(x, y, y < top ? 0.35f * (1 - (top - y) / (6.0f * u)) : 0.35f + 0.4f * (float)(y - top) / std::max(1, h - top));
+            if (y >= 0)
+                SnowBlend(px[(size_t)y * w + x], y < top ? 0.35f * (1 - (top - y) / (6.0f * u)) : 0.35f + 0.3f * std::min(1.0f, (float)(y - top) / std::max(1.0f, h * 0.25f)));
     }
-    const int n = std::max(40, (int)((float)w * h / (4200.0f * u * u)));
+}
+// The falling snow, over the finished picture but only where the background shows (never over a
+// card, a button or text): flakes of every size drifting down, a few six-armed, gone into the pile.
+inline void DrawSnowFlakes(Canvas& c)
+{
+    if (!SnowNow() || c.w <= 0 || c.h <= 0 || c.backdrop.size() != c.px.size()) return;
+    const int w = c.w, h = c.h;
+    const float u = std::max(1.0f, std::min(w, h) / 720.0f), t = SnowSeconds(), pile = SnowPile();
+    const int n = std::max(30, (int)((float)w * h / (6000.0f * u * u)));
+    uint32_t seed = 0x5EA50D1Du;
+    auto rnd = [&]() { seed = seed * 1664525u + 1013904223u; return (float)(seed >> 8) / 16777216.0f; };
     for (int i = 0; i < n; i++)
     {
-        const float fx = rnd() * w, fy = rnd() * h, big = rnd();
-        // (Fewer near the top, where the page's title is.)
-        if (fy < h * 0.18f && rnd() < 0.6f) continue;
-        const float r = (0.8f + big * big * big * 2.6f) * u, a = 0.30f + rnd() * 0.45f;
-        const int x0 = (int)(fx - r - 1), x1 = (int)(fx + r + 1), y0 = (int)(fy - r - 1), y1 = (int)(fy + r + 1);
-        for (int y = y0; y <= y1; y++)
-            for (int x = x0; x <= x1; x++)
+        const float x0 = rnd() * w, phase = rnd(), big = rnd(), sway = rnd();
+        const float r = (0.8f + big * big * big * 2.4f) * u, speed = (22.0f + big * 38.0f + sway * 10.0f) * u;
+        const float span = h + 20 * u;
+        const float fy = std::fmod(phase * span + t * speed, span) - 10 * u;
+        const float fx = x0 + std::sin(t * (0.4f + sway * 0.6f) + phase * 6.283f) * (8.0f + big * 10.0f) * u;
+        const int col = std::max(0, std::min(w - 1, (int)fx));
+        if (fy > SnowTop(col, w, h, pile) + r) continue; // (landed: part of the pile now)
+        const float a = 0.35f + big * 0.4f;
+        const int xa = (int)(fx - r - 1), xb = (int)(fx + r + 1), ya = (int)(fy - r - 1), yb = (int)(fy + r + 1);
+        auto dot = [&](int x, int y, float al) {
+            if (x < 0 || y < 0 || x >= w || y >= h || al <= 0) return;
+            const size_t k = (size_t)y * w + x;
+            if (c.px[k] != c.backdrop[k]) return; // (something is drawn there: the snow stays behind it)
+            uint32_t p = c.px[k]; SnowBlend(p, al); c.px[k] = p;
+        };
+        for (int y = ya; y <= yb; y++)
+            for (int x = xa; x <= xb; x++)
             {
                 const float d = std::sqrt((x + 0.5f - fx) * (x + 0.5f - fx) + (y + 0.5f - fy) * (y + 0.5f - fy));
-                blend(x, y, a * std::max(0.0f, std::min(1.0f, r - d + 0.5f)) * (d < r * 0.5f ? 1.0f : 0.8f));
+                dot(x, y, a * std::max(0.0f, std::min(1.0f, r - d + 0.5f)));
             }
-        // (One in eleven a crystal: three lines through it, six arms.)
         if (i % 11 == 0)
         {
-            const float arm = r * 3.2f + 3 * u;
+            const float arm = r * 3.2f + 3 * u, spin = t * 0.5f * (sway - 0.5f);
             for (int k = 0; k < 3; k++)
             {
-                const float an = k * 1.0472f + 0.3f, dx = std::cos(an), dy = std::sin(an);
-                for (float t = -arm; t <= arm; t += 0.5f) blend((int)(fx + dx * t), (int)(fy + dy * t), a * 0.55f * (1 - std::fabs(t) / (arm * 1.15f)));
+                const float an = k * 1.0472f + 0.3f + spin, dx = std::cos(an), dy = std::sin(an);
+                for (float q = -arm; q <= arm; q += 0.5f) dot((int)(fx + dx * q), (int)(fy + dy * q), a * 0.55f * (1 - std::fabs(q) / (arm * 1.15f)));
             }
         }
+        Glass::Mark(c, xa - (int)(4 * r), ya - (int)(4 * r), xb + (int)(4 * r), yb + (int)(4 * r));
     }
 }
 // The list's look from the settings file (COLOUR, BACKGROUND): the picture read from `folder`
@@ -2535,7 +2574,7 @@ inline void LookSave()
 }
 // The background: the chosen game's picture, blurred as the pause menu blurs the paused game
 // (made again only when the game or the window changes); a calm blue without one.
-inline void GlassBackdrop(Canvas& c, const Game* g)
+inline bool GlassBackdropBase(Canvas& c, const Game* g)
 {
     static std::string key;
     static int kw = 0, kh = 0;
@@ -2545,10 +2584,10 @@ inline void GlassBackdrop(Canvas& c, const Game* g)
     const std::string k = !custom && !plain && g && !g->art.empty() ? g->rom + "#" + std::to_string(g->art[(size_t)Art * Art / 2 + Art / 2]) : std::string();
     const bool snow = SnowNow();
     const std::string kk = k + "|" + lp.backdrop + "|" + std::to_string(lp.blur) + "|" + std::to_string(lp.dim) + "|" + lp.col[5] + "|" + lp.pic[5] + "|" + HubDir() + (snow ? "|snow" : "");
-    if (kk == key && kw == c.w && kh == c.h && c.backdrop.size() == (size_t)c.w * c.h) return;
+    if (kk == key && kw == c.w && kh == c.h && c.backdrop.size() == (size_t)c.w * c.h) return false;
     key = kk; kw = c.w; kh = c.h;
     // (A colour of the player's own: just that, as chosen.)
-    if (custom && !own) { c.backdrop.assign((size_t)c.w * c.h, LookRgb(5)); if (snow) DrawSnow(c.backdrop, c.w, c.h); return; }
+    if (custom && !own) { c.backdrop.assign((size_t)c.w * c.h, LookRgb(5)); return true; }
     std::vector<uint32_t> src((size_t)c.w * c.h);
     // (Your picture: read once, again when it changes; then only blurred and dimmed as chosen.)
     static Glass::Picture pic;
@@ -2597,7 +2636,21 @@ inline void GlassBackdrop(Canvas& c, const Game* g)
                 src[(size_t)y * c.w + x] = 0xFF000000u | (r << 16) | (gg << 8) | b;
             }
     Glass::MakeBackdrop(c.backdrop, src.data(), c.w, c.h, Look().blur, Look().dim);
-    if (snow) DrawSnow(c.backdrop, c.w, c.h);
+    return true;
+}
+inline void GlassBackdrop(Canvas& c, const Game* g)
+{
+    // (CHRISTMAS SNOW: the background as made, kept; the pile drawn over a copy of it each step.)
+    static std::vector<uint32_t> plain;
+    static int step = -2;
+    const bool made = GlassBackdropBase(c, g);
+    if (made) plain = c.backdrop;
+    const int now = SnowStep();
+    if (!made && now == step) return;
+    step = now;
+    if (plain.size() != c.backdrop.size()) return;
+    c.backdrop = plain;
+    if (now >= 0) DrawSnow(c.backdrop, c.w, c.h, SnowPile());
 }
 
 // The ROMs page's list: every ROM found, those taken off the list too (hidden), with the player's names
@@ -7562,6 +7615,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         key += "/diag" + std::to_string(DiagnosticsDone() ? DiagnosticsResult() : 0) + (DiagnosticsPressed() ? "p" : "");
     if (Focus().page >= 0) key += "/scroll" + std::to_string(Focus().dScroll) + "," + std::to_string(Focus().rScroll) + "," + std::to_string(Focus().nScroll);
     key += GridOnly() ? "/grid-only" : "/banner";
+    key += "/snow" + std::to_string(SnowStep());
     for (const Game& g : games) key += "|" + g.rom + g.customName + (g.favourite ? "*" : "") + sig(g) + (g.soonAt ? ComingSoonText(g) : std::string());
     static std::vector<uint32_t> base;
     static std::string baseKey;

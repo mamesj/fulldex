@@ -106,6 +106,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - GBA games: RETRY LAST BATTLE, as the DS games have it: the start of the last battle is kept, and LOAD shows it as a pill over the slots.
 - SHINY HUNT's shiny check works in Black, White, Black 2 and White 2 too.
 - Android without song names allowed: the YOUR MUSIC card shows only while some app's sound is playing, not all the time.
+- CHRISTMAS SNOW falls now, and piles up behind the game list: from a drift along the bottom to the top of the screen over ten minutes on the list, starting again after a game. The cards and buttons stay on top.
 
 ## FullDex 1.8 (26 November 2026)
 

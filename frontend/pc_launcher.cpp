@@ -878,6 +878,7 @@ static bool KeyDirMove()
 }
 int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool& fullscreen, int winW, int winH)
 {
+    Launcher::SnowReset(); // (CHRISTMAS SNOW: the pile starts again each time the list opens, after a game too)
 #if !defined(SSR_PHONE) && !defined(__SWITCH__)
     // The Steam account/shortcuts path is found once at load and kept in settings.cfg; the
     // game menu's label is drawn every frame and must not touch Steam's folders there.
@@ -4100,6 +4101,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             else n3dsReadyAt = 0;
         }
 #endif
+        Launcher::DrawSnowFlakes(canvas); // (CHRISTMAS SNOW: falling, behind whatever is drawn)
         SDL_SetRenderDrawColor(renderer, 16, 16, 16, 255);
         if (!texture || SDL_UpdateTexture(texture, nullptr, canvas.px.data(), canvas.w * 4) != 0 ||
             SDL_RenderClear(renderer) != 0 || SDL_RenderCopy(renderer, texture, nullptr,

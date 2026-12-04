@@ -232,6 +232,7 @@ static void FillUpdateStatus(bool working)
 
 int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std::string& cfgPath, int autoFrames = 0)
 {
+    Launcher::SnowReset(); // (CHRISTMAS SNOW: the pile starts again each time the list opens, after a game too)
     bool pageUpdateWork = false; // (Check Now / Install Now on the Updates page: done at the next pass)
     Framebuffer fb;
     if (R_FAILED(framebufferCreate(&fb, nwindowGetDefault(), 1280, 720, PIXEL_FORMAT_RGBA_8888, 2))) return selected;
@@ -1251,6 +1252,7 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
             if (guide && !keysOpen && !Launcher::Glassy(canvas)) button(8 * s, "< BACK", false); // (the glass page has its own)
             else if (!guide && !Launcher::Glassy(canvas)) button(canvas.w - 8 * s - Canvas::TextWidth("SETTINGS", s), "SETTINGS", onSettings);
         }
+        Launcher::DrawSnowFlakes(canvas); // (CHRISTMAS SNOW: falling, behind whatever is drawn)
         u32 stride;
         u32* out = (u32*)framebufferBegin(&fb, &stride);
         for (int y = 0; y < 720; y++)
