@@ -7226,9 +7226,18 @@ int main(int argc, char** argv)
         }
         else if (menuPage == PAGE_HUB_CHEATS)
         {
+            settingsPage(Glass::I_CHEATS);
             add(M_CHEATS, "CHEATS", cheats.On() ? std::to_string(cheats.On()) + " ON" : "");
-            if (exclusives.Supported()) add(M_BOTHVER, "OTHER VERSION POKEMON", onOff(exclusives.on));
-            add(M_BACK, "BACK", "");
+            {
+                MenuItem& it = menu.items.back();
+                it.kind = Menu::K_LINK; it.icon = Glass::I_CHEATS;
+                it.desc = "Turn the game's codes on and off, or search for one by name.";
+                it.tip = "Achievements are not followed while a code is on.";
+            }
+            if (exclusives.Supported())
+                toggle(M_BOTHVER, "OTHER VERSION POKEMON", Glass::I_POKEBALL, Menu::P_NONE, exclusives.on,
+                       "Wild Pok\xC3\xA9mon of both versions appear, so ones only found in the other version can be caught here.",
+                       "Turn it off to play this version as it came.");
         }
         else if (menuPage == PAGE_HUB_SETTINGS)
         {
@@ -7289,9 +7298,21 @@ int main(int argc, char** argv)
         }
         else if (menuPage == PAGE_HUB_QUIT)
         {
+            settingsPage(Glass::I_POWER);
             add(M_QUIT, "QUIT GAME", "");
+            {
+                MenuItem& it = menu.items.back();
+                it.kind = Menu::K_LINK; it.icon = Glass::I_POWER;
+                it.desc = "Back to the game list.";
+                it.tip = "Progress since your last save in the game is lost. You are asked first.";
+            }
             add(M_RESET, "RESET GAME", "");
-            add(M_BACK, "BACK", "");
+            {
+                MenuItem& it = menu.items.back();
+                it.kind = Menu::K_LINK; it.icon = Glass::I_REWIND;
+                it.desc = "Back to the game's title screen.";
+                it.tip = "Progress since your last save in the game is lost. You are asked first.";
+            }
         }
         else if (menuPage == PAGE_QUIT_CONFIRM)
         {
@@ -7522,11 +7543,15 @@ int main(int argc, char** argv)
         }
         else if(menuPage==PAGE_QUICK_ACTIONS)
         {
+            settingsPage(Glass::I_SPARKLE);
+            const char* when="Only while you are walking around: not in a battle, a talk or a scene.";
             add(M_OPEN_PC,"OPEN PC","");
-            if(flyGame.Supported()||freeFlight.supported)add(M_FLY,"FLY","");
-            add(M_NOTHING,"ONLY WHILE THE FIELD IS FREE","",true);
-            add(M_NOTHING,"OTHER ACTIONS NEED FURTHER MAPPING","",true);
-            add(M_BACK,"BACK","");
+            {MenuItem& it=menu.items.back();it.kind=Menu::K_LINK;it.icon=Glass::I_CHIP;it.desc="Your PC's boxes from anywhere, as a Pok\xC3\xA9mon Center's PC.";it.tip=when;}
+            if(flyGame.Supported()||freeFlight.supported)
+            {
+                add(M_FLY,"FLY","");
+                MenuItem& it=menu.items.back();it.kind=Menu::K_LINK;it.icon=Glass::I_GLOBE;it.desc="Fly to a town you have been to, or freely over the map.";it.tip=when;
+            }
         }
         else if(menuPage==PAGE_NUZLOCKE)
         {
@@ -8889,11 +8914,18 @@ int main(int argc, char** argv)
             {
                 settingsPage(Glass::I_POKEBALL);
                 menu.headerNote=companionMetadata.PlaceName(companionSnapshot.map);
-                section("WILD POKEMON",Glass::I_POKEBALL);
-                auto entries=companionMetadata.EncounterLines(companionSnapshot.map);
+                // (A section for each way they are met (grass, surf, each rod), each Pokemon with its levels.)
+                const auto entries=companionMetadata.Encounters(companionSnapshot.map);
                 const char* about="From your game's encounter tables, for every time of day and season. Special and scripted encounters are not included.";
-                if(entries.empty())info("YOUR GAME LISTS NO WILD POKEMON FOR THIS MAP.","NONE LISTED HERE");
-                for(const auto& entry:entries){add(M_NOTHING,entry.c_str(),"",true);menu.items.back().kind=Menu::K_PLAIN;menu.items.back().desc=about;}
+                if(entries.empty()){section("WILD POKEMON",Glass::I_POKEBALL);info("YOUR GAME LISTS NO WILD POKEMON FOR THIS MAP.","NONE LISTED HERE");}
+                std::string method="\x01";
+                for(const auto& entry:entries)
+                {
+                    if(entry.method!=method){method=entry.method;section(method.c_str(),Glass::I_POKEBALL);}
+                    const std::string lv=entry.low?(UiLang::Tr("LV")+" "+std::to_string(entry.low)+(entry.high!=entry.low?"-"+std::to_string(entry.high):"")):UiLang::Tr("LEVEL VARIES");
+                    add(M_NOTHING,companionMetadata.Species(entry.species).c_str(),lv,true);
+                    menu.items.back().kind=Menu::K_PLAIN;menu.items.back().desc=about;
+                }
             }
             else if(menuPage == PAGE_CLOCATION)
             {
@@ -8978,17 +9010,22 @@ int main(int argc, char** argv)
         else if (menuPage == PAGE_MATCHUPS)
         {
             // (A game whose own chart was read from its ROM, an HG-Engine hack's with the Fairy type: that one.)
-            add(M_NOTHING, CompanionTypes::romChart.empty() ? "MANUAL TYPE CHART - GEN 3-5" : "THIS GAME'S OWN TYPE CHART", "", true);
-            add(M_NOTHING, "NO ABILITIES / ITEMS / MOVE EXCEPTIONS", "", true);
-            add(M_TYPE1, "DEFENDER TYPE 1", CompanionTypes::Name(companionType1));
-            add(M_TYPE2, "DEFENDER TYPE 2", CompanionTypes::Name(companionType2));
+            settingsPage(Glass::I_INFO);
+            const char* about = CompanionTypes::romChart.empty()
+                ? "How hard each type of attack hits a Pok\xC3\xA9mon of the types chosen, by the games' own chart. Abilities, items and special moves are not counted."
+                : "How hard each type of attack hits a Pok\xC3\xA9mon of the types chosen, by this game's own chart. Abilities, items and special moves are not counted.";
+            section("DEFENDER", Glass::I_POKEBALL);
+            picker(M_TYPE1, "TYPE 1", Glass::I_POKEBALL, Menu::P_NONE, { CompanionTypes::Name(companionType1) }, 0, about, "Left and right change it.");
+            picker(M_TYPE2, "TYPE 2", Glass::I_POKEBALL, Menu::P_NONE, { CompanionTypes::Name(companionType2) }, 0, about, "Left and right change it.");
+            section("ATTACKS", Glass::I_GAUGE);
             for (int attack = 0; attack < 18; ++attack)
             {
                 if (!CompanionTypes::Valid(attack)) continue;
                 add(M_NOTHING, CompanionTypes::Name(attack),
                     CompanionTypes::Label(CompanionTypes::Multiplier(attack, companionType1, companionType2)), true);
+                menu.items.back().kind = Menu::K_PLAIN;
+                menu.items.back().desc = about;
             }
-            add(M_BACK, "BACK", "");
         }
         else if (menuPage == PAGE_CHEATS)
         {
@@ -9146,7 +9183,11 @@ int main(int argc, char** argv)
         }
         else if (menuPage == PAGE_CINFO)
         {
-            add(M_NOTHING, "GAME", cheats.code, true);
+            {
+                std::string code = cheats.code;
+                for (char& ch : code) ch = (char)std::toupper((unsigned char)ch);
+                add(M_NOTHING, "GAME", code, true);
+            }
             add(M_NOTHING, "CODES FOUND", std::to_string(cheats.items.size()), true);
             for (const auto& source:cheats.sources)
                 for(const auto& l:Cheats::Lines("LOADED: "+Cheats::Shown(source,4096)))add(M_NOTHING,l.c_str(),"",true);

@@ -2549,9 +2549,37 @@ inline void Menu::DrawSettings(Canvas& c, const std::string& title, const std::s
         Glass::DrawIcon(c, it.icon, (float)cx, cy + d * 0.5f, 30 * k, GlassText);
         if (!it.value.empty()) TCentred(c, cx, cy + d + K(40), it.value, K(20), GlassText, true);
     }
-    else if (it.kind != K_BACK && !it.value.empty() && regionBottom - regionTop > K(40))
+    else if (it.kind == K_PICKER && it.choices.size() > 1 && regionBottom - regionTop > K(60))
     {
-        // (No pictures, as for LANGUAGE: the choice on now, large.)
+        // (No pictures, as for LANGUAGE: the choices as a list, the one on now lit, each to tap; a long list
+        // shown round the one on now. Not the value alone: the row says that already.)
+        const int n = (int)it.choices.size(), rowH = K(32), gap = K(6);
+        const int fit = std::max(1, (regionBottom - regionTop + gap) / (rowH + gap));
+        const int show = std::min(n, std::min(fit, 9));
+        const int first = std::clamp(it.choice - show / 2, 0, n - show);
+        const int total = show * rowH + (show - 1) * gap;
+        int ly = regionTop + std::max(0, (regionBottom - regionTop - total) / 2);
+        const int lw = std::min(innerW, K(260)), lx = pvX + (pvW - lw) / 2;
+        for (int i = first; i < first + show; i++)
+        {
+            const bool on = i == it.choice;
+            if (on && !it.disabled) GlowRound(c, lx - K(3), ly - K(3), lw + K(6), rowH + K(6), rowH * 0.5f, k);
+            Glass::Round(c, lx, ly, lw, rowH, rowH * 0.5f, on ? Pill : PillOff, on ? PillEdge : PillOffEdge, std::max(1.0f, k));
+            int lpx = K(15);
+            while (lpx > 8 && W(it.choices[i], lpx, on) + K(24) > lw) lpx--;
+            TCentred(c, lx + lw / 2, ly + rowH / 2 + lpx * 7 / 20, it.choices[i], lpx, on ? PillInk : 0xFFDCE2EA, on);
+            if (!it.disabled)
+            {
+                const std::array<int, 5> r{ lx, ly, lw, rowH, i };
+                pickRects.push_back(r);
+                parts.push_back({r[0], r[1], r[2], r[3], UiInput::Intent::Set, selected, i});
+            }
+            ly += rowH + gap;
+        }
+    }
+    else if (it.kind == K_LINK && !it.value.empty() && regionBottom - regionTop > K(40))
+    {
+        // (A page to open with a value, as WHERE YOU ARE: the value, large.)
         const int vpx = K(22), lw = W(it.value, vpx, true) + K(44), lh = K(42);
         const int cx = pvX + pvW / 2, cy = regionTop + (regionBottom - regionTop - lh) / 2;
         Glass::Round(c, cx - lw / 2, cy, lw, lh, lh * 0.5f, Pill, PillEdge, std::max(1.0f, k));
