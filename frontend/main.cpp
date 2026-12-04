@@ -12993,10 +12993,22 @@ int main(int argc, char** argv)
                 }
                 return n * 8 * 2 > wideImage.h;
             };
+            // The picture is BG3 or BG2 as a bitmap, as GPU2D_Soft's EdgeFlat finds it. (The 3D layer, BG0, shown in
+            // front of it: what the 3D draws lies over the picture, beside the screen too, WideImage::liveOver. BG0
+            // is in front of BG2 and BG3 at the same priority. Where the 4:3 view for such pictures is, the games
+            // whose functions are watched.)
+            const auto& u = nds->GPU.GPU2D_A;
+            const int dmode = u.DispCnt & 7;
+            const bool bg3 = (u.DispCnt & 0x0800) && dmode >= 3 && dmode <= 5 && (u.BGCnt[3] & 0x80);
+            const bool bg2 = (u.DispCnt & 0x0400) && ((dmode == 5 && (u.BGCnt[2] & 0x80)) || dmode == 6);
+            const bool liveOver = funcWatchOn && scene.wide && topUnitOf() == 0 && (u.DispCnt & 0x0108) == 0x0108 && (bg3 || bg2) &&
+                (u.BGCnt[0] & 3) <= (u.BGCnt[bg3 ? 3 : 2] & 3);
             // (Not again until half a second after a still picture: a trainer's cut-in flashes white for a quarter of a
-            // second between its pictures, the 3D white across the view, which was held instead of the room.)
+            // second between its pictures, the 3D white across the view, which was held instead of the room. Nor while
+            // the 3D is in front of such a picture: that 3D is the cut-in's or the badge's, not the world, and the
+            // badge's case was held instead of the field.)
             if (scene.wide && !scene.narrow && wideImage.pixels && !wideImage.placed && wideImage.w > 0 && wideImage.h > 0 &&
-                (!narrowFrame || frame - narrowFrame > 30))
+                (!narrowFrame || frame - narrowFrame > 30) && !liveOver)
             {
                 if (heldFrame != frame && drawnAtEdges())
                 {
@@ -13012,6 +13024,7 @@ int main(int argc, char** argv)
             // frame. The 4:3 view takes over from the next.)
             if (scene.wide && !scene.narrow && !wideImage.pixels && heldWorld.pixels && heldFrame && frame - heldFrame <= 2)
                 wideImage = heldWorld;
+            wideImage.liveOver = liveOver && wideImage.pixels && !wideImage.placed;
             if (scene.wide && scene.narrow && heldWorld.pixels)
             {
                 if (frame - narrowFrame > 1) heldCount++;
@@ -13019,14 +13032,10 @@ int main(int argc, char** argv)
                 const int mode = wideImage.fadeMode, f = wideImage.fade;
                 const WideImage live = wideImage;
                 wideImage = heldWorld;
+                wideImage.liveOver = false;
                 // Moved and faded as the picture is (Black 2's doors zoom into it, then fade it into the
-                // room: MergedHeldWorldFollow). The picture is BG3 or BG2 as a bitmap, as GPU2D_Soft's
-                // EdgeFlat finds it; its blending with the world, the alpha blending of that layer.
+                // room: MergedHeldWorldFollow). Its blending with the world, the alpha blending of that layer.
                 {
-                    const auto& u = nds->GPU.GPU2D_A;
-                    const int dmode = u.DispCnt & 7;
-                    const bool bg3 = (u.DispCnt & 0x0800) && dmode >= 3 && dmode <= 5 && (u.BGCnt[3] & 0x80);
-                    const bool bg2 = (u.DispCnt & 0x0400) && ((dmode == 5 && (u.BGCnt[2] & 0x80)) || dmode == 6);
                     if (bg3 || bg2)
                     {
                         const int i = bg3 ? 1 : 0;
@@ -13044,14 +13053,15 @@ int main(int argc, char** argv)
                         // room the street faded into, rather than the street again.)
                         wideImage = live;
                 }
-                // (A trainer's cut-in: the picture darkened, its band in 3D. The held world darkened as the picture
-                // is, and the band's rows from the world drawn now: MergedHeldWorldSides.)
+                // (A trainer's cut-in: the picture darkened, its band in 3D; the badge: the badge in 3D over a
+                // picture of the field. The held world darkened as the picture is, and the 3D drawn now over it:
+                // MergedHeldWorldSides.)
                 {
                     static std::vector<uint32_t> sidesPx;
                     const ScreenImage topNow = { nds->GPU.Framebuffer[nds->GPU.FrontBuffer][singleView() ? 1 : 0].get(),
                         static_cast<GPU2D::SoftRenderer&>(nds->GPU.GetRenderer2D()).LayerFlags[topUnitOf()] };
                     if (wideImage.pixels != live.pixels)
-                        if (const uint32_t* px = MergedHeldWorldSides(wideImage, live, topNow, outW, outH, sidesPx))
+                        if (const uint32_t* px = MergedHeldWorldSides(wideImage, live, topNow, liveOver, outW, outH, sidesPx))
                         {
                             wideImage.pixels = px;
                             wideImage.serial = 0;
@@ -14400,7 +14410,7 @@ int main(int argc, char** argv)
             static uint32_t pictureFrame = 0;
             static bool pictureFading = false;
             bool fading = false;
-            if (scene.wide && MergedEdgesArePicture(scene, screenImages, &fading))
+            if (scene.wide && MergedEdgesArePicture(scene, screenImages, &fading, pictureFrame && frame - pictureFrame < 10))
             {
                 pictureFrame = frame ? frame : 1;
                 pictureFading = fading;
