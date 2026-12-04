@@ -128,6 +128,7 @@ set(SSRECOMP_SOURCES
     frontend/cloud_saves.cpp
     frontend/cloud_autosync.cpp
     frontend/hub_link.cpp
+    frontend/web_companion.cpp
     frontend/launcher_fonts.cpp
     frontend/launcher_cjk.cpp
     frontend/trade_evolutions.cpp

@@ -116,6 +116,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Save editor in the companion: a party Pokémon's level, nature, shiny, IVs and EVs (its stats worked out again), an item's count and your money.
 - Area maps: Where You Are shows the building, cave or route you are in from above, drawn from the game's own map data, with you on it (A or a tap switches to the region map). Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2.
 - GBA link cable: Settings, Link Cable joins another of your GBA games to the one you are playing, so they can trade and battle at the Cable Club. Switch Player moves your buttons to the other game; it shows in the corner.
+- Web Companion: turn it on in Companion and open the address it shows on a phone or another computer on the same Wi-Fi: your party, bag, map (with you on it) and battles, updating as you play. Read-only.
 
 ## FullDex 1.8 (26 November 2026)
 

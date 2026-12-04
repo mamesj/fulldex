@@ -82,6 +82,7 @@
 #include "companion_rom.h"
 #include "companion_edit.h" // (SAVE EDITOR)
 #include "area_map.h" // (AREA MAP)
+#include "web_companion.h" // (WEB COMPANION)
 #include "companion_guides.h"
 #include "guide_translations.h"
 #include "companion_black_bosses.h" // (Pokemon Black's next gym/league teams)
@@ -1822,6 +1823,7 @@ struct Settings : OptionalFeatures
     float companionX=-1,companionY=-1; // (where the Companion Window was dragged; -1: its own place)
     // STATUS BAR: a slim strip at the top while you play: the area, Poke Balls, the time, the battery.
     bool statusBar=false;
+    bool webCompanion=false; // (WEB COMPANION: the companion served to a browser on the network)
     // FROSTED GLASS behind the HUD, status bar and Companion Window: the game under them read back and
     // blurred every few frames. Off (dark glass): no read back, which cost frames (4 ms a read on a PC,
     // more on the Switch and phones).
@@ -1969,6 +1971,7 @@ struct Settings : OptionalFeatures
             else if (k == "companion_pos") { if (sscanf(v.c_str(), "%f,%f", &companionX, &companionY) != 2 || companionX > 1 || companionY > 1) companionX = companionY = -1; }
             else if (k == "party_hud") partyHud=v=="1";
             else if (k == "status_bar") statusBar=v=="1";
+            else if (k == "web_companion") webCompanion=v=="1";
             else if (k == "live_glass") liveGlass=v=="1";
             else if (k == "ui_size") uiSize=v;
             else if (k == "screen_filter") screenFilter=std::clamp(atoi(v.c_str()),0,2);
@@ -2086,6 +2089,7 @@ struct Settings : OptionalFeatures
         if (companionX >= 0 && companionY >= 0) f << "companion_pos=" << companionX << "," << companionY << "\n";
         f << "party_hud=" << partyHud << "\n";
         f << "status_bar=" << statusBar << "\n";
+        f << "web_companion=" << webCompanion << "\n";
         f << "live_glass=" << liveGlass << "\n";
         f << "ui_size=" << uiSize << "\n";
         f << "screen_filter=" << screenFilter << "\n";
@@ -6345,7 +6349,7 @@ int main(int argc, char** argv)
     std::vector<uint32_t> splitPx;
     unsigned splitDrawnVersion = ~0u;
     int splitDrawnTab = -1, splitBarFor = -1, splitTabRects[6][4] = {};
-    auto liveCompanionWanted = [&]() {return cfg.liveCompanion||cfg.companionOverlay||cfg.partyHud||cfg.statusBar||nuzlocke.Enabled()||shinyHunt.Enabled()||cfg.levelCapWarn||DsDisplayState::Mode(secondDisplay.State())==4
+    auto liveCompanionWanted = [&]() {return cfg.liveCompanion||cfg.webCompanion||WebCompanion::On()||cfg.companionOverlay||cfg.partyHud||cfg.statusBar||nuzlocke.Enabled()||shinyHunt.Enabled()||cfg.levelCapWarn||DsDisplayState::Mode(secondDisplay.State())==4
                                              ||(splitCompanion&&DsDisplayState::Mode(secondDisplay.State())==2);};
     // The live companion (COMPANION WINDOW, HUD, STATUS BAR): its picture from the latest read, the
     // window's tab (Battle while a battle runs, then back) and where it was drawn, for taps.
@@ -6803,7 +6807,7 @@ int main(int argc, char** argv)
         M_COMPANION, M_CPARTY, M_CBAG, M_CDEX, M_CLOCATION, M_CMAP, M_CMAP_AREA, M_CENCOUNTERS, M_REFERENCE, M_REFERENCE_KIND, M_REFERENCE_QUERY, M_CPOCKET, M_CDEX_FILTER, M_CDEX_TYPE, M_CDEX_SEARCH, M_CBATTLE, M_CGUIDE, M_CGUIDE_REVEAL, M_CGUIDE_NEXT, M_CGUIDE_HERE, M_NUZLOCKE, M_RUN_ENABLED, M_RUN_RESET, M_RUN_RESET_CONFIRM, M_SHINY, M_SHINY_ON, M_SHINY_ADD, M_SHINY_TARGET, M_SHINY_RESET, M_SPOILERS, M_QUICK_ACTIONS, M_OPEN_PC, M_FLY, M_HUB_SAVE, M_HUB_LOAD, M_HUB_CHEATS, M_HUB_FAST, M_HUB_SETTINGS, M_HUB_QUIT,
         M_QUIT_YES, M_RESET_YES, // (QUIT GAME / RESET GAME asked first: PAGE_QUIT_CONFIRM)
         M_SHORTCUTS, // (CONTROLS: Fulldex's own four shortcuts, opening KEYS AND BUTTONS at them)
-        M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
+        M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_WEB_COMPANION, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
         M_STATES, M_SLOT_SAVE, M_SLOT_LOAD, M_SLOT_PREVIOUS, M_UNDO_LOAD, M_RETRY_BATTLE, M_AUTO_STATE, M_AUTO_RESUME, M_BUSY_FAST, M_MUSIC_JINGLES,
         M_KEY0=94000, M_KEY_LAYER=94900, M_KEY_SPACE, M_KEY_DEL, M_KEY_DONE, M_KEY_SYMBOLS, // (the keyboard's keys, Menu::keyGrid: SEARCH, the log in)
         M_FLY0=96000, M_FREEFLIGHT=95990, M_CFORM0=97000, M_RELEARN0=99500, M_FORGET0=99600, M_EDIT0=99700, M_ITEMCOUNT=99780, M_MONEY=99781, M_CPARTY0=80000, M_CDEX0=81000, M_CITEM0=83000, M_RRESULT0=86000, M_SLOT0=90000, M_GUIDE0=91000, M_CGUIDE_GYM0=91100,
@@ -7899,6 +7903,14 @@ int main(int argc, char** argv)
                        "Your party's levels and HP, and a small map with you on it, in a corner while you play.", "Hidden while the Companion Window is on.");
                 toggle(M_STATUS_BAR, "STATUS BAR", Glass::I_GLOBE, Menu::P_NONE, cfg.statusBar,
                        "A slim strip at the top of the game: where you are, your Poke Balls, the time and the battery.", "As PokeDaisy's.");
+                {
+                    // (WEB COMPANION: the address to open once it is on.)
+                    const std::string webDesc = WebCompanion::On()
+                        ? UiLang::F("Your party, bag and map in a web browser on a phone or another computer on the same Wi-Fi. Open {0}.", { WebCompanion::Address() })
+                        : UiLang::Tr("Your party, bag and map in a web browser on a phone or another computer on the same Wi-Fi. Turn it on to see the address to open.");
+                    toggle(M_WEB_COMPANION, "WEB COMPANION", Glass::I_GLOBE, Menu::P_NONE, cfg.webCompanion, webDesc.c_str(),
+                           "The page can see your game, not change it. Your computer may ask whether FullDex can use the network.");
+                }
                 toggle(M_LIVE_GLASS, "FROSTED GLASS", Glass::I_SPARKLE, Menu::P_NONE, cfg.liveGlass,
                        "Blur the game behind the HUD, the status bar and the Companion Window. Off: dark glass, which keeps the game's frame rate.",
                        "Frosting reads the picture back from the graphics chip every few frames, which slows some PCs, phones and the Switch.");
@@ -12753,6 +12765,12 @@ int main(int argc, char** argv)
             case M_COMPANION_OVERLAY:cfg.companionOverlay=!cfg.companionOverlay;cfg.Save(opt.config);readCompanion();break;
             case M_PARTY_HUD:cfg.partyHud=!cfg.partyHud;cfg.Save(opt.config);readCompanion();break;
             case M_STATUS_BAR:cfg.statusBar=!cfg.statusBar;cfg.Save(opt.config);readCompanion();break;
+            case M_WEB_COMPANION:
+                cfg.webCompanion=!cfg.webCompanion;cfg.Save(opt.config);
+                if(!cfg.webCompanion){WebCompanion::Stop();say("WEB COMPANION OFF");}
+                else if(WebCompanion::Start(8765,false))say(UiLang::F("OPEN {0} IN A BROWSER",{WebCompanion::Address()}));
+                else say("THE WEB COMPANION COULD NOT START");
+                readCompanion(true);break;
             case M_LIVE_GLASS:cfg.liveGlass=!cfg.liveGlass;cfg.Save(opt.config);break;
             case M_PER_GAME:
                 if (cfg.gamePath.empty())
@@ -17141,6 +17159,123 @@ int main(int argc, char** argv)
             readCompanion(true);
             const auto& after=companionSnapshot.party[0];
             fprintf(stderr,"[test relearn] move %d ok %d; now %d %d %d %d pp %d %d %d %d, bad slots %d\n",move,ok?1:0,after.moves[0],after.moves[1],after.moves[2],after.moves[3],after.pp[0],after.pp[1],after.pp[2],after.pp[3],companionSnapshot.invalidSlots);
+        }
+        {
+            // WEB COMPANION: served while on (SSR_TEST_WEB: on, for this device only, for tests); its page's data made
+            // again each time the companion has read something new.
+            static const bool webTest = getenv("SSR_TEST_WEB") != nullptr;
+            static bool webFailed = false;
+            static unsigned webVersion = ~0u;
+            const bool want = (cfg.webCompanion || webTest) && !opt.lockstep;
+            if (want && !WebCompanion::On() && !webFailed) webFailed = !WebCompanion::Start(8765, webTest);
+            if (!want && WebCompanion::On()) { WebCompanion::Stop(); webFailed = false; }
+            if (WebCompanion::On() && webVersion != companionVersion)
+            {
+                webVersion = companionVersion;
+                auto js = [](const std::string& s) {
+                    std::string o = "\"";
+                    for (unsigned char c : s)
+                    {
+                        if (c == '"' || c == '\\') { o += '\\'; o += (char)c; }
+                        else if (c < 0x20) { char b[8]; snprintf(b, sizeof b, "\\u%04x", c); o += b; }
+                        else o += (char)c;
+                    }
+                    return o + "\"";
+                };
+                auto n = [](long long v) { return std::to_string(v); };
+                auto typeJ = [&](int t) {
+                    const std::string en = CompanionTypes::Name(t);
+                    std::string cap = en;
+                    for (size_t i = 1; i < cap.size(); i++) cap[i] = (char)std::tolower((unsigned char)cap[i]);
+                    return "{\"en\":" + js(cap) + ",\"name\":" + js(CleanFont::Title(UiLang::Tr(en))) + "}";
+                };
+                std::map<std::string, std::vector<uint8_t>> files;
+                std::string j = "{\"v\":" + n(companionVersion) + ",\"ready\":" + (companionSnapshot.ready ? "true" : "false");
+                j += ",\"t\":{\"party\":" + js(UiLang::Tr("Party")) + ",\"bag\":" + js(UiLang::Tr("Bag")) + ",\"map\":" + js(UiLang::Tr("Map")) +
+                     ",\"battle\":" + js(UiLang::Tr("Battle")) + ",\"money\":" + js(UiLang::Tr("Money")) + ",\"badges\":" + js(UiLang::Tr("Badges")) +
+                     ",\"dex\":" + js(UiLang::Tr("Pok\xC3\xA9" "dex")) + ",\"holding\":" + js(UiLang::Tr("Holding")) + ",\"lv\":" + js(UiLang::Tr("Lv")) +
+                     ",\"waiting\":" + js(UiLang::Tr("Waiting for the game")) + ",\"gone\":" + js(UiLang::Tr("FullDex is not answering")) + "}";
+                if (companionSnapshot.ready)
+                {
+                    if (liveViewVersion != companionVersion) { fillCompanionView(liveView); liveViewVersion = companionVersion; }
+                    const auto& v = liveView;
+                    auto monJ = [&](const Menu::CompanionView::Mon& m, const std::string& icon) {
+                        std::string st;
+                        if (m.status && strcmp(Companion::Status((uint32_t)m.status), "OK")) st = CleanFont::Title(UiLang::Tr(Companion::Status((uint32_t)m.status)));
+                        std::string o = "{\"name\":" + js(m.name) + ",\"item\":" + js(m.item) + ",\"level\":" + n(m.level) + ",\"hp\":" + n(m.hp) +
+                                        ",\"maxHp\":" + n(m.maxHp) + ",\"egg\":" + (m.egg ? "true" : "false") + ",\"status\":" + js(st) + ",\"icon\":" + js(icon) + ",\"types\":[";
+                        bool first = true;
+                        for (int t : { m.type1, m.type2 })
+                            if (CompanionTypes::Valid(t) && (first || t != m.type1)) { if (!first) o += ","; o += typeJ(t); first = false; }
+                        o += "],\"moves\":[";
+                        for (size_t i = 0; i < m.moves.size(); i++)
+                        {
+                            const auto& mv = m.moves[i];
+                            std::string en = CompanionTypes::Valid(mv.type) ? CompanionTypes::Name(mv.type) : "";
+                            for (size_t k = 1; k < en.size(); k++) en[k] = (char)std::tolower((unsigned char)en[k]);
+                            o += (i ? "," : "") + std::string("{\"name\":") + js(mv.name) + ",\"pp\":" + n(mv.pp) + ",\"maxPp\":" + n(mv.maxPp) + ",\"typeEn\":" + js(en) + "}";
+                        }
+                        return o + "]}";
+                    };
+                    j += ",\"title\":\"FullDex\",\"place\":" + js(v.place) + ",\"area\":" + js(v.area) + ",\"money\":" + n(v.money) +
+                         ",\"moneyText\":" + js(v.money >= 0 ? MoneyText(v.money) : std::string()) + ",\"badges\":" + n(v.badges) +
+                         ",\"seen\":" + n(v.seen) + ",\"caught\":" + n(v.caught) + ",\"dexTotal\":" + n(v.dexTotal) + ",\"party\":[";
+                    for (size_t i = 0; i < v.party.size(); i++)
+                    {
+                        const auto& m = v.party[i];
+                        std::string icon;
+                        if (!m.icon.empty() && m.iconW > 0 && m.iconH > 0)
+                        {
+                            icon = "mon" + std::to_string(i) + "-" + std::to_string(companionVersion) + ".png";
+                            files[icon] = WebCompanion::Png(m.icon, m.iconW, m.iconH);
+                        }
+                        j += (i ? "," : "") + monJ(m, icon);
+                    }
+                    j += "]";
+                    if (!v.battle.empty())
+                    {
+                        j += ",\"battle\":{\"foe\":" + monJ(v.battle[0], "") + ",\"lines\":[";
+                        for (size_t i = 0; i < v.battleLines.size(); i++) j += (i ? "," : "") + js(v.battleLines[i]);
+                        j += "]}";
+                    }
+                    // (The map: the area you are in when there is one (AREA MAP), else the region's, as WHERE YOU ARE shows it.)
+                    {
+                        int apx = 0, apz = 0;
+                        const std::string key = freeFlight.supported && ffTrackField() && ffPlayerTile(apx, apz) ? std::to_string(apx) + "," + std::to_string(apz) : std::string();
+                        if (key != areaKey) { areaKey = key; buildAreaMap(); }
+                        static std::string mapSent;
+                        const bool area = areaPic.Ready();
+                        const std::vector<uint32_t>& px = area ? areaPic.px : v.map;
+                        const int mw = area ? areaPic.w : v.mapW, mh = area ? areaPic.h : v.mapH;
+                        const float mx = area ? areaPic.markerX : v.markerX, my = area ? areaPic.markerY : v.markerY;
+                        if (!px.empty() && mw > 0 && mh > 0)
+                        {
+                            const std::string name = std::string(area ? "area-" : "region-") + (area ? key : std::string("0")) + ".png";
+                            if (name != mapSent) { files[name] = WebCompanion::Png(px, mw, mh); mapSent = name; }
+                            char b[96];
+                            snprintf(b, sizeof b, ",\"mx\":%.4f,\"my\":%.4f}", mx, my);
+                            j += ",\"map\":{\"name\":" + js(name) + ",\"kind\":" + js(area ? "area" : "region") + b;
+                        }
+                    }
+                    // (The bag, pocket by pocket.)
+                    j += ",\"pockets\":[";
+                    bool firstPocket = true;
+                    for (int pocket = 0; pocket < (int)companionProfile.pockets.size(); pocket++)
+                    {
+                        std::string items;
+                        int count = 0;
+                        for (const auto& it : companionSnapshot.items)
+                            if (it.pocket == pocket && count++ < 300)
+                                items += (items.empty() ? "" : ",") + std::string("{\"name\":") + js(CleanFont::Title(companionMetadata.ItemName(it.id))) + ",\"qty\":" + n(it.quantity) + "}";
+                        if (items.empty()) continue;
+                        j += (firstPocket ? "" : ",") + std::string("{\"name\":") + js(CleanFont::Title(UiLang::Tr(Companion::PocketName(companionProfile, pocket)))) + ",\"items\":[" + items + "]}";
+                        firstPocket = false;
+                    }
+                    j += "]";
+                }
+                j += "}";
+                WebCompanion::Publish(j, std::move(files));
+            }
         }
         if (const char* te = getenv("SSR_TEST_EDIT"); te && !companionSnapshot.party.empty())
         {
