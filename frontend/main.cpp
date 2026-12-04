@@ -3194,6 +3194,8 @@ int main(int argc, char** argv)
         int dexOpen = -1, dexApp = -1;
         int startContinue = -1, confirmDialog = -1, startMain = -1, intro = -1, nameEntry = -1;
         int battleList = -1, battleBag = -1, battleChoice = -1, battleYesNo = -1;
+        int battleScenario = -1;     // a Pokestar Studios shoot's SCENARIO, the film's page on the touch screen
+        int battleLines = -1;        // a shoot's choice of lines, in speech bubbles on the touch screen
         int battleYesNoPoll = -1;
         int setupSingle = -1, setupDouble = -1, setupTriple = -1, setupRotation = -1;
         std::vector<int> setupOther; // the other kinds of battle (multi, link), where named
@@ -3246,6 +3248,8 @@ int main(int argc, char** argv)
         bw2.battleList = bw2Find("BPlistMain_Task");    // the party in a battle (POKEMON, or after fainting)
         bw2.battleBag = bw2Find("BBagMain_Task");       // the Bag in a battle
         bw2.battleChoice = bw2Find("BChoiceMain_Task"); // a choice on the touch screen in a battle
+        bw2.battleScenario = bw2Find("BtlvCore_WaitScenario"); // a shoot's SCENARIO (Pokestar Studios)
+        bw2.battleLines = bw2Find("BtlvCore_WaitChoice");      // a shoot's lines to choose from
         bw2.battleYesNo = bw2Find("BtlvInput_YesNoTask"); // YES / NO in a battle ("Use next Pokemon?")
         // The opening task ends before the player answers. The poll lasts for the question.
         bw2.battleYesNoPoll = bw2Find("BtlvCore_PollYesNo");
@@ -3365,6 +3369,7 @@ int main(int argc, char** argv)
     std::vector<Element> bw2Boxes;
     uint32_t bw2BoxesFrame = 0;
     int bw2ChoiceMissing = 0; // frames a battle's choice has not had its bars in their places
+    uint32_t bw2LinesFrame = 0; // the last frame a Pokestar Studios shoot's lines were laid out (StudioLinesScene)
     auto weatherParticles = [&]() {
         for (int f : bw2.weatherObj)
             if (funcWatch.Ran(f, 4)) return true;
@@ -4152,9 +4157,11 @@ int main(int argc, char** argv)
                 sc.items.push_back(m);
             }
         }
-        else if (funcWatch.Ran(bw2.battle, 2) && (funcWatch.Ran(bw2.battleList, 2) || funcWatch.Ran(bw2.battleBag, 2)))
+        else if (funcWatch.Ran(bw2.battle, 2) && (funcWatch.Ran(bw2.battleList, 2) || funcWatch.Ran(bw2.battleBag, 2) ||
+                                                 funcWatch.Ran(bw2.battleScenario, 2)))
         {
-            // The party (after POKEMON, or to send out the next one after fainting) or the Bag:
+            // The party (after POKEMON, or to send out the next one after fainting), the Bag or a
+            // Pokestar Studios shoot's SCENARIO (the film's title, plot, mission, script and cast):
             // a whole touch-screen page, shown as it is. As it fades in and out the touch screen
             // is one colour (black) for a few frames: the battle stays on screen for those, its HP
             // boxes where it had them, rather than the whole view going black.
@@ -4164,6 +4171,27 @@ int main(int argc, char** argv)
                 sc.items = { FullScreen(0) };
                 sc.wide = worldWide;
                 if (funcWatch.CurrentFrame() - bw2BoxesFrame < 600 && !topScreenFaded())
+                    Gen5Strip::KeepBoxes(sc, bw2BoxesTop, bw2Boxes, 1);
+            }
+        }
+        else if (funcWatch.Ran(bw2.battle, 2) && funcWatch.Ran(bw2.battleLines, 4))
+        {
+            // A Pokestar Studios shoot's choice of lines, in speech bubbles down the whole touch
+            // screen: below the message box they answer, every bubble whole (StudioLinesScene).
+            // Until the bubbles are there (the idle Poke Ball, then black, then a fade in) and
+            // once they have gone, the battle stays on screen, as for the pages above.
+            const uint32_t now = funcWatch.CurrentFrame();
+            if (screens && (Gen5Strip::StudioBubblesShown(screens[1]) ||
+                            (bw2LinesFrame && now - bw2LinesFrame <= 2 && Gen5Strip::StudioBubblesShown(screens[1], true))))
+            {
+                sc = StudioLinesScene(viewWidth);
+                bw2LinesFrame = now;
+            }
+            else
+            {
+                only("studio-lines", 0);
+                sc.wide = worldWide;
+                if (now - bw2BoxesFrame < 600 && !topScreenFaded())
                     Gen5Strip::KeepBoxes(sc, bw2BoxesTop, bw2Boxes, 1);
             }
         }
@@ -4219,21 +4247,8 @@ int main(int argc, char** argv)
             // and is told by its boxes below, not taken for the last battle's kind (GitHub #112).
             if (kind && funcWatch.LastFrame(bw2.fieldmap) > seen) kind = 0;
             if (!kind && screens && screens[0].flags)
-            {
-                // Not seen: a single battle has one box at each of these places.
-                auto height = [&](int x0, int y0, int x1, int y1) {
-                    int top = 999, bottom = -1;
-                    for (int y = y0; y < y1; y++)
-                        for (int x = x0; x < x1; x++)
-                        {
-                            const uint8_t cl = LayerClass(screens[0].flags[y * 256 + x]);
-                            if (cl != LAYER_3D && cl != LAYER_BACKDROP) { top = std::min(top, y); bottom = std::max(bottom, y); }
-                        }
-                    return bottom - top + 1;
-                };
-                const int enemyH = height(0, 0, 128, 100), mineH = height(128, 60, 256, 142);
-                kind = enemyH > 0 && enemyH <= 32 && mineH > 0 && mineH <= 34 ? 1 : 2;
-            }
+                // Not seen: told by its boxes (a single battle has one at each of their places).
+                kind = Gen5Strip::BattleKindByBoxes(screens[0].flags);
             // (The compositor leaves the boxes where they are in any frame without the wide arena.)
             // The player's box is lifted this much, to clear the corner panel's frame (and, with
             // the buttons on the message box, STRIP, to make room for the row of the party's balls

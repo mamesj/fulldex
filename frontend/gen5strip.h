@@ -76,6 +76,51 @@ inline void KeepBoxes(Scene& sc, const Element& battleTop, const std::vector<Ele
     sc.items.insert(sc.items.begin() + std::min(at, sc.items.size()), boxes.begin(), boxes.end());
 }
 
+// The kind of a battle told by its HP boxes on the top screen (`flags`, its layer flags), for one
+// whose setup was not seen (a snapshot loaded mid-battle): 1 a single battle, one box at each of
+// its places (the foe's within rows 20-99 of the left half, 32 rows at most; the player's within
+// rows 60-141 of the right half, 34 at most), 2 any other. Rows that are 2D at both of the
+// screen's edges are left out, as no box reaches across the screen: a Pokestar Studios shoot's
+// SCENE banner (sprites over rows 88-103) is one. (From row 20: a shoot's film strip is above the
+// foe's box, rows 2-14.)
+inline int BattleKindByBoxes(const uint8_t* flags)
+{
+    auto is2D = [&](int x, int y) {
+        const uint8_t cl = LayerClass(flags[y * 256 + x]);
+        return cl != LAYER_3D && cl != LAYER_BACKDROP;
+    };
+    auto height = [&](int x0, int y0, int x1, int y1) {
+        int top = 999, bottom = -1;
+        for (int y = y0; y < y1; y++)
+        {
+            if (is2D(0, y) && is2D(255, y)) continue;
+            for (int x = x0; x < x1; x++)
+                if (is2D(x, y)) { top = std::min(top, y); bottom = std::max(bottom, y); }
+        }
+        return bottom - top + 1;
+    };
+    const int enemyH = height(0, 20, 128, 100), mineH = height(128, 60, 256, 142);
+    return enemyH > 0 && enemyH <= 32 && mineH > 0 && mineH <= 34 ? 1 : 2;
+}
+
+// Whether a Pokestar Studios shoot's speech bubbles are on the touch screen (StudioLinesScene): their
+// near-white insides below the status bar, some 5,000 pixels each. Not while the battle's idle Poke
+// Ball is still there as the choice begins, nor while the screen fades from black into them (master
+// brightness: they are grey then). `going`: once they have been shown, any light colour counts, for
+// the line picked flashing blue, the others greying as they go and the picked one left over the Ball.
+inline bool StudioBubblesShown(const ScreenImage& touch, bool going = false)
+{
+    if (!touch.pixels) return false;
+    int light = 0;
+    for (int i = 16 * 256; i < 192 * 256 && light < 2000; i++)
+    {
+        const uint32_t c = touch.pixels[i];
+        const int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        light += going ? r + g + b > 400 : r > 200 && g > 200 && b > 200;
+    }
+    return light >= 2000;
+}
+
 // A choice on the touch screen in a battle, its question on the top screen ("Will you switch your
 // Pokemon?"): two bars (BG1, long hexagons as the moves are, x 9-246, rows 34-77 and 82-125, their
 // words on BG2) with the backdrop around them, the cursor's brackets (sprites) beside the one it
@@ -255,6 +300,7 @@ struct CommandLook
     int cell[4][4];          // FIGHT!, BAG, RUN, POKEMON on the moves' grid (x, y, w, h)
     RoundButton button[4];
     uint32_t cursor;         // the colour of the cursor's brackets
+    bool ownWords = false;   // its words not FIGHT, BAG and RUN: shown as the game has them with SUN AND MOON too
 };
 
 // The four buttons for `look`, the grid's touch-screen pixel (x, y) at (left + x * s, top + y * s).
@@ -264,7 +310,7 @@ inline void Commands(Scene& sc, const ScreenImage& touch, const CommandLook& loo
     const uint32_t* px = touch.pixels;
     const uint8_t* fl = touch.flags;
     if (!px) return;
-    if (SmButtons::S().on)
+    if (SmButtons::S().on && !look.ownWords)
     {
         // BATTLE BUTTONS: SUN AND MOON (sm_buttons.h): the four cells' room, the buttons shown
         // FIGHT, POKEMON, BAG, RUN (the cells' FIGHT!, BAG, RUN, POKEMON), each over its game button.
@@ -430,6 +476,38 @@ inline const CommandLook& Black2Commands()
         0xC31028,
     };
     return look;
+}
+
+// Pokestar Studios' command menu in a film's shoot (Black 2 and White 2): ACTION! where FIGHT! is, and SCENARIO
+// (purple, 0xC371FB, its label x 8-66, rows 164-171) and RETIRE (x 110-146, rows 176-183) for BAG and RUN, longer
+// than the labels Black2Commands cuts: they came out as "ENAR" and "RETIRI".
+inline const CommandLook& Black2StudioCommands()
+{
+    static const CommandLook look = [] {
+        CommandLook l = Black2Commands();
+        const int scenario[4] = { 7, 163, 61, 10 }, retire[4] = { 109, 175, 39, 10 };
+        std::copy(scenario, scenario + 4, l.button[1].label);
+        l.button[1].outlineColour = 0xC371FB;
+        std::copy(retire, retire + 4, l.button[2].label);
+        l.ownWords = true; // (not Sun and Moon's BAG and RUN)
+        return l;
+    }();
+    return look;
+}
+
+// Whether the command menu on the touch screen is a shoot's (Black2StudioCommands): SCENARIO's purple along the
+// top of its bar (row 160), where BAG's is yellow.
+inline bool Black2IsStudio(const ScreenImage& touch)
+{
+    if (!touch.pixels) return false;
+    int purple = 0;
+    for (int x = 30; x <= 60; x++)
+    {
+        const uint32_t c = touch.pixels[160 * 256 + x];
+        purple += std::abs((int)((c >> 16) & 0xFF) - 0xC3) < 24 && std::abs((int)((c >> 8) & 0xFF) - 0x71) < 24 &&
+                  std::abs((int)(c & 0xFF) - 0xFB) < 24;
+    }
+    return purple >= 10;
 }
 
 // Black 2 and White 2's buttons below the moves (Below): SHIFT (x 0-78, shaped and coloured as
@@ -813,8 +891,9 @@ inline void Black2(Scene& sc, float viewRight, const ScreenImage* screens, bool 
         const float s = std::clamp(room / 256, 0.36f, 0.44f);
         // (The brackets on FIGHT!: the right ones turned over from the left ones where Boundless Black
         // 2's right-hand TERRAIN or WEATHER box is under them.)
-        Commands(sc, screens[1], Black2Commands(), right - 256 * s, 148 + (40 - 96 * s) / 2 - 32 * s, s,
-                 Black2FieldEffect(screens[1], 211), 80);
+        // (In Pokestar Studios' shoots SCENARIO and RETIRE, their labels longer: Black2StudioCommands.)
+        Commands(sc, screens[1], Black2IsStudio(screens[1]) ? Black2StudioCommands() : Black2Commands(), right - 256 * s,
+                 148 + (40 - 96 * s) / 2 - 32 * s, s, Black2FieldEffect(screens[1], 211), 80);
         return;
     }
     // The moves (127 x 44 each, at x 0 and 128, rows 34 and 82: name, type and PP), or the targets

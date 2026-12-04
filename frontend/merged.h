@@ -1246,6 +1246,16 @@ inline Scene Stack(const char* name, std::vector<Element> crops, bool horizontal
     return sc;
 }
 
+// A Pokestar Studios shoot's choice of lines (Black 2 and White 2): two to four of them in speech
+// bubbles down the whole touch screen (rows 8-39, 48-79, 88-119 and 128-159 with four), answering
+// what was just said in the top screen's message box (rows 147-189). The box above the bubbles, both at one scale, as a
+// name is entered below its question: every bubble whole, not the two pieces of the touch screen
+// a battle's question has (BattleChoiceScene).
+inline Scene StudioLinesScene(float viewWidth)
+{
+    return Stack("studio-lines", { Crop(0, 0, 147, 256, 43), Crop(1, 0, 0, 256, 192) }, false, viewWidth);
+}
+
 // A menu made of a few pieces of the screens (a list, a card) laid out side by side across the
 // whole view, on a plain colour: every piece at one scale, as large as fits the view's width and
 // height with the given gap between pieces and margin around them, their tops level, the group
