@@ -125,6 +125,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - DS battles with fast forward: the Bag and the party stay on screen (they could flash back to the battle, #309)
 - ROMs in .zip files: a .zip holding a DS or GBA ROM is unpacked beside it once and listed (PC, Linux, Android)
 - Android: TOUCH VIBRATION (Settings, Controls): a short buzz as a finger lands on an on-screen button (off by default)
+- GBA widescreen stuck at 240 columns, centred, after the first run (#303): a game resumed from a state made at another width (4:3 or 3:2, or before an update) kept that width, and each quit saved it again. Such a state is no longer resumed (the game starts from its save, wide); an older one found drawing 240 columns is dropped, with a message. game.log now says how wide the picture is asked to be
 
 ## FullDex 1.8 (26 November 2026)
 

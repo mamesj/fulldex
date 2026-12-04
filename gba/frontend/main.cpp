@@ -1353,6 +1353,17 @@ struct App
         }
         noPatch = g.patch.empty();
         expandOnly = false;
+        // (The ROM as it runs, as a short mark: kept beside the automatic state. The game copies some of
+        // its code into memory as it starts, so a state carries the code of the ROM it was made with: one
+        // made without the widescreen patch (ASPECT RATIO 4:3 or 3:2 then) or with an older patch kept the
+        // game at 240 columns, centred, ever after, as each quit saved it again: #303.)
+        {
+            uint64_t h = 1469598103934665603ull;
+            for (uint8_t b : rom) { h ^= b; h *= 1099511628211ull; }
+            char buf[24];
+            snprintf(buf, sizeof buf, "%016llx", (unsigned long long)h);
+            romMark = buf;
+        }
         core = mCoreCreate(mPLATFORM_GBA);
         if (!core || !core->init(core))
         {
@@ -1370,6 +1381,14 @@ struct App
         mCoreConfigLoadDefaults(&core->config, &opts);
         mCoreConfigSetDefaultValue(&core->config, "idleOptimization", "detect");
         wideExtra = WantedExtra();
+        // (The game takes its width as it starts and keeps it: a state made from a game started at 4:3
+        // stays at 240 columns, centred, when resumed wide. The width it started with goes in the mark.)
+        sessionMark = romMark + ":" + std::to_string(wideExtra);
+        {
+            int ow = 0, oh = 0;
+            if (ren) SDL_GetRendererOutputSize(ren, &ow, &oh);
+            fprintf(stderr, "[gba] wide columns each side at the start: %d (ASPECT RATIO %s, window %dx%d, patch %s)\n", wideExtra, set.Get("widescreen").c_str(), ow, oh, noPatch ? "none" : "on");
+        }
         mCoreConfigSetIntValue(&core->config, "gba.wideExtra", wideExtra);
         mCoreLoadConfig(core);
         core->setVideoBuffer(core, video.data(), MaxW);
@@ -1622,6 +1641,10 @@ struct App
 #ifdef GBAW_EMBEDDED
     std::string autoStatePath;
     bool autoStateBlocked = false, autoStatePlayed = false;
+    std::string romMark;            // (the ROM as it runs: see Load)
+    std::string sessionMark;        // (that and the columns the game started with; a resumed state's own)
+    unsigned long long narrowCheckUntil = 0; // (after a state is loaded: watched for a picture stuck at 240 columns)
+    int bothBlackFrames = 0;
     AutoState::Timer autoStateTimer;
 #endif
     std::vector<uint32_t> slotThumb[StateSlots]; // (the slots' pictures while SAVE or LOAD is open)
@@ -1685,6 +1708,7 @@ struct App
         const bool ok = mCoreLoadStateNamed(core, vf, SAVESTATE_RTC);
         vf->close(vf);
         if (ok && ZoomOn()) { camera.Reset(); pk_wide_jump(core, frame240.data()); zoomShown = false; }
+        if (ok) { narrowCheckUntil = gameFrames + 600; bothBlackFrames = 0; }
         // (SHINY ODDS rolls again for a wild Pokemon the state already holds: a hunt by loading a state
         // before an encounter got one roll only, as the same Pokemon came back each time.)
         if (ok) shiny.Reset();
@@ -1750,6 +1774,7 @@ struct App
             const std::string mark = SaveMark();
             fprintf(stderr, "[auto-state gba] save mark %s\n", mark.c_str());
             if (FILE* f = fopen((autoStatePath + ".save").c_str(), "wb")) { fputs(mark.c_str(), f); fclose(f); }
+            if (FILE* f = fopen((autoStatePath + ".rom").c_str(), "wb")) { fputs(sessionMark.c_str(), f); fclose(f); }
         }
         if (!saved) { autoStateBlocked = true; Toast("AUTO STATE FAILED - PREVIOUS STATE KEPT"); }
     }
@@ -1764,6 +1789,18 @@ struct App
             {
                 fprintf(stderr, "[auto-state gba] the save changed since the automatic state (%s, now %s): started from the save\n", kept, now.c_str());
                 Toast("SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE");
+                return true;
+            }
+        }
+        {
+            // (A state made with the ROM running another way (the widescreen patch on or off, or another
+            // version of it): not resumed, as it would keep the game as it was then. From the save.)
+            char made[64] = "";
+            if (FILE* f = fopen((autoStatePath + ".rom").c_str(), "rb")) { const size_t r = fread(made, 1, sizeof made - 1, f); made[r] = 0; fclose(f); }
+            if (made[0] && !sessionMark.empty() && sessionMark != made)
+            {
+                fprintf(stderr, "[auto-state gba] made with the game running another way (%s, now %s: its width or an update): started from the save\n", made, sessionMark.c_str());
+                Toast("WIDESCREEN CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE", 5000);
                 return true;
             }
         }
@@ -1791,6 +1828,13 @@ struct App
         }
         before->close(before);
         autoStatePlayed = true;
+        narrowCheckUntil = gameFrames + 600; bothBlackFrames = 0;
+        {
+            // (The game is as the state had it: its mark goes on with it.)
+            char made[64] = "";
+            if (FILE* f = fopen((autoStatePath + ".rom").c_str(), "rb")) { const size_t r = fread(made, 1, sizeof made - 1, f); made[r] = 0; fclose(f); }
+            if (made[0]) sessionMark = made;
+        }
         shiny.Reset();
         camera.Reset();
         if (ZoomOn()) { pk_wide_jump(core, frame240.data()); zoomShown = false; }
@@ -2017,6 +2061,8 @@ struct App
         const int e = WantedExtra();
         if (e != wideExtra)
         {
+            // (In game.log: how wide the picture is asked to be, and why, for reports like #303.)
+            fprintf(stderr, "[gba] wide columns each side: %d (was %d; ASPECT RATIO %s, patch %s)\n", e, wideExtra, set.Get("widescreen").c_str(), noPatch ? "none" : "on");
             wideExtra = e;
             mCoreConfigSetIntValue(&core->config, "gba.wideExtra", wideExtra);
             core->reloadConfigOption(core, "gba.wideExtra", nullptr);
@@ -6120,6 +6166,35 @@ struct App
             }
             if (rightBlack && !leftBlack) { if (narrowFrames < 1000) narrowFrames++; }
             else narrowFrames = 0;
+            // (Both sides black for two seconds just after a state was loaded: a state made before the
+            // widescreen patch ran (an older one, from before its mark was kept). Not kept again as the
+            // automatic state, so the next start, from the save, is wide again.)
+            if (narrowCheckUntil && gameFrames < narrowCheckUntil)
+            {
+                // (Centred: the outer columns on both sides black, the 240 between them not.)
+                bool outerBlack = true, middleLit = false;
+                for (int y = 0; y < GbaH && outerBlack; y += 4)
+                    for (int x = 0; x < wideExtra && outerBlack; x += 2)
+                        if ((video[(size_t)y * MaxW + x] & 0xFFFFFF) || (video[(size_t)y * MaxW + GbaW + wideExtra + x] & 0xFFFFFF)) outerBlack = false;
+                for (int y = 0; y < GbaH && !middleLit; y += 8)
+                    for (int x = wideExtra; x < wideExtra + GbaW && !middleLit; x += 8)
+                        if (video[(size_t)y * MaxW + x] & 0xFFFFFF) middleLit = true;
+                bothBlackFrames = outerBlack && middleLit ? bothBlackFrames + 1 : 0;
+                if (bothBlackFrames == 120)
+                {
+                    narrowCheckUntil = 0;
+                    fprintf(stderr, "[gba] the state loaded draws 240 columns: made without widescreen; not kept as the automatic state\n");
+                    if (autoStatePlayed && !autoStatePath.empty())
+                    {
+                        autoStateBlocked = true;
+                        std::remove(autoStatePath.c_str());
+                        std::remove((autoStatePath + ".save").c_str());
+                        std::remove((autoStatePath + ".rom").c_str());
+                    }
+                    Toast("THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN", 8000);
+                }
+            }
+            else narrowCheckUntil = 0;
             if (narrowFrames == 60) fprintf(stderr, "[gba] the game draws 240 columns, not the wide picture: shown centred (#303)\n");
         }
         else narrowFrames = 0;
@@ -7085,6 +7160,13 @@ struct App
             if (l.what == "quit" && down)
             {
                 quit = true;
+                l.done = 2;
+            }
+            // ("set FRAME key=value": a setting changed as the menu would, for the tests.)
+            if (l.what == "set" && down)
+            {
+                const size_t eq = l.arg.find('=');
+                if (eq != std::string::npos) set.values[l.arg.substr(0, eq)] = l.arg.substr(eq + 1);
                 l.done = 2;
             }
             if (l.what == "page" && down && core)
