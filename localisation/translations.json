@@ -1566,7 +1566,9 @@
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "Muestra al momento las respuestas de la Guía y los Pokémon de la Pokédex que aún no has visto, sin Revelar.",
       "Off: each stays hidden until you ask for it.": "Desactivado: cada uno sigue oculto hasta que lo pidas.",
       "RETRY LAST BATTLE": "REINTENTAR EL ÚLTIMO COMBATE",
-      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Vuelve al inicio del último combate para intentarlo de nuevo. Tu partida guardada en el juego no cambia."
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Vuelve al inicio del último combate para intentarlo de nuevo. Tu partida guardada en el juego no cambia.",
+      "SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "LA PARTIDA CAMBIÓ DESDE QUE SALISTE - SE EMPEZÓ DESDE LA PARTIDA",
+      "FULLDEX CLOSED UNEXPECTEDLY LAST TIME. REPORT A BUG IN SUPPORT HAS THE DETAILS": "FULLDEX SE CERRÓ INESPERADAMENTE LA ÚLTIMA VEZ. INFORMAR DE UN ERROR EN AYUDA TIENE LOS DETALLES"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3134,7 +3136,9 @@
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "Mostra subito le risposte della Guida e i Pokémon del Pokédex che non hai ancora visto, senza Rivela.",
       "Off: each stays hidden until you ask for it.": "Off: ognuno resta nascosto finché non lo chiedi.",
       "RETRY LAST BATTLE": "RIPROVA L'ULTIMA LOTTA",
-      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Torna all'inizio dell'ultima lotta per riprovarla. Il salvataggio nel gioco resta com'è."
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Torna all'inizio dell'ultima lotta per riprovarla. Il salvataggio nel gioco resta com'è.",
+      "SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "IL SALVATAGGIO È CAMBIATO DA QUANDO SEI USCITO - AVVIATO DAL SALVATAGGIO",
+      "FULLDEX CLOSED UNEXPECTEDLY LAST TIME. REPORT A BUG IN SUPPORT HAS THE DETAILS": "FULLDEX SI È CHIUSO INASPETTATAMENTE L'ULTIMA VOLTA. SEGNALA UN BUG IN SUPPORTO HA I DETTAGLI"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4702,7 +4706,9 @@
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "Affiche tout de suite les réponses du Guide et les Pokémon du Pokédex pas encore vus, sans Révéler.",
       "Off: each stays hidden until you ask for it.": "Désactivé : chacun reste caché jusqu'à ce que vous le demandiez.",
       "RETRY LAST BATTLE": "REFAIRE LE DERNIER COMBAT",
-      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Revenir au début du dernier combat pour le retenter. Votre sauvegarde dans le jeu reste telle quelle."
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Revenir au début du dernier combat pour le retenter. Votre sauvegarde dans le jeu reste telle quelle.",
+      "SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "LA SAUVEGARDE A CHANGÉ DEPUIS VOTRE DÉPART - DÉMARRÉ DEPUIS LA SAUVEGARDE",
+      "FULLDEX CLOSED UNEXPECTEDLY LAST TIME. REPORT A BUG IN SUPPORT HAS THE DETAILS": "FULLDEX S'EST FERMÉ DE FAÇON INATTENDUE LA DERNIÈRE FOIS. SIGNALER UN BUG DANS AIDE A LES DÉTAILS"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6270,7 +6276,9 @@
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "Zeigt die Antworten des Guides und die noch nicht gesehenen Pokémon im Pokédex sofort, ohne Aufdecken.",
       "Off: each stays hidden until you ask for it.": "Aus: Alles bleibt verborgen, bis du danach fragst.",
       "RETRY LAST BATTLE": "LETZTEN KAMPF WIEDERHOLEN",
-      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Zurück zum Anfang des letzten Kampfes, um es noch einmal zu versuchen. Dein Spielstand im Spiel bleibt, wie er ist."
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Zurück zum Anfang des letzten Kampfes, um es noch einmal zu versuchen. Dein Spielstand im Spiel bleibt, wie er ist.",
+      "SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "DER SPIELSTAND HAT SICH SEIT DEM BEENDEN GEÄNDERT - VOM SPIELSTAND GESTARTET",
+      "FULLDEX CLOSED UNEXPECTEDLY LAST TIME. REPORT A BUG IN SUPPORT HAS THE DETAILS": "FULLDEX WURDE LETZTES MAL UNERWARTET BEENDET. FEHLER MELDEN UNTER HILFE HAT DIE DETAILS"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7838,7 +7846,9 @@
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "ガイドの答えと、まだ見ていない図鑑のポケモンを「表示」なしですぐに見せます。",
       "Off: each stays hidden until you ask for it.": "オフ: 求めるまで隠れたままです。",
       "RETRY LAST BATTLE": "直前のバトルをやり直す",
-      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "直前のバトルの始めに戻ってやり直します。ゲーム内のセーブはそのままです。"
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "直前のバトルの始めに戻ってやり直します。ゲーム内のセーブはそのままです。",
+      "SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "前回からセーブが変わったため、セーブから始めました",
+      "FULLDEX CLOSED UNEXPECTEDLY LAST TIME. REPORT A BUG IN SUPPORT HAS THE DETAILS": "前回FullDexが予期せず終了しました。サポートの「バグを報告」に詳細があります"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9406,7 +9416,9 @@
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "가이드의 답과 아직 보지 못한 도감 포켓몬을 '보기' 없이 바로 보여 줍니다.",
       "Off: each stays hidden until you ask for it.": "끄기: 요청할 때까지 숨겨집니다.",
       "RETRY LAST BATTLE": "마지막 배틀 다시 하기",
-      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "마지막 배틀의 시작으로 돌아가 다시 도전합니다. 게임 안의 세이브는 그대로입니다."
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "마지막 배틀의 시작으로 돌아가 다시 도전합니다. 게임 안의 세이브는 그대로입니다.",
+      "SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "마지막 종료 후 세이브가 바뀌어 세이브에서 시작했습니다",
+      "FULLDEX CLOSED UNEXPECTEDLY LAST TIME. REPORT A BUG IN SUPPORT HAS THE DETAILS": "지난번에 FullDex가 예기치 않게 종료되었습니다. 지원의 버그 신고에 자세한 내용이 있습니다"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -10974,7 +10986,9 @@
       "Shows the Guide's answers and the Pokédex's Pokémon you have not seen yet at once, without Reveal.": "Mostra logo as respostas do Guia e os Pokémon da Pokédex que ainda não viu, sem Revelar.",
       "Off: each stays hidden until you ask for it.": "Desligado: cada um fica escondido até o pedir.",
       "RETRY LAST BATTLE": "REPETIR A ÚLTIMA BATALHA",
-      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Voltar ao início da última batalha para tentar de novo. O seu save no jogo fica como está."
+      "Back to the start of the last battle, to try it again. Your in-game save stays as it is.": "Voltar ao início da última batalha para tentar de novo. O seu save no jogo fica como está.",
+      "SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "O SAVE MUDOU DESDE QUE SAIU - INICIADO A PARTIR DO SAVE",
+      "FULLDEX CLOSED UNEXPECTEDLY LAST TIME. REPORT A BUG IN SUPPORT HAS THE DETAILS": "O FULLDEX FECHOU INESPERADAMENTE DA ÚLTIMA VEZ. REPORTAR UM BUG EM SUPORTE TEM OS DETALHES"
     }
   }
 }

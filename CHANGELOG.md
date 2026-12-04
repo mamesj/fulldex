@@ -90,6 +90,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **RETRY LAST BATTLE** (the DS games, Load page): a state is kept as each battle starts (taken at once, written in the background), to go back to the battle's start after a loss or a bad turn. Your in-game save stays as it is, and UNDO LAST LOAD works after it.
 - **Readable on a light background**: the game list's heading, its count and the empty list's line turn dark on a light background of your own, as the hint labels do.
 - **SEARCH SETTINGS on the Switch too**, with its own on-screen keyboard (+ searches, B goes back to the settings).
+- Resume after closing never goes back over a save that changed since: if the save file is different (another device, a restored backup), the game starts from the save and says why.
 
 ## FullDex 1.8 (26 November 2026)
 

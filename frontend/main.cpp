@@ -2640,6 +2640,12 @@ int main(int argc, char** argv)
     // start after a loss or a bad turn. Loaded as LOAD STATE does: the in-game save kept as it is.
     const std::string battleRetryState = quickState + ".battle";
     const std::string autoStatePath = AutoState::Path(quickState, autoRomCrc, autoRomBytes);
+    // (RESUME ON START never resumes over a save that changed since the auto state was made: a save
+    // imported, restored from a backup, synced from the cloud or played on another device. The game
+    // would go on from the state's older progress and write it over the newer save the next time it
+    // saved. A mark of the save as it was is kept beside the state: <state>.save, 16 hex digits.)
+    const std::string autoStateSaveMark = autoStatePath + ".save";
+    auto saveMark = [&](const u8* d, size_t n) { uint64_t h = 1469598103934665603ull; for (size_t i = 0; i < n; i++) h = (h ^ d[i]) * 1099511628211ull; char b[20]; snprintf(b, sizeof b, "%016llx", (unsigned long long)h); return std::string(b); };
     const bool autoStateAllowed = !opt.headless && !opt.lockstep && !opt.noSave;
     bool autoStateBlocked = false;
     std::string autoStateNote;
@@ -2728,8 +2734,16 @@ int main(int argc, char** argv)
         std::vector<u8> keep;
         if (const u8* cur = nds->GetNDSSave(); cur && nds->GetNDSSaveLength())
             keep.assign(cur, cur + nds->GetNDSSaveLength());
+        std::string markWas;
+        if (FILE* mf = fopen(autoStateSaveMark.c_str(), "rb")) { char b[24] = {}; if (fgets(b, sizeof b, mf)) markWas = b; fclose(mf); }
+        while (!markWas.empty() && (markWas.back() == '\n' || markWas.back() == '\r')) markWas.pop_back();
         Savestate before;
-        if (!nds->DoSavestate(&before) || before.Error)
+        if (!markWas.empty() && !keep.empty() && markWas != saveMark(keep.data(), keep.size()))
+        {
+            // (Not resumed: the game starts from its save, and the old state is left as it is.)
+            autoStateNote = "SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE";
+        }
+        else if (!nds->DoSavestate(&before) || before.Error)
         {
             autoStateBlocked = true;
             autoStateNote = "AUTO RESUME SKIPPED - COULD NOT KEEP RECOVERY STATE";
@@ -9335,6 +9349,9 @@ int main(int argc, char** argv)
             return WriteSnapshot(*nds, temporary, frame);
         });
         autoStateTimer.Saved(SDL_GetTicks());
+        if (saved)
+            if (const u8* cur = nds->GetNDSSave(); cur && nds->GetNDSSaveLength())
+                if (FILE* mf = fopen(autoStateSaveMark.c_str(), "wb")) { fputs((saveMark(cur, nds->GetNDSSaveLength()) + "\n").c_str(), mf); fclose(mf); }
         fprintf(stderr, "[auto-state] %s frame=%u\n", saved ? "saved" : "failed; prior state kept", frame);
         if (!saved)
         {
