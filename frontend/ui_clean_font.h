@@ -262,6 +262,7 @@ inline std::string Title(const std::string& s)
             else if (word == "ROMS") word = "ROMs";
             else if (word == "TMS" || word == "HMS" || word == "IVS" || word == "EVS") word = word.substr(0, 2) + "s";
             else if (word == "RETROACHIEVEMENTS") word = "RetroAchievements";
+            else if (word == "STEAMGRIDDB") word = "SteamGridDB";
             else if (!kept && !digits)
             {
                 bool isSmall = false;
