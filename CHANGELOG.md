@@ -127,6 +127,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Android: TOUCH VIBRATION (Settings, Controls): a short buzz as a finger lands on an on-screen button (off by default)
 - GBA widescreen stuck at 240 columns, centred, after the first run (#303): a game resumed from a state made at another width (4:3 or 3:2, or before an update) kept that width, and each quit saved it again. Such a state is no longer resumed (the game starts from its save, wide); an older one found drawing 240 columns is dropped, with a message. game.log now says how wide the picture is asked to be
 - Mac and iPhone/iPad: the GBA games are built from the same sources and widescreen patches as every other download (they had a copy from 12 November, without the ROM hacks' patches and the GBA changes since)
+- BATTLE LAYOUT (Display): a layout of its own for battles, such as the wide view walking about and the DS's two screens side by side in a battle (asked for on Discord)
 
 ## FullDex 1.8 (26 November 2026)
 

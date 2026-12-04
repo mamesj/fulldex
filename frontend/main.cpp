@@ -1774,6 +1774,7 @@ static uint32_t PadKeys(const PadState& p, bool byLabel, bool holdDirs = false)
 struct Settings : OptionalFeatures
 {
     std::string layout = "merged";
+    std::string battleLayout; // (BATTLE LAYOUT: "" the same as SCREEN LAYOUT, else a layout's name for battles)
     int focusMode = 0;
     bool fullscreen = false;
     bool smooth = false;
@@ -1923,6 +1924,7 @@ struct Settings : OptionalFeatures
             if (controls.Apply(k, v) || ApplyExtra(k,v)) return;
             // "view" replaced the older "layout" key when the merged view became the default.
             if (k == "view") layout = v;
+            else if (k == "battle_layout") battleLayout = v;
             else if (k == "large_screen") focusMode = v == "top" ? 1 : v == "bottom" ? 2 : 0;
             else if (k == "fullscreen") fullscreen = v == "1";
             else if (k == "smooth") smooth = v == "1";
@@ -2062,6 +2064,7 @@ struct Settings : OptionalFeatures
     void Write(std::ostream& f) const
     {
         f << "view=" << layout << "\n";
+        f << "battle_layout=" << battleLayout << "\n";
         f << "large_screen=" << (focusMode == 1 ? "top" : focusMode == 2 ? "bottom" : "auto") << "\n";
         f << "fullscreen=" << (fullscreen ? 1 : 0) << "\n";
         f << "smooth=" << (smooth ? 1 : 0) << "\n";
@@ -3000,6 +3003,7 @@ int main(int argc, char** argv)
     SDL_AudioDeviceID audio = 0;
     Pads pads;
     Layout layout = LayoutFromName(cfg.layout);
+    bool battleSceneNow = false; // (a battle on screen, whatever the layout: BATTLE LAYOUT)
 #ifdef SSR_PHONE
     LayoutMode orientationLayout = layout.mode;
 #endif
@@ -6798,7 +6802,7 @@ int main(int argc, char** argv)
     // (PAGE_KEYS, controls.h). Items a platform does not have are left out of its pages.
     enum
     {
-        M_RESUME, M_LAYOUT, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
+        M_RESUME, M_LAYOUT, M_BATTLELAYOUT, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
         M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_SELECTCOMBOS, M_EMULATION,
         M_CONTROLS, M_TOUCHLAYOUT, M_TOUCHFADE, M_TOUCHBUZZ, M_TOUCHLOOK, M_PCENTER, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
         M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING, M_PER_GAME,
@@ -7380,6 +7384,19 @@ int main(int argc, char** argv)
                    { "WIDESCREEN", "BIG + SMALL (AUTO)", "BIG TOP", "BIG BOTTOM", "SIDE BY SIDE", "STACKED", "TOP ONLY", "BOTTOM ONLY" }, layoutChoice(),
                    "How the DS's two screens are shown. Widescreen is Fulldex's own wide view.",
                    "Big + Small (Auto) brings the touch screen forward while you use it.", { 0, 7, 1, 6, 2, 3, 4, 5 });
+            {
+                // (BATTLE LAYOUT: another layout for battles only, as players asked: the wide view walking about and
+                // the DS's own two screens in a battle, say.)
+                static const char* const names[] = { "", "merged", "hybrid", "side", "vertical", "top", "bottom" };
+                int on = 0;
+                for (int i = 0; i < 7; i++) if (cfg.battleLayout == names[i]) on = i;
+                static const int screenArt[] = { 0, 7, 1, 6, 2, 3, 4, 5 };
+                picker(M_BATTLELAYOUT, "BATTLE LAYOUT", Glass::I_LAYOUT, Menu::P_LAYOUT,
+                       { "SAME", "WIDESCREEN", "BIG + SMALL (AUTO)", "SIDE BY SIDE", "STACKED", "TOP ONLY", "BOTTOM ONLY" }, on,
+                       "The layout in battles. Same: SCREEN LAYOUT's, as everywhere else.",
+                       "Side by side or stacked shows a battle as on the DS, with the wide view walking about.",
+                       { screenArt[layoutChoice()], 0, 7, 2, 3, 4, 5 });
+            }
 #if !defined(SSR_PHONE)
             // (Always full screen on the Switch and phones. Borderless: a window the size of the
             // screen, so other windows come up at once.)
@@ -13149,6 +13166,15 @@ int main(int argc, char** argv)
             case M_LAYOUT:
                 setLayoutChoice(layoutChoice() + (dir < 0 ? -1 : 1));
                 break;
+            case M_BATTLELAYOUT:
+            {
+                static const char* const names[] = { "", "merged", "hybrid", "side", "vertical", "top", "bottom" };
+                int on = 0;
+                for (int i = 0; i < 7; i++) if (cfg.battleLayout == names[i]) on = i;
+                cfg.battleLayout = names[((on + (dir < 0 ? -1 : 1)) % 7 + 7) % 7];
+                cfg.Save(opt.config);
+                break;
+            }
             case M_LARGE:
                 focus.mode = (focus.mode + (dir < 0 ? 2 : 1)) % 3;
                 focus.manualFlip = false;
@@ -13708,6 +13734,14 @@ int main(int argc, char** argv)
 #endif
         SDL_Rect rects[2];
         Layout effectiveLayout = layout;
+        // (BATTLE LAYOUT: its own layout while a battle is on screen, told by the scene, which is worked
+        // out the same in any layout, so the change can't undo itself.)
+        const bool battleLayoutOn = !cfg.battleLayout.empty() && battleSceneNow && !opt.layoutGiven && !singleScreenRom;
+        if (battleLayoutOn) effectiveLayout.mode = LayoutFromName(cfg.battleLayout).mode;
+        {
+            static bool was = false;
+            if (battleLayoutOn != was) { was = battleLayoutOn; fprintf(stderr, "[layout] battle layout %s (%s)\n", was ? "on" : "off", cfg.battleLayout.c_str()); }
+        }
         if (DsDisplayState::Physical(secondScreenState)) effectiveLayout.mode = DsDisplayState::Swapped(secondScreenState) ? LayoutMode::Bottom : LayoutMode::Top;
         auto placeScreens = [&]() {
             const int controlPanel = touchPadUsed && touchPad.visible && effectiveLayout.mode == LayoutMode::Vertical
@@ -15572,6 +15606,7 @@ int main(int argc, char** argv)
             audioWasFastForward = audioFastForward;
         }
         const bool inBattle = std::strncmp(scene.name, "battle", 6) == 0;
+        battleSceneNow = inBattle;
         // (FULLDEX NAV's COUNTER: a battle starting counts, a moment in, unless the companion can tell
         // it is a trainer's.)
         if (inBattle && !fdNavBattleWas) fdNavBattleAt = frame + 90;

@@ -1742,7 +1742,11 @@
       "A short buzz as your finger lands on an on-screen button.": "Una vibración breve cuando tu dedo toca un botón de la pantalla.",
       "Uses the phone's own vibration; off when it is turned off on the phone.": "Usa la vibración del móvil; no vibra si está desactivada en el móvil.",
       "WIDESCREEN CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "LA PANTALLA PANORÁMICA CAMBIÓ DESDE QUE SALISTE - SE EMPEZÓ DESDE EL GUARDADO",
-      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "ESTE ESTADO SE CREÓ SIN PANTALLA PANORÁMICA. GUARDA EN EL JUEGO Y VUELVE A INICIARLO PARA TENERLA"
+      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "ESTE ESTADO SE CREÓ SIN PANTALLA PANORÁMICA. GUARDA EN EL JUEGO Y VUELVE A INICIARLO PARA TENERLA",
+      "BATTLE LAYOUT": "DISEÑO EN COMBATE",
+      "SAME": "IGUAL",
+      "The layout in battles. Same: SCREEN LAYOUT's, as everywhere else.": "El diseño en los combates. Igual: el de DISEÑO DE PANTALLA, como en todo lo demás.",
+      "Side by side or stacked shows a battle as on the DS, with the wide view walking about.": "Lado a lado o apilado muestra el combate como en la DS, con la vista panorámica al caminar."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3486,7 +3490,11 @@
       "A short buzz as your finger lands on an on-screen button.": "Una breve vibrazione quando il dito tocca un pulsante sullo schermo.",
       "Uses the phone's own vibration; off when it is turned off on the phone.": "Usa la vibrazione del telefono; non vibra se è disattivata sul telefono.",
       "WIDESCREEN CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "IL WIDESCREEN È CAMBIATO DA QUANDO SEI USCITO - AVVIATO DAL SALVATAGGIO",
-      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "QUESTO STATO È STATO CREATO SENZA WIDESCREEN. SALVA NEL GIOCO, POI RIAVVIALO PER IL WIDESCREEN"
+      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "QUESTO STATO È STATO CREATO SENZA WIDESCREEN. SALVA NEL GIOCO, POI RIAVVIALO PER IL WIDESCREEN",
+      "BATTLE LAYOUT": "LAYOUT IN BATTAGLIA",
+      "SAME": "UGUALE",
+      "The layout in battles. Same: SCREEN LAYOUT's, as everywhere else.": "Il layout nelle battaglie. Uguale: quello di LAYOUT SCHERMO, come altrove.",
+      "Side by side or stacked shows a battle as on the DS, with the wide view walking about.": "Affiancato o impilato mostra la battaglia come sul DS, con la vista larga quando cammini."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5230,7 +5238,11 @@
       "A short buzz as your finger lands on an on-screen button.": "Une courte vibration quand ton doigt touche un bouton à l'écran.",
       "Uses the phone's own vibration; off when it is turned off on the phone.": "Utilise la vibration du téléphone ; rien si elle est coupée sur le téléphone.",
       "WIDESCREEN CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "L'ÉCRAN LARGE A CHANGÉ DEPUIS TON DÉPART - REPRIS DEPUIS LA SAUVEGARDE",
-      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "CET ÉTAT A ÉTÉ CRÉÉ SANS ÉCRAN LARGE. SAUVEGARDE DANS LE JEU, PUIS RELANCE-LE POUR L'ÉCRAN LARGE"
+      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "CET ÉTAT A ÉTÉ CRÉÉ SANS ÉCRAN LARGE. SAUVEGARDE DANS LE JEU, PUIS RELANCE-LE POUR L'ÉCRAN LARGE",
+      "BATTLE LAYOUT": "DISPOSITION EN COMBAT",
+      "SAME": "IDENTIQUE",
+      "The layout in battles. Same: SCREEN LAYOUT's, as everywhere else.": "La disposition en combat. Identique : celle de DISPOSITION DES ÉCRANS, comme ailleurs.",
+      "Side by side or stacked shows a battle as on the DS, with the wide view walking about.": "Côte à côte ou empilé montre le combat comme sur la DS, avec la vue large en te promenant."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6974,7 +6986,11 @@
       "A short buzz as your finger lands on an on-screen button.": "Ein kurzes Vibrieren, wenn dein Finger eine Bildschirmtaste berührt.",
       "Uses the phone's own vibration; off when it is turned off on the phone.": "Nutzt die Vibration des Handys; aus, wenn sie am Handy ausgeschaltet ist.",
       "WIDESCREEN CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "BREITBILD HAT SICH SEIT DEM VERLASSEN GEÄNDERT - VOM SPIELSTAND GESTARTET",
-      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "DIESER STAND WURDE OHNE BREITBILD ERSTELLT. SPEICHERE IM SPIEL UND STARTE ES DANN NEU FÜR BREITBILD"
+      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "DIESER STAND WURDE OHNE BREITBILD ERSTELLT. SPEICHERE IM SPIEL UND STARTE ES DANN NEU FÜR BREITBILD",
+      "BATTLE LAYOUT": "LAYOUT IM KAMPF",
+      "SAME": "GLEICH",
+      "The layout in battles. Same: SCREEN LAYOUT's, as everywhere else.": "Das Layout in Kämpfen. Gleich: das von BILDSCHIRM-LAYOUT, wie überall sonst.",
+      "Side by side or stacked shows a battle as on the DS, with the wide view walking about.": "Nebeneinander oder gestapelt zeigt den Kampf wie auf dem DS, mit der Breitansicht beim Herumlaufen."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8718,7 +8734,11 @@
       "A short buzz as your finger lands on an on-screen button.": "画面上のボタンに指が触れたときに短く振動します。",
       "Uses the phone's own vibration; off when it is turned off on the phone.": "スマホ本体の振動を使います。スマホ側でオフのときは振動しません。",
       "WIDESCREEN CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "前回からワイド表示が変わりました - セーブから始めました",
-      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "このステートはワイド表示なしで作られました。ゲーム内でセーブしてから、もう一度始めるとワイドになります"
+      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "このステートはワイド表示なしで作られました。ゲーム内でセーブしてから、もう一度始めるとワイドになります",
+      "BATTLE LAYOUT": "バトル中のレイアウト",
+      "SAME": "同じ",
+      "The layout in battles. Same: SCREEN LAYOUT's, as everywhere else.": "バトル中のレイアウトです。同じ：ほかと同じく画面レイアウトのものを使います。",
+      "Side by side or stacked shows a battle as on the DS, with the wide view walking about.": "横並びや縦並びにすると、歩くときはワイド表示のまま、バトルはDSのように表示されます。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10462,7 +10482,11 @@
       "A short buzz as your finger lands on an on-screen button.": "화면 버튼에 손가락이 닿으면 짧게 진동합니다.",
       "Uses the phone's own vibration; off when it is turned off on the phone.": "휴대폰의 진동을 사용합니다. 휴대폰에서 꺼져 있으면 진동하지 않습니다.",
       "WIDESCREEN CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "마지막 이후 와이드 화면이 바뀌었습니다 - 저장에서 시작했습니다",
-      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "이 상태는 와이드 화면 없이 만들어졌습니다. 게임에서 저장한 뒤 다시 시작하면 와이드 화면이 됩니다"
+      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "이 상태는 와이드 화면 없이 만들어졌습니다. 게임에서 저장한 뒤 다시 시작하면 와이드 화면이 됩니다",
+      "BATTLE LAYOUT": "배틀 레이아웃",
+      "SAME": "동일",
+      "The layout in battles. Same: SCREEN LAYOUT's, as everywhere else.": "배틀 중의 레이아웃입니다. 동일: 다른 곳처럼 화면 레이아웃을 따릅니다.",
+      "Side by side or stacked shows a battle as on the DS, with the wide view walking about.": "나란히 또는 위아래로 하면 걸을 때는 와이드 화면, 배틀은 DS처럼 보입니다."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12206,7 +12230,11 @@
       "A short buzz as your finger lands on an on-screen button.": "Uma vibração curta quando o dedo toca num botão do ecrã.",
       "Uses the phone's own vibration; off when it is turned off on the phone.": "Usa a vibração do telemóvel; não vibra se estiver desligada no telemóvel.",
       "WIDESCREEN CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE": "O ECRÃ PANORÂMICO MUDOU DESDE QUE SAÍSTE - INICIADO A PARTIR DO JOGO GUARDADO",
-      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "ESTE ESTADO FOI CRIADO SEM ECRÃ PANORÂMICO. GUARDA NO JOGO E VOLTA A INICIÁ-LO PARA O TER"
+      "THIS STATE WAS MADE WITHOUT WIDESCREEN. SAVE IN THE GAME, THEN START IT AGAIN FOR WIDESCREEN": "ESTE ESTADO FOI CRIADO SEM ECRÃ PANORÂMICO. GUARDA NO JOGO E VOLTA A INICIÁ-LO PARA O TER",
+      "BATTLE LAYOUT": "ESQUEMA EM BATALHA",
+      "SAME": "IGUAL",
+      "The layout in battles. Same: SCREEN LAYOUT's, as everywhere else.": "O esquema nas batalhas. Igual: o de ESQUEMA DO ECRÃ, como em tudo o resto.",
+      "Side by side or stacked shows a battle as on the DS, with the wide view walking about.": "Lado a lado ou empilhado mostra a batalha como na DS, com a vista panorâmica ao andar."
     }
   }
 }
