@@ -8881,7 +8881,8 @@ inline const std::vector<SettingsGroup>& SettingsGroups()
 {
     static const std::vector<SettingsGroup> g = {
         // (What each holds is listed under it: its options' names, ShowGroups.)
-        { "!group0", "LANGUAGE", "" },
+        // (GENERAL: language, volume and shortcuts, each a group of one option before, three rows to open for one choice each.)
+        { "!group0", "GENERAL", "" },
         { "!group1", "DISPLAY", "" },
         { "!group2", "SOUND", "" },
         { "!group3", "GRAPHICS", "" },
@@ -8914,11 +8915,11 @@ inline int GroupOf(const Setting& s)
     static const char* controls[] = { "start_button", "buttons", "pad_touch", "fast_button" };
     for (const char* k : display)
         if (!strcmp(s.key, k)) return 1;
-    if (!strcmp(s.key, "volume")) return 2;
+    if (!strcmp(s.key, "volume")) return 0; // (GENERAL; group 2, SOUND, is empty and not listed)
     for (const char* k : controls)
         if (!strcmp(s.key, k)) return 4;
     if (!strcmp(s.key, "!keys")) return 4;
-    if (s.key[0] == '!') return 5; // (DESKTOP SHORTCUTS, HOME MENU ICONS)
+    if (s.key[0] == '!') return 0; // (DESKTOP SHORTCUTS, HOME MENU ICONS: GENERAL; group 5 is empty and not listed)
     return 3;
 }
 
@@ -9307,7 +9308,7 @@ inline std::string SettingSentence(const std::string& s)
 // The icon a settings row has on the glass page: its group's for a group, else its own (or its group's).
 inline int SettingIcon(const Setting& s, int group)
 {
-    static const int groupIcon[] = { Glass::I_GLOBE, Glass::I_MONITOR, Glass::I_SPEAKER, Glass::I_LAYERS, Glass::I_PAD, Glass::I_WINDOW,
+    static const int groupIcon[] = { Glass::I_GEAR, Glass::I_MONITOR, Glass::I_SPEAKER, Glass::I_LAYERS, Glass::I_PAD, Glass::I_WINDOW,
                                      Glass::I_GRID, Glass::I_TROPHY, Glass::I_INFO, Glass::I_SPARKLE };
     if (s.key && !strncmp(s.key, "!group", 6)) { const int g = atoi(s.key + 6); return g >= 0 && g < 10 ? groupIcon[g] : Glass::I_GEAR; }
     if (s.key && !strcmp(s.key, "!search")) return Glass::I_SEARCH;

@@ -1735,7 +1735,8 @@
       "TYPE 1": "TIPO 1",
       "TYPE 2": "TIPO 2",
       "ATTACKS": "ATAQUES",
-      "Left and right change it.": "Izquierda y derecha lo cambian."
+      "Left and right change it.": "Izquierda y derecha lo cambian.",
+      "GENERAL": "GENERAL"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3472,7 +3473,8 @@
       "TYPE 1": "TIPO 1",
       "TYPE 2": "TIPO 2",
       "ATTACKS": "ATTACCHI",
-      "Left and right change it.": "Sinistra e destra lo cambiano."
+      "Left and right change it.": "Sinistra e destra lo cambiano.",
+      "GENERAL": "GENERALE"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5209,7 +5211,8 @@
       "TYPE 1": "TYPE 1",
       "TYPE 2": "TYPE 2",
       "ATTACKS": "ATTAQUES",
-      "Left and right change it.": "Gauche et droite le changent."
+      "Left and right change it.": "Gauche et droite le changent.",
+      "GENERAL": "GÉNÉRAL"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6946,7 +6949,8 @@
       "TYPE 1": "TYP 1",
       "TYPE 2": "TYP 2",
       "ATTACKS": "ANGRIFFE",
-      "Left and right change it.": "Links und rechts ändern es."
+      "Left and right change it.": "Links und rechts ändern es.",
+      "GENERAL": "ALLGEMEIN"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8683,7 +8687,8 @@
       "TYPE 1": "タイプ1",
       "TYPE 2": "タイプ2",
       "ATTACKS": "わざのタイプ",
-      "Left and right change it.": "左右で変えられます。"
+      "Left and right change it.": "左右で変えられます。",
+      "GENERAL": "一般"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10420,7 +10425,8 @@
       "TYPE 1": "타입 1",
       "TYPE 2": "타입 2",
       "ATTACKS": "공격",
-      "Left and right change it.": "왼쪽과 오른쪽으로 바꿉니다."
+      "Left and right change it.": "왼쪽과 오른쪽으로 바꿉니다.",
+      "GENERAL": "일반"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12157,7 +12163,8 @@
       "TYPE 1": "TIPO 1",
       "TYPE 2": "TIPO 2",
       "ATTACKS": "ATAQUES",
-      "Left and right change it.": "Esquerda e direita mudam."
+      "Left and right change it.": "Esquerda e direita mudam.",
+      "GENERAL": "GERAL"
     }
   }
 }
