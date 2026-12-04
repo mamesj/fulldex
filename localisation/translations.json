@@ -1766,7 +1766,13 @@
       "STEADY": "NORMAL",
       "SPED UP": "ACELERADA",
       "Steady: the music goes on at its own speed while the game runs fast. Sped up: all of the sound plays faster and higher, with the game.": "Normal: la música sigue a su velocidad mientras el juego va rápido. Acelerada: todo el sonido suena más rápido y agudo, con el juego.",
-      "Sped up keeps the sound effects in step with what you see.": "Acelerada mantiene los efectos de sonido al ritmo de lo que ves."
+      "Sped up keeps the sound effects in step with what you see.": "Acelerada mantiene los efectos de sonido al ritmo de lo que ves.",
+      "GBA GAME IN SLOT 2": "JUEGO DE GBA EN LA RANURA 2",
+      "One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen) in the DS's second slot, as on a DS Lite: Pal Park brings its Pokemon over, and more Pokemon appear in the wild.": "Uno de tus juegos de GBA (Rubí, Zafiro, Esmeralda, Rojo Fuego o Verde Hoja) en la segunda ranura de la DS, como en una DS Lite: el Parque Compi trae sus Pokémon y aparecen más Pokémon salvajes.",
+      "Your GBA games show here once the game list has found them.": "Tus juegos de GBA aparecen aquí cuando la lista de juegos los encuentra.",
+      "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "El Parque Compi está en el primer menú del juego (Reiniciar juego). Quita los Pokémon de la partida de GBA, como en una DS; antes se guarda una copia en backups.",
+      "SLOT 2 IS EMPTY": "LA RANURA 2 ESTÁ VACÍA",
+      "THAT GBA GAME COULDN'T BE READ": "NO SE PUDO LEER ESE JUEGO DE GBA"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3534,7 +3540,13 @@
       "STEADY": "NORMALE",
       "SPED UP": "ACCELERATA",
       "Steady: the music goes on at its own speed while the game runs fast. Sped up: all of the sound plays faster and higher, with the game.": "Normale: la musica continua alla sua velocità mentre il gioco va veloce. Accelerata: tutto il suono va più veloce e più acuto, con il gioco.",
-      "Sped up keeps the sound effects in step with what you see.": "Accelerata tiene gli effetti sonori al passo con ciò che vedi."
+      "Sped up keeps the sound effects in step with what you see.": "Accelerata tiene gli effetti sonori al passo con ciò che vedi.",
+      "GBA GAME IN SLOT 2": "GIOCO GBA NELLO SLOT 2",
+      "One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen) in the DS's second slot, as on a DS Lite: Pal Park brings its Pokemon over, and more Pokemon appear in the wild.": "Uno dei tuoi giochi GBA (Rubino, Zaffiro, Smeraldo, Rosso Fuoco o Verde Foglia) nel secondo slot del DS, come su un DS Lite: il Parco Amici porta i suoi Pokémon e compaiono più Pokémon selvatici.",
+      "Your GBA games show here once the game list has found them.": "I tuoi giochi GBA compaiono qui quando l'elenco dei giochi li trova.",
+      "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "Il Parco Amici è nel primo menu del gioco (Riavvia gioco). Toglie i Pokémon dal salvataggio GBA, come su un DS; prima se ne tiene una copia in backups.",
+      "SLOT 2 IS EMPTY": "LO SLOT 2 È VUOTO",
+      "THAT GBA GAME COULDN'T BE READ": "IMPOSSIBILE LEGGERE QUEL GIOCO GBA"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5302,7 +5314,13 @@
       "STEADY": "NORMALE",
       "SPED UP": "ACCÉLÉRÉE",
       "Steady: the music goes on at its own speed while the game runs fast. Sped up: all of the sound plays faster and higher, with the game.": "Normale : la musique garde sa vitesse pendant que le jeu va vite. Accélérée : tout le son va plus vite et plus aigu, avec le jeu.",
-      "Sped up keeps the sound effects in step with what you see.": "Accélérée garde les effets sonores en phase avec ce que tu vois."
+      "Sped up keeps the sound effects in step with what you see.": "Accélérée garde les effets sonores en phase avec ce que tu vois.",
+      "GBA GAME IN SLOT 2": "JEU GBA DANS LE PORT 2",
+      "One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen) in the DS's second slot, as on a DS Lite: Pal Park brings its Pokemon over, and more Pokemon appear in the wild.": "Un de tes jeux GBA (Rubis, Saphir, Émeraude, Rouge Feu ou Vert Feuille) dans le second port de la DS, comme sur une DS Lite : le Parc Pal fait venir ses Pokémon, et d'autres Pokémon sauvages apparaissent.",
+      "Your GBA games show here once the game list has found them.": "Tes jeux GBA apparaissent ici une fois que la liste des jeux les a trouvés.",
+      "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "Le Parc Pal est dans le premier menu du jeu (Relancer le jeu). Il retire les Pokémon de la sauvegarde GBA, comme sur une DS ; une copie de cette sauvegarde est d'abord gardée dans backups.",
+      "SLOT 2 IS EMPTY": "LE PORT 2 EST VIDE",
+      "THAT GBA GAME COULDN'T BE READ": "CE JEU GBA N'A PAS PU ÊTRE LU"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7070,7 +7088,13 @@
       "STEADY": "NORMAL",
       "SPED UP": "SCHNELLER",
       "Steady: the music goes on at its own speed while the game runs fast. Sped up: all of the sound plays faster and higher, with the game.": "Normal: Die Musik läuft in ihrem Tempo weiter, während das Spiel schnell läuft. Schneller: Der ganze Ton läuft schneller und höher, mit dem Spiel.",
-      "Sped up keeps the sound effects in step with what you see.": "Schneller hält die Soundeffekte im Takt mit dem, was du siehst."
+      "Sped up keeps the sound effects in step with what you see.": "Schneller hält die Soundeffekte im Takt mit dem, was du siehst.",
+      "GBA GAME IN SLOT 2": "GBA-SPIEL IM SCHACHT 2",
+      "One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen) in the DS's second slot, as on a DS Lite: Pal Park brings its Pokemon over, and more Pokemon appear in the wild.": "Eines deiner GBA-Spiele (Rubin, Saphir, Smaragd, Feuerrot oder Blattgrün) im zweiten Schacht des DS, wie bei einem DS Lite: Der Pal-Park holt seine Pokémon, und mehr wilde Pokémon erscheinen.",
+      "Your GBA games show here once the game list has found them.": "Deine GBA-Spiele erscheinen hier, sobald die Spieleliste sie gefunden hat.",
+      "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "Der Pal-Park ist im ersten Menü des Spiels (Spiel neu starten). Er nimmt die Pokémon aus dem GBA-Spielstand, wie bei einem DS; vorher wird eine Kopie in backups abgelegt.",
+      "SLOT 2 IS EMPTY": "SCHACHT 2 IST LEER",
+      "THAT GBA GAME COULDN'T BE READ": "DIESES GBA-SPIEL KONNTE NICHT GELESEN WERDEN"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8838,7 +8862,13 @@
       "STEADY": "通常",
       "SPED UP": "速く",
       "Steady: the music goes on at its own speed while the game runs fast. Sped up: all of the sound plays faster and higher, with the game.": "通常：ゲームが速く動いても、音楽はそのままの速さで流れます。速く：すべての音がゲームに合わせて速く高くなります。",
-      "Sped up keeps the sound effects in step with what you see.": "速くにすると、効果音が画面の動きとずれません。"
+      "Sped up keeps the sound effects in step with what you see.": "速くにすると、効果音が画面の動きとずれません。",
+      "GBA GAME IN SLOT 2": "スロット2のGBAソフト",
+      "One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen) in the DS's second slot, as on a DS Lite: Pal Park brings its Pokemon over, and more Pokemon appear in the wild.": "手持ちのGBAソフト（ルビー、サファイア、エメラルド、ファイアレッド、リーフグリーン）をDS Liteのように2つ目のスロットに挿します。パルパークでポケモンを連れてこられ、野生のポケモンも増えます。",
+      "Your GBA games show here once the game list has found them.": "ゲーム一覧が見つけたGBAソフトがここに出ます。",
+      "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "パルパークはゲームの最初のメニューにあります（ゲームをリセット）。DSと同じく、GBAのセーブからポケモンを移します。先にそのセーブのコピーをbackupsに残します。",
+      "SLOT 2 IS EMPTY": "スロット2は空です",
+      "THAT GBA GAME COULDN'T BE READ": "そのGBAソフトを読み込めませんでした"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10606,7 +10636,13 @@
       "STEADY": "일정하게",
       "SPED UP": "빠르게",
       "Steady: the music goes on at its own speed while the game runs fast. Sped up: all of the sound plays faster and higher, with the game.": "일정하게: 게임이 빨라져도 음악은 원래 속도로 나옵니다. 빠르게: 모든 소리가 게임과 함께 더 빠르고 높게 나옵니다.",
-      "Sped up keeps the sound effects in step with what you see.": "빠르게로 하면 효과음이 화면과 어긋나지 않습니다."
+      "Sped up keeps the sound effects in step with what you see.": "빠르게로 하면 효과음이 화면과 어긋나지 않습니다.",
+      "GBA GAME IN SLOT 2": "슬롯 2의 GBA 게임",
+      "One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen) in the DS's second slot, as on a DS Lite: Pal Park brings its Pokemon over, and more Pokemon appear in the wild.": "가지고 있는 GBA 게임(루비, 사파이어, 에메랄드, 파이어레드, 리프그린)을 DS Lite처럼 두 번째 슬롯에 꽂습니다. 팔파크로 포켓몬을 데려올 수 있고 야생 포켓몬도 더 나옵니다.",
+      "Your GBA games show here once the game list has found them.": "게임 목록이 찾은 GBA 게임이 여기에 나옵니다.",
+      "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "팔파크는 게임의 첫 메뉴에 있습니다(게임 리셋). DS처럼 GBA 세이브에서 포켓몬을 옮깁니다. 먼저 그 세이브의 사본을 backups에 남깁니다.",
+      "SLOT 2 IS EMPTY": "슬롯 2가 비었습니다",
+      "THAT GBA GAME COULDN'T BE READ": "그 GBA 게임을 읽을 수 없습니다"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12374,7 +12410,13 @@
       "STEADY": "NORMAL",
       "SPED UP": "ACELERADA",
       "Steady: the music goes on at its own speed while the game runs fast. Sped up: all of the sound plays faster and higher, with the game.": "Normal: a música continua à sua velocidade enquanto o jogo vai rápido. Acelerada: todo o som toca mais rápido e mais agudo, com o jogo.",
-      "Sped up keeps the sound effects in step with what you see.": "Acelerada mantém os efeitos sonoros a par do que vês."
+      "Sped up keeps the sound effects in step with what you see.": "Acelerada mantém os efeitos sonoros a par do que vês.",
+      "GBA GAME IN SLOT 2": "JOGO DE GBA NA RANHURA 2",
+      "One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen) in the DS's second slot, as on a DS Lite: Pal Park brings its Pokemon over, and more Pokemon appear in the wild.": "Um dos teus jogos de GBA (Ruby, Sapphire, Emerald, FireRed ou LeafGreen) na segunda ranhura da DS, como numa DS Lite: o Pal Park traz os seus Pokémon e aparecem mais Pokémon selvagens.",
+      "Your GBA games show here once the game list has found them.": "Os teus jogos de GBA aparecem aqui quando a lista de jogos os encontra.",
+      "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "O Pal Park está no primeiro menu do jogo (Reiniciar jogo). Tira os Pokémon do save de GBA, como numa DS; antes é guardada uma cópia em backups.",
+      "SLOT 2 IS EMPTY": "A RANHURA 2 ESTÁ VAZIA",
+      "THAT GBA GAME COULDN'T BE READ": "NÃO FOI POSSÍVEL LER ESSE JOGO DE GBA"
     }
   }
 }

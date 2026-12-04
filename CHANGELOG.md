@@ -133,6 +133,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **KEYS AND BUTTONS: a key or a button, whichever you press** (Discord). With a controller in, CHANGING started on CONTROLLER and a key pressed for an action did nothing; now a key changes the keyboard's and a button the controller's, and the list shows the one you changed.
 - **Diamond and Pearl: the Repel prompt** (Discord). When a Repel wears off, FullDex offers to use another, as in Platinum, HeartGold and SoulSilver: the COMPANION now reads Diamond and Pearl's Repel steps (where their Action Replay codes write them).
 - **FAST FORWARD MUSIC** (Settings > Sound; Discord, Jvtrovao and Shiro). STEADY, as before: the music goes on at its own speed while the game runs fast. SPED UP: all of the game's sound plays faster and higher with it, as other emulators do, so the sound effects stay with what you see and the music doesn't jump when you let go.
+- **GBA GAME IN SLOT 2: Pal Park in Diamond, Pearl and Platinum** (Settings > Optional Features; Discord). One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen, as the game list found them) goes in the DS's second slot, as on a DS Lite: MIGRATE FROM <GAME> shows on the game's first menu once you have the National Pokedex, and the dual-slot Pokemon appear in the wild. Pal Park takes the Pokemon off the GBA game's save, as on a DS; a copy of that save goes to backups before anything is written to it.
 
 ## FullDex 1.8 (26 November 2026)
 

@@ -90,6 +90,7 @@
 #include "companion_panel.h"
 #include "companion_battle.h"
 #include "optional_features.h"
+#include "gba_slot.h"
 #include "nuzlocke_tracker.h"
 #include "shiny_hunt.h"
 #include "pokedaisy_actions.h"
@@ -393,6 +394,10 @@ void SaveDirty(const uint8_t* data, uint32_t len)
     SaveData.assign(data, data + len);
     SaveIsDirty = true;
     SaveWrites++;
+}
+void GbaSaveDirty(const uint8_t* data, uint32_t len, void* userdata)
+{
+    if (userdata == GbaSlot::Marker()) GbaSlot::Changed(data, len);
 }
 }
 
@@ -1775,6 +1780,7 @@ struct Settings : OptionalFeatures
 {
     std::string layout = "merged";
     std::string battleLayout; // (BATTLE LAYOUT: "" the same as SCREEN LAYOUT, else a layout's name for battles)
+    std::string gbaSlot; // (GBA GAME IN SLOT 2: the GBA game's key, firered and so on; "" none. Diamond, Pearl, Platinum)
     int smallSide = 0, smallPlace = 0, smallSize = 0; // (Big + Small's small screen: Layout::smallLeft and the rest)
     int focusMode = 0;
     bool fullscreen = false;
@@ -1927,6 +1933,7 @@ struct Settings : OptionalFeatures
             // "view" replaced the older "layout" key when the merged view became the default.
             if (k == "view") layout = v;
             else if (k == "battle_layout") battleLayout = v;
+            else if (k == "gba_slot") gbaSlot = v;
             else if (k == "small_screen_side") smallSide = std::clamp(std::atoi(v.c_str()), 0, 1);
             else if (k == "small_screen_place") smallPlace = std::clamp(std::atoi(v.c_str()), 0, 2);
             else if (k == "small_screen_size") smallSize = std::clamp(std::atoi(v.c_str()), 0, 5);
@@ -2071,6 +2078,7 @@ struct Settings : OptionalFeatures
     {
         f << "view=" << layout << "\n";
         f << "battle_layout=" << battleLayout << "\n";
+        f << "gba_slot=" << gbaSlot << "\n";
         f << "small_screen_side=" << smallSide << "\n";
         f << "small_screen_place=" << smallPlace << "\n";
         f << "small_screen_size=" << smallSize << "\n";
@@ -2821,6 +2829,14 @@ int main(int argc, char** argv)
     gameMusic.Duck = cfg.musicThroughJingles; // (MUSIC THROUGH JINGLES, after a test run's "set" lines)
     ApplyWfcSetting(cfg); // (NINTENDO WFC: before the first packet, not only from the menu)
     if (!opt.sets.empty() || opt.keepSettings) cfg.readOnly = true;
+    // GBA GAME IN SLOT 2 (gba_slot.h): Diamond, Pearl and Platinum, with the player's GBA games the list found.
+    const size_t savesSlash = opt.save.find_last_of("/\\");
+    const std::string savesDir = savesSlash == std::string::npos ? std::string(".") : opt.save.substr(0, savesSlash);
+    const std::vector<GbaSlot::Choice> gbaSlotChoices = GbaSlot::Takes(gameCode) && !opt.lockstep ? GbaSlot::Find(savesDir) : std::vector<GbaSlot::Choice>();
+    GbaSlot::NoWrite() = opt.noSave;
+    if (!cfg.gbaSlot.empty())
+        for (const GbaSlot::Choice& c : gbaSlotChoices)
+            if (c.key == cfg.gbaSlot) GbaSlot::Insert(*nds, c, savesDir);
     if (autoStateAllowed && cfg.autoResume && opt.stateLoad.empty() && AutoState::Present(autoStatePath))
     {
         std::vector<u8> keep;
@@ -6813,7 +6829,7 @@ int main(int argc, char** argv)
     // (PAGE_KEYS, controls.h). Items a platform does not have are left out of its pages.
     enum
     {
-        M_RESUME, M_LAYOUT, M_BATTLELAYOUT, M_SMALLSIDE, M_SMALLPLACE, M_SMALLSIZE, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
+        M_RESUME, M_GBASLOT, M_LAYOUT, M_BATTLELAYOUT, M_SMALLSIDE, M_SMALLPLACE, M_SMALLSIZE, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
         M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_SELECTCOMBOS, M_EMULATION,
         M_CONTROLS, M_TOUCHLAYOUT, M_TOUCHFADE, M_TOUCHBUZZ, M_TOUCHLOOK, M_PCENTER, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
         M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING, M_PER_GAME,
@@ -7363,6 +7379,20 @@ int main(int argc, char** argv)
 #endif
                 toggle(M_EXTRA0+(int)i,options[i].name,icons[std::min<size_t>(i,5)],Menu::P_NONE,cfg.*options[i].value,options[i].help,
                        "Live updates are in Companion; the HUD, companion window and filters in Display; speed, rewind and turbo in Playback.");
+            }
+            if (GbaSlot::Takes(gameCode) && !opt.lockstep)
+            {
+                // (GBA GAME IN SLOT 2: Pal Park and the dual-slot Pokemon, with a GBA game of the player's.)
+                std::vector<std::string> names = { "NONE" };
+                int on = 0;
+                for (size_t i = 0; i < gbaSlotChoices.size(); i++)
+                {
+                    names.push_back(gbaSlotChoices[i].name);
+                    if (gbaSlotChoices[i].key == cfg.gbaSlot) on = (int)i + 1;
+                }
+                picker(M_GBASLOT, "GBA GAME IN SLOT 2", Glass::I_CHIP, Menu::P_NONE, names, on,
+                       "One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen) in the DS's second slot, as on a DS Lite: Pal Park brings its Pokemon over, and more Pokemon appear in the wild.",
+                       gbaSlotChoices.empty() ? "Your GBA games show here once the game list has found them." : "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.");
             }
         }
         else if (menuPage == PAGE_DISPLAY)
@@ -13217,6 +13247,23 @@ int main(int argc, char** argv)
                 cfg.smallSize = ((cfg.smallSize + (dir < 0 ? -1 : 1)) % 6 + 6) % 6;
                 cfg.Save(opt.config);
                 break;
+            case M_GBASLOT:
+            {
+                int on = 0;
+                for (size_t i = 0; i < gbaSlotChoices.size(); i++)
+                    if (gbaSlotChoices[i].key == cfg.gbaSlot) on = (int)i + 1;
+                const int n = (int)gbaSlotChoices.size() + 1;
+                on = ((on + (dir < 0 ? -1 : 1)) % n + n) % n;
+                if (on == 0) { GbaSlot::Eject(*nds); cfg.gbaSlot.clear(); say("SLOT 2 IS EMPTY"); }
+                else if (GbaSlot::Insert(*nds, gbaSlotChoices[on - 1], savesDir))
+                {
+                    cfg.gbaSlot = gbaSlotChoices[on - 1].key;
+                    say("GBA GAME IN SLOT 2: " + gbaSlotChoices[on - 1].name);
+                }
+                else { cfg.gbaSlot.clear(); say("THAT GBA GAME COULDN'T BE READ"); }
+                cfg.Save(opt.config);
+                break;
+            }
             case M_BATTLELAYOUT:
             {
                 static const char* const names[] = { "", "merged", "hybrid", "side", "vertical", "top", "bottom" };
@@ -17317,6 +17364,7 @@ int main(int argc, char** argv)
         if (Host::SaveWrites != flushedWrites) { flushedWrites = Host::SaveWrites; quietFrames = 0; }
         else if (quietFrames < 1000) quietFrames++;
         const bool flushNow = frame % 120 == 0 || (Host::SaveIsDirty && quietFrames == 15);
+        GbaSlot::Flush(false); // (the GBA game's save in slot 2, a second after Pal Park last wrote to it)
         const bool cloudDirty = !opt.noSave && flushNow && Host::SaveIsDirty;
         if (!autoStateNote.empty()) { say(autoStateNote); autoStateNote.clear(); }
         static uint32_t testPcFrames = 0; testPcFrames++;
@@ -17542,6 +17590,7 @@ int main(int argc, char** argv)
     exitStep("saving");
     saveAutomatic();
     if (getenv("SSR_TEST_FLUSH")) Host::SaveIsDirty = true; // (tests: the save written on the way out)
+    GbaSlot::Flush(true);
     if (!opt.noSave && !FlushSave(opt.save) && !opt.headless)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "FullDex save failed",
             "Your latest progress could not be written reliably. Check disk space and save-folder permissions. Keep the save and .tmp files for recovery.", window);
