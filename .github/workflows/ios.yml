@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       # (The Simulator builds and first starts only when asked for: see the simulator input.)
       matrix:
-        include: ${{ fromJSON(inputs.simulator == 'both' && '[{"target":"device","os":"xcode-27","arch":"arm64"},{"target":"simulator","os":"xcode-27","arch":"arm64"},{"target":"simulator","os":"macos-15-intel","arch":"x86_64"}]' || inputs.simulator == 'arm64' && '[{"target":"device","os":"xcode-27","arch":"arm64"},{"target":"simulator","os":"xcode-27","arch":"arm64"}]' || '[{"target":"device","os":"xcode-27","arch":"arm64"}]') }}
+        include: ${{ fromJSON(inputs.simulator == 'both' && '[{"target":"device","os":"macos-26","arch":"arm64"},{"target":"simulator","os":"xcode-27","arch":"arm64"},{"target":"simulator","os":"macos-15-intel","arch":"x86_64"}]' || inputs.simulator == 'arm64' && '[{"target":"device","os":"macos-26","arch":"arm64"},{"target":"simulator","os":"xcode-27","arch":"arm64"}]' || '[{"target":"device","os":"macos-26","arch":"arm64"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
