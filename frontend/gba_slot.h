@@ -3,6 +3,7 @@
 // the DS's second slot, as on a DS Lite, so Pal Park can bring its Pokemon over and the dual-slot Pokemon appear in the
 // wild. Its save is the GBA game's own, in FullDex's saves folder (firered.sav ...): copied to backups/ before anything
 // is written to it, then written back as the DS game changes it (Pal Park takes the Pokemon off the GBA game, as on a DS).
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
@@ -69,6 +70,7 @@ struct State
     std::string path;               // the GBA game's save, written to
     std::vector<uint8_t> tail;      // bytes after the save memory in the file (mGBA's clock), kept as they are
     std::vector<uint8_t> pending;   // the save memory as the DS game last left it
+    std::vector<uint8_t> written;   // ... as it is in the file (a write of the same is not one)
     bool dirty = false, backedUp = false;
     unsigned quiet = 0;
 };
@@ -81,6 +83,7 @@ inline void Changed(const uint8_t* data, uint32_t len)
 {
     State& s = Now();
     if (s.path.empty()) return;
+    if (len == s.written.size() && std::equal(data, data + len, s.written.begin())) return;
     s.pending.assign(data, data + len);
     s.dirty = true;
     s.quiet = 0;
@@ -113,6 +116,7 @@ inline void Flush(bool now)
     std::filesystem::rename(tmp, p, ec);
     if (ec) { fprintf(stderr, "[gba slot] could not write %s (%s)\n", s.path.c_str(), ec.message().c_str()); return; }
     s.dirty = false;
+    s.written = s.pending;
     fprintf(stderr, "[gba slot] %s written (%zu bytes)\n", s.path.c_str(), s.pending.size());
 }
 
@@ -139,6 +143,7 @@ inline bool Insert(melonDS::NDS& nds, const Choice& c, const std::string& savesD
     for (size_t m : { (size_t)0x20000, (size_t)0x10000, (size_t)0x8000 })
         if (sav.size() >= m && sav.size() < m + 0x100) { memory = m; break; }
     s.tail.assign(sav.begin() + (long)memory, sav.end());
+    s.written.assign(sav.begin(), sav.begin() + (long)memory);
     auto romData = std::make_unique<melonDS::u8[]>(rom.size());
     memcpy(romData.get(), rom.data(), rom.size());
     std::unique_ptr<melonDS::u8[]> savData;
