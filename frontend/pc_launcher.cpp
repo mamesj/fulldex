@@ -1017,6 +1017,17 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     }
     // (FullDex stopped unexpectedly last time: said once; REPORT A BUG includes crash.txt.)
     if (note.empty() && CrashNote::TakeNote(fo.dir + "/crash.txt")) { note = "FULLDEX CLOSED UNEXPECTEDLY LAST TIME. REPORT A BUG IN SUPPORT HAS THE DETAILS"; }
+    // (WHAT'S NEW: the first start of a new version says it was updated and where the changes are.
+    // A first start ever says nothing; another note first leaves it for the next start.)
+    {
+        const std::string seen = Launcher::ConfigValue(fo.cfg, "seen_version");
+        if (seen != FULLDEX_VERSION)
+        {
+            const bool fresh = seen.empty() && Launcher::ConfigValue(fo.cfg, "view").empty();
+            if (!fresh && note.empty()) note = "FULLDEX WAS UPDATED. SEE WHAT'S NEW: SETTINGS, UPDATES, RELEASE PAGE";
+            if (fresh || note == "FULLDEX WAS UPDATED. SEE WHAT'S NEW: SETTINGS, UPDATES, RELEASE PAGE") SetConfigValues(fo.cfg, { { "seen_version", FULLDEX_VERSION } });
+        }
+    }
     // (A 3DS file with the ROMs that is not listed: why, #155.)
     if (note.empty() && !N3ds::SkipNote().empty()) note = N3ds::SkipNote();
     if (getenv("SSR_TEST_FOLDERS_SWITCH")) note = SwitchFolders(fo, games); // (tests: the FOLDERS option chosen once)

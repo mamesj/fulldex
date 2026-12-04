@@ -95,6 +95,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - RetroAchievements (#272): a login or a game's list that fails on the connection (often the network not up yet as the game starts) is tried again on its own, up to 5 times, instead of leaving achievements off until the next start. A request that goes wrong can no longer stop the request thread.
 - Settings: Export Settings and Import Settings (Game List) save your settings as a file in the exports folder and load it again, on this device or another. The RetroAchievements login, folders and paths are left out.
 - Windows: a save's last step (the new file taking the old one's place) is written straight to the disk, so a power cut just after saving keeps the new save.
+- What's new: the first start after an update says FullDex was updated and where to see the changes (once; a first install says nothing).
 
 ## FullDex 1.8 (26 November 2026)
 

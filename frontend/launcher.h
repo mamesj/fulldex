@@ -9454,7 +9454,7 @@ inline std::string SettingsExportPath(const std::string& cfg)
 inline bool SettingPortable(const std::string& key, const std::string& value)
 {
     if (key.empty() || key[0] == '#' || value.empty()) return false;
-    if (key == "ra_user" || key == "ra_token" || key.find("folder") != std::string::npos || key.find("roms") != std::string::npos) return false;
+    if (key == "ra_user" || key == "ra_token" || key == "seen_version" || key.find("folder") != std::string::npos || key.find("roms") != std::string::npos) return false;
     if (key.find("token") != std::string::npos || key.find("steam") != std::string::npos || key.find("window") != std::string::npos) return false;
     return value.find('/') == std::string::npos && value.find('\\') == std::string::npos;
 }
