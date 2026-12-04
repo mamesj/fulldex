@@ -136,6 +136,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **GBA GAME IN SLOT 2: Pal Park in Diamond, Pearl and Platinum** (Settings > Optional Features; Discord). One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen, as the game list found them) goes in the DS's second slot, as on a DS Lite: MIGRATE FROM <GAME> shows on the game's first menu once you have the National Pokedex, and the dual-slot Pokemon appear in the wild. Pal Park takes the Pokemon off the GBA game's save, as on a DS; a copy of that save goes to backups before anything is written to it.
 - **3DS games: Delete in Manage Saves starts a new game** (Discord, Omega Ruby and Y). The game's own copy of the save, in its folder, came back at the next start as the newer one; it is now set aside too (as main.deleted beside it), after the backup Delete already makes.
 - **3DS games: build several in a row** (Windows and Linux; Discord, der). While one 3DS game is being built, Play on another queues it: each is built when the one before is done, and the list then says they are ready, instead of waiting by each one.
+- **Origin HeartGold on one screen** (Discord, supersora22): the battle's FIGHT / BAG / RUN / POKeMON buttons and the moves show as the strip under the battle, the X menu shows beside the overworld, and the overworld and the battle's opening no longer show both screens joined. The hack's battle and menu code differ from HeartGold's, so FullDex tells them by what is on screen.
 
 ## FullDex 1.8 (26 November 2026)
 

@@ -3397,6 +3397,10 @@ int main(int argc, char** argv)
     // between the commands and the moves the game slides one set out and the other in, and
     // the strip would otherwise vanish for those frames, uncovering the message box.
     uint32_t battleStripUntil = 0;
+    // A HeartGold or SoulSilver hack rebuilt with its battle code changed (Origin HeartGold): the
+    // probe on the battle's touch input never runs, so the battle is told by its buttons alone
+    // (gen4BattleBlind). The frame until which it stays up between the two panels.
+    uint32_t battleBlindUntil = 0;
     // The button chosen in a battle strip (see the input handling before the frame runs).
     int battleSel = 0;
     bool battleFightOnly = false; // the command panel has FIGHT alone (gen4BattleInput)
@@ -4216,6 +4220,46 @@ int main(int argc, char** argv)
             sc.items.back().border = !AutoFocus::Blank(screens[1].pixels);
         }
         return sc;
+    };
+    // The battle strip for a game whose battle input function was not found (see
+    // battleBlindUntil): only once that probe has never run, and only while the bottom
+    // screen shows the commands (FIGHT red, BAG orange, POKeMON blue) or, just after, the moves.
+    // Anything else (the panel sliding, a question) falls back to the other layouts.
+    // The same game between the panels: the battle's touch screen with no buttons (a Poke Ball,
+    // pale, on green). Without this the two screens stood joined while the battle opened.
+    auto gen4BattleIdleBlind = [&](const ScreenImage* screens) -> bool {
+        if (probeBattleInput >= 0 && rc_probe_last_frame(probeBattleInput)) return false;
+        if (!screens || !screens[1].pixels) return false;
+        const uint32_t* b = screens[1].pixels;
+        auto close = [&](int x, int y, int r, int g, int bl) {
+            const uint32_t c = b[y * 256 + x];
+            return std::abs((int)((c >> 16) & 0xFF) - r) < 16 && std::abs((int)((c >> 8) & 0xFF) - g) < 16 && std::abs((int)(c & 0xFF) - bl) < 16;
+        };
+        return close(10, 10, 130, 219, 130) && close(245, 180, 130, 219, 130) && close(128, 60, 251, 211, 170) &&
+               close(128, 130, 235, 251, 211) && close(80, 96, 211, 219, 195) && close(176, 96, 211, 219, 195);
+    };
+    auto gen4BattleBlind = [&](float viewWidth, const ScreenImage* screens, Scene& out) -> bool {
+        if (probeBattleInput >= 0 && rc_probe_last_frame(probeBattleInput)) return false;
+        if (!screens || !screens[1].pixels || AutoFocus::Blank(screens[1].pixels)) return false;
+        const uint32_t* b = screens[1].pixels;
+        auto rgb = [&](int x, int y, int& r, int& g, int& bl) {
+            uint32_t c = b[y * 256 + x];
+            r = (c >> 16) & 0xFF; g = (c >> 8) & 0xFF; bl = c & 0xFF;
+        };
+        int r, g, bl;
+        rgb(128, 60, r, g, bl);
+        const bool fight = r > 180 && g < 120 && bl < 120;
+        rgb(40, 160, r, g, bl);
+        const bool bag = r > 180 && g > 110 && g < 200 && bl < 110;
+        rgb(128, 166, r, g, bl);
+        const bool party = bl > 150 && r < 110 && g > 90 && g < 200 && bl > r + 60;
+        if (!(fight && bag && party) && frame >= battleBlindUntil) return false;
+        Scene s = gen4BattleInput(viewWidth, screens);
+        const std::string name = s.name;
+        if (name != "battle-cmd" && name != "battle-moves" && name != "battle-strip") return false;
+        battleBlindUntil = frame + 20;
+        out = s;
+        return true;
     };
     Gen5Strip::Black2MegaNav bw2MegaNav;
     auto pickSceneBw2 = [&](float viewWidth, const ScreenImage* screens) {
@@ -5240,7 +5284,13 @@ int main(int argc, char** argv)
         if (probeActive(probeStartMenu)) lastMenuTask = rc_current_frame();
         const bool worldAfterMenu = lastMenuTask && rc_current_frame() - lastMenuTask < 900 && screens && screens[0].flags &&
             LayerClass(screens[0].flags[60 * 256 + 128]) == LAYER_3D && LayerClass(screens[0].flags[100 * 256 + 20]) == LAYER_3D;
+        // (A hack rebuilt with the overworld's code changed (Origin HeartGold), whose field map
+        // function was never found: its overworld is told by the 3D world on the top screen, or
+        // the two screens stood joined the whole time it was walked about, its touch menu waiting.)
+        const bool blindWorld = (probeFieldMap < 0 || !rc_probe_last_frame(probeFieldMap)) && screens && screens[0].flags &&
+            LayerClass(screens[0].flags[60 * 256 + 128]) == LAYER_3D && LayerClass(screens[0].flags[100 * 256 + 20]) == LAYER_3D;
         if (std::any_of(std::begin(probeTouch), std::end(probeTouch), probeActive) && !fieldActive() && !topFading && !worldAfterMenu &&
+            !blindWorld && !gen4BattleIdleBlind(screens) &&
             !appActive("Battle") && !appActive("TitleScreen") && !appActive("IntroMovie") && !appActive("Credits"))
             spreadFrames++;
         else
@@ -6076,6 +6126,8 @@ int main(int argc, char** argv)
             // has no strip of its own and is shown whole, as a card at the lower left.
             sc = gen4BattleInput(viewWidth, screens);
         }
+        else if (gen4BattleBlind(viewWidth, screens, sc))
+            ;
         else if (probeActive(probeStartMenu) && fieldActive())
             startMenu();
         else if (spreadFrames >= 40)
@@ -6088,7 +6140,7 @@ int main(int argc, char** argv)
         else
         {
             only("top", 0);
-            if (sectionActive("OVY_12"))
+            if (sectionActive("OVY_12") || gen4BattleIdleBlind(screens))
             {
                 // A battle outside its menus: messages and animations.
                 sc.name = "battle";
@@ -15494,12 +15546,16 @@ int main(int argc, char** argv)
                 auto is2D = [&](int x, int y) { uint8_t c = LayerClass(tf[y * 256 + x]); return c != LAYER_3D && c != LAYER_BACKDROP; };
                 // Only while the overworld's code is what is running: a battle's opening has
                 // the same shape on screen.
-                const bool strip = tf && sectionActive("field") && !sectionActive("OVY_12") &&
+                // (A hack whose field map and X menu functions were never found (Origin HeartGold):
+                // the strip alone, with the overworld's 3D world above it.)
+                const bool blindMenu = (probeFieldMap < 0 || !rc_probe_last_frame(probeFieldMap)) &&
+                    (probeStartMenu < 0 || !rc_probe_last_frame(probeStartMenu)) && frame >= battleBlindUntil;
+                const bool strip = tf && (sectionActive("field") || blindMenu) && !sectionActive("OVY_12") &&
                     is2D(0, 152) && is2D(255, 152) && is2D(0, 189) && is2D(255, 189) && LayerClass(tf[170 * 256 + 128]) == LAYER_OBJ &&
                     LayerClass(tf[60 * 256 + 128]) == LAYER_3D && LayerClass(tf[100 * 256 + 20]) == LAYER_3D;
                 if (probeActive(probeStartMenu) || appBottomNow) lastMenuishFrame = frame;
                 if (probeActive(probeStartMenu) && fieldActive()) menuReturn = 0;
-                else if (strip && merged && lastMenuishFrame && frame - lastMenuishFrame < 180)
+                else if (strip && merged && ((lastMenuishFrame && frame - lastMenuishFrame < 180) || blindMenu))
                     menuReturn = 30;
                 else if (menuReturn > 0) menuReturn--;
                 bool menuOpen = merged && ((probeActive(probeStartMenu) && fieldActive()) || menuReturn > 0);
