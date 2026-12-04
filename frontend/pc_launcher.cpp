@@ -575,6 +575,24 @@ std::vector<Launcher::Game> FindGames(const Folders& fo, std::map<std::string, s
     for (const std::string& more : fo.moreRoms)
         for (const std::string& f : RomLibrary::Folders(more, HacksFolder(fo)))
             if (std::find(libraryDirs.begin(), libraryDirs.end(), f) == libraryDirs.end()) libraryDirs.push_back(f);
+    // (ROMs kept in .zip files: each unpacked beside its zip once, then listed as any other. A zip that
+    // could not be is tried again only after a restart.)
+    {
+        static std::set<std::string> zipsTried;
+        std::error_code zec;
+        for (const std::string& d : libraryDirs)
+            for (const auto& e : std::filesystem::directory_iterator(std::filesystem::u8path(d), std::filesystem::directory_options::skip_permission_denied, zec))
+            {
+                std::string n = e.path().filename().u8string(), low = n;
+                for (char& c : low) c = (char)std::tolower((unsigned char)c);
+                if (low.size() < 5 || low.compare(low.size() - 4, 4, ".zip") != 0) continue;
+                const std::string zp = e.path().u8string();
+                if (!zipsTried.insert(zp).second) continue;
+                std::string made, why;
+                if (ThemePack::ZipRomUnpack(zp, made, why)) fprintf(stderr, "[launcher] zip %s: the ROM is %s\n", n.c_str(), made.c_str());
+                else if (why != "no .nds or .gba in it") fprintf(stderr, "[launcher] zip %s: not unpacked: %s\n", n.c_str(), why.c_str());
+            }
+    }
     std::vector<std::string> romDirs = libraryDirs;
     if (std::find(romDirs.begin(), romDirs.end(), fo.dir) == romDirs.end()) romDirs.push_back(fo.dir);
     // (AppImage: the ROMs beside it and in a roms folder beside it, #150.)
