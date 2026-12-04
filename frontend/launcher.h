@@ -8951,11 +8951,9 @@ struct SettingsPage
         group = -1;
         items.clear();
         int row = 0;
-#ifndef __SWITCH__
-        // (SEARCH SETTINGS first: its keyboard is the game list's, which the Switch's list draws its own way.)
+        // (SEARCH SETTINGS first: its keyboard is the game list's.)
         searchText = SettingsQuery().empty() ? std::string("SEARCH") : "\"" + SettingsQuery() + "\"";
         items.push_back({ "!search", "SEARCH SETTINGS", { { "", searchText } }, "", "FIND AN OPTION BY A WORD: ITS NAME, WHAT IT DOES OR ANOTHER WORD FOR IT (TURBO, REBIND, BOX ART)." });
-#endif
         for (int g = 0; g < (int)SettingsGroups().size(); g++)
         {
             bool any = false;

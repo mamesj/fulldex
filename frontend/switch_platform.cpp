@@ -340,6 +340,7 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
     auto change = [&](int d) {
         const char* key = page.Change(d);
         if (key && !strncmp(key, "list_", 5)) Launcher::LoadLook(cfgPath, listDir, theme, background);
+        if (key && !strcmp(key, "!search")) { guide = false; Launcher::GlassFocus& K = Launcher::Focus(); K.kbFor = 7; K.text = Launcher::SettingsQuery(); K.dialog = 3; K.drow = 0; kbLayer = 0; kbBuild(); return; }
         if (key && !strcmp(key, "!releases")) { page.items[page.selected].values[0].second = "PHONE OR PC"; return; } // (No browser here: the release page is for another device.)
         if (key && !strcmp(key, "!keys"))
         {
@@ -612,7 +613,11 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                 if (v.SpotOf(selected) < 0) selected = Launcher::FirstIn(v);
             };
             auto settle = [&]() { const Launcher::View v = view(); if (v.SpotOf(selected) < 0) selected = Launcher::FirstIn(v); };
-            auto closeDialog = [&]() { F.dialog = 0; kb.open = false; };
+            auto closeDialog = [&]() {
+                F.dialog = 0; kb.open = false;
+                // (SEARCH SETTINGS' keyboard, done or not: back to the settings, on what was found.)
+                if (F.kbFor == 7) { F.kbFor = 0; guide = true; page.Open(cfgPath); if (!Launcher::SettingsQuery().empty()) page.Search(Launcher::SettingsQuery()); }
+            };
             // The glass launcher by touch: what a tap lands on is chosen and used, as A would (a tap on a
             // game that is not the chosen one only chooses it); a tap beside the menu or a dialog closes it.
             if (tapX >= 0)
@@ -665,6 +670,14 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                 };
                 auto save = [&]() {
                     std::string name = F.text;
+                    if (F.kbFor == 7)
+                    {
+                        while (!name.empty() && name.back() == ' ') name.pop_back();
+                        while (!name.empty() && name.front() == ' ') name.erase(0, 1);
+                        Launcher::SettingsQuery() = name;
+                        closeDialog();
+                        return;
+                    }
                     closeDialog();
                     if (F.kbFor) { Launcher::KeyboardDone(tab, note); refresh(selected); scroll = 0; settle(); return; } // (a new tab, the search, a tab's name)
                     if (!valid) return;
@@ -1154,7 +1167,7 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                 setMenu.touchRows = 1.5f; // (as on a phone: bigger rows, the page larger)
                 setMenu.laneK = std::max(0.42f, Launcher::GU(canvas) * (480.0f / 720.0f) * 0.94f * 1.3f);
                 Launcher::BuildSettingsMenu(setMenu, setMap, page, false);
-                Launcher::DrawSettingsPage(canvas, setMenu, games, tab, scroll, page.group < 0 ? "Settings" : Launcher::SettingsGroups()[page.group].name,
+                Launcher::DrawSettingsPage(canvas, setMenu, games, tab, scroll, Launcher::SettingsPageTitle(page),
                                            page.group < 0 ? "A: OPEN    B: BACK" : "A: CHANGE    B: BACK", theme);
                 fprintf(stderr, "[launcher] glass settings drawn in %d ms\n", (int)(armTicksToNs(armGetSystemTick() - t0) / 1000000));
             }

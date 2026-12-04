@@ -89,6 +89,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **COMPANION: SHOW SPOILERS**: on, the Guide's answers and the Pokédex's Pokémon you have not seen yet show at once, without Reveal (A still hides one again). Off, as before: each stays hidden until you ask for it.
 - **RETRY LAST BATTLE** (the DS games, Load page): a state is kept as each battle starts (taken at once, written in the background), to go back to the battle's start after a loss or a bad turn. Your in-game save stays as it is, and UNDO LAST LOAD works after it.
 - **Readable on a light background**: the game list's heading, its count and the empty list's line turn dark on a light background of your own, as the hint labels do.
+- **SEARCH SETTINGS on the Switch too**, with its own on-screen keyboard (+ searches, B goes back to the settings).
 
 ## FullDex 1.8 (26 November 2026)
 
