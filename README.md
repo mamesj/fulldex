@@ -27,7 +27,7 @@ PC, Mac, Linux and Steam Deck, Android, iPhone and iPad, and a modded Nintendo S
 | **DS** | Black 2, White 2, Black, White, HeartGold, SoulSilver, Platinum, Diamond and Pearl |
 | **GBA** | Emerald, Ruby, Sapphire, FireRed, LeafGreen and Ultra Violet |
 | **3DS** <sup>beta</sup> | Omega Ruby, Alpha Sapphire, X, Y, Ultra Sun and Ultra Moon: Windows, Linux and Steam Deck, Android and Switch (Mac being tested, iPhone and iPad later) |
-| **ROM hacks** | Renegade Platinum, Monomyth, Volt White 2 Redux, Blaze Black, Radical Red, Unbound and more, under their own names with their own saves |
+| **ROM hacks** | Renegade Platinum, Monomyth, Volt White 2 Redux, Blaze Black, Radical Red, Unbound and more ([every hack checked](docs/ROM-HACKS.md)), under their own names with their own saves |
 
 Which languages: [Supported games](#supported-games).
 
