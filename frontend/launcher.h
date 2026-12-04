@@ -768,6 +768,15 @@ inline bool ReadGame(const std::string& rom, const std::string& folder, Game& g)
         else
             TakeBackHackSave(folder, HackSave(rom), g.saveName);
     }
+    else if (OwnCodeHackBase(g.code) && Known(OwnCodeHackBase(g.code)))
+    {
+        // A hack with a game code of its own (Boundless Black 2, IMWE): played as its game's hack,
+        // by the ROM's name, with a save of its own (never its game's, which it cannot play on).
+        g.known = true;
+        g.hack = true;
+        g.name = HackName(rom);
+        g.saveName = HackSave(rom);
+    }
     else
     {
         if (g.name.empty()) g.name = rom.substr(rom.find_last_of('/') + 1);

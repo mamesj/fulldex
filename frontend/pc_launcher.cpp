@@ -378,7 +378,7 @@ bool Playable(const Folders& fo, const Launcher::Game& g)
     if (g.platform == Launcher::N3DS) return g.known && !g.comingSoon; // (n3ds.h: listed only where it plays)
     if (!g.known || !g.problem.empty()) return false;
     if (IsGame(g.code, "IPGE") || IsGame(g.code, "IPKE")) return rc_num_chunks > 0 && rc_portable_knows(g.code.c_str());
-    return Exists(fo.funcs + "/" + g.code + ".txt");
+    return Exists(fo.funcs + "/" + FuncsCode(g.code) + ".txt");
 }
 
 std::string PrepareLaunch(const Launcher::Game& game)
@@ -4881,7 +4881,7 @@ bool Start(int& argc, char**& argv)
     if (!IsGame(game.code, "IPGE") && !IsGame(game.code, "IPKE"))
     {
         g_args.push_back("--funcs");
-        g_args.push_back(fo.funcs + "/" + game.code + ".txt");
+        g_args.push_back(fo.funcs + "/" + FuncsCode(game.code) + ".txt");
     }
     for (auto& a : g_args) g_argv.push_back(a.data());
     g_argv.push_back(nullptr);

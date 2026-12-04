@@ -178,6 +178,9 @@ struct Scene
     // the screen's edge, where each of their pixels became a streak to the view's edge.
     // HeartGold's falling leaves while the Kimono Girls dance for Ho-Oh.
     uint8_t weatherRepeat = 0;
+    // With `wide`: background layers drawn beside the screen in the world image (Black 2 and White 2's
+    // move backgrounds, bw2widebg.h): never continued from the screen's edge either.
+    uint8_t besideBg = 0;
     // The layer classes repeated beside the screen (weatherObj, weatherRepeat).
     uint8_t WeatherClasses() const { return (weatherObj ? LAYER_OBJ : 0) | weatherRepeat; }
     // Rows of each screen drawn on below its last line (belowscreen.h), which its pieces may
@@ -223,6 +226,10 @@ struct WideImage
     // Not 0: the world as it last was, held while a still picture of it covers the top screen (see main.cpp), one
     // number for each time.
     int held = 0;
+    // While a still picture covers the top screen with the 3D layer in front of it (Black 2's badge, a trainer's
+    // cut-in), this image (held 0) is what the 3D draws now: beside the picture it lies over the bars there, as
+    // over the picture (see MergedHeldWorldSides for the held world).
+    bool liveOver = false;
     uint64_t serial = 0; // changes with the world pixels; 0 means an untracked image
 };
 
@@ -547,8 +554,8 @@ inline EdgeContinuation MergedEdgeContinuation(const Scene& scene, const ScreenI
     const EdgeContinuation none = { 0, 0, 16 };
     // (Nor where the piece leaves the screen out: that part is drawn elsewhere.)
     if (scene.items[0].Skips(sx, sy)) return none;
-    // (Nor a layer that is repeated beside the screen instead: Scene::weatherRepeat.)
-    if (top.flags && (LayerClass(top.flags[sy * 256 + sx]) & scene.weatherRepeat)) return none;
+    // (Nor a layer that is repeated or drawn beside the screen instead: Scene::weatherRepeat, besideBg.)
+    if (top.flags && (LayerClass(top.flags[sy * 256 + sx]) & (scene.weatherRepeat | scene.besideBg))) return none;
     // A sprite over a band at the edge (the badge beside a place's name, a pixel in from the
     // screen's side in Black 2): the row goes on as the band's nearest row of the same kind
     // does (two, four... rows away: the bands' dots alternate by row), where the band is at
@@ -703,9 +710,62 @@ inline bool MergedParticleWeather(const ScreenImage& top)
     return runs >= 4;
 }
 
+// The world held beside a still picture of it (WideImage::held), moved and faded as the game moves and fades
+// the picture. Black 2 zooms into its snapshot of the street as the player walks through a door (the
+// snapshot's background scaled: texel = (ref + (a b; c d) * pixel) / 256, 8.8 fixed point) and then fades it
+// (eva / 16) into the room behind (evb / 16 of the live world): beside the screen the street stood still while
+// the screen zoomed, and stayed after the room had come in. The picture's texel (tx, ty) is the base pixel it
+// was taken from; the held world covers the view's width at the screen's 192 rows. nullptr: nothing to change
+// (the picture neither moved nor blended), the held world is used as it is.
+inline const uint32_t* MergedHeldWorldFollow(const WideImage& held, const WideImage& live, int a, int b, int c, int d,
+    int refX, int refY, int eva, int evb, std::vector<uint32_t>& out)
+{
+    if (!held.pixels || held.placed || held.w <= 0 || held.h <= 0) return nullptr;
+    const bool moved = a != 256 || b != 0 || c != 0 || d != 256 || refX != 0 || refY != 0;
+    const bool blended = evb > 0 && live.pixels && !live.placed && live.w == held.w && live.h == held.h;
+    if (!moved && !blended) return nullptr;
+    eva = std::clamp(eva, 0, 16);
+    evb = std::clamp(evb, 0, 16);
+    out.resize((size_t)held.w * held.h);
+    const float k = 192.0f / held.h;               // base pixels per pixel of the held world
+    const float left = 128 - 0.5f * held.w * k;    // the base x of its left edge
+    for (int wy = 0; wy < held.h; wy++)
+    {
+        const float by = (wy + 0.5f) * k - 0.5f;
+        const uint32_t* h = held.pixels + (size_t)wy * held.w;
+        const uint32_t* l = blended ? live.pixels + (size_t)wy * held.w : nullptr;
+        uint32_t* o = out.data() + (size_t)wy * held.w;
+        // (The texel along the row: a step of a * k / 256 for each pixel to the right.)
+        float tx = (refX + a * (left + 0.5f * k - 0.5f) + b * by) / 256.0f;
+        float ty = (refY + c * (left + 0.5f * k - 0.5f) + d * by) / 256.0f;
+        const float dtx = a * k / 256.0f, dty = c * k / 256.0f;
+        for (int wx = 0; wx < held.w; wx++, tx += dtx, ty += dty)
+        {
+            uint32_t t = h[wx];
+            if (moved)
+            {
+                const int sx = (int)std::floor((tx + 0.5f - left) / k), sy = (int)std::floor((ty + 0.5f) / k);
+                t = sx >= 0 && sx < held.w && sy >= 0 && sy < held.h ? held.pixels[(size_t)sy * held.w + sx] : 0;
+            }
+            if (blended)
+            {
+                const uint32_t w = l[wx];
+                const uint32_t tc = t >> 24 ? t : 0, wc = w >> 24 ? w : 0;
+                uint32_t mix = (t | w) & 0xFF000000u;
+                for (int shift = 0; shift < 24; shift += 8)
+                    mix |= (uint32_t)std::min(255u, (((tc >> shift) & 0xFF) * eva + ((wc >> shift) & 0xFF) * evb) / 16) << shift;
+                t = mix;
+            }
+            o[wx] = t;
+        }
+    }
+    return out.data();
+}
+
 // Whether the held world (WideImage::held) is of the scene the still picture on the top screen shows: the
 // screen's outer columns match it on at least half the rows (a band across them aside). Once it matches, it
-// stays so for that picture, so the sides don't flicker through a flash.
+// stays so for that picture, so the sides don't flicker through a flash. (Where the screen's column is 3D, a
+// flash or a band the 3D draws, it is no part of the picture, and is not compared: MergedHeldWorldSides.)
 inline bool MergedHeldWorld(const WideImage& wide, const ScreenImage& top, int outW, int outH)
 {
     if (!wide.held || !wide.pixels || wide.placed || wide.w <= 0 || wide.h <= 0 || !top.pixels || outH <= 0) return false;
@@ -720,6 +780,7 @@ inline bool MergedHeldWorld(const WideImage& wide, const ScreenImage& top, int o
         for (int side = 0; side < 2; side++)
         {
             const int sx = side ? 252 : 3;
+            if (top.flags && LayerClass(top.flags[sy * 256 + sx]) == LAYER_3D) continue;
             const int wx = std::clamp((int)MergedWideX(v.originX + (sx + 0.5f) * v.unit, wide.w, outW, outH), 0, wide.w - 1);
             const uint32_t a = top.pixels[sy * 256 + sx], b = wide.pixels[(size_t)wy * wide.w + wx];
             rows++;
@@ -730,8 +791,107 @@ inline bool MergedHeldWorld(const WideImage& wide, const ScreenImage& top, int o
         }
     }
     lastHeld = wide.held;
-    lastOK = same * 2 >= rows;
+    lastOK = rows > 0 && same * 2 >= rows;
     return lastOK;
+}
+
+// Beside a still picture of the world that the game shows darkened or washed out, with 3D drawn over it: Black 2's
+// trainer cut-ins (a gym leader's VS band, Boundless Black 2's Team Plasma) take the room or street as a picture
+// (2D), darken it, and draw the band and the names over it in 3D; its badge shows the badge, its glow and rings in
+// 3D over a picture of the field. The held world `held` (as it is to be shown beside the picture) is darkened or
+// washed out as the picture is, by the same share for all three colours (measured at the screen's outer columns
+// where the picture reaches them), kept when the held world so changed matches the picture there (as
+// MergedHeldWorld finds a match). With `liveOver` (the 3D layer in front of the picture), the 3D drawn now (`live`,
+// the same size) lies over it beside the screen as it does on it: opaque where it is opaque (the band, across the
+// whole view), blended where it is see-through (a cut-in's sparks, the badge's rings), the held world where it
+// draws nothing. Without this the held world didn't match the darkened picture, and the bars beside it were the
+// picture's edges blurred down the rows: the band's red and yellow ran down the sides.
+// Returns the pixels to show instead of `held`'s (in `out`), or null where nothing changes.
+inline const uint32_t* MergedHeldWorldSides(const WideImage& held, const WideImage& live, const ScreenImage& top, bool liveOver,
+    int outW, int outH, std::vector<uint32_t>& out)
+{
+    if (!held.pixels || held.placed || held.w <= 0 || held.h <= 0 || !top.pixels || !top.flags || outW <= 0 || outH <= 0) return nullptr;
+    const bool haveLive = live.pixels && !live.placed && live.w == held.w && live.h == held.h;
+    const MergedView v = MergedMakeView(outW, outH);
+    auto worldY = [&](int sy) { return std::clamp((int)((v.originY + (sy + 0.5f) * v.unit) * held.h / outH), 0, held.h - 1); };
+    auto worldX = [&](int sx) { return std::clamp((int)MergedWideX(v.originX + (sx + 0.5f) * v.unit, held.w, outW, outH), 0, held.w - 1); };
+    // The picture's pixels against the held world's, 3 columns in from each edge, every 4th row.
+    uint32_t a[96], b[96];
+    int n = 0;
+    double sumA = 0, sumB = 0;
+    for (int y = 2; y < 192; y += 4)
+        for (int side = 0; side < 2; side++)
+        {
+            const int x = side ? 252 : 3;
+            if (LayerClass(top.flags[y * 256 + x]) == LAYER_3D) continue;
+            const uint32_t w = held.pixels[(size_t)worldY(y) * held.w + worldX(x)];
+            if (!(w >> 24)) continue;
+            a[n] = top.pixels[y * 256 + x];
+            b[n] = w;
+            for (int sh = 0; sh <= 16; sh += 8)
+            {
+                sumA += (a[n] >> sh) & 0xFF;
+                sumB += (b[n] >> sh) & 0xFF;
+            }
+            n++;
+        }
+    // Darkened (each colour a share f of the way to black) where the picture is darker on the whole, else washed
+    // out (each colour a share f of the way to white), as the game does either; f from the means (a fit of each
+    // pixel would come out flatter than it is wherever the two don't line up exactly, a door's picture as it
+    // zooms). Kept when it changes the world clearly, f 0.15 or more, and the world so changed matches the
+    // picture on at least half these rows.
+    int lut[256];
+    bool change = false;
+    if (n >= 8 && sumB > 0)
+    {
+        const double meanA = sumA / (n * 3.0), meanB = sumB / (n * 3.0);
+        const double f = meanA < meanB ? 1 - meanA / meanB : meanB < 255 ? (meanA - meanB) / (255 - meanB) : 0;
+        if (f >= 0.15 && f <= 0.9)
+        {
+            for (int i = 0; i < 256; i++)
+                lut[i] = std::clamp((int)std::lround(meanA < meanB ? i * (1 - f) : i + (255 - i) * f), 0, 255);
+            int same = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int d = 0;
+                for (int sh = 0; sh <= 16; sh += 8) d += std::abs((int)((a[i] >> sh) & 0xFF) - lut[(b[i] >> sh) & 0xFF]);
+                same += d < 48;
+            }
+            change = same * 2 >= n;
+        }
+    }
+    const bool over = liveOver && haveLive;
+    if (!change && !over) return nullptr;
+    // (The 3D only beside the screen: the screen covers the rest.)
+    const int left = worldX(0), right = worldX(255);
+    out.resize((size_t)held.w * held.h);
+    for (int wy = 0; wy < held.h; wy++)
+    {
+        const uint32_t* hrow = held.pixels + (size_t)wy * held.w;
+        const uint32_t* lrow = over ? live.pixels + (size_t)wy * held.w : nullptr;
+        uint32_t* o = out.data() + (size_t)wy * held.w;
+        for (int x = 0; x < held.w; x++)
+        {
+            uint32_t c = hrow[x];
+            if (change)
+                c = (c & 0xFF000000u) | (uint32_t)lut[(c >> 16) & 0xFF] << 16 | (uint32_t)lut[(c >> 8) & 0xFF] << 8 | (uint32_t)lut[c & 0xFF];
+            if (lrow && (x < left || x > right))
+            {
+                const uint32_t l = lrow[x], al = l >> 24;
+                if (al == 0xFF)
+                    c = l;
+                else if (al)
+                {
+                    uint32_t mixed = std::max(c >> 24, al) << 24;
+                    for (int sh = 0; sh <= 16; sh += 8)
+                        mixed |= ((((l >> sh) & 0xFF) * al + ((c >> sh) & 0xFF) * (255 - al) + 127) / 255) << sh;
+                    c = mixed;
+                }
+            }
+            o[x] = c;
+        }
+    }
+    return out.data();
 }
 
 // A pixel of the wide world with the game's fade (WideImage::fadeMode, fade); black where nothing was drawn.
@@ -796,25 +956,45 @@ inline void MergedNarrowBands(const Scene& scene, const ScreenImage& top, uint32
     }
 }
 
-// Whether a picture in a bitmap background (not a fill, not blended with the world) reaches a
-// third or more of the top screen's left or right edge: the Surf and Fly cut-ins show a
-// snapshot of the world that way, which no continuation beside the screen would match.
-// (Tiled backgrounds, such as the sea beside a bridge, are scenery, not snapshots.)
-inline bool MergedEdgesArePicture(const Scene& scene, const ScreenImage screens[2])
+// Whether a picture in a bitmap background (not a fill) reaches a third or more of the top
+// screen's left or right edge: the Surf and Fly cut-ins show a snapshot of the world that way,
+// which no continuation beside the screen would match. Also while it is blended with the world,
+// as long as some of it shows: Black 2 fades the snapshot of the street into a building's inside
+// as the player walks in, and the snapshot's edge continued beside the screen made dark streaks
+// over the room. (Tiled backgrounds, such as the sea beside a bridge, are scenery, not snapshots.)
+// Rows where see-through 3D lies over the picture, blended with it, count too (edgeFlat bit 2), and with `stay`
+// (the view 4:3 for such a picture already) rows of one colour of it: Black 2's badge shows its glow and rings
+// over a picture of the field, dark in Driftveil's gym, and the view went wide and back whenever a ring crossed the
+// screen's edges.
+// (blended: set, when it is one, to whether the picture is being faded into the world.)
+inline bool MergedEdgesArePicture(const Scene& scene, const ScreenImage screens[2], bool* blended = nullptr, bool stay = false)
 {
     if (scene.items.empty() || scene.items[0].screen < 0) return false;
     const ScreenImage& top = screens[scene.items[0].screen];
     if (!top.flags || !top.edgeBlend || !top.edgeFlat) return false;
     for (int side = 0; side < 2; side++)
     {
-        int rows = 0;
+        int rows = 0, mixed = 0;
         for (int y = 0; y < 192; y++)
         {
+            if (scene.items[0].Skips(side ? 255 : 0, y)) continue;
             const uint8_t cls = LayerClass(top.flags[y * 256 + (side ? 255 : 0)]);
-            if (!scene.items[0].Skips(side ? 255 : 0, y) && cls != LAYER_3D && !(cls & scene.items[0].drop) && top.edgeFlat[y * 2 + side] == 2 && !(top.edgeBlend[y * 2 + side] >> 8))
+            const uint8_t flat = top.edgeFlat[y * 2 + side];
+            const uint16_t blend = top.edgeBlend[y * 2 + side];
+            const bool shows = !(blend >> 8) || (blend & 0xFF) >= 2; // (not blended, or blended in with some weight)
+            if (cls != LAYER_3D && !(cls & scene.items[0].drop) && (flat == 2 || (stay && flat == 3)) && shows)
+            {
+                rows++;
+                mixed += (blend >> 8) != 0;
+            }
+            else if (cls == LAYER_3D && (flat & 4))
                 rows++;
         }
-        if (rows >= 64) return true;
+        if (rows >= 64)
+        {
+            if (blended) *blended = mixed * 2 > rows;
+            return true;
+        }
     }
     return false;
 }
@@ -854,6 +1034,30 @@ inline Scene BattleChoiceScene(float viewWidth)
         y += h + gap;
     }
     return sc;
+}
+
+// Whether the top screen of a Black 2 Pokedex entry shows more than its page's grid. On INFO and AREA it is
+// the grid alone (two colours over rows 24-139), and the entry shows the touch screen by itself; on CRY it
+// has the Pokemon and its name (Boundless Black 2's FORMS, its forms), which that left out.
+inline bool DexTopHasContent(const ScreenImage& top)
+{
+    if (!top.pixels) return false;
+    uint32_t colour[8] = {};
+    int count[8] = {}, kinds = 0, total = 0, rest = 0;
+    for (int y = 24; y < 140; y += 2)
+        for (int x = 8; x < 248; x += 2)
+        {
+            const uint32_t c = top.pixels[y * 256 + x] & 0xFFFFFF;
+            total++;
+            int i = 0;
+            while (i < kinds && colour[i] != c) i++;
+            if (i < kinds) count[i]++;
+            else if (kinds < 8) { colour[kinds] = c; count[kinds++] = 1; }
+            else rest++;
+        }
+    std::sort(count, count + kinds, [](int a, int b) { return a > b; });
+    const int grid = count[0] + (kinds > 1 ? count[1] : 0);
+    return total > 0 && grid * 100 < total * 97;
 }
 
 // Black and Black 2's Bag: the touch screen alone while browsing the pockets; once an item is
@@ -934,6 +1138,45 @@ inline void SaveScreenPieces(Scene& sc, bool wideView, float viewRight, const Sc
     }
 }
 
+// Boundless Black 2's DexNav search (its key item: a Pokemon hidden in the grass or water near the
+// player, found by creeping up on it): the touch screen says what is being searched for instead of
+// the C-Gear, on dark greys (0x181818 along the top and the bottom, 0x303030 between, the Pokemon's
+// box outlined in 0xCBCBCB at x 4): the place and the search level (rows 0-14), the Pokemon, its
+// level, its chain and an egg move (its box, rows 17-87), its potential, held item and ability (rows
+// 105-143) and the steps left (rows 168-191). Added to a scene of the overworld: those four strips,
+// one under the other, as a panel in the upper right corner, as the save screen's card is.
+inline bool DexNavSearchShown(const ScreenImage& touch)
+{
+    if (!touch.pixels) return false;
+    auto at = [&](int x, int y) { return touch.pixels[y * 256 + x] & 0xFFFFFF; };
+    return at(0, 0) == 0x181818 && at(255, 0) == 0x181818 && at(0, 14) == 0x181818 && at(255, 14) == 0x181818 &&
+           at(0, 16) == 0x303030 && at(255, 16) == 0x303030 && at(4, 20) == 0xCBCBCB && at(4, 79) == 0xCBCBCB &&
+           at(0, 185) == 0x181818 && at(255, 191) == 0x181818;
+}
+inline void DexNavSearchPieces(Scene& sc, bool wideView, float viewRight, const ScreenImage* screens)
+{
+    if (!screens || !DexNavSearchShown(screens[1])) return;
+    static const int strips[4][2] = { { 0, 15 }, { 15, 75 }, { 102, 44 }, { 167, 25 } };
+    const float scale = wideView ? 0.4f : 0.34f, pad = 2;
+    float h = 0;
+    for (const auto& strip : strips) h += strip[1] * scale;
+    const float x = (wideView ? viewRight : 256.0f) - 256 * scale - pad - 2;
+    float y = pad + 2;
+    // (One frame around them all, in the panel's own dark.)
+    Element frame = FillRect(x, y, (int)std::ceil(256 * scale), (int)std::ceil(h), 0x181818);
+    frame.border = true;
+    sc.items.push_back(frame);
+    for (const auto& strip : strips)
+    {
+        Element e = Crop(1, 0, strip[0], 256, strip[1]);
+        e.scale = scale;
+        e.dx = x;
+        e.dy = y;
+        sc.items.push_back(e);
+        y += strip[1] * scale;
+    }
+}
+
 // A screen played on the touch screen: the touch screen at the full height of the view on its
 // right, the top screen smaller in the room left of it (on a 4:3 view, the touch screen alone).
 inline Scene TouchLargeScene(float viewWidth, const char* name)
@@ -1001,6 +1244,16 @@ inline Scene Stack(const char* name, std::vector<Element> crops, bool horizontal
         sc.items.push_back(e);
     }
     return sc;
+}
+
+// A Pokestar Studios shoot's choice of lines (Black 2 and White 2): two to four of them in speech
+// bubbles down the whole touch screen (rows 8-39, 48-79, 88-119 and 128-159 with four), answering
+// what was just said in the top screen's message box (rows 147-189). The box above the bubbles, both at one scale, as a
+// name is entered below its question: every bubble whole, not the two pieces of the touch screen
+// a battle's question has (BattleChoiceScene).
+inline Scene StudioLinesScene(float viewWidth)
+{
+    return Stack("studio-lines", { Crop(0, 0, 147, 256, 43), Crop(1, 0, 0, 256, 192) }, false, viewWidth);
 }
 
 // A menu made of a few pieces of the screens (a list, a card) laid out side by side across the
@@ -1182,6 +1435,38 @@ inline bool MergedWideCovers(const WideImage& wide, const MergedView& v, int out
     return (wide.pixels[(size_t)y * wide.w + x] >> 24) != 0;
 }
 
+// The world's pixel where the top screen's pixel (sx, sy) is shown (0 outside it).
+inline uint32_t MergedWidePixelAt(const WideImage& wide, const MergedView& v, int outW, int outH, int sx, int sy)
+{
+    const int x = (int)std::floor(MergedWideX(v.originX + (sx + 0.5f) * v.unit, wide.w, outW, outH));
+    const int y = (int)((v.originY + (sy + 0.5f) * v.unit) * wide.h / outH);
+    if (x < 0 || x >= wide.w || y < 0 || y >= wide.h) return 0;
+    return wide.pixels[(size_t)y * wide.w + x];
+}
+
+// Over the world, a pixel of the top screen's 3D that is see-through there (flag: its layer flags), with the 3D in
+// front of a picture (WideImage::liveOver: Black 2's badge, its glow and rings over a picture of the field), is shown
+// as the screen has it, blended with the picture, where the world's own pixel (worldPixel) is see-through too or
+// has nothing: the world's is blended with nothing, and the rings came out solid white. (Not on the screen's
+// outermost rows and columns (sx, sy), where the DS outlines and smooths a polygon's edge along the screen's: a
+// flash across the view had a dark frame there.)
+inline bool MergedKeepSeeThrough(const WideImage& wide, uint8_t flag, uint32_t worldPixel, int sx, int sy)
+{
+    return wide.liveOver && (flag & 0xC0) == 0x40 && (flag & 0x1F) < 31 && (worldPixel >> 24) != 0xFF && sx > 0 && sx < 255 &&
+        sy > 0 && sy < 191;
+}
+
+// A pixel of the world as it is shown with the 3D in front of a picture (WideImage::liveOver): where it is
+// see-through, over black (as the picture is beside the screen), not at its full colour.
+inline uint32_t MergedSeeThroughOverBlack(uint32_t c)
+{
+    const uint32_t a = c >> 24;
+    if (a == 0xFF || !a) return c;
+    uint32_t o = 0xFF000000u;
+    for (int sh = 0; sh <= 16; sh += 8) o |= ((((c >> sh) & 0xFF) * a + 127) / 255) << sh;
+    return o;
+}
+
 // The widescreen 3D picture with its holes beside the screen filled: where the game drew
 // nothing further out (a white flash drawn as one polygon the size of the DS's view, the
 // ground ending where the game stopped drawing it), each row goes on in the last colour drawn
@@ -1249,39 +1534,48 @@ inline void MergedNarrowBars(const ScreenImage& s, uint32_t left[192], uint32_t 
     const uint32_t keep = calm ? 170 : 256; // (in 256ths)
     for (int side = 0; side < 2; side++)
     {
-        uint32_t rowSum[192][3];
+        // (Calm: of the picture alone, not the 3D over it, where there is any of the picture at this edge: a cut-in's
+        // band and the badge's rings ran down the bars. The 3D goes on beside it by itself: WideImage::liveOver.)
+        bool picture = false;
+        if (calm && s.flags)
+            for (int y = 0; y < 192 && !picture; y++)
+                for (int k = 0; k < 8 && !picture; k++) picture = LayerClass(s.flags[y * 256 + (side ? 255 - k : k)]) != LAYER_3D;
+        uint32_t rowSum[192][4];
         for (int y = 0; y < 192; y++)
         {
-            uint32_t r = 0, g = 0, b = 0;
+            uint32_t r = 0, g = 0, b = 0, n = 0;
             for (int k = 0; k < 8; k++)
             {
-                const uint32_t c = s.pixels[y * 256 + (side ? 255 - k : k)];
+                const int i = y * 256 + (side ? 255 - k : k);
+                if (picture && LayerClass(s.flags[i]) == LAYER_3D) continue;
+                const uint32_t c = s.pixels[i];
                 r += (c >> 16) & 0xFF;
                 g += (c >> 8) & 0xFF;
                 b += c & 0xFF;
+                n++;
             }
             rowSum[y][0] = r;
             rowSum[y][1] = g;
             rowSum[y][2] = b;
+            rowSum[y][3] = n;
         }
         uint32_t* out = side ? right : left;
-        uint32_t r = 0, g = 0, b = 0;
+        uint32_t r = 0, g = 0, b = 0, n = 0;
         for (int k = 0; k <= reach; k++)
         {
-            r += rowSum[k][0]; g += rowSum[k][1]; b += rowSum[k][2];
+            r += rowSum[k][0]; g += rowSum[k][1]; b += rowSum[k][2]; n += rowSum[k][3];
         }
         for (int y = 0; y < 192; y++)
         {
-            const uint32_t n = (std::min(191, y + reach) - std::max(0, y - reach) + 1) * 8;
-            out[y] = 0xFF000000 | (r / n * keep >> 8) << 16 | (g / n * keep >> 8) << 8 | (b / n * keep >> 8);
+            out[y] = n ? 0xFF000000 | (r / n * keep >> 8) << 16 | (g / n * keep >> 8) << 8 | (b / n * keep >> 8) : 0xFF000000;
             // (The next row's blur differs only at the two ends of its window.)
             if (y >= reach)
             {
-                r -= rowSum[y - reach][0]; g -= rowSum[y - reach][1]; b -= rowSum[y - reach][2];
+                r -= rowSum[y - reach][0]; g -= rowSum[y - reach][1]; b -= rowSum[y - reach][2]; n -= rowSum[y - reach][3];
             }
             if (y + reach + 1 < 192)
             {
-                r += rowSum[y + reach + 1][0]; g += rowSum[y + reach + 1][1]; b += rowSum[y + reach + 1][2];
+                r += rowSum[y + reach + 1][0]; g += rowSum[y + reach + 1][1]; b += rowSum[y + reach + 1][2]; n += rowSum[y + reach + 1][3];
             }
         }
     }
@@ -1385,6 +1679,9 @@ inline void MergedCompose(const Scene& scene, const ScreenImage screens[2], int 
     // across the picture still goes on over it.)
     const bool heldWorld = narrowBars && scene.wide && scene.narrow && wide && MergedHeldWorld(*wide, screens[scene.items[0].screen], outW, outH);
     if (heldWorld) std::fill(&narrowBar[0][0], &narrowBar[0][0] + 2 * 192, 0u);
+    // (Otherwise the 3D in front of the picture over the bars: WideImage::liveOver.)
+    const bool liveOverBars = narrowBars && !heldWorld && scene.wide && scene.narrow && wide && wide->liveOver && !wide->held &&
+        !wide->placed && wide->pixels && wide->w > 0 && wide->h > 0;
     if (narrowBars && scene.wide && scene.narrow) MergedNarrowBands(scene, screens[scene.items[0].screen], narrowBar[0], narrowBar[1]);
 
     auto rows = [&](int ya, int yb) {
@@ -1413,6 +1710,22 @@ inline void MergedCompose(const Scene& scene, const ScreenImage screens[2], int 
                     {
                         std::fill(dst, dst + left, narrowBar[0][sy]);
                         std::fill(dst + right, dst + outW, narrowBar[1][sy]);
+                        if (liveOverBars)
+                        {
+                            const uint32_t* wrow = wide->pixels + (size_t)std::clamp((int)((int64_t)y * wide->h / outH), 0, wide->h - 1) * wide->w;
+                            for (int side = 0; side < 2; side++)
+                                for (int x = side ? right : 0; x < (side ? outW : left); x++)
+                                {
+                                    const uint32_t raw = wrow[std::clamp((int)MergedWideX((float)x, wide->w, outW, outH), 0, wide->w - 1)];
+                                    const uint32_t a = raw >> 24;
+                                    if (!a) continue;
+                                    const uint32_t c = MergedWorldPixel(raw, *wide), d = dst[x];
+                                    uint32_t o = 0xFF000000;
+                                    for (int sh = 0; sh <= 16; sh += 8)
+                                        o |= ((((c >> sh) & 0xFF) * a + ((d >> sh) & 0xFF) * (255 - a) + 127) / 255) << sh;
+                                    dst[x] = o;
+                                }
+                        }
                     }
                 }
             const ScreenImage& top = screens[scene.items.empty() || scene.items[0].screen < 0 ? 0 : scene.items[0].screen];
@@ -1463,7 +1776,13 @@ inline void MergedCompose(const Scene& scene, const ScreenImage screens[2], int 
             {
                 const uint32_t* row = widePx + (size_t)((int64_t)y * wide->h / outH) * wide->w;
                 uint32_t* dst = &out[(size_t)y * outW];
-                if (!mode || !f)
+                if ((!mode || !f) && wide->liveOver)
+                    for (int x = 0; x < outW; x++)
+                    {
+                        const uint32_t c = row[wcol[x]];
+                        dst[x] = (c >> 24) ? (0xFF000000 | MergedSeeThroughOverBlack(c)) : 0xFF000000;
+                    }
+                else if (!mode || !f)
                     for (int x = 0; x < outW; x++)
                     {
                         uint32_t c = row[wcol[x]];
@@ -1474,6 +1793,7 @@ inline void MergedCompose(const Scene& scene, const ScreenImage screens[2], int 
                     {
                         uint32_t c = row[wcol[x]];
                         if (!(c >> 24)) c = 0;
+                        else if (wide->liveOver) c = MergedSeeThroughOverBlack(c);
                         uint32_t r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
                         if (mode == 1)
                         {
@@ -1633,7 +1953,9 @@ inline void MergedCompose(const Scene& scene, const ScreenImage screens[2], int 
                     {
                         int sx = col[x];
                         if (el.Skips(sx, sy)) continue;
-                        if (el.drop && frow && (LayerClass(frow[sx]) & el.drop)) continue;
+                        if (el.drop && frow && (LayerClass(frow[sx]) & el.drop) &&
+                            !(overWorld && MergedKeepSeeThrough(*wide, frow[sx], widePxRaw[(size_t)((int64_t)oy * wide->h / outH) * wide->w + wcol[x0 + x]], sx, sy)))
+                            continue;
                         if (overWorld && frow && LayerClass(frow[sx]) == LAYER_BACKDROP &&
                             (widePxRaw[(size_t)((int64_t)oy * wide->h / outH) * wide->w + wcol[x0 + x]] >> 24))
                             continue;
@@ -1709,7 +2031,9 @@ inline void MergedCompose(const Scene& scene, const ScreenImage screens[2], int 
                         int srcY = el.sy + (el.flipY ? el.sh - 1 - py[k] : py[k]);
                         if (el.Skips(srcX, srcY)) continue;
                         int si = srcY * 256 + srcX;
-                        if (el.drop && src.flags && (LayerClass(src.flags[si]) & el.drop)) continue;
+                        if (el.drop && src.flags && (LayerClass(src.flags[si]) & el.drop) &&
+                            !(overWorld && MergedKeepSeeThrough(*wide, src.flags[si], MergedWidePixelAt(*wide, v, outW, outH, srcX, srcY), srcX, srcY)))
+                            continue;
                         if (overWorld && src.flags && LayerClass(src.flags[si]) == LAYER_BACKDROP &&
                             MergedWideCovers(*wide, v, outW, outH, srcX, srcY))
                             continue;

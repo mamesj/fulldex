@@ -197,7 +197,7 @@ inline bool DecodeMon(const uint8_t* raw, size_t length, bool gen5, Mon& result,
     const uint8_t* b=blocks.data()+(strchr(order,'B')-order)*32;
     const uint8_t* c=blocks.data()+(strchr(order,'C')-order)*32;
     const int species=U16(a);
-    if(species<1 || species>(hge&&maxSpecies>0?maxSpecies:gen5?649:493))return false;
+    if(species<1 || species>(maxSpecies>0?maxSpecies:gen5?649:493))return false;
     auto sane=[](const Bytes& p) { return p[4]>=1 && p[4]<=100 && U16(p.data()+8)>0 && U16(p.data()+8)<=999 && U16(p.data()+6)<=U16(p.data()+8); };
     Bytes party(raw+136,raw+length);
     if(!(flags&1)) { auto decrypted=Crypt(raw+136,length-136,pid);if(sane(decrypted))party=std::move(decrypted); }
@@ -250,6 +250,10 @@ struct Profile
     // abilities, hg-engine's include/battle.h "moved from 0x27"; Heartfelt's battles in a savestate.)
     bool battleAbility16=false;
     bool hgssBattle=false; // (HeartGold's and SoulSilver's battles read: ProfileFor)
+    // (A Black 2 hack with more Pokemon (Boundless Black 2): the flags of those from dexExtraFirst
+    // on in memory of its own, dexExtraBytes a set (Metadata::gen5DexExtra); Black 2's Pokedex in
+    // the save the first 649's. 0: none.)
+    uint32_t dexExtra=0,dexExtraState=0;int dexExtraFirst=0,dexExtraBytes=0;
 };
 // (SSR_TEST_BATTLEDUMP: a test's look at the battle structs, each battler once.)
 inline void BattleDump(const uint8_t* b,size_t n,int who)
@@ -478,7 +482,20 @@ inline Snapshot Read(const Profile& given,const Reader& read)
     auto repel=p.repel?bytes(base+p.repel,1):Bytes{};if(!repel.empty())s.repel=repel[0];
     const int setBytes=p.gen5?84:64;
     auto dex=bytes(base+p.dex,p.gen5?8+setBytes*5:p.dexBytes);
-    if(!dex.empty()&&U32(dex.data())==0xBEEFCAFE){s.dexReady=true;s.seen.resize(p.maxSpecies+1);s.caught.resize(p.maxSpecies+1);auto bit=[&](int at,int id){return (dex[at+(id-1)/8]>>((id-1)%8))&1;};for(int id=1;id<=p.maxSpecies&&(p.gen5||4+(id-1)/8<p.dexSeen);id++){bool seen=p.gen5?false:bit(p.dexSeen,id);bool caught=bit(p.gen5?8:4,id);if(p.gen5)for(int set=1;set<=4;set++)seen=seen||bit(8+set*setBytes,id);s.seen[id]=seen||caught;s.caught[id]=caught;}}
+    if(!dex.empty()&&U32(dex.data())==0xBEEFCAFE){s.dexReady=true;s.seen.resize(p.maxSpecies+1);s.caught.resize(p.maxSpecies+1);auto bit=[&](int at,int id){return (dex[at+(id-1)/8]>>((id-1)%8))&1;};for(int id=1;id<=(p.gen5?std::min(p.maxSpecies,649):p.maxSpecies)&&(p.gen5||4+(id-1)/8<p.dexSeen);id++){bool seen=p.gen5?false:bit(p.dexSeen,id);bool caught=bit(p.gen5?8:4,id);if(p.gen5)for(int set=1;set<=4;set++)seen=seen||bit(8+set*setBytes,id);s.seen[id]=seen||caught;s.caught[id]=caught;}}
+    // (A Black 2 hack's later Pokemon: its own sets of bits, a bit for each species by its number,
+    // while it says they are loaded, as its own getter reads them.)
+    if(s.dexReady&&p.dexExtra&&p.dexExtraBytes>0)
+    {
+        auto state=bytes(p.dexExtraState,12);auto extra=bytes(p.dexExtra,(size_t)p.dexExtraBytes*5);
+        if(state.size()==12&&U32(state.data()+4)&&!U32(state.data()+8)&&extra.size()==(size_t)p.dexExtraBytes*5)
+            for(int id=std::max(p.dexExtraFirst,1);id<=p.maxSpecies&&id/8<p.dexExtraBytes;id++)
+            {
+                auto bit=[&](int set){return (extra[(size_t)set*p.dexExtraBytes+id/8]>>(id%8))&1;};
+                const bool caught=bit(0);
+                s.caught[id]=caught;s.seen[id]=caught||bit(1)||bit(2)||bit(3)||bit(4);
+            }
+    }
     // Only battle layouts mapped in the source reference are enabled.
     uint32_t battle=0;
     if(!p.gen5 && (p.pointer==0x021C0794 || p.hgssBattle))

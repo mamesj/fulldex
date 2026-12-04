@@ -47,7 +47,9 @@ public:
     // EdgeBlend: how it mixes with the 3D world, eva | evb << 8 (in 16ths, as the DS blends:
     // own * eva + 3D * evb): 16 if it covers it (or there is no 3D below), 16 << 8 if the 3D
     // layer is on top. EdgeFlat: bit 0 if the 8 pixels at that edge all have that colour and
-    // layer (a fill, as opposed to a picture), bit 1 if that layer is a bitmap background.
+    // layer (a fill, as opposed to a picture), bit 1 if that layer is a bitmap background, bit 2
+    // if the 3D layer on top is see-through there, over a bitmap background it is blended with
+    // (known only where the processor draws the 3D).
     u32 EdgeColour[2][192 * 2] = {};
     u16 EdgeBlend[2][192 * 2] = {};
     u8 EdgeFlat[2][192 * 2] = {};
