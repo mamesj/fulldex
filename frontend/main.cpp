@@ -7459,7 +7459,7 @@ int main(int argc, char** argv)
             toggle(M_WIDEMAP, "WIDE MAP LOADING", Glass::I_GLOBE, Menu::P_NONE, cfg.wideMap,
                    bw2map.Supported() ? "Load more of the map at the sides, so the wide picture has no empty edges." : "Load more of the map at the sides. Not needed in this game.",
                    "Black, White, Black 2 and White 2. Applies the next time the game starts.");
-            if (!bw2map.Supported()) { menu.items.back().disabled = true; menu.items.back().value = "-"; menu.items.back().choice = -1; }
+            if (!bw2map.Supported()) { menu.items.back().disabled = true; menu.items.back().kind = Menu::K_PLAIN; menu.items.back().value = "N/A"; menu.items.back().choice = -1; }
             else if (cfg.wideMap != bw2map.on) menu.items.back().tip = "Changed: applies the next time the game starts.";
 #ifdef __SWITCH__
             picker(M_WIDELINES, "WORLD DETAIL", Glass::I_GRID, Menu::P_RES, { "192", "288", "384", "540", "720", "1080", "1440", "2160" }, detailIndex(),
@@ -8901,17 +8901,24 @@ int main(int argc, char** argv)
             menu.items.back().icon = Glass::I_INFO;
             menu.items.back().desc = "Where the codes come from, and why a game might have none.";
             menu.items.back().tip = "The folders, counts and hold-to-scroll here follow suggestions by WeeabooGod (GitHub #16).";
-            if (exclusives.Supported())
-            {
-                // (From the old CHEATS hub: not a code, but changes the game the same way.)
-                toggle(M_BOTHVER, "OTHER VERSION POKEMON", Glass::I_POKEBALL, Menu::P_NONE, exclusives.on,
-                       "Wild Pokémon of both versions appear, so ones only found in the other version can be caught here.",
-                       "Turn it off to play this version as it came.");
-            }
-            if (hmAnywhere.Supported())
-                toggle(M_HMANYWHERE, "HMS WITHOUT TEACHING", Glass::I_POKEBALL, Menu::P_NONE, hmAnywhere.on,
-                       "Cut, Surf, Strength, Rock Smash and the other field moves work without a Pokémon that knows them. The first Pokémon in your party uses the move.",
-                       "You still need the badge the game asks for.");
+            // (Not in this game: shown greyed as N/A rather than hidden, so it doesn't look missing or broken.)
+            auto notHere = [&]() {
+                MenuItem& it = menu.items.back();
+                it.disabled = true;
+                it.kind = Menu::K_PLAIN; // (the word, not greyed OFF / ON switches)
+                it.value = "N/A";
+                it.choice = -1;
+                it.tip = "Not available in this game.";
+            };
+            // (From the old CHEATS hub: not a code, but changes the game the same way.)
+            toggle(M_BOTHVER, "OTHER VERSION POKEMON", Glass::I_POKEBALL, Menu::P_NONE, exclusives.Supported() && exclusives.on,
+                   "Wild Pokémon of both versions appear, so ones only found in the other version can be caught here.",
+                   "Turn it off to play this version as it came.");
+            if (!exclusives.Supported()) notHere();
+            toggle(M_HMANYWHERE, "HMS WITHOUT TEACHING", Glass::I_POKEBALL, Menu::P_NONE, hmAnywhere.Supported() && hmAnywhere.on,
+                   "Cut, Surf, Strength, Rock Smash and the other field moves work without a Pokémon that knows them. The first Pokémon in your party uses the move.",
+                   "You still need the badge the game asks for.");
+            if (!hmAnywhere.Supported()) notHere();
             if (cheatWhere == -4)
             {
                 section(UiLang::F("RESULTS: {0}", { Cheats::Fit(cheatQuery, 24) }).c_str(), Glass::I_GLOBE);

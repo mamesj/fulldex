@@ -1586,7 +1586,9 @@
       "Which settings this game uses. THIS GAME: what you change while playing it is kept for it alone; everything else still follows the settings for all games.": "Qué ajustes usa este juego. ESTE JUEGO: lo que cambies mientras juegas se guarda solo para él; todo lo demás sigue los ajustes para todos los juegos.",
       "ALL GAMES again forgets this game's own settings.": "TODOS LOS JUEGOS de nuevo olvida los ajustes propios de este juego.",
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "ESTE JUEGO AHORA GUARDA SUS PROPIOS AJUSTES",
-      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "ESTE JUEGO VUELVE A USAR LOS AJUSTES PARA TODOS LOS JUEGOS"
+      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "ESTE JUEGO VUELVE A USAR LOS AJUSTES PARA TODOS LOS JUEGOS",
+      "N/A": "N/D",
+      "Not available in this game.": "No disponible en este juego."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3174,7 +3176,9 @@
       "Which settings this game uses. THIS GAME: what you change while playing it is kept for it alone; everything else still follows the settings for all games.": "Quali impostazioni usa questo gioco. QUESTO GIOCO: ciò che cambi mentre ci giochi resta solo per lui; tutto il resto segue le impostazioni per tutti i giochi.",
       "ALL GAMES again forgets this game's own settings.": "TUTTI I GIOCHI di nuovo dimentica le impostazioni proprie di questo gioco.",
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "ORA QUESTO GIOCO HA LE SUE IMPOSTAZIONI",
-      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "QUESTO GIOCO USA DI NUOVO LE IMPOSTAZIONI PER TUTTI I GIOCHI"
+      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "QUESTO GIOCO USA DI NUOVO LE IMPOSTAZIONI PER TUTTI I GIOCHI",
+      "N/A": "N/D",
+      "Not available in this game.": "Non disponibile in questo gioco."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4762,7 +4766,9 @@
       "Which settings this game uses. THIS GAME: what you change while playing it is kept for it alone; everything else still follows the settings for all games.": "Les paramètres utilisés par ce jeu. CE JEU : ce que vous changez en y jouant est gardé pour lui seul ; tout le reste suit les paramètres de tous les jeux.",
       "ALL GAMES again forgets this game's own settings.": "TOUS LES JEUX à nouveau oublie les paramètres propres à ce jeu.",
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "CE JEU GARDE MAINTENANT SES PROPRES PARAMÈTRES",
-      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "CE JEU UTILISE À NOUVEAU LES PARAMÈTRES DE TOUS LES JEUX"
+      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "CE JEU UTILISE À NOUVEAU LES PARAMÈTRES DE TOUS LES JEUX",
+      "N/A": "N/D",
+      "Not available in this game.": "Non disponible dans ce jeu."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6350,7 +6356,9 @@
       "Which settings this game uses. THIS GAME: what you change while playing it is kept for it alone; everything else still follows the settings for all games.": "Welche Einstellungen dieses Spiel nutzt. DIESES SPIEL: Was du beim Spielen änderst, gilt nur für dieses Spiel; alles andere folgt den Einstellungen für alle Spiele.",
       "ALL GAMES again forgets this game's own settings.": "ALLE SPIELE vergisst die eigenen Einstellungen dieses Spiels wieder.",
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "DIESES SPIEL HAT JETZT EIGENE EINSTELLUNGEN",
-      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "DIESES SPIEL NUTZT WIEDER DIE EINSTELLUNGEN FÜR ALLE SPIELE"
+      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "DIESES SPIEL NUTZT WIEDER DIE EINSTELLUNGEN FÜR ALLE SPIELE",
+      "N/A": "N/V",
+      "Not available in this game.": "In diesem Spiel nicht verfügbar."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7938,7 +7946,9 @@
       "Which settings this game uses. THIS GAME: what you change while playing it is kept for it alone; everything else still follows the settings for all games.": "このゲームで使う設定。「このゲーム」:プレイ中に変えた設定はこのゲームだけに保存され、それ以外はすべてのゲーム共通の設定に従います。",
       "ALL GAMES again forgets this game's own settings.": "「すべてのゲーム」に戻すと、このゲーム専用の設定は消えます。",
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "このゲーム専用の設定を保存します",
-      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "このゲームは再びすべてのゲーム共通の設定を使います"
+      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "このゲームは再びすべてのゲーム共通の設定を使います",
+      "N/A": "対象外",
+      "Not available in this game.": "このゲームでは使えません。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9526,7 +9536,9 @@
       "Which settings this game uses. THIS GAME: what you change while playing it is kept for it alone; everything else still follows the settings for all games.": "이 게임이 사용할 설정입니다. 이 게임: 플레이 중 바꾼 설정은 이 게임에만 저장되고, 나머지는 모든 게임 설정을 따릅니다.",
       "ALL GAMES again forgets this game's own settings.": "다시 모든 게임으로 바꾸면 이 게임만의 설정은 지워집니다.",
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "이제 이 게임은 자체 설정을 사용합니다",
-      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "이 게임은 다시 모든 게임 설정을 사용합니다"
+      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "이 게임은 다시 모든 게임 설정을 사용합니다",
+      "N/A": "해당 없음",
+      "Not available in this game.": "이 게임에서는 사용할 수 없습니다."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -11114,7 +11126,9 @@
       "Which settings this game uses. THIS GAME: what you change while playing it is kept for it alone; everything else still follows the settings for all games.": "Que definições este jogo usa. ESTE JOGO: o que mudar enquanto joga fica só para ele; tudo o resto segue as definições para todos os jogos.",
       "ALL GAMES again forgets this game's own settings.": "TODOS OS JOGOS de novo esquece as definições próprias deste jogo.",
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "ESTE JOGO AGORA TEM AS SUAS PRÓPRIAS DEFINIÇÕES",
-      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "ESTE JOGO VOLTA A USAR AS DEFINIÇÕES PARA TODOS OS JOGOS"
+      "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "ESTE JOGO VOLTA A USAR AS DEFINIÇÕES PARA TODOS OS JOGOS",
+      "N/A": "N/D",
+      "Not available in this game.": "Não disponível neste jogo."
     }
   }
 }
