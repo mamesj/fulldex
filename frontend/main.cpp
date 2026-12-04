@@ -81,6 +81,7 @@
 #include "companion_types.h"
 #include "companion_rom.h"
 #include "companion_edit.h" // (SAVE EDITOR)
+#include "area_map.h" // (AREA MAP)
 #include "companion_guides.h"
 #include "guide_translations.h"
 #include "companion_black_bosses.h" // (Pokemon Black's next gym/league teams)
@@ -6779,6 +6780,7 @@ int main(int argc, char** argv)
     std::set<int> companionGymShown; // (GUIDE GYMS: the teams the player chose to show)
     readCompanion();
     int relearnMove=0; std::vector<int> relearnList; // (MOVE REMINDER: the move waiting for a slot to replace; the moves offered)
+    AreaMap::Picture areaPic; bool cmapRegion=false; int cmapBox[4]={0,0,0,0}; std::string areaKey="-"; // (AREA MAP: the picture, the region map chosen instead, where it is drawn, where it was made)
     int companionMon=0, companionSpecies=1, companionPocket=-1, companionDexFilter=0, companionItem=0, companionDexType=0;
     std::set<int> companionRevealed; // (POKEDEX: entries not yet seen that the player chose to show)
     bool companionDexMoves = false;  // (POKEDEX: the preview showing moves, not the entry; Enter switches)
@@ -6798,7 +6800,7 @@ int main(int argc, char** argv)
         M_CSEARCH, M_SEARCH_LETTER, M_SEARCH_DELETE, M_SEARCH_SPACE, M_SEARCH_CLEAR, M_SEARCH_DONE,
         M_CDETAIL_TOGGLE, M_CINFO, M_BACKUPS, M_RESTORE_CONFIRM, M_LOAD_CONFIRM,
         M_MATCHUPS, M_TYPE1, M_TYPE2, M_SECOND_SCREEN, M_UISIZE,
-        M_COMPANION, M_CPARTY, M_CBAG, M_CDEX, M_CLOCATION, M_CMAP, M_CENCOUNTERS, M_REFERENCE, M_REFERENCE_KIND, M_REFERENCE_QUERY, M_CPOCKET, M_CDEX_FILTER, M_CDEX_TYPE, M_CDEX_SEARCH, M_CBATTLE, M_CGUIDE, M_CGUIDE_REVEAL, M_CGUIDE_NEXT, M_CGUIDE_HERE, M_NUZLOCKE, M_RUN_ENABLED, M_RUN_RESET, M_RUN_RESET_CONFIRM, M_SHINY, M_SHINY_ON, M_SHINY_ADD, M_SHINY_TARGET, M_SHINY_RESET, M_SPOILERS, M_QUICK_ACTIONS, M_OPEN_PC, M_FLY, M_HUB_SAVE, M_HUB_LOAD, M_HUB_CHEATS, M_HUB_FAST, M_HUB_SETTINGS, M_HUB_QUIT,
+        M_COMPANION, M_CPARTY, M_CBAG, M_CDEX, M_CLOCATION, M_CMAP, M_CMAP_AREA, M_CENCOUNTERS, M_REFERENCE, M_REFERENCE_KIND, M_REFERENCE_QUERY, M_CPOCKET, M_CDEX_FILTER, M_CDEX_TYPE, M_CDEX_SEARCH, M_CBATTLE, M_CGUIDE, M_CGUIDE_REVEAL, M_CGUIDE_NEXT, M_CGUIDE_HERE, M_NUZLOCKE, M_RUN_ENABLED, M_RUN_RESET, M_RUN_RESET_CONFIRM, M_SHINY, M_SHINY_ON, M_SHINY_ADD, M_SHINY_TARGET, M_SHINY_RESET, M_SPOILERS, M_QUICK_ACTIONS, M_OPEN_PC, M_FLY, M_HUB_SAVE, M_HUB_LOAD, M_HUB_CHEATS, M_HUB_FAST, M_HUB_SETTINGS, M_HUB_QUIT,
         M_QUIT_YES, M_RESET_YES, // (QUIT GAME / RESET GAME asked first: PAGE_QUIT_CONFIRM)
         M_SHORTCUTS, // (CONTROLS: Fulldex's own four shortcuts, opening KEYS AND BUTTONS at them)
         M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
@@ -8936,6 +8938,7 @@ int main(int argc, char** argv)
                     info("NO WILD POKEMON LISTED HERE");
                 }
             }
+            if (menuPage == PAGE_CMAP) add(M_CMAP_AREA,"SWITCH MAP",""); // (A: the area or the region)
             if (menu.style == 0) add(M_BACK,"BACK",""); // (a settings page has its own, in the header)
         }
         else if (menuPage == PAGE_MATCHUPS)
@@ -9984,12 +9987,12 @@ int main(int argc, char** argv)
         const uint32_t mo = ffRead32(av + freeFlight.offMapObj);
         return ffMain(mo) && ffRead32(mo + 0xB4) == man && ffRead32(fs + freeFlight.offRunning) != 0;
     };
-    auto ffTrackField = [&]() {
+    auto ffTrackField = [&](bool now = false) { // (now: look at once, not after the last look's 600 frames: AREA MAP)
         if (freeFlight.family >= 3) return freeFlight.fsPtr != 0;
         if (freeFlight.family < 0) return false;
         if (freeFlight.fsPtr && ffIsFieldSystem(ffRead32(freeFlight.fsPtr))) return true;
         static uint32_t lastScan = 0;
-        if (freeFlight.fsPtr == 0 && frame - lastScan < 600 && lastScan) return false;
+        if (!now && freeFlight.fsPtr == 0 && frame - lastScan < 600 && lastScan) return false;
         lastScan = frame ? frame : 1;
         const PkNdsFieldGame* known = pk_nds_field_game(gameCode.c_str(), companionRevision);
         if (known && ffIsFieldSystem(ffRead32(known->fieldSystemPtr))) { freeFlight.fsPtr = known->fieldSystemPtr; return true; }
@@ -9997,6 +10000,64 @@ int main(int argc, char** argv)
         for (uint32_t pp = 0x02100000; pp < 0x021E0000; pp += 4)
             if (ffIsFieldSystem(ffRead32(pp))) { freeFlight.fsPtr = pp; return true; }
         return false;
+    };
+    // AREA MAP (COMPANION, WHERE YOU ARE): the place you are in from above (area_map.h), the pieces of map round
+    // you from the matrix the field has (as FREE FLIGHT reads it: Gen 4 those of the same place, two pieces each
+    // way; Gen 5 one each way), each piece's tiles from the cart's ROM.
+    auto buildAreaMap = [&]() {
+        areaPic = AreaMap::Picture();
+        int px = 0, pz = 0;
+        if (!freeFlight.supported || !nds->MainRAM) return;
+        if (freeFlight.family < 3 && !ffTrackField(true))
+        {
+            // (Gen 4 with a message up or a script running: the field is there but not running, which FREE FLIGHT
+            // waits for and the map need not; its player and map objects checked as ffIsFieldSystem does.)
+            for (uint32_t pp = 0x02100000; pp < 0x021E0000; pp += 4)
+            {
+                const uint32_t fs = ffRead32(pp);
+                if (!ffMain(fs)) continue;
+                const uint32_t av = ffRead32(fs + freeFlight.offAvatar), man = ffRead32(fs + freeFlight.offObjMan);
+                const uint32_t mo = ffMain(av) ? ffRead32(av + freeFlight.offMapObj) : 0;
+                if (ffMain(man) && ffMain(mo) && ffRead32(mo + 0xB4) == man) { freeFlight.fsPtr = pp; break; }
+            }
+        }
+        if (!ffPlayerTile(px, pz) || px < 0 || pz < 0)
+        {
+            if (getenv("SSR_AREA_LOG")) fprintf(stderr, "[area map] none: family %d, field %08X\n", freeFlight.family, freeFlight.fsPtr);
+            return;
+        }
+        const auto* cart = nds->NDSCartSlot.GetCart();
+        if (!cart || !cart->GetROM()) return;
+        std::vector<AreaMap::Piece> pieces;
+        const int pcx = px / 32, pcz = pz / 32;
+        if (freeFlight.family >= 3)
+        {
+            // (Gen 5: the zone's matrix from the ROM; the field's own copy keeps only the pieces loaded.)
+            readCompanion(true);
+            if (!companionSnapshot.locationLive) return;
+            pieces = AreaMap::Gen5Pieces(cart->GetROM(), cart->GetROMLength(), companionSnapshot.map, pcx, pcz, 2);
+        }
+        else
+        {
+            const uint32_t fs = ffFieldSystem(), mm = fs ? ffRead32(fs + freeFlight.offMatrix) : 0;
+            if (!ffMain(mm)) return;
+            const int w = ffRead8(mm), h = ffRead8(mm + 1);
+            if (w <= 0 || h <= 0 || pcx >= w || pcz >= h) return;
+            const bool headers = freeFlight.family < 2; // (Platinum's and Diamond and Pearl's matrix: each piece's place too)
+            const int here = headers ? ffRead16(mm + 6 + 2 * (pcx + pcz * w)) : 0, reach = headers ? 2 : 1;
+            for (int z = pcz - reach; z <= pcz + reach; z++)
+                for (int x = pcx - reach; x <= pcx + reach; x++)
+                    if (x >= 0 && z >= 0 && x < w && z < h)
+                    {
+                        const int land = ffRead16(mm + freeFlight.offLand + 2 * (x + z * w));
+                        if (land != 0xFFFF && (!headers || ffRead16(mm + 6 + 2 * (x + z * w)) == here)) pieces.push_back({ x, z, land });
+                    }
+        }
+        const char* path = freeFlight.family >= 3 ? "a/0/0/8" : freeFlight.family == 2 ? "a/0/6/5" : freeFlight.family == 1 ? "fielddata/land_data/land_data_release.narc" : "fielddata/land_data/land_data.narc";
+        areaPic = AreaMap::Draw(cart->GetROM(), cart->GetROMLength(), path, freeFlight.family >= 3, freeFlight.family == 2, pieces, px, pz);
+        std::string ids;
+        for (const auto& c : pieces) ids += " " + std::to_string(c.file);
+        fprintf(stderr, "[area map] %d pieces round %d,%d (%s): %dx%d\n", (int)pieces.size(), px, pz, ids.c_str(), areaPic.w, areaPic.h);
     };
     // A save from before the record: the towns FLY can take you to, and the blocks round each, count as seen.
     auto ffExploredSeed = [&]() {
@@ -11246,7 +11307,7 @@ int main(int argc, char** argv)
             // changes: the left part of the box back, the rest forward); a tap beside the box
             // closes the menu.
             auto menuTap = [&](float fx, float fy) {
-                if(menuPage==PAGE_CMAP){nav.back=true;return;}
+                if(menuPage==PAGE_CMAP){if(areaPic.Ready()&&fx>=cmapBox[0]&&fy>=cmapBox[1]&&fx<cmapBox[0]+cmapBox[2]&&fy<cmapBox[1]+cmapBox[3])cmapRegion=!cmapRegion;else nav.back=true;return;}
                 // (CONTROLS choosing a key or button: only the prompt's CANCEL and CLEAR BINDING.)
                 if(menuPage==PAGE_KEYS&&capturing>=0){const int b=SettingsArt::PromptHit((int)fx,(int)fy);if(b==0)captureEnd();else if(b==1)captureClear();return;}
                 menu.Tap((int)fx,(int)fy,nav,sliderTap);
@@ -12839,7 +12900,8 @@ int main(int argc, char** argv)
             case M_CGUIDE_REVEAL:companionGuideReveal=!companionGuideReveal;break;
             case M_CBATTLE:goPage(PAGE_CBATTLE,M_BACK);hit=-1;break;
             case M_CLOCATION:goPage(PAGE_CLOCATION,M_BACK);hit=-1;break;
-            case M_CMAP:goPage(PAGE_CMAP,M_BACK);hit=-1;break;
+            case M_CMAP:cmapRegion=false;areaKey="-";goPage(PAGE_CMAP,M_CMAP_AREA);hit=-1;break;
+            case M_CMAP_AREA:cmapRegion=!cmapRegion;hit=-1;break;
             case M_CENCOUNTERS:goPage(PAGE_CENCOUNTERS,-1);hit=-1;break;
             case M_CPOCKET:
             {
@@ -16794,6 +16856,13 @@ int main(int argc, char** argv)
                 // The region map, large, on glass over the game: where you are on it.
                 static Menu::CompanionView mapView;
                 fillCompanionView(mapView);
+                {
+                    // (AREA MAP: made again when you have moved or gone through a door; shown unless the region map is chosen.)
+                    int apx = 0, apz = 0;
+                    const std::string key = freeFlight.supported && ffTrackField() && ffPlayerTile(apx, apz) ? std::to_string(apx) + "," + std::to_string(apz) : std::string();
+                    if (key != areaKey) { areaKey = key; buildAreaMap(); }
+                    if (areaPic.Ready() && !cmapRegion) { mapView.map = areaPic.px; mapView.mapW = areaPic.w; mapView.mapH = areaPic.h; mapView.markerX = areaPic.markerX; mapView.markerY = areaPic.markerY; }
+                }
                 const bool solid = Glass::Backdrop(canvas);
                 const float k = std::max(0.42f, std::min(canvas.w / 1400.0f, canvas.h / 788.0f) * UiScale());
                 auto K = [&](float v) { return (int)std::lround(v * k); };
@@ -16811,6 +16880,7 @@ int main(int argc, char** argv)
                 if (dw > 0 && dh > 0)
                 {
                     const int mx = px + (pw - dw) / 2, my = py + headH + pad;
+                    cmapBox[0] = mx; cmapBox[1] = my; cmapBox[2] = dw; cmapBox[3] = dh;
                     for (int y = 0; y < dh; y++)
                         for (int x = 0; x < dw; x++)
                             canvas.px[(size_t)(my + y) * canvas.w + mx + x] = mapView.map[(size_t)std::min(mh - 1, (int)(y / sc)) * mw + std::min(mw - 1, (int)(x / sc))] | 0xFF000000u;
@@ -16823,7 +16893,10 @@ int main(int argc, char** argv)
                     }
                 }
                 else SettingsArt::T(canvas, px + pad, py + headH + K(30), "No map for this game here yet.", K(18), SettingsArt::Desc, false, false);
-                const std::string back = touchPadUsed && touchPad.visible ? "Tap: back" : btn(Controls::B) + ": Back";
+                std::string back = touchPadUsed && touchPad.visible ? "Tap: back" : btn(Controls::B) + ": Back";
+                if (areaPic.Ready())
+                    back = touchPadUsed && touchPad.visible ? UiLang::Tr("Tap the map to switch, beside it to go back")
+                                                            : btn(Controls::A) + ": " + UiLang::Tr(cmapRegion ? "Area map" : "Region map") + "    " + btn(Controls::B) + ": " + UiLang::Tr("Back");
                 SettingsArt::TCentred(canvas, canvas.w / 2, py + ph + K(34), back, K(15), Menu::GlassHint);
                 if (solid) Glass::Opaque(canvas);
             }

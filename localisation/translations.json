@@ -1658,7 +1658,12 @@
       "THIS POKEMON'S STATS ARE NOT ONES FULLDEX CAN WORK OUT: LEFT AS IT IS": "FULLDEX NO PUEDE CALCULAR LAS ESTADÍSTICAS DE ESTE POKÉMON: SE QUEDA COMO ESTÁ",
       "510 EVS AT MOST IN ALL": "510 EV COMO MÁXIMO EN TOTAL",
       "THIS POKEMON CANNOT BE CHANGED THAT WAY": "ESTE POKÉMON NO SE PUEDE CAMBIAR ASÍ",
-      "COULD NOT CHANGE IT": "NO SE PUDO CAMBIAR"
+      "COULD NOT CHANGE IT": "NO SE PUDO CAMBIAR",
+      "Area map": "Mapa de la zona",
+      "Region map": "Mapa de la región",
+      "Tap the map to switch, beside it to go back": "Toca el mapa para cambiarlo, fuera para volver",
+      "Back": "Volver",
+      "SWITCH MAP": "CAMBIAR MAPA"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3318,7 +3323,12 @@
       "THIS POKEMON'S STATS ARE NOT ONES FULLDEX CAN WORK OUT: LEFT AS IT IS": "FULLDEX NON PUÒ CALCOLARE LE STATISTICHE DI QUESTO POKÉMON: RESTA COM'È",
       "510 EVS AT MOST IN ALL": "510 EV AL MASSIMO IN TUTTO",
       "THIS POKEMON CANNOT BE CHANGED THAT WAY": "QUESTO POKÉMON NON PUÒ ESSERE CAMBIATO COSÌ",
-      "COULD NOT CHANGE IT": "NON È STATO POSSIBILE CAMBIARLO"
+      "COULD NOT CHANGE IT": "NON È STATO POSSIBILE CAMBIARLO",
+      "Area map": "Mappa della zona",
+      "Region map": "Mappa della regione",
+      "Tap the map to switch, beside it to go back": "Tocca la mappa per cambiarla, accanto per tornare",
+      "Back": "Indietro",
+      "SWITCH MAP": "CAMBIA MAPPA"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4978,7 +4988,12 @@
       "THIS POKEMON'S STATS ARE NOT ONES FULLDEX CAN WORK OUT: LEFT AS IT IS": "FULLDEX NE PEUT PAS CALCULER LES STATISTIQUES DE CE POKÉMON : IL RESTE TEL QUEL",
       "510 EVS AT MOST IN ALL": "510 EV AU PLUS EN TOUT",
       "THIS POKEMON CANNOT BE CHANGED THAT WAY": "CE POKÉMON NE PEUT PAS ÊTRE CHANGÉ AINSI",
-      "COULD NOT CHANGE IT": "IMPOSSIBLE DE LE CHANGER"
+      "COULD NOT CHANGE IT": "IMPOSSIBLE DE LE CHANGER",
+      "Area map": "Carte du lieu",
+      "Region map": "Carte de la région",
+      "Tap the map to switch, beside it to go back": "Touchez la carte pour changer, à côté pour revenir",
+      "Back": "Retour",
+      "SWITCH MAP": "CHANGER DE CARTE"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6638,7 +6653,12 @@
       "THIS POKEMON'S STATS ARE NOT ONES FULLDEX CAN WORK OUT: LEFT AS IT IS": "FULLDEX KANN DIE WERTE DIESES POKÉMON NICHT BERECHNEN: ES BLEIBT, WIE ES IST",
       "510 EVS AT MOST IN ALL": "INSGESAMT HÖCHSTENS 510 FP",
       "THIS POKEMON CANNOT BE CHANGED THAT WAY": "DIESES POKÉMON KANN NICHT SO GEÄNDERT WERDEN",
-      "COULD NOT CHANGE IT": "KONNTE ES NICHT ÄNDERN"
+      "COULD NOT CHANGE IT": "KONNTE ES NICHT ÄNDERN",
+      "Area map": "Gebietskarte",
+      "Region map": "Regionskarte",
+      "Tap the map to switch, beside it to go back": "Tippe auf die Karte zum Wechseln, daneben zum Zurückgehen",
+      "Back": "Zurück",
+      "SWITCH MAP": "KARTE WECHSELN"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8298,7 +8318,12 @@
       "THIS POKEMON'S STATS ARE NOT ONES FULLDEX CAN WORK OUT: LEFT AS IT IS": "このポケモンの能力値はFULLDEXでは計算できません：そのままにします",
       "510 EVS AT MOST IN ALL": "努力値は合計510まで",
       "THIS POKEMON CANNOT BE CHANGED THAT WAY": "このポケモンはそのように変えられません",
-      "COULD NOT CHANGE IT": "変えられませんでした"
+      "COULD NOT CHANGE IT": "変えられませんでした",
+      "Area map": "エリアマップ",
+      "Region map": "地方マップ",
+      "Tap the map to switch, beside it to go back": "マップをタップで切り替え、外側で戻る",
+      "Back": "戻る",
+      "SWITCH MAP": "マップ切り替え"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9958,7 +9983,12 @@
       "THIS POKEMON'S STATS ARE NOT ONES FULLDEX CAN WORK OUT: LEFT AS IT IS": "이 포켓몬의 능력치는 FULLDEX가 계산할 수 없습니다: 그대로 둡니다",
       "510 EVS AT MOST IN ALL": "노력치는 합계 510까지",
       "THIS POKEMON CANNOT BE CHANGED THAT WAY": "이 포켓몬은 그렇게 바꿀 수 없습니다",
-      "COULD NOT CHANGE IT": "바꿀 수 없었습니다"
+      "COULD NOT CHANGE IT": "바꿀 수 없었습니다",
+      "Area map": "지역 지도",
+      "Region map": "지방 지도",
+      "Tap the map to switch, beside it to go back": "지도를 탭하면 바뀌고, 바깥을 탭하면 돌아갑니다",
+      "Back": "뒤로",
+      "SWITCH MAP": "지도 바꾸기"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -11618,7 +11648,12 @@
       "THIS POKEMON'S STATS ARE NOT ONES FULLDEX CAN WORK OUT: LEFT AS IT IS": "O FULLDEX NÃO CONSEGUE CALCULAR OS ATRIBUTOS DESTE POKÉMON: FICA COMO ESTÁ",
       "510 EVS AT MOST IN ALL": "510 EVS NO MÁXIMO AO TODO",
       "THIS POKEMON CANNOT BE CHANGED THAT WAY": "ESTE POKÉMON NÃO PODE SER MUDADO ASSIM",
-      "COULD NOT CHANGE IT": "NÃO FOI POSSÍVEL MUDAR"
+      "COULD NOT CHANGE IT": "NÃO FOI POSSÍVEL MUDAR",
+      "Area map": "Mapa da área",
+      "Region map": "Mapa da região",
+      "Tap the map to switch, beside it to go back": "Toque no mapa para trocar, ao lado para voltar",
+      "Back": "Voltar",
+      "SWITCH MAP": "TROCAR MAPA"
     }
   }
 }
