@@ -305,9 +305,11 @@ inline Profile ProfileFor(const std::string& code, int revision)
     // (Diamond and Pearl: PKHeX's SAV4DP, its general block as Platinum's 0xC sooner from the bag on: the
     // party at 0x98 (its header 8 bytes before), the trainer at 0x64, the bag at 0x624, the Pokedex at
     // 0x12DC; the save found by looking (FindSave), its place where the player last went through a door
-    // at 0x1238 (found in a Diamond save: the five place records, the exit at +0x50, as Platinum's at 0x1280). No Repel's steps yet.)
+    // at 0x1238 (found in a Diamond save: the five place records, the exit at +0x50, as Platinum's at 0x1280). The
+    // Repel's steps at 0x73E0 (where Diamond's Action Replay Repel code writes them, through the game's pointer to its
+    // save data, which is 0x26C before the save FindSave finds).)
     else if(family=="ADA" || family=="APA")
-        p={true,false,0,0,0x90,0x624,0x12DC,0x1238,0x64,0,493,{165,50,100,12,40,64,15,30}};
+        p={true,false,0,0,0x90,0x624,0x12DC,0x1238,0x64,0x73E0,493,{165,50,100,12,40,64,15,30}};
     else if(code=="IRBO" && revision==0)
         p={true,true,0x020A7298,0,0x18E00,0x18400,0x21600,0x19500,0x19400,0x21B31,649,{310,83,109,48,64}};
     // (White: the same code as Black, its globals 0x20 on; found by the same instructions in its ARM9.)

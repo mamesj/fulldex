@@ -131,6 +131,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **Big + Small: the small screen where you want it** (Display; Discord, Jvtrovao). SMALL SCREEN SIDE puts it on the left or the right of the large one, SMALL SCREEN PLACE at the bottom, in the middle or at the top, and SMALL SCREEN SIZE makes it 20% to 60% of the large one's width (too large to fit beside it, it goes over the large one's corner). Shown when SCREEN LAYOUT is one of the Big + Small choices.
 - **Steam Deck and ROG Ally in Steam's gaming mode at 120 Hz: DS games at normal speed** (Discord). gamescope took FullDex's request to hold each picture for two refreshes and showed one every refresh, so the games ran twice as fast unless the frame limit was set to 60. FullDex now notices pictures coming back sooner than they should and paces them itself.
 - **KEYS AND BUTTONS: a key or a button, whichever you press** (Discord). With a controller in, CHANGING started on CONTROLLER and a key pressed for an action did nothing; now a key changes the keyboard's and a button the controller's, and the list shows the one you changed.
+- **Diamond and Pearl: the Repel prompt** (Discord). When a Repel wears off, FullDex offers to use another, as in Platinum, HeartGold and SoulSilver: the COMPANION now reads Diamond and Pearl's Repel steps (where their Action Replay codes write them).
 
 ## FullDex 1.8 (26 November 2026)
 
