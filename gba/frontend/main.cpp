@@ -2362,7 +2362,7 @@ struct App
                 if (games.empty()) games = Games::Scan(roms, saves, listCache);
                 linkChoices.clear();
                 for (size_t i = 0; i < games.size(); i++)
-                    if (games[i].key != game.key) { linkChoices.push_back((int)i); pause.items.push_back({ games[i].name, "CONNECT" }); }
+                    if (games[i].key != game.key) { linkChoices.push_back((int)i); pause.items.push_back({ CableName(games[i]), "CONNECT" }); }
                 if (linkChoices.empty()) pause.items.push_back({ "NO OTHER GBA GAMES", "", true });
             }
             pause.items.push_back({ "BACK", "" });
@@ -4714,6 +4714,27 @@ struct App
     }
     // LINK CABLE: another of the games started beside this one, joined to it (its ROM as the GBA had it, with no
     // widescreen patch; its own save, copied in from beside its ROM the first time as this one's is).
+    // A game's name as the game list shows it: FireRed, Monomyth (not POKEMON FIRERED, MONOMYTH_V1_0).
+    static std::string CableName(const Games::Game& o)
+    {
+        const HackNames::Hack* hack = HackNames::ForPatch(o.patch);
+        if (hack && HackNames::IsThatHack(*hack, o.sha1, o.fileName)) return hack->name;
+        static const char* const own[][2] = { { "firered", "FireRed" }, { "leafgreen", "LeafGreen" }, { "emerald", "Emerald" }, { "ruby", "Ruby" }, { "sapphire", "Sapphire" } };
+        if (o.known)
+            for (const auto& k : own)
+                if (o.key.rfind(k[0], 0) == 0) return k[1];
+        std::string n = o.name;
+        for (const char* p : { "POKEMON ", "Pokemon ", "POKEMON_" })
+            if (n.rfind(p, 0) == 0) { n = n.substr(strlen(p)); break; }
+        bool start = true;
+        for (char& ch : n)
+        {
+            if (ch == '_') ch = ' ';
+            ch = (char)(start ? toupper((unsigned char)ch) : tolower((unsigned char)ch));
+            start = ch == ' ' || ch == '-';
+        }
+        return n;
+    }
     void LinkTo(const Games::Game& o)
     {
         std::vector<uint8_t> wide, plain;
@@ -4725,8 +4746,8 @@ struct App
             std::vector<uint8_t> s;
             if (Games::ReadFile(Games::SaveBeside(o), s, 1 << 20)) Games::WriteFile(sv, s);
         }
-        if (!cable.Start(core, plain.empty() ? wide : plain, sv, o.name, error)) { Toast(error); return; }
-        Toast(UiLang::F("{0} IS JOINED BY THE CABLE", { o.name }));
+        if (!cable.Start(core, plain.empty() ? wide : plain, sv, CableName(o), error)) { Toast(error); return; }
+        Toast(UiLang::F("{0} IS JOINED BY THE CABLE", { CableName(o) }));
         Resume();
     }
     // SETTINGS (links to DISPLAY, SOUND, CONTROLS, and RESET GAME) and the two questions.

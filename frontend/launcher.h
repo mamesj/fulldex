@@ -6617,8 +6617,11 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
         lk.unlock();
         const int moverGames = (int)MoverGames().size();
         const bool stkP = PhoneLook() && c.h > c.w; const int rw = stkP ? R - L : SideRw(R - L, 400, u), gap = (int)(18 * u), lw2 = stkP ? R - L : R - L - rw - gap, lhP = stkP ? (int)((bottom - top) * 0.55f) : bottom - top, dTopP = stkP ? top + lhP + gap : top, dHP = stkP ? bottom - dTopP : bottom - top, pad = (int)(14 * u);
-        const int n = HubTopRows(), rowH = (int)((n > 4 ? 64 : 72) * u), rg = (int)((n > 4 ? 8 : 10) * u);
+        const int n = HubTopRows(), rg = (int)((n > 4 ? 8 : 10) * u);
+        // (Taller rows when there is room: five short ones left half the box empty.)
+        const int rowH = std::max((int)((n > 4 ? 64 : 72) * u), std::min((int)(92 * u), (lhP - 2 * (int)(14 * u)) / std::max(1, n) - rg));
         const HubLink::Status link = HubLink::Snapshot();
+        int chosenIcon = Glass::I_GLOBE; std::string chosenSt; uint32_t chosenCol = 0;
         Menu::FrostBox(c, solid, L, top, lw2, lhP, 18 * u);
         F.prow = std::max(0, std::min(F.prow, n - 1));
         F.pact = -1;
@@ -6678,7 +6681,9 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
                 sub = "Between your own games, as a trade would";
                 st = std::to_string(moverGames) + (moverGames == 1 ? " Save" : " Saves");
             }
-            Glass::DrawIcon(c, i == 0 ? Glass::I_GLOBE : i == 2 ? Glass::I_PEOPLE : i == 3 ? Glass::I_CHAT : i == 4 ? Glass::I_GRID : Glass::I_POKEBALL, rx + 30 * u, mid, 12 * u, text);
+            const int icon = i == 0 ? Glass::I_GLOBE : i == 2 ? Glass::I_PEOPLE : i == 3 ? Glass::I_CHAT : i == 4 ? Glass::I_GRID : Glass::I_POKEBALL;
+            if (i == F.prow) { chosenIcon = icon; chosenSt = st; chosenCol = col; }
+            Glass::DrawIcon(c, icon, rx + 30 * u, mid, 12 * u, text);
             GT(c, rx + (int)(60 * u), mid - 11 * u, name, 18 * u, text, true);
             const int chipW = GW(st, 12 * u, true) + (int)(20 * u), chipX = rx + rww - (int)(46 * u) - chipW;
             GTFit(c, rx + (int)(60 * u), mid + 13 * u, sub, 13 * u, chipX - (rx + (int)(60 * u)) - (int)(12 * u), hint, false);
@@ -6772,6 +6777,17 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
             para("They can go to a newer game, never an older one. Fulldex says first what one would lose on the way, and backs up both saves before it writes them.", hint, 13 * u);
             cell(ix, y, iw, "Games With A Save", std::to_string(moverGames));
             y += (int)(56 * u);
+        }
+        // (The space under the words: its icon large in a glass circle and how it stands, as the
+        // settings' pages have; not for Discord, whose code is there.)
+        const int roomTop = y, roomBottom = dTopC + dHP - (int)(16 * u), d = (int)(120 * u);
+        if (F.prow != 3 && roomBottom - roomTop > d + (int)(70 * u))
+        {
+            const int cx = ix + iw / 2, cy = roomTop + (roomBottom - roomTop - d - (int)(46 * u)) / 2;
+            Glass::Round(c, cx - d / 2, cy, d, d, d * 0.5f, 0x400A111C);
+            Glass::Rim(c, cx - d / 2, cy, d, d, d * 0.5f, std::max(1.0f, 1.4f * u), 0x80, 0x18);
+            Glass::DrawIcon(c, chosenIcon, (float)cx, cy + d * 0.5f, 30 * u, text);
+            if (!chosenSt.empty()) { const int sw = GW(chosenSt, 18 * u, true); GT(c, cx - sw / 2, cy + d + (int)(30 * u), chosenSt, 18 * u, chosenCol ? chosenCol : text, true); }
         }
         return;
     }
