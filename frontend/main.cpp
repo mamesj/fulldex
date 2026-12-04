@@ -6817,7 +6817,7 @@ int main(int argc, char** argv)
         M_CHEAT_ON = 49000, // ON NOW: every cheat that is on, from any folder
         M_CFOLDER0 = 50000  // (M_CFOLDER0 + i: folder i of the cheat database)
     };
-    enum { PAGE_MAIN, PAGE_KEYS, PAGE_DISPLAY, PAGE_GRAPHICS, PAGE_CONTROLS, PAGE_CHEATS, PAGE_RA, PAGE_SOUND, PAGE_RA_LIST, PAGE_RA_DETAIL, PAGE_CSEARCH, PAGE_CDETAIL, PAGE_CINFO, PAGE_BACKUPS, PAGE_RESTORE_CONFIRM, PAGE_LOAD_CONFIRM, PAGE_MATCHUPS, PAGE_COMPANION, PAGE_CPARTY, PAGE_CMON, PAGE_CBAG, PAGE_CDEX, PAGE_CDEXDETAIL, PAGE_CLOCATION, PAGE_PLAYBACK, PAGE_STATES, PAGE_SLOT, PAGE_CBATTLE, PAGE_CGUIDE, PAGE_CGUIDEENTRY, PAGE_NUZLOCKE, PAGE_SHINY, PAGE_RUN_CONFIRM, PAGE_QUICK_ACTIONS, PAGE_EXTRAS, PAGE_CITEM, PAGE_REFERENCE, PAGE_RSEARCH, PAGE_RDETAIL, PAGE_CMAP, PAGE_CENCOUNTERS, PAGE_HUB_SAVE, PAGE_HUB_LOAD, PAGE_HUB_CHEATS, PAGE_HUB_SETTINGS, PAGE_HUB_QUIT, PAGE_QUIT_CONFIRM, PAGE_SLOT_REPLACE, PAGE_FLY, PAGE_DIAGNOSTICS, PAGE_COUNT };
+    enum { PAGE_MAIN, PAGE_KEYS, PAGE_DISPLAY, PAGE_GRAPHICS, PAGE_CONTROLS, PAGE_CHEATS, PAGE_RA, PAGE_SOUND, PAGE_RA_LIST, PAGE_RA_DETAIL, PAGE_CSEARCH, PAGE_CDETAIL, PAGE_CINFO, PAGE_BACKUPS, PAGE_RESTORE_CONFIRM, PAGE_LOAD_CONFIRM, PAGE_MATCHUPS, PAGE_COMPANION, PAGE_CPARTY, PAGE_CMON, PAGE_CBAG, PAGE_CDEX, PAGE_CDEXDETAIL, PAGE_CLOCATION, PAGE_PLAYBACK, PAGE_STATES, PAGE_SLOT, PAGE_CBATTLE, PAGE_CGUIDE, PAGE_CGUIDEENTRY, PAGE_NUZLOCKE, PAGE_SHINY, PAGE_RUN_CONFIRM, PAGE_QUICK_ACTIONS, PAGE_EXTRAS, PAGE_CITEM, PAGE_REFERENCE, PAGE_RSEARCH, PAGE_RDETAIL, PAGE_CMAP, PAGE_CENCOUNTERS, PAGE_HUB_SAVE, PAGE_HUB_LOAD, PAGE_HUB_CHEATS, PAGE_HUB_SETTINGS, PAGE_HUB_QUIT, PAGE_QUIT_CONFIRM, PAGE_SLOT_REPLACE, PAGE_FLY, PAGE_DIAGNOSTICS, PAGE_CEDIT, PAGE_COUNT };
     // UI SIZE's values (Settings::uiSize, ui.h UiScaleFor), in the picker's order; and the height
     // of the display the window is on, which "auto" goes by (not the window's own: a small window on
     // a large screen keeps the menus as they were).
@@ -7700,7 +7700,7 @@ int main(int argc, char** argv)
             if(StateSlots::Exists(path+".previous"))add(M_SLOT_PREVIOUS,"LOAD PREVIOUS","");
             add(M_BACK,"BACK","");
         }
-        else if ((menuPage >= PAGE_COMPANION && menuPage <= PAGE_CLOCATION) || menuPage==PAGE_CBATTLE || menuPage==PAGE_CGUIDE || menuPage==PAGE_CGUIDEENTRY || menuPage==PAGE_CITEM || menuPage==PAGE_REFERENCE || menuPage==PAGE_RDETAIL || menuPage==PAGE_CMAP || menuPage==PAGE_CENCOUNTERS || menuPage==PAGE_FLY)
+        else if ((menuPage >= PAGE_COMPANION && menuPage <= PAGE_CLOCATION) || menuPage==PAGE_CEDIT || menuPage==PAGE_CBATTLE || menuPage==PAGE_CGUIDE || menuPage==PAGE_CGUIDEENTRY || menuPage==PAGE_CITEM || menuPage==PAGE_REFERENCE || menuPage==PAGE_RDETAIL || menuPage==PAGE_CMAP || menuPage==PAGE_CENCOUNTERS || menuPage==PAGE_FLY)
         {
             auto info = [&](const std::string& text, const char* shortLabel = nullptr) {
                 // (On a settings page one row (shortLabel, else the words), the words in the preview;
@@ -8122,6 +8122,14 @@ int main(int argc, char** argv)
                 {
                     row("HP",std::to_string(mon.hp)+" / "+std::to_string(mon.maxHp)+(mon.status?"  "+std::string(Companion::Status(mon.status)):std::string()));
                     row("HOLDING",mon.item?companionMetadata.ItemName(mon.item):std::string("NOTHING"));
+                    {
+                        // (SAVE EDITOR: its own page, EDIT POKEMON.)
+                        add(M_EDIT0+40,"EDIT THIS POKEMON","");
+                        MenuItem& it=menu.items.back();
+                        it.kind=Menu::K_LINK;it.icon=Glass::I_SPARKLE;it.preview=Menu::P_CMON;it.choice=companionMon;
+                        it.desc="Change its level, nature, IVs and EVs, or make it shiny.";
+                        it.tip="This changes your game, as a cheat does. Not during a battle.";
+                    }
                     section("EVOLUTION",Glass::I_PEOPLE);
                     {
                         const auto ahead = companionMetadata.EvolutionAhead(mon.species);
@@ -8188,35 +8196,6 @@ int main(int argc, char** argv)
                             }
                         }
                     }
-                    {
-                        // SAVE EDITOR: its level, nature, whether it is shiny, IVs and EVs, each a picker.
-                        section("EDIT",Glass::I_SPARKLE);
-                        static std::vector<std::string> levels,ivs,natures;
-                        if(levels.empty())
-                        {
-                            for(int i=1;i<=100;i++)levels.push_back(std::to_string(i));
-                            for(int i=0;i<32;i++)ivs.push_back(std::to_string(i));
-                            for(const char* n:{"HARDY","LONELY","BRAVE","ADAMANT","NAUGHTY","BOLD","DOCILE","RELAXED","IMPISH","LAX","TIMID","HASTY","SERIOUS","JOLLY","NAIVE","MODEST","MILD","QUIET","BASHFUL","RASH","CALM","GENTLE","SASSY","CAREFUL","QUIRKY"})natures.push_back(n);
-                        }
-                        const char* editTip="This changes your game, as a cheat does. Not during a battle.";
-                        picker(M_EDIT0,"LEVEL",Glass::I_GAUGE,Menu::P_NONE,levels,mon.level-1,"Its level. Its experience goes to the start of that level and its stats are worked out again.",editTip);
-                        picker(M_EDIT0+1,"NATURE",Glass::I_SPARKLE,Menu::P_NONE,natures,mon.nature%25,"Its nature, which raises one stat and lowers another.",editTip);
-                        toggle(M_EDIT0+2,"SHINY",Glass::I_SPARKLE,Menu::P_NONE,Companion::MonShiny(mon.personality,mon.otId),"Whether it is shiny. Its gender and ability stay as they are.",editTip);
-                        add(M_EDIT0+3,"MAX IVS","");
-                        {MenuItem& it=menu.items.back();it.kind=Menu::K_LINK;it.icon=Glass::I_GAUGE;it.desc="Every IV to 31, the most.";it.tip=editTip;}
-                        for(int i=0;i<6;i++)
-                            picker(M_EDIT0+10+i,UiLang::F("{0} IV",{UiLang::Tr(statNames[i])}).c_str(),Glass::I_GAUGE,Menu::P_NONE,ivs,mon.iv[i],
-                                   "One of its IVs, 0 to 31. Its stats are worked out again.",editTip);
-                        for(int i=0;i<6;i++)
-                        {
-                            std::vector<std::string> evs;
-                            for(int v=0;v<=252;v+=4)evs.push_back(std::to_string(v));
-                            const int at=std::min(63,mon.ev[i]/4);
-                            evs[at]=std::to_string(mon.ev[i]); // (one that is not a step of 4 shown as it is)
-                            picker(M_EDIT0+20+i,UiLang::F("{0} EV",{UiLang::Tr(statNames[i])}).c_str(),Glass::I_GAUGE,Menu::P_NONE,evs,at,
-                                   "One of its EVs, 0 to 252 by fours, 510 at most in all. Its stats are worked out again.",editTip);
-                        }
-                    }
                     const int t1=companionMetadata.Type(mon.species,0),t2=companionMetadata.Type(mon.species,1);
                     if(CompanionTypes::Valid(t1))
                     {
@@ -8229,6 +8208,49 @@ int main(int argc, char** argv)
                     }
                 }
                 menu.headerNote=name;
+            }
+            else if(menuPage == PAGE_CEDIT && companionMon>=0 && companionMon<(int)companionSnapshot.party.size())
+            {
+                // EDIT POKEMON (SAVE EDITOR): its level, nature and shininess, then its IVs and its EVs (with their
+                // total), each a picker; its card beside every row (P_CEDIT), its stats as they are after each change.
+                settingsPage(Glass::I_SPARKLE);
+                fillCompanionView(menu.companion);
+                menu.companion.editMon=companionMon;
+                const auto& mon=companionSnapshot.party[companionMon];
+                static std::vector<std::string> levels,ivs,natures;
+                if(levels.empty())
+                {
+                    for(int i=1;i<=100;i++)levels.push_back(std::to_string(i));
+                    for(int i=0;i<32;i++)ivs.push_back(std::to_string(i));
+                    for(const char* n:{"HARDY","LONELY","BRAVE","ADAMANT","NAUGHTY","BOLD","DOCILE","RELAXED","IMPISH","LAX","TIMID","HASTY","SERIOUS","JOLLY","NAIVE","MODEST","MILD","QUIET","BASHFUL","RASH","CALM","GENTLE","SASSY","CAREFUL","QUIRKY"})natures.push_back(n);
+                }
+                static const char* const statNames[]={"HP","ATTACK","DEFENCE","SPEED","SP. ATK","SP. DEF"};
+                const char* editTip="Changes your game. Not in a battle.";
+                auto card=[&](){menu.items.back().preview=Menu::P_CEDIT;};
+                section("BASICS",Glass::I_PEOPLE);
+                picker(M_EDIT0,"LEVEL",Glass::I_GAUGE,Menu::P_CEDIT,levels,mon.level-1,"Its stats are worked out again.",editTip);
+                picker(M_EDIT0+1,"NATURE",Glass::I_SPARKLE,Menu::P_CEDIT,natures,mon.nature%25,"Raises one stat, lowers another.",editTip);
+                toggle(M_EDIT0+2,"SHINY",Glass::I_SPARKLE,Menu::P_CEDIT,Companion::MonShiny(mon.personality,mon.otId),"Its gender and ability stay the same.",editTip);
+                section("IVS",Glass::I_GAUGE);
+                for(int i=0;i<6;i++)
+                    picker(M_EDIT0+10+i,statNames[i],Glass::I_GAUGE,Menu::P_CEDIT,ivs,mon.iv[i],"0 to 31.",editTip);
+                add(M_EDIT0+3,"MAX IVS","");
+                {MenuItem& it=menu.items.back();it.kind=Menu::K_LINK;it.icon=Glass::I_SPARKLE;it.desc="Every IV to 31.";it.tip=editTip;card();}
+                section("EVS",Glass::I_GAUGE);
+                int evTotal=0;
+                for(int i=0;i<6;i++)
+                {
+                    evTotal+=mon.ev[i];
+                    std::vector<std::string> evs;
+                    for(int v=0;v<=252;v+=4)evs.push_back(std::to_string(v));
+                    const int at=std::min(63,mon.ev[i]/4);
+                    evs[at]=std::to_string(mon.ev[i]); // (one that is not a step of 4 shown as it is)
+                    picker(M_EDIT0+20+i,statNames[i],Glass::I_GAUGE,Menu::P_CEDIT,evs,at,
+                           "0 to 252, 510 in all.",editTip);
+                }
+                add(M_NOTHING,"TOTAL",std::to_string(evTotal)+" / 510",true);
+                {MenuItem& it=menu.items.back();it.kind=Menu::K_PLAIN;it.desc="510 at most.";card();}
+                menu.headerNote=mon.nickname.empty()?species(mon.species):mon.nickname;
             }
             else if(menuPage == PAGE_CBAG)
             {
@@ -9534,12 +9556,12 @@ int main(int argc, char** argv)
         const Companion::Mon mon=companionSnapshot.party[index];
         const int step=dir<0?-1:1;
         Companion::MonEdit e;
-        if(k==0)e.level=(mon.level-1+step+100)%100+1;
-        else if(k==1)e.nature=(mon.nature+step+25)%25;
+        if(k==0)e.level=std::clamp(mon.level+step,1,100);
+        else if(k==1)e.nature=std::clamp(mon.nature+step,0,24);
         else if(k==2)e.shiny=dir==0?!Companion::MonShiny(mon.personality,mon.otId):dir>0;
         else if(k==3)e.maxIvs=true;
-        else if(k>=10&&k<16){e.iv=k-10;e.ivValue=(mon.iv[e.iv]+step+32)%32;}
-        else if(k>=20&&k<26){e.ev=k-20;const int v=mon.ev[e.ev];int n=step>0?(v/4+1)*4:(v%4?v/4*4:v-4);if(n>252)n=0;if(n<0)n=252;e.evValue=n;}
+        else if(k>=10&&k<16){e.iv=k-10;e.ivValue=std::clamp(mon.iv[e.iv]+step,0,31);}
+        else if(k>=20&&k<26){e.ev=k-20;const int v=mon.ev[e.ev];e.evValue=std::clamp(step>0?(v/4+1)*4:(v%4?v/4*4:v-4),0,252);}
         else return Companion::EDIT_BAD;
         const auto bases=Companion::BasesFor(companionMetadata.personal,companionMetadata.gen5,mon.species,mon.form);
         const int growth=companionMetadata.Stats(mon.species).growth;
@@ -12590,8 +12612,9 @@ int main(int argc, char** argv)
             {
                 if(inBattle())say("NOT DURING A BATTLE");
                 else{const int r=applyMonEdit(companionMon,id-M_EDIT0,dir);if(r!=Companion::EDIT_OK)say(Companion::EditMessage(r));else if(id==M_EDIT0+3)say("EVERY IV AT 31");}
-                goPage(PAGE_CMON,id);hit=-1;
+                goPage(PAGE_CEDIT,id);hit=-1;
             }
+            if(id==M_EDIT0+40 && dir==0){goPage(PAGE_CEDIT,M_EDIT0);hit=-1;}
             if(id==M_ITEMCOUNT || id==M_MONEY)
             {
                 if(inBattle())say("NOT DURING A BATTLE");
@@ -13023,6 +13046,7 @@ int main(int argc, char** argv)
                 if(menuPage==PAGE_STATES){goPage(PAGE_MAIN,M_STATES);hit=-1;break;}
                 if(menuPage==PAGE_CITEM){goPage(PAGE_CBAG,M_CITEM0+companionItem);hit=-1;break;}
                 if(menuPage==PAGE_CMON){goPage(PAGE_CPARTY,M_CPARTY0+companionMon);hit=-1;break;}
+                if(menuPage==PAGE_CEDIT){goPage(PAGE_CMON,M_EDIT0+40);hit=-1;break;}
                 if(menuPage==PAGE_CDEXDETAIL&&companionMetadata.engine.IsForm(companionSpecies)) // (a form: back to its species)
                 {const int form=companionSpecies;companionSpecies=companionMetadata.engine.Base(form);goPage(PAGE_CDEXDETAIL,M_CFORM0+form);hit=-1;break;}
                 if(menuPage==PAGE_CDEXDETAIL){goPage(PAGE_CDEX,M_CDEX0+companionSpecies);hit=-1;break;}
@@ -16664,7 +16688,7 @@ int main(int argc, char** argv)
             std::string hint = touchPadUsed && touchPad.visible ? "TAP: CHOOSE   OUTSIDE: BACK"
                                : btn(Controls::A) + ": SELECT   " + btn(Controls::B) + ": BACK";
             const int selId = menu.selected >= 0 && menu.selected < (int)menuIds.size() ? menuIds[menu.selected] : -1;
-            static const char* pageTitle[] = { "", "KEYS AND BUTTONS", "DISPLAY", "GRAPHICS", "CONTROLS", "CHEATS", "RETROACHIEVEMENTS", "SOUND", "ACHIEVEMENTS", "ACHIEVEMENT", "SEARCH CHEATS", "CHEAT DETAILS", "DATABASE INFO", "SAVE BACKUPS", "RESTORE SAVE", "LOAD STATE", "TYPE MATCHUPS", "COMPANION", "PARTY", "POKEMON", "BAG", "POKEDEX", "POKEDEX ENTRY", "LOCATION", "PLAYBACK", "STATE SLOTS", "STATE SLOT", "BATTLE INFO", "GUIDE", "GUIDE HINT", "NUZLOCKE TRACKER", "SHINY HUNT", "RESET TRACKER", "QUICK ACTIONS", "OPTIONAL FEATURES", "ITEM DETAILS", "SEARCH REFERENCE", "SEARCH REFERENCE", "REFERENCE ENTRY", "REFERENCE MAP", "ENCOUNTERS HERE" , "SAVE", "LOAD", "CHEATS", "SETTINGS", "QUIT GAME", "QUIT GAME", "REPLACE SLOT", "FLY", "REPORT A BUG" };
+            static const char* pageTitle[] = { "", "KEYS AND BUTTONS", "DISPLAY", "GRAPHICS", "CONTROLS", "CHEATS", "RETROACHIEVEMENTS", "SOUND", "ACHIEVEMENTS", "ACHIEVEMENT", "SEARCH CHEATS", "CHEAT DETAILS", "DATABASE INFO", "SAVE BACKUPS", "RESTORE SAVE", "LOAD STATE", "TYPE MATCHUPS", "COMPANION", "PARTY", "POKEMON", "BAG", "POKEDEX", "POKEDEX ENTRY", "LOCATION", "PLAYBACK", "STATE SLOTS", "STATE SLOT", "BATTLE INFO", "GUIDE", "GUIDE HINT", "NUZLOCKE TRACKER", "SHINY HUNT", "RESET TRACKER", "QUICK ACTIONS", "OPTIONAL FEATURES", "ITEM DETAILS", "SEARCH REFERENCE", "SEARCH REFERENCE", "REFERENCE ENTRY", "REFERENCE MAP", "ENCOUNTERS HERE" , "SAVE", "LOAD", "CHEATS", "SETTINGS", "QUIT GAME", "QUIT GAME", "REPLACE SLOT", "FLY", "REPORT A BUG", "EDIT POKEMON" };
             static_assert(sizeof(pageTitle)/sizeof(pageTitle[0])==PAGE_COUNT,"Every menu page needs a title");
             if (menuPage == PAGE_KEYS)
             {
@@ -16861,7 +16885,7 @@ int main(int argc, char** argv)
                     : (scrollable ? "LEFT / RIGHT: SCROLL   " + btn(Controls::A) + ": SHOW/HIDE   " + btn(Controls::B) + ": BACK"
                                   : btn(Controls::A) + ": SHOW/HIDE   " + btn(Controls::B) + ": BACK");
             }
-            const bool wideMenu=menuPage==PAGE_CENCOUNTERS || menuPage==PAGE_FLY || menuPage==PAGE_REFERENCE || menuPage==PAGE_RSEARCH || menuPage==PAGE_RDETAIL || menuPage==PAGE_CITEM || menuPage==PAGE_EXTRAS || menuPage==PAGE_QUICK_ACTIONS || menuPage==PAGE_NUZLOCKE || menuPage==PAGE_RUN_CONFIRM || menuPage==PAGE_CGUIDE || menuPage==PAGE_CGUIDEENTRY || menuPage==PAGE_CBATTLE || menuPage==PAGE_STATES || menuPage==PAGE_SLOT || (menuPage>=PAGE_COMPANION&&menuPage<=PAGE_CLOCATION) || menuPage==PAGE_MATCHUPS || menuPage==PAGE_CHEATS || menuPage==PAGE_CDETAIL || menuPage==PAGE_CINFO || menuPage==PAGE_CSEARCH || menuPage==PAGE_BACKUPS || menuPage==PAGE_RESTORE_CONFIRM || menuPage==PAGE_LOAD_CONFIRM || menuPage==PAGE_QUIT_CONFIRM;
+            const bool wideMenu=menuPage==PAGE_CENCOUNTERS || menuPage==PAGE_FLY || menuPage==PAGE_REFERENCE || menuPage==PAGE_RSEARCH || menuPage==PAGE_RDETAIL || menuPage==PAGE_CITEM || menuPage==PAGE_EXTRAS || menuPage==PAGE_QUICK_ACTIONS || menuPage==PAGE_NUZLOCKE || menuPage==PAGE_RUN_CONFIRM || menuPage==PAGE_CGUIDE || menuPage==PAGE_CGUIDEENTRY || menuPage==PAGE_CBATTLE || menuPage==PAGE_STATES || menuPage==PAGE_SLOT || (menuPage>=PAGE_COMPANION&&menuPage<=PAGE_CLOCATION) || menuPage==PAGE_CEDIT || menuPage==PAGE_MATCHUPS || menuPage==PAGE_CHEATS || menuPage==PAGE_CDETAIL || menuPage==PAGE_CINFO || menuPage==PAGE_CSEARCH || menuPage==PAGE_BACKUPS || menuPage==PAGE_RESTORE_CONFIRM || menuPage==PAGE_LOAD_CONFIRM || menuPage==PAGE_QUIT_CONFIRM;
             if (menuPage == PAGE_CONTROLS) // (BUTTONS' preview: the controller connected)
             {
                 menu.padStyle = Controls::KindOf(pads.Current());

@@ -1217,7 +1217,8 @@ inline int TypeChip(Canvas& c, int type, int x, int y, float k)
 
 // PARTY's summary of one Pokemon (P_CMON): its icon, name, level, types, nature, item and ability;
 // its stats as bars, IVs beside them; its moves, each edged in its type's colour, with PP.
-inline void MonSummary(Canvas& c, const Menu::CompanionView::Mon& m, int x0, int top, int w0, int bottom, float k, bool showName = true)
+// (moves: false for EDIT POKEMON's card: its stats with IVs and EVs, taller, and no moves under them.)
+inline void MonSummary(Canvas& c, const Menu::CompanionView::Mon& m, int x0, int top, int w0, int bottom, float k, bool showName = true, bool moves = true)
 {
     using namespace SettingsArt;
     auto K = [&](float v) { return (int)std::lround(v * k); };
@@ -1252,7 +1253,7 @@ inline void MonSummary(Canvas& c, const Menu::CompanionView::Mon& m, int x0, int
     static const int order[] = { 0, 1, 2, 4, 5, 3 }; // (the games' summary order)
     int best = 1;
     for (int i = 0; i < 6; i++) best = std::max(best, m.stats[i]);
-    const int rowH = std::min(K(22), (bottom - y - K(140)) / 6), labelW = K(64), numW = K(40), ivW = K(44);
+    const int rowH = std::min(K(moves ? 22 : 30), (bottom - y - K(moves ? 140 : 4)) / 6), labelW = K(64), numW = K(40), ivW = K(moves ? 44 : 104);
     if (rowH >= K(12))
     {
         for (int n = 0; n < 6; n++)
@@ -1264,12 +1265,13 @@ inline void MonSummary(Canvas& c, const Menu::CompanionView::Mon& m, int x0, int
             const int bx = x0 + labelW + numW, bw = w0 - labelW - numW - ivW, bh = std::max(3, K(6)), by = y + (rowH - bh) / 2;
             Glass::Round(c, bx, by, bw, bh, bh * 0.5f, 0x22FFFFFF);
             Glass::Round(c, bx, by, std::max(bh, bw * m.stats[i] / best), bh, bh * 0.5f, i == 0 ? 0xFF5BD47Au : 0xE6FFFFFFu);
-            const std::string iv = "IV " + std::to_string(m.iv[i]);
+            const std::string iv = "IV " + std::to_string(m.iv[i]) + (moves ? std::string() : "   EV " + std::to_string(m.ev[i]));
             T(c, x0 + w0 - W(iv, K(11), false, false), y + rowH / 2 + K(4), iv, K(11), m.iv[i] >= 30 ? 0xFFF2C94Cu : GlassHint, false, false);
             y += rowH;
         }
         y += K(10);
     }
+    if (!moves) return;
     // (Moves: two across, each a card edged in its type's colour, its PP under its name.)
     const int gap = K(8), mw = (w0 - gap) / 2, mh = std::min(K(50), (bottom - y - gap) / 2);
     if (mh < K(28)) return;
@@ -2361,6 +2363,8 @@ inline void Menu::DrawSettings(Canvas& c, const std::string& title, const std::s
     }
     else if (it.preview == P_CMON && it.choice >= 0 && it.choice < (int)companion.party.size() && regionBottom - regionTop > K(120))
         MonSummary(c, companion.party[it.choice], pvX + pad, regionTop, innerW, regionBottom, k, false);
+    else if (it.preview == P_CEDIT && companion.editMon >= 0 && companion.editMon < (int)companion.party.size() && regionBottom - regionTop > K(120))
+        MonSummary(c, companion.party[companion.editMon], pvX + pad, regionTop, innerW, regionBottom, k, false, false);
     else if (it.preview == P_CDEXMON && it.choice >= 0 && it.choice < (int)companion.dex.size() && regionBottom - regionTop > K(120))
         DexSummary(c, companion.dex[it.choice], pvX + pad, regionTop, innerW, regionBottom, k, companion.dexMoves);
     else if (it.preview == P_CBFOE && regionBottom - regionTop > K(120))

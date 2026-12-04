@@ -261,7 +261,7 @@ struct Menu
     enum { K_PLAIN, K_TOGGLE, K_PICKER, K_LINK, K_SECTION, K_BACK, K_FOLDER, K_SLOT, K_KEY, K_ACTION };
     std::string headerNote; // (settings pages: a few words at the header's right, CHEATS' counts)
     // A preview's pictures (MenuItem::preview), one per choice (its art: which variant).
-    enum { P_NONE, P_LAYOUT, P_LARGE, P_SECOND, P_ASPECT, P_FULLSCREEN, P_SMOOTH, P_BATTLE, P_FPS, P_COMPANION, P_PARTY, P_FILTER, P_MOTION, P_WIDE, P_RES, P_PAD, P_KEY, P_SHORTCUTS, P_TOUCH, P_CPARTY, P_CBAG, P_CDEX, P_CPLACE, P_CBATTLE, P_CMON, P_CITEM, P_CDEXMON, P_CGUIDE, P_CBFOE, P_CBMOVE, P_CBCOVER, P_CHEATNOTE };
+    enum { P_NONE, P_LAYOUT, P_LARGE, P_SECOND, P_ASPECT, P_FULLSCREEN, P_SMOOTH, P_BATTLE, P_FPS, P_COMPANION, P_PARTY, P_FILTER, P_MOTION, P_WIDE, P_RES, P_PAD, P_KEY, P_SHORTCUTS, P_TOUCH, P_CPARTY, P_CBAG, P_CDEX, P_CPLACE, P_CBATTLE, P_CMON, P_CITEM, P_CDEXMON, P_CGUIDE, P_CBFOE, P_CBMOVE, P_CBCOVER, P_CHEATNOTE, P_CEDIT };
     // P_PAD and P_KEY (CONTROLS): the controller drawn in its maker's layout (padStyle: Controls::Style;
     // a choice's art is the input lit, Controls::IN_*), the inputs held now lit too (padLive, a bit
     // per input), or a keyboard's key.
@@ -349,6 +349,7 @@ struct Menu
         float markerX = -1, markerY = -1; // (the player on the map, in parts of it; -1: not known)
         int balls = -1; // (Poke Balls carried, for the status bar; -1: not known)
         long long money = -1; // (the trainer's money, for the status bar and BAG; -1: not known)
+        int editMon = -1; // (EDIT POKEMON, P_CEDIT: the party Pokemon being changed, its card beside every row)
         std::vector<Mon> battle; // (in a battle: the foe first, then yours)
         std::vector<std::string> battleLines; // (how the types match up, CompanionBattle::Lines)
     } companion;
