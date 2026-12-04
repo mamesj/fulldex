@@ -108,6 +108,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Android without song names allowed: the YOUR MUSIC card shows only while some app's sound is playing, not all the time.
 - CHRISTMAS SNOW falls now, and piles up behind the game list: from a drift along the bottom to the top of the screen over ten minutes on the list, starting again after a game. The cards and buttons stay on top.
 - Companion, Bag: a TM or HM's page lists your party with KNOWS IT, CAN LEARN or CAN'T LEARN for each. Black and White's TMs and HMs now show the move they teach too.
+- Phones: CONTROLS, FADE WHEN IDLE: the on-screen buttons fade to faint after a few seconds without a press, and come back with any press (off unless turned on).
 
 ## FullDex 1.8 (26 November 2026)
 

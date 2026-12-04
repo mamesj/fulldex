@@ -29,6 +29,8 @@ struct TouchPad
 
     TouchLayout::Profile profile;
     bool visible = true;
+    bool fadeIdle = false;  // (FADE WHEN IDLE: down to a quarter after a few seconds with no press; any press brings them back)
+    Uint32 lastUse = 0;
     mutable bool navHeld = false; // (a finger on NAV: FULLDEX NAV; set by Apply)
     std::vector<Button> buttons;
     float dpadX = 0, dpadY = 0, dpadR = 0;
@@ -146,6 +148,7 @@ struct TouchPad
     // A finger went down; returns what it landed on (SCREEN when it is not a control).
     int Down(SDL_FingerID id, float x, float y)
     {
+        lastUse = SDL_GetTicks();
         int on = visible ? HitButton(x, y) : NONE;
         if (on == NONE) on = SCREEN;
         // Android reuses finger ids: a new touch is not the release of the last one.
@@ -304,7 +307,17 @@ struct TouchPad
         MakeLabels(r);
         std::vector<SDL_Vertex> v;
         // (Visibility, from the touch controls editor: every alpha scaled by it.)
-        auto fade = [&](Uint8 a) { return (Uint8)(a * profile.visible / 100); };
+        float idleK = 1.0f;
+        {
+            bool any = menuHeld || FastHeld() || navHeld;
+            for (const Button& b : buttons) if (!b.hidden && b.pad >= 0 && b.pad < PAD_COUNT && held[b.pad]) any = true;
+            if (held[PAD_LEFT] || held[PAD_RIGHT] || held[PAD_UP] || held[PAD_DOWN]) any = true;
+            const Uint32 now = SDL_GetTicks();
+            if (any || !lastUse) lastUse = now;
+            const Uint32 quiet = now - lastUse;
+            if (fadeIdle && quiet > 5000) idleK = std::max(0.25f, 1.0f - (quiet - 5000) / 800.0f * 0.75f);
+        }
+        auto fade = [&](Uint8 a) { return (Uint8)(a * profile.visible / 100 * idleK); };
         const SDL_Color idle = { 255, 255, 255, fade(46) }, down = { 255, 255, 255, fade(110) }, dark = { 0, 0, 0, fade(70) };
         // D-pad: a cross on a faint disc.
         if (!dpadHidden) {
