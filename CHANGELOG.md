@@ -137,6 +137,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **3DS games: Delete in Manage Saves starts a new game** (Discord, Omega Ruby and Y). The game's own copy of the save, in its folder, came back at the next start as the newer one; it is now set aside too (as main.deleted beside it), after the backup Delete already makes.
 - **3DS games: build several in a row** (Windows and Linux; Discord, der). While one 3DS game is being built, Play on another queues it: each is built when the one before is done, and the list then says they are ready, instead of waiting by each one.
 - **Origin HeartGold on one screen** (Discord, supersora22): the battle's FIGHT / BAG / RUN / POKeMON buttons and the moves show as the strip under the battle, the X menu shows beside the overworld, and the overworld and the battle's opening no longer show both screens joined. The hack's battle and menu code differ from HeartGold's, so FullDex tells them by what is on screen.
+- **Origin HeartGold: wide overworld** (Discord, supersora22): the overworld fills the wide screen as HeartGold's does, with the X menu over it. FullDex now knows where the hack keeps the functions it watches (its code is HeartGold's moved about), so the overworld, saving, the evolution scene and the touch menus are recognised as in HeartGold. A short black line that could cross the right of the wide view while standing still is gone.
 
 ## FullDex 1.8 (26 November 2026)
 

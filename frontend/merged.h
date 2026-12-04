@@ -573,9 +573,11 @@ inline bool MergedIsolatedRightBackdrop(const ScreenImage& top, int y)
         return LayerClass(top.flags[row * 256 + x]) == LAYER_3D;
     };
     if (!darkBackdrop(y) || !world(y, 247)) return false;
-    const int above = y - 1 - darkBackdrop(y - 1);
-    const int below = y + 1 + darkBackdrop(y + 1);
-    return above >= 0 && below < 192 && below - above <= 3 &&
+    // The run of such rows through y, up to three (Origin HeartGold's are three).
+    int above = y - 1, below = y + 1;
+    while (above >= 0 && below - above <= 4 && darkBackdrop(above)) above--;
+    while (below < 192 && below - above <= 4 && darkBackdrop(below)) below++;
+    return above >= 0 && below < 192 && below - above <= 4 &&
         world(above, 255) && world(below, 255);
 }
 

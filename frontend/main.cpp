@@ -38,6 +38,8 @@
 #include "save_backups.h"
 #include "cloud_autosync.h"
 #include "play_time.h"
+#include "ndsoverlays.h"
+#include "hack_probes.h"
 #ifndef SSR_RA_VERSION
 #define SSR_RA_VERSION "0.0.0" // (CMakeLists.txt sets it from CHANGELOG.md)
 #endif
@@ -3312,7 +3314,37 @@ int main(int argc, char** argv)
     }
 
     // Functions whose activity selects the merged scene.
+    // A hack rebuilt with HeartGold's code moved (frontend/hack_probes.h): its own addresses,
+    // and no probe at all for a function it changed (a probe at HeartGold's address would be
+    // on some other function of the hack's).
+    const HackProbes::Hack* hackProbes = nds->ARM9.RecompEnable ? nullptr : HackProbes::Find(opt.rom.c_str());
+    if (hackProbes) fprintf(stderr, "[recomp] %s: the watched functions at its own addresses\n", hackProbes->title);
+    NdsOverlays hackOverlays;
+    if (hackProbes) hackOverlays.Open(opt.rom);
     auto focusProbe = [&](const char* name) {
+        if (hackProbes)
+        {
+            for (unsigned i = 0; i < hackProbes->count; i++)
+            {
+                const HackProbes::Probe& hp = hackProbes->probes[i];
+                if (strcmp(hp.name, name)) continue;
+                const char* section = nullptr;
+                for (unsigned j = 0; j < rc_num_focus_syms; j++)
+                    if (!strcmp(rc_focus_syms[j].name, name)) section = rc_focus_syms[j].section;
+                if (!section) return -1;
+                unsigned char expect[16] = {};
+                unsigned n = 0;
+                if (hp.overlay >= 0)
+                {
+                    const auto* ov = hackOverlays.Get((uint32_t)hp.overlay);
+                    if (!ov || hp.addr < ov->ram || hp.addr + 16 > ov->ram + ov->data.size()) return -1;
+                    memcpy(expect, ov->data.data() + (hp.addr - ov->ram), 16);
+                    n = 16;
+                }
+                return rc_add_probe_at(section, hp.addr, 1, expect, n);
+            }
+            return -1;
+        }
         for (unsigned i = 0; i < rc_num_focus_syms; i++)
             if (!strcmp(rc_focus_syms[i].name, name))
                 return rc_add_probe(rc_focus_syms[i].section, rc_focus_syms[i].execAddr);
@@ -6165,6 +6197,10 @@ int main(int argc, char** argv)
         sc.suppressIsolatedRightBackdrop = fixHeartGoldWideEdges && UseDSGpu && sc.wide && !sc.edgeFill &&
             !strcmp(sc.name, "top") && fieldActive();
         sc.keepWideOverBackdrop = sc.suppressIsolatedRightBackdrop && !fieldHeldByFade && !fieldHeldBySave && menuReturn == 0;
+        // (Origin HeartGold's overworld shows such gaps on every renderer: a short black line at the
+        // screen's right edge, drawn across the whole wide view on the right while standing still.)
+        if (hackProbes && sc.wide && !sc.edgeFill && !strcmp(sc.name, "top") && fieldActive())
+            sc.suppressIsolatedRightBackdrop = true;
         // Snow, rain and sand are sprites. Repeat them beside the screen, as Platinum and the
         // Black games do from their weather functions (see Scene::weatherObj).
         if (sc.wide && screens) sc.weatherObj = MergedParticleWeather(screens[0]);
@@ -15548,7 +15584,7 @@ int main(int argc, char** argv)
                 // the same shape on screen.
                 // (A hack whose field map and X menu functions were never found (Origin HeartGold):
                 // the strip alone, with the overworld's 3D world above it.)
-                const bool blindMenu = (probeFieldMap < 0 || !rc_probe_last_frame(probeFieldMap)) &&
+                const bool blindMenu = (probeFieldMap < 0 || !rc_probe_last_frame(probeFieldMap) || probeStartMenu < 0) &&
                     (probeStartMenu < 0 || !rc_probe_last_frame(probeStartMenu)) && frame >= battleBlindUntil;
                 const bool strip = tf && (sectionActive("field") || blindMenu) && !sectionActive("OVY_12") &&
                     is2D(0, 152) && is2D(255, 152) && is2D(0, 189) && is2D(255, 189) && LayerClass(tf[170 * 256 + 128]) == LAYER_OBJ &&
