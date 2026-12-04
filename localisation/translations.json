@@ -1615,7 +1615,15 @@
       "NOT DURING A BATTLE": "NO DURANTE UN COMBATE",
       "PARTY HEALED": "EQUIPO CURADO",
       "YOUR PARTY IS ALREADY WELL": "TU EQUIPO YA ESTÁ BIEN",
-      "COULD NOT READ THE PARTY": "NO SE PUDO LEER EL EQUIPO"
+      "COULD NOT READ THE PARTY": "NO SE PUDO LEER EL EQUIPO",
+      "MOVE REMINDER": "RECORDADOR DE MOVIMIENTOS",
+      "Teach it again, as the Move Reminder does. With four moves already, you choose one to forget next.": "Enséñaselo otra vez, como el Recordador de Movimientos. Si ya tiene cuatro, eliges uno para olvidar.",
+      "This changes your game, as a cheat does. Not during a battle.": "Esto cambia tu partida, como un truco. No durante un combate.",
+      "CHOOSE A MOVE TO FORGET": "ELIGE UN MOVIMIENTO PARA OLVIDAR",
+      "CHOOSE A MOVE TO FORGET FOR {0}": "ELIGE UN MOVIMIENTO QUE OLVIDAR POR {0}",
+      "Forget it for {0}.": "Olvidarlo por {0}.",
+      "{0} LEARNED": "{0} APRENDIDO",
+      "COULD NOT CHANGE THE MOVES": "NO SE PUDIERON CAMBIAR LOS MOVIMIENTOS"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3232,7 +3240,15 @@
       "NOT DURING A BATTLE": "NON DURANTE UNA LOTTA",
       "PARTY HEALED": "SQUADRA CURATA",
       "YOUR PARTY IS ALREADY WELL": "LA SQUADRA STA GIÀ BENE",
-      "COULD NOT READ THE PARTY": "IMPOSSIBILE LEGGERE LA SQUADRA"
+      "COULD NOT READ THE PARTY": "IMPOSSIBILE LEGGERE LA SQUADRA",
+      "MOVE REMINDER": "RICORDAMOSSE",
+      "Teach it again, as the Move Reminder does. With four moves already, you choose one to forget next.": "Insegnala di nuovo, come fa il Ricordamosse. Se ne ha già quattro, poi scegli quale dimenticare.",
+      "This changes your game, as a cheat does. Not during a battle.": "Questo modifica la partita, come un trucco. Non durante una lotta.",
+      "CHOOSE A MOVE TO FORGET": "SCEGLI UNA MOSSA DA DIMENTICARE",
+      "CHOOSE A MOVE TO FORGET FOR {0}": "SCEGLI UNA MOSSA DA DIMENTICARE PER {0}",
+      "Forget it for {0}.": "Dimenticala per {0}.",
+      "{0} LEARNED": "{0} IMPARATA",
+      "COULD NOT CHANGE THE MOVES": "IMPOSSIBILE CAMBIARE LE MOSSE"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4849,7 +4865,15 @@
       "NOT DURING A BATTLE": "PAS PENDANT UN COMBAT",
       "PARTY HEALED": "ÉQUIPE SOIGNÉE",
       "YOUR PARTY IS ALREADY WELL": "VOTRE ÉQUIPE VA DÉJÀ BIEN",
-      "COULD NOT READ THE PARTY": "IMPOSSIBLE DE LIRE L'ÉQUIPE"
+      "COULD NOT READ THE PARTY": "IMPOSSIBLE DE LIRE L'ÉQUIPE",
+      "MOVE REMINDER": "MÉMORISATEUR DE CAPACITÉS",
+      "Teach it again, as the Move Reminder does. With four moves already, you choose one to forget next.": "Réapprenez-la, comme le Mémorisateur. S'il en a déjà quatre, vous choisissez ensuite laquelle oublier.",
+      "This changes your game, as a cheat does. Not during a battle.": "Cela modifie votre partie, comme un code de triche. Pas pendant un combat.",
+      "CHOOSE A MOVE TO FORGET": "CHOISISSEZ UNE CAPACITÉ À OUBLIER",
+      "CHOOSE A MOVE TO FORGET FOR {0}": "CHOISISSEZ UNE CAPACITÉ À OUBLIER POUR {0}",
+      "Forget it for {0}.": "L'oublier pour {0}.",
+      "{0} LEARNED": "{0} APPRISE",
+      "COULD NOT CHANGE THE MOVES": "IMPOSSIBLE DE CHANGER LES CAPACITÉS"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6466,7 +6490,15 @@
       "NOT DURING A BATTLE": "NICHT WÄHREND EINES KAMPFES",
       "PARTY HEALED": "TEAM GEHEILT",
       "YOUR PARTY IS ALREADY WELL": "DEIN TEAM IST SCHON FIT",
-      "COULD NOT READ THE PARTY": "TEAM KONNTE NICHT GELESEN WERDEN"
+      "COULD NOT READ THE PARTY": "TEAM KONNTE NICHT GELESEN WERDEN",
+      "MOVE REMINDER": "ATTACKEN-ERINNERER",
+      "Teach it again, as the Move Reminder does. With four moves already, you choose one to forget next.": "Bring sie ihm wieder bei, wie der Attacken-Erinnerer. Hat es schon vier, wählst du danach eine zum Vergessen.",
+      "This changes your game, as a cheat does. Not during a battle.": "Das ändert dein Spiel wie ein Cheat. Nicht während eines Kampfes.",
+      "CHOOSE A MOVE TO FORGET": "WÄHLE EINE ATTACKE ZUM VERGESSEN",
+      "CHOOSE A MOVE TO FORGET FOR {0}": "WÄHLE EINE ATTACKE, DIE FÜR {0} VERGESSEN WIRD",
+      "Forget it for {0}.": "Für {0} vergessen.",
+      "{0} LEARNED": "{0} GELERNT",
+      "COULD NOT CHANGE THE MOVES": "ATTACKEN KONNTEN NICHT GEÄNDERT WERDEN"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8083,7 +8115,15 @@
       "NOT DURING A BATTLE": "戦闘中は使えません",
       "PARTY HEALED": "手持ちを回復しました",
       "YOUR PARTY IS ALREADY WELL": "手持ちはもう元気です",
-      "COULD NOT READ THE PARTY": "手持ちを読み取れませんでした"
+      "COULD NOT READ THE PARTY": "手持ちを読み取れませんでした",
+      "MOVE REMINDER": "思い出し",
+      "Teach it again, as the Move Reminder does. With four moves already, you choose one to forget next.": "技思い出しと同じように、もう一度覚えさせます。技が4つあるときは、次に忘れる技を選びます。",
+      "This changes your game, as a cheat does. Not during a battle.": "チートと同じようにゲームを変更します。戦闘中は使えません。",
+      "CHOOSE A MOVE TO FORGET": "忘れる技を選んでください",
+      "CHOOSE A MOVE TO FORGET FOR {0}": "{0}のために忘れる技を選んでください",
+      "Forget it for {0}.": "{0}のために忘れます。",
+      "{0} LEARNED": "{0}を覚えました",
+      "COULD NOT CHANGE THE MOVES": "技を変更できませんでした"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9700,7 +9740,15 @@
       "NOT DURING A BATTLE": "배틀 중에는 안 됩니다",
       "PARTY HEALED": "파티를 회복했습니다",
       "YOUR PARTY IS ALREADY WELL": "파티는 이미 건강합니다",
-      "COULD NOT READ THE PARTY": "파티를 읽을 수 없습니다"
+      "COULD NOT READ THE PARTY": "파티를 읽을 수 없습니다",
+      "MOVE REMINDER": "기술 떠올리기",
+      "Teach it again, as the Move Reminder does. With four moves already, you choose one to forget next.": "기술 떠올리기처럼 다시 가르칩니다. 이미 기술이 4개면 다음에 잊을 기술을 고릅니다.",
+      "This changes your game, as a cheat does. Not during a battle.": "치트처럼 게임을 바꿉니다. 배틀 중에는 안 됩니다.",
+      "CHOOSE A MOVE TO FORGET": "잊을 기술을 고르세요",
+      "CHOOSE A MOVE TO FORGET FOR {0}": "{0} 대신 잊을 기술을 고르세요",
+      "Forget it for {0}.": "{0} 대신 잊습니다.",
+      "{0} LEARNED": "{0}을(를) 배웠습니다",
+      "COULD NOT CHANGE THE MOVES": "기술을 바꿀 수 없습니다"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -11317,7 +11365,15 @@
       "NOT DURING A BATTLE": "NÃO DURANTE UMA BATALHA",
       "PARTY HEALED": "EQUIPA CURADA",
       "YOUR PARTY IS ALREADY WELL": "A SUA EQUIPA JÁ ESTÁ BEM",
-      "COULD NOT READ THE PARTY": "NÃO FOI POSSÍVEL LER A EQUIPA"
+      "COULD NOT READ THE PARTY": "NÃO FOI POSSÍVEL LER A EQUIPA",
+      "MOVE REMINDER": "RELEMBRADOR DE MOVIMENTOS",
+      "Teach it again, as the Move Reminder does. With four moves already, you choose one to forget next.": "Ensine-o de novo, como o Relembrador. Se já tiver quatro, escolhe depois um para esquecer.",
+      "This changes your game, as a cheat does. Not during a battle.": "Isto altera o seu jogo, como um truque. Não durante uma batalha.",
+      "CHOOSE A MOVE TO FORGET": "ESCOLHA UM MOVIMENTO PARA ESQUECER",
+      "CHOOSE A MOVE TO FORGET FOR {0}": "ESCOLHA UM MOVIMENTO A ESQUECER POR {0}",
+      "Forget it for {0}.": "Esquecê-lo por {0}.",
+      "{0} LEARNED": "{0} APRENDIDO",
+      "COULD NOT CHANGE THE MOVES": "NÃO FOI POSSÍVEL MUDAR OS MOVIMENTOS"
     }
   }
 }

@@ -625,6 +625,28 @@ inline bool HealMon(uint8_t* raw,size_t length,const std::function<int(int)>& ba
     std::copy(encStats.begin(),encStats.end(),raw+136);
     return true;
 }
+// MOVE REMINDER (COMPANION, a party Pokemon): a move put in a slot, its PP full and no PP Ups, the
+// blocks given their new checksum. False for an egg or one that does not check out.
+inline bool SetMonMove(uint8_t* raw,size_t length,int slot,int move,int pp)
+{
+    if(slot<0||slot>3||move<=0||length<0xDC)return false;
+    const uint32_t pid=U32(raw),flags=U16(raw+4),checksum=U16(raw+6);
+    if(flags&3)return false;
+    auto sum=[](const Bytes& b){uint16_t t=0;for(size_t i=0;i<128;i+=2)t+=U16(b.data()+i);return t;};
+    Bytes blocks=Crypt(raw+8,128,checksum);
+    if(sum(blocks)!=checksum)return false;
+    static const char* orders[]={"ABCD","ABDC","ACBD","ACDB","ADBC","ADCB","BACD","BADC","BCAD","BCDA","BDAC","BDCA",
+        "CABD","CADB","CBAD","CBDA","CDAB","CDBA","DABC","DACB","DBAC","DBCA","DCAB","DCBA"};
+    const char* order=orders[((pid>>13)&31)%24];
+    uint8_t* b=blocks.data()+(strchr(order,'B')-order)*32;
+    if((U32(b+16)>>30)&1)return false;
+    b[slot*2]=(uint8_t)move;b[slot*2+1]=(uint8_t)(move>>8);b[8+slot]=(uint8_t)std::max(1,std::min(pp,64));b[12+slot]=0;
+    const uint16_t fresh=sum(blocks);
+    raw[6]=(uint8_t)fresh;raw[7]=(uint8_t)(fresh>>8);
+    const Bytes enc=Crypt(blocks.data(),128,fresh);
+    std::copy(enc.begin(),enc.end(),raw+8);
+    return true;
+}
 // The party, healed: how many changed (0: all were well already), -1 when the party could not be read.
 using Writer=std::function<bool(uint32_t,const void*,size_t)>;
 inline int HealParty(Profile p,bool heartGoldSave,uint32_t base,const Reader& read,const Writer& write,const std::function<int(int)>& basePP)
@@ -640,6 +662,20 @@ inline int HealParty(Profile p,bool heartGoldSave,uint32_t base,const Reader& re
     for(int i=0;i<count;i++)if(HealMon(party.data()+(size_t)i*stride,stride,basePP))healed++;
     if(healed&&!write(base+p.party+8,party.data(),party.size()))return -1;
     return healed;
+}
+// One party Pokemon (its place in the party) changed by edit and written back; false if it could not be.
+inline bool EditPartyMon(Profile p,bool heartGoldSave,uint32_t base,const Reader& read,const Writer& write,int index,const std::function<bool(uint8_t*,size_t)>& edit)
+{
+    if(heartGoldSave)p=WithoutEngineSave(p);
+    if(!base)return false;
+    Bytes head(8);
+    if(!read(base+p.party,head.data(),8)||U32(head.data())!=6||U32(head.data()+4)>6)return false;
+    const int count=U32(head.data()+4),stride=p.gen5?0xDC:0xEC;
+    if(index<0||index>=count)return false;
+    Bytes raw(stride);
+    const uint32_t at=base+p.party+8+(uint32_t)index*stride;
+    if(!read(at,raw.data(),raw.size())||!edit(raw.data(),raw.size()))return false;
+    return write(at,raw.data(),raw.size());
 }
 inline const char* Status(uint32_t status)
 {

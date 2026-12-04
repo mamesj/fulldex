@@ -111,6 +111,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Phones: CONTROLS, FADE WHEN IDLE: the on-screen buttons fade to faint after a few seconds without a press, and come back with any press (off unless turned on).
 - Companion, Party: POKEMON CENTER heals the party anywhere, as a Pokemon Center does (HP, status, every move's PP), outside battles. Platinum, HeartGold, SoulSilver and the Black and White games; checked against the game's own checksums.
 - Phones: CONTROLS, BUTTON LOOK: the on-screen buttons as glass (as before), solid, or outlines only.
+- Companion, a party Pokemon: MOVE REMINDER lists the moves it could have learned by now and doesn't know; choosing one teaches it (into a free slot, or in place of the move you choose to forget). Outside battles.
 
 ## FullDex 1.8 (26 November 2026)
 

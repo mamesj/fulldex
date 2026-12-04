@@ -6777,6 +6777,7 @@ int main(int argc, char** argv)
     std::set<int> companionGuideShown; // (GUIDE: the answers the player chose to show)
     std::set<int> companionGymShown; // (GUIDE GYMS: the teams the player chose to show)
     readCompanion();
+    int relearnMove=0; std::vector<int> relearnList; // (MOVE REMINDER: the move waiting for a slot to replace; the moves offered)
     int companionMon=0, companionSpecies=1, companionPocket=-1, companionDexFilter=0, companionItem=0, companionDexType=0;
     std::set<int> companionRevealed; // (POKEDEX: entries not yet seen that the player chose to show)
     bool companionDexMoves = false;  // (POKEDEX: the preview showing moves, not the entry; Enter switches)
@@ -6802,7 +6803,7 @@ int main(int argc, char** argv)
         M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
         M_STATES, M_SLOT_SAVE, M_SLOT_LOAD, M_SLOT_PREVIOUS, M_UNDO_LOAD, M_RETRY_BATTLE, M_AUTO_STATE, M_AUTO_RESUME, M_BUSY_FAST, M_MUSIC_JINGLES,
         M_KEY0=94000, M_KEY_LAYER=94900, M_KEY_SPACE, M_KEY_DEL, M_KEY_DONE, M_KEY_SYMBOLS, // (the keyboard's keys, Menu::keyGrid: SEARCH, the log in)
-        M_FLY0=96000, M_FREEFLIGHT=95990, M_CFORM0=97000, M_CPARTY0=80000, M_CDEX0=81000, M_CITEM0=83000, M_RRESULT0=86000, M_SLOT0=90000, M_GUIDE0=91000, M_CGUIDE_GYM0=91100,
+        M_FLY0=96000, M_FREEFLIGHT=95990, M_CFORM0=97000, M_RELEARN0=99500, M_FORGET0=99600, M_CPARTY0=80000, M_CDEX0=81000, M_CITEM0=83000, M_RRESULT0=86000, M_SLOT0=90000, M_GUIDE0=91000, M_CGUIDE_GYM0=91100,
         M_BACKUP0 = 70000,
         M_CHEAT0 = 1000, // (M_CHEAT0 + i: cheat i, CHEATS)
         M_ACH0 = 30000,  // (M_ACH0 + i: achievement i, ACHIEVEMENTS)
@@ -8130,12 +8131,47 @@ int main(int argc, char** argv)
                             desc+=UiLang::F(" {0} PP at most before PP Ups.",{std::to_string(move.pp)});
                         }
                         row(companionMetadata.Move(mon.moves[i]),"PP "+std::to_string(mon.pp[i]),desc,false);
+                        if(relearnMove)
+                        {
+                            // (MOVE REMINDER waiting: each move a choice, the one to forget.)
+                            MenuItem& it=menu.items.back();
+                            menuIds.back()=M_FORGET0+i;it.kind=Menu::K_LINK;it.info=false;
+                            it.desc=UiLang::F("Forget it for {0}.",{companionMetadata.Move(relearnMove)});
+                        }
                     }
+                    if(relearnMove)row(UiLang::F("CHOOSE A MOVE TO FORGET FOR {0}",{companionMetadata.Move(relearnMove)}),"");
                     const auto upcoming=companionMetadata.Upcoming(mon);
                     if(!upcoming.empty())
                     {
                         section("LEARNS NEXT",Glass::I_SPARKLE);
                         for(const auto& entry:upcoming)row(companionMetadata.Move(entry.move),"LV "+std::to_string(entry.level));
+                    }
+                    {
+                        // MOVE REMINDER: the moves it could have learned by now and does not know, by level.
+                        auto learned=companionMetadata.LearnedMoves(mon.species);
+                        std::stable_sort(learned.begin(),learned.end(),[](const auto& a,const auto& b){return a.level<b.level;});
+                        relearnList.clear();
+                        std::vector<int> levels;
+                        for(const auto& e:learned)
+                        {
+                            if(e.move<=0||e.level>mon.level)continue;
+                            if(std::find(mon.moves.begin(),mon.moves.end(),e.move)!=mon.moves.end())continue;
+                            if(std::find(relearnList.begin(),relearnList.end(),e.move)!=relearnList.end())continue;
+                            if(relearnList.size()>=60)break;
+                            relearnList.push_back(e.move);levels.push_back(e.level);
+                        }
+                        if(!relearnList.empty())
+                        {
+                            section("MOVE REMINDER",Glass::I_REWIND);
+                            for(size_t i=0;i<relearnList.size();i++)
+                            {
+                                add(M_RELEARN0+(int)i,companionMetadata.Move(relearnList[i]).c_str(),"LV "+std::to_string(levels[i]));
+                                MenuItem& it=menu.items.back();
+                                it.kind=Menu::K_LINK;
+                                it.desc="Teach it again, as the Move Reminder does. With four moves already, you choose one to forget next.";
+                                it.tip="This changes your game, as a cheat does. Not during a battle.";
+                            }
+                        }
                     }
                     const int t1=companionMetadata.Type(mon.species,0),t2=companionMetadata.Type(mon.species,1);
                     if(CompanionTypes::Valid(t1))
@@ -12366,7 +12402,37 @@ int main(int argc, char** argv)
                 hit=-1;
             }
             if(id>=M_CPARTY0 && id<M_CPARTY0+6 && dir==0)
-            {companionMon=id-M_CPARTY0;goPage(PAGE_CMON,-1);hit=-1;}
+            {companionMon=id-M_CPARTY0;relearnMove=0;goPage(PAGE_CMON,-1);hit=-1;}
+            if(((id>=M_RELEARN0 && id<M_RELEARN0+60) || (id>=M_FORGET0 && id<M_FORGET0+4)) && dir==0 && companionMon>=0 && companionMon<(int)companionSnapshot.party.size())
+            {
+                // MOVE REMINDER: into a free slot at once; with four moves, the move waits for the one to forget.
+                const auto mon=companionSnapshot.party[companionMon];
+                bool battle=false;
+                for(size_t i=1;i<companionSnapshot.battlers.size();i++)if(companionSnapshot.battlers[i].species>0)battle=true;
+                int move=0,slot=-1;
+                if(id>=M_FORGET0){move=relearnMove;slot=id-M_FORGET0;}
+                else if(id-M_RELEARN0<(int)relearnList.size())
+                {
+                    move=relearnList[id-M_RELEARN0];
+                    for(int i=0;i<4;i++)if(!mon.moves[i]){slot=i;break;}
+                    if(slot<0){relearnMove=move;say("CHOOSE A MOVE TO FORGET");goPage(PAGE_CMON,M_FORGET0);hit=-1;}
+                }
+                if(battle){say("NOT DURING A BATTLE");relearnMove=0;slot=-1;hit=-1;}
+                if(slot>=0&&move>0)
+                {
+                    auto read=[&](uint32_t at,void* out,size_t count){const size_t o=at-0x02000000;if(!Companion::MainRange(at,count)||!nds->MainRAM||o+count>(size_t)nds->MainRAMMask+1)return false;memcpy(out,nds->MainRAM+o,count);return true;};
+                    auto write=[&](uint32_t at,const void* in,size_t count){const size_t o=at-0x02000000;if(!Companion::MainRange(at,count)||!nds->MainRAM||o+count>(size_t)nds->MainRAMMask+1)return false;memcpy(nds->MainRAM+o,in,count);return true;};
+                    const int pp=companionMetadata.MoveData(move).pp;
+                    const bool ok=Companion::EditPartyMon(companionProfile,companionSnapshot.heartGoldSave,companionSnapshot.saveBase,read,write,mon.slot,
+                        [&](uint8_t* raw,size_t n){return Companion::SetMonMove(raw,n,slot,move,pp>0?pp:5);});
+                    fprintf(stderr,"[move reminder] %s move %d into slot %d\n",ok?"put":"could not put",move,slot);
+                    say(ok?UiLang::F("{0} LEARNED",{companionMetadata.Move(move)}):std::string("COULD NOT CHANGE THE MOVES"));
+                    relearnMove=0;
+                    readCompanion(true);
+                    goPage(PAGE_CMON,-1);
+                    hit=-1;
+                }
+            }
             if(id>=M_CFORM0 && id<M_CFORM0+2048 && dir==0)
             {companionSpecies=id-M_CFORM0;companionDexMoves=false;goPage(PAGE_CDEXDETAIL,-1);hit=-1;}
             if(id>M_CDEX0 && id<M_CDEX0+2000 && dir==0)
@@ -16883,6 +16949,20 @@ int main(int argc, char** argv)
             readCompanion(true);
             fprintf(stderr,"[test pcenter] healed %d; after: hp %d/%d status %u, bad slots %d\n",healed,companionSnapshot.party.empty()?-1:companionSnapshot.party[0].hp,companionSnapshot.party.empty()?-1:companionSnapshot.party[0].maxHp,companionSnapshot.party.empty()?0u:companionSnapshot.party[0].status,companionSnapshot.invalidSlots);
             for(const auto& m:companionSnapshot.party)fprintf(stderr,"[test pcenter]   species %d hp %d/%d pp %d %d %d %d\n",m.species,m.hp,m.maxHp,m.pp[0],m.pp[1],m.pp[2],m.pp[3]);
+        }
+        if (const char* tr = getenv("SSR_TEST_RELEARN"); tr && testPcFrames == (uint32_t)atoi(tr) && !companionSnapshot.party.empty())
+        {
+            // (Tests: the first Pokemon's first move it could relearn put in its last slot, then the party read again.)
+            const auto mon=companionSnapshot.party[0];
+            auto learned=companionMetadata.LearnedMoves(mon.species);
+            int move=0;for(const auto& e:learned)if(e.move>0&&e.level<=mon.level&&std::find(mon.moves.begin(),mon.moves.end(),e.move)==mon.moves.end()){move=e.move;break;}
+            auto read=[&](uint32_t at,void* out,size_t count){const size_t o=at-0x02000000;if(!Companion::MainRange(at,count)||o+count>(size_t)nds->MainRAMMask+1)return false;memcpy(out,nds->MainRAM+o,count);return true;};
+            auto write=[&](uint32_t at,const void* in,size_t count){const size_t o=at-0x02000000;if(!Companion::MainRange(at,count)||o+count>(size_t)nds->MainRAMMask+1)return false;memcpy(nds->MainRAM+o,in,count);return true;};
+            const bool ok=move&&Companion::EditPartyMon(companionProfile,companionSnapshot.heartGoldSave,companionSnapshot.saveBase,read,write,mon.slot,
+                [&](uint8_t* raw,size_t n){return Companion::SetMonMove(raw,n,3,move,companionMetadata.MoveData(move).pp);});
+            readCompanion(true);
+            const auto& after=companionSnapshot.party[0];
+            fprintf(stderr,"[test relearn] move %d ok %d; now %d %d %d %d pp %d %d %d %d, bad slots %d\n",move,ok?1:0,after.moves[0],after.moves[1],after.moves[2],after.moves[3],after.pp[0],after.pp[1],after.pp[2],after.pp[3],companionSnapshot.invalidSlots);
         }
         if (shinyHunt.TakeFound())
         {
