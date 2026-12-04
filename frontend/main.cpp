@@ -33,6 +33,7 @@
 #include "achievements.h"
 #include "exclusives.h"
 #include "hm_anywhere.h"
+#include "bb2_mega_camera_nds.h"
 #include "game_music.h"
 #include "now_playing.h"
 #include "save_backups.h"
@@ -2404,6 +2405,12 @@ int main(int argc, char** argv)
     // HMS WITHOUT TEACHING (hm_anywhere.h): the gen 4 games' party move check. Not for a ROM hack (its code may differ).
     static HmAnywhere hmAnywhere;
     hmAnywhere.Init(opt.romHack ? std::string() : gameCode);
+    // Boundless Black 2's Mega Evolution in a double or triple battle: the camera on the Pokemon before its sphere
+    // is placed, and kept there until its new form has been shown (bb2_mega_camera.h).
+    static NdsBb2Memory bb2Memory;
+    bb2Memory.nds = nds.get();
+    static Bb2MegaCamera bb2MegaCamera;
+    bb2MegaCamera.Init(gameCode, &bb2Memory);
     if (soulSilverRom && !opt.lockstep && !opt.romHack && rc_num_chunks) exclusives.Init(opt.rom, gameCode, *nds);
     // (Attached once the layouts' functions are known, below.)
     if (!opt.traceFuncsAt.empty() && !funcWatchOn)
@@ -3327,6 +3334,13 @@ int main(int argc, char** argv)
                 if (exclusives.on) Achievements::SetCheats(true);
             }
         }
+        // (Boundless Black 2: the battle camera's moves seen as they start, bb2_mega_camera.h.)
+        if (bb2MegaCamera.On())
+            if (const int f = funcWatch.Find("BtlvCamera_MoveTo"); f >= 0)
+            {
+                bw2Names.push_back("BtlvCamera_MoveTo");
+                funcWatch.AddOnEnter(f, &Bb2MegaCamera::MoveTo, &bb2MegaCamera);
+            }
         // Only these are watched (all functions for --trace-funcs).
         funcWatch.Attach(*nds, opt.traceFuncsAt.empty() ? bw2Names : std::vector<std::string>());
         fprintf(stderr, "[bw2] field %d, menu %d, bag %d, battle %d\n", bw2.field, bw2.fieldMenu, bw2.bag, bw2.battle);
@@ -9757,6 +9771,7 @@ int main(int argc, char** argv)
             Achievements::DoFrame(); // (on this thread: it reads the game's memory)
             exclusives.DoFrame();
             hmAnywhere.DoFrame(*nds);
+            bb2MegaCamera.DoFrame();
             const int avail = nds->SPU.GetOutputSize();
             if (avail > 0)
             {
