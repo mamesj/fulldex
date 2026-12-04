@@ -2370,6 +2370,9 @@ int main(int argc, char** argv)
         cloudNote = CloudAuto::Start(cloudDir, opt.save);
     }
     std::vector<uint8_t> sav = ReadFile(opt.save);
+    // (A new game (no save yet, not a snapshot): a banner a few seconds in says the companion keeps
+    // spoilers back and where to show them, instead of asking with a dialog.)
+    bool spoilerBanner = !opt.noSave && opt.stateLoad.empty() && !std::filesystem::exists(std::filesystem::u8path(opt.save));
     fprintf(stderr, "ROM %s: %zu bytes; save %s: %zu bytes\n", opt.rom.c_str(), rom.size(), opt.save.c_str(), sav.size());
     // A save that is there but cannot be read (permissions, a failing drive) is not an empty one:
     // starting fresh would write over it at the first in-game save, and the backup at start
@@ -16702,6 +16705,16 @@ int main(int argc, char** argv)
         const bool flushNow = frame % 120 == 0 || (Host::SaveIsDirty && quietFrames == 15);
         const bool cloudDirty = !opt.noSave && flushNow && Host::SaveIsDirty;
         if (!autoStateNote.empty()) { say(autoStateNote); autoStateNote.clear(); }
+        if (spoilerBanner && frame >= 300 && frame >= toastUntil)
+        {
+            spoilerBanner = false;
+            if (!cfg.spoilersShown)
+            {
+                say("NEW GAME: SPOILERS HIDDEN. COMPANION, SHOW SPOILERS SHOWS THEM");
+                toastUntil = frame + 480; // (8 seconds: longer than a usual message)
+                fprintf(stderr, "[spoilers] new save: banner shown\n");
+            }
+        }
         if (autoStateTimer.Due(SDL_GetTicks(), autoStateAllowed && cfg.autoState && !autoStateBlocked, paused)) saveAutomatic();
         if (!opt.noSave && flushNow && !FlushSave(opt.save))
             say("SAVE FAILED - CHECK DISK SPACE AND SAVE FOLDER");

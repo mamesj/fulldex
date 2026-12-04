@@ -96,6 +96,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Settings: Export Settings and Import Settings (Game List) save your settings as a file in the exports folder and load it again, on this device or another. The RetroAchievements login, folders and paths are left out.
 - Windows: a save's last step (the new file taking the old one's place) is written straight to the disk, so a power cut just after saving keeps the new save.
 - What's new: the first start after an update says FullDex was updated and where to see the changes (once; a first install says nothing).
+- A new game (no save yet) shows a banner a few seconds in: spoilers are hidden in the companion, and where to show them.
 
 ## FullDex 1.8 (26 November 2026)
 
