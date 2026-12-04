@@ -1775,6 +1775,7 @@ struct Settings : OptionalFeatures
 {
     std::string layout = "merged";
     std::string battleLayout; // (BATTLE LAYOUT: "" the same as SCREEN LAYOUT, else a layout's name for battles)
+    int smallSide = 0, smallPlace = 0, smallSize = 0; // (Big + Small's small screen: Layout::smallLeft and the rest)
     int focusMode = 0;
     bool fullscreen = false;
     bool smooth = false;
@@ -1925,6 +1926,9 @@ struct Settings : OptionalFeatures
             // "view" replaced the older "layout" key when the merged view became the default.
             if (k == "view") layout = v;
             else if (k == "battle_layout") battleLayout = v;
+            else if (k == "small_screen_side") smallSide = std::clamp(std::atoi(v.c_str()), 0, 1);
+            else if (k == "small_screen_place") smallPlace = std::clamp(std::atoi(v.c_str()), 0, 2);
+            else if (k == "small_screen_size") smallSize = std::clamp(std::atoi(v.c_str()), 0, 5);
             else if (k == "large_screen") focusMode = v == "top" ? 1 : v == "bottom" ? 2 : 0;
             else if (k == "fullscreen") fullscreen = v == "1";
             else if (k == "smooth") smooth = v == "1";
@@ -2065,6 +2069,9 @@ struct Settings : OptionalFeatures
     {
         f << "view=" << layout << "\n";
         f << "battle_layout=" << battleLayout << "\n";
+        f << "small_screen_side=" << smallSide << "\n";
+        f << "small_screen_place=" << smallPlace << "\n";
+        f << "small_screen_size=" << smallSize << "\n";
         f << "large_screen=" << (focusMode == 1 ? "top" : focusMode == 2 ? "bottom" : "auto") << "\n";
         f << "fullscreen=" << (fullscreen ? 1 : 0) << "\n";
         f << "smooth=" << (smooth ? 1 : 0) << "\n";
@@ -2962,6 +2969,7 @@ int main(int argc, char** argv)
     bool swapPaced = false; // (Linux, 120 Hz and up: the driver holds each picture refreshesPerFrame refreshes)
     int swapQuick = 0;      // (pictures in a row the driver handed back at once: it said it paces them, but does not)
     int swapSlow = 0;       // (pictures in a row it held far longer than its refreshes: a variable refresh screen, #250)
+    int swapShort = 0;      // (pictures in a row back sooner than the refreshes it should hold them: gamescope, Discord)
     double refreshPeriod = 1001.0 / 60000.0;
     double screenPace = 0; // Android: seconds a picture when the frames keep the screen's rate (0: the DS's own)
     SDL_Renderer* renderer = nullptr;
@@ -6802,7 +6810,7 @@ int main(int argc, char** argv)
     // (PAGE_KEYS, controls.h). Items a platform does not have are left out of its pages.
     enum
     {
-        M_RESUME, M_LAYOUT, M_BATTLELAYOUT, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
+        M_RESUME, M_LAYOUT, M_BATTLELAYOUT, M_SMALLSIDE, M_SMALLPLACE, M_SMALLSIZE, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
         M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_SELECTCOMBOS, M_EMULATION,
         M_CONTROLS, M_TOUCHLAYOUT, M_TOUCHFADE, M_TOUCHBUZZ, M_TOUCHLOOK, M_PCENTER, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
         M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING, M_PER_GAME,
@@ -7396,6 +7404,17 @@ int main(int argc, char** argv)
                        "The layout in battles. Same: SCREEN LAYOUT's, as everywhere else.",
                        "Side by side or stacked shows a battle as on the DS, with the wide view walking about.",
                        { screenArt[layoutChoice()], 0, 7, 2, 3, 4, 5 });
+            }
+            if (layoutChoice() >= 1 && layoutChoice() <= 3)
+            {
+                // (Big + Small's small screen: which side, how high and how large; asked for on Discord.)
+                picker(M_SMALLSIDE, "SMALL SCREEN SIDE", Glass::I_LAYOUT, Menu::P_LAYOUT, { "RIGHT", "LEFT" }, cfg.smallSide,
+                       "Which side of the large screen the small one is on.", "For Big + Small.", { 1, 1 });
+                picker(M_SMALLPLACE, "SMALL SCREEN PLACE", Glass::I_LAYOUT, Menu::P_LAYOUT, { "BOTTOM", "MIDDLE", "TOP" }, cfg.smallPlace,
+                       "How high the small screen sits beside the large one.", "For Big + Small.", { 1, 1, 1 });
+                picker(M_SMALLSIZE, "SMALL SCREEN SIZE", Glass::I_EXPAND, Menu::P_LAYOUT, { "AUTO", "20%", "30%", "40%", "50%", "60%" }, cfg.smallSize,
+                       "How large the small screen is, as a share of the large one's width. Auto fits it beside the large one.",
+                       "Too large to fit beside it: it goes over the large one's corner.", { 1, 1, 1, 1, 1, 1 });
             }
 #if !defined(SSR_PHONE)
             // (Always full screen on the Switch and phones. Borderless: a window the size of the
@@ -11148,6 +11167,19 @@ int main(int argc, char** argv)
                 // 9 pictures a second. Held over 1.6 times as long as its refreshes, 30 in a row: one
                 // refresh a picture and FullDex paces them itself, as when the swap interval is refused.)
                 const double held = refreshPeriod * refreshesPerFrame;
+                // (Discord, Steam Deck and ROG Ally in Steam's gaming mode at 120 Hz: gamescope takes the swap
+                // interval of 2 and shows a picture every refresh, so the DS games ran twice as fast. A picture
+                // back from the one before in under three quarters of the refreshes it should be held, 30 in a
+                // row, and FullDex paces them itself.)
+                const double sinceLast = lastRefresh ? (double)(returned - lastRefresh) / perfFreq : 0;
+                swapShort = held > 0 && sinceLast > 0.0005 && sinceLast < held * 0.75 ? swapShort + 1 : 0;
+                if (swapShort >= 30)
+                {
+                    swapPaced = false;
+                    SDL_GL_SetSwapInterval(1);
+                    fprintf(stderr, "[display] the driver shows a picture every %.1f ms, not every %.1f: FullDex paces them itself\n",
+                            sinceLast * 1000, held * 1000);
+                }
                 swapSlow = held > 0 && blocked > held * 1.6 ? swapSlow + 1 : 0;
                 if (swapSlow >= 30)
                 {
@@ -12235,6 +12267,7 @@ int main(int argc, char** argv)
                 fprintf(stderr, "[test] repel steps %d at frame %u\n", testRepelSteps, (unsigned)frame); testRepelAt = -1;
             }
             if (testRepelAt >= 0 && frame >= (uint32_t)testRepelAt && !companionSnapshot.saveBase) readCompanion(true);
+            { static const bool repelLog = getenv("SSR_TEST_REPEL") != nullptr; if (repelLog && repelNow != repelWas) fprintf(stderr, "[test] repel now %d (frame %u)\n", repelNow, (unsigned)frame); }
             if (!fdNav.open) fdNav.repelAsk = false;
             if (repelWas > 0 && repelWas <= 4 && repelNow == 0 && !menu.open && !fdNav.open)
             {
@@ -13166,6 +13199,18 @@ int main(int argc, char** argv)
             case M_LAYOUT:
                 setLayoutChoice(layoutChoice() + (dir < 0 ? -1 : 1));
                 break;
+            case M_SMALLSIDE:
+                cfg.smallSide = 1 - cfg.smallSide;
+                cfg.Save(opt.config);
+                break;
+            case M_SMALLPLACE:
+                cfg.smallPlace = ((cfg.smallPlace + (dir < 0 ? -1 : 1)) % 3 + 3) % 3;
+                cfg.Save(opt.config);
+                break;
+            case M_SMALLSIZE:
+                cfg.smallSize = ((cfg.smallSize + (dir < 0 ? -1 : 1)) % 6 + 6) % 6;
+                cfg.Save(opt.config);
+                break;
             case M_BATTLELAYOUT:
             {
                 static const char* const names[] = { "", "merged", "hybrid", "side", "vertical", "top", "bottom" };
@@ -13733,6 +13778,9 @@ int main(int argc, char** argv)
         }
 #endif
         SDL_Rect rects[2];
+        layout.smallLeft = cfg.smallSide == 1;
+        layout.smallPlace = cfg.smallPlace;
+        layout.smallSize = cfg.smallSize;
         Layout effectiveLayout = layout;
         // (BATTLE LAYOUT: its own layout while a battle is on screen, told by the scene, which is worked
         // out the same in any layout, so the change can't undo itself.)

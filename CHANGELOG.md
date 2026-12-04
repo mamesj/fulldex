@@ -128,6 +128,9 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - GBA widescreen stuck at 240 columns, centred, after the first run (#303): a game resumed from a state made at another width (4:3 or 3:2, or before an update) kept that width, and each quit saved it again. Such a state is no longer resumed (the game starts from its save, wide); an older one found drawing 240 columns is dropped, with a message. game.log now says how wide the picture is asked to be
 - Mac and iPhone/iPad: the GBA games are built from the same sources and widescreen patches as every other download (they had a copy from 12 November, without the ROM hacks' patches and the GBA changes since)
 - BATTLE LAYOUT (Display): a layout of its own for battles, such as the wide view walking about and the DS's two screens side by side in a battle (asked for on Discord)
+- **Big + Small: the small screen where you want it** (Display; Discord, Jvtrovao). SMALL SCREEN SIDE puts it on the left or the right of the large one, SMALL SCREEN PLACE at the bottom, in the middle or at the top, and SMALL SCREEN SIZE makes it 20% to 60% of the large one's width (too large to fit beside it, it goes over the large one's corner). Shown when SCREEN LAYOUT is one of the Big + Small choices.
+- **Steam Deck and ROG Ally in Steam's gaming mode at 120 Hz: DS games at normal speed** (Discord). gamescope took FullDex's request to hold each picture for two refreshes and showed one every refresh, so the games ran twice as fast unless the frame limit was set to 60. FullDex now notices pictures coming back sooner than they should and paces them itself.
+- **KEYS AND BUTTONS: a key or a button, whichever you press** (Discord). With a controller in, CHANGING started on CONTROLLER and a key pressed for an action did nothing; now a key changes the keyboard's and a button the controller's, and the list shows the one you changed.
 
 ## FullDex 1.8 (26 November 2026)
 

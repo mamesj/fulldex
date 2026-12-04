@@ -1418,7 +1418,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         keysMenu.items.push_back({ "CHANGING", keysKeyboard ? "KEYBOARD" : "CONTROLLER" });
         for (int a = 0; a < Controls::COUNT; a++)
             keysMenu.items.push_back({ Controls::ActionName(a),
-                keysCapture == a ? (keysKeyboard ? "PRESS A KEY" : "PRESS A BUTTON")
+                keysCapture == a ? std::string("PRESS A KEY OR BUTTON")
                 : keysKeyboard ? Controls::KeyName(ctl.Key(a)) : Controls::InputName(ctl.Pad(a, ctl.byLabel), keysStyle()) });
         keysMenu.items.push_back({ "RESET ALL", "" });
         keysMenu.items.push_back({ "BACK", "" });
@@ -1453,8 +1453,10 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             // SELECT as the system's Back key; it is SELECT here rather than "leave it as it was" (#276).)
             if (sc == SDL_SCANCODE_AC_BACK && !keysKeyboard) { ctl.SetPad(keysCapture, Controls::IN_BACK, ctl.byLabel); keysCapture = -1; keysSaved(); }
             else if (sc == SDL_SCANCODE_ESCAPE || sc == SDL_SCANCODE_AC_BACK) keysCapture = -1;
-            else if (sc > 0 && keysKeyboard) { ctl.SetKey(keysCapture, sc); keysCapture = -1; keysSaved(); }
-            else if (in >= 0 && !keysKeyboard) { ctl.SetPad(keysCapture, in, ctl.byLabel); keysCapture = -1; keysSaved(); }
+            // (Whichever is pressed: a key changes the keyboard's, a button the controller's. With a controller
+            // in, CHANGING starts on CONTROLLER, and a key pressed for an action did nothing (Discord, 4 Dec).)
+            else if (sc > 0) { keysKeyboard = true; ctl.SetKey(keysCapture, sc); keysCapture = -1; keysSaved(); }
+            else if (in >= 0) { keysKeyboard = false; ctl.SetPad(keysCapture, in, ctl.byLabel); keysCapture = -1; keysSaved(); }
             keysBuild();
             return true;
         }
