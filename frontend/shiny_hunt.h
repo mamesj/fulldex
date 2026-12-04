@@ -2,6 +2,7 @@
 #include "companion_data.h"
 #include "state_slots.h"
 #include <cmath>
+#include <cstdlib>
 #include <ctime>
 #include <fstream>
 #include <string>
@@ -15,8 +16,9 @@
 class ShinyHunt
 {
     std::string file;
-    bool enabled = false, wasBattle = false;
+    bool enabled = false, wasBattle = false, justFound = false;
     int encounters = 0, targetSeen = 0, target = 0, manual = 0;
+    int found = 0, foundAt = 0; // (a shiny met: its species, and after how many encounters)
     long long seconds = 0;
     time_t lastTick = 0;
 public:
@@ -29,13 +31,14 @@ public:
         enabled = on != 0;
         in >> encounters >> targetSeen >> target >> manual >> seconds;
         if (encounters < 0 || target < 0 || target > 1025) { encounters = targetSeen = target = manual = 0; seconds = 0; }
+        if (!(in >> found >> foundAt) || found < 0 || found > 1025) found = foundAt = 0; // (older files: none)
     }
     bool Save() const
     {
         if (file.empty()) return false;
         return StateSlots::Save(file, [&](const std::string& pending) {
             std::ofstream out(pending);
-            out << "FULLDEX_HUNT 1 " << enabled << '\n' << encounters << ' ' << targetSeen << ' ' << target << ' ' << manual << ' ' << seconds << '\n';
+            out << "FULLDEX_HUNT 1 " << enabled << '\n' << encounters << ' ' << targetSeen << ' ' << target << ' ' << manual << ' ' << seconds << ' ' << found << ' ' << foundAt << '\n';
             out.close();
             return (bool)out;
         });
@@ -47,7 +50,11 @@ public:
     int Manual() const { return manual; }
     long long Seconds() const { return seconds; }
     bool SetEnabled(bool on) { enabled = on; wasBattle = false; lastTick = 0; return Save(); }
-    bool Reset() { encounters = targetSeen = target = manual = 0; seconds = 0; wasBattle = false; lastTick = 0; return Save(); }
+    int Found() const { return found; }
+    int FoundAt() const { return foundAt; }
+    // (True once, the read after a shiny was met: the game says so.)
+    bool TakeFound() { const bool f = justFound; justFound = false; return f; }
+    bool Reset() { encounters = targetSeen = target = manual = 0; found = foundAt = 0; justFound = false; seconds = 0; wasBattle = false; lastTick = 0; return Save(); }
     bool AddOne() { manual++; return Save(); }
     bool SetTarget(int species) { target = species; targetSeen = 0; return Save(); }
     // The chance, 0 to 1, of having met at least one shiny in this many encounters at 1 in odds.
@@ -68,6 +75,13 @@ public:
             const int sp = s.battlers[1].species;
             if (!target) target = sp;
             if (sp == target) targetSeen++;
+            static const bool testShiny = getenv("SSR_TEST_SHINY") != nullptr; // (tests: the first wild one taken as shiny)
+            if (Companion::Shiny(s.battlers[1]) || (testShiny && !found))
+            {
+                found = sp;
+                foundAt = encounters + manual;
+                justFound = true;
+            }
             changed = true;
         }
         wasBattle = battle;

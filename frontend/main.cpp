@@ -7571,6 +7571,11 @@ int main(int argc, char** argv)
             if(shinyHunt.Target()>0)
                 noted("TARGET",Cheats::Fit(companionMetadata.Species(shinyHunt.Target()),18)+"  \xC2\xB7  "+std::to_string(shinyHunt.TargetSeen()),
                       "The Pok\xC3\xA9mon you are hunting, and how many of it you have met.");
+            if(shinyHunt.Found()>0)
+                noted("SHINY FOUND",Cheats::Fit(companionMetadata.Species(shinyHunt.Found()),18)+"  \xC2\xB7  "+std::to_string(shinyHunt.FoundAt()),
+                      "The shiny you met, and after how many encounters. Catch it before you load a state or reset.");
+            noted("SHINY CHECK",companionSnapshot.shinyCheck?"ON":"N/A",
+                  "Each wild Pok\xC3\xA9mon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.");
             noted("ODDS","1 / 8192","Each wild Pok\xC3\xA9mon in these games is shiny 1 time in 8,192.");
             {
                 char pc[16];
@@ -16784,6 +16789,12 @@ int main(int argc, char** argv)
         const bool flushNow = frame % 120 == 0 || (Host::SaveIsDirty && quietFrames == 15);
         const bool cloudDirty = !opt.noSave && flushNow && Host::SaveIsDirty;
         if (!autoStateNote.empty()) { say(autoStateNote); autoStateNote.clear(); }
+        if (shinyHunt.TakeFound())
+        {
+            say("A SHINY POKEMON!");
+            toastUntil = frame + 480;
+            fprintf(stderr, "[shiny hunt] a shiny: species %d after %d encounters, frame %u\n", shinyHunt.Found(), shinyHunt.FoundAt(), (unsigned)frame);
+        }
         if (spoilerBanner && frame >= 300 && frame >= toastUntil)
         {
             spoilerBanner = false;

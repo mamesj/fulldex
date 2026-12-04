@@ -259,7 +259,7 @@ struct Profile
 inline void BattleDump(const uint8_t* b,size_t n,int who)
 {
     static const bool on=getenv("SSR_TEST_BATTLEDUMP")!=nullptr; static int done=0;
-    if(!on||(done>>who&1))return; done|=1<<who;
+    if(!on||(done>>who&1)||n<2||!(b[0]|b[1]))return; done|=1<<who; // (once each, when it holds a Pokemon)
     fprintf(stderr,"[dump] battler %d:",who);for(size_t i=0;i<n;i++)fprintf(stderr,"%s%02X",i%16?" ":"\n  ",b[i]);fprintf(stderr,"\n");
 }
 // An HG-Engine hack's save (hg-engine's ALLOW_SAVE_CHANGES, as Heartfelt's): larger bag pockets
@@ -367,10 +367,16 @@ struct Battler
     // (In battle: attack, defence, special attack, special defence, speed as the battle has them (0: not read),
     // and their stat changes, -6 to +6.)
     std::array<int,5> stat{},stage{};
+    // (Its personality value and its trainer's ID, as the battle has them: Platinum's, HeartGold's and SoulSilver's
+    // BattlePokemon at +0x68 and +0x74; a wild one carries the player's ID. idKnown: read.)
+    uint32_t pid=0,otId=0;bool idKnown=false;
 };
+// Shiny: the two halves of the trainer's ID and of the personality value, XORed, under 8.
+inline bool Shiny(const Battler& m){return m.idKnown&&m.species>0&&(((m.otId>>16)^(m.otId&0xFFFF)^(m.pid>>16)^(m.pid&0xFFFF))<8);}
 struct Snapshot
 {
     bool supported=false,ready=false,dexReady=false,locationLive=false,trainerBattle=false;
+    bool shinyCheck=false; // (the battle's Pokemon carry their personality value and ID: SHINY HUNT can tell a shiny)
     bool heartGoldSave=false; // (an HG-Engine hack's save in HeartGold's own layout: see WithoutEngineSave)
     std::string message;
     int map=0,x=0,y=0,exitMap=-1,exitX=-1,exitY=-1,repel=0,invalidSlots=0,badges=0;
@@ -512,6 +518,7 @@ inline Snapshot Read(const Profile& given,const Reader& read)
         // battles in a savestate). Its data is the battle system: +0x2C the battle's type, +0x30 its
         // context, hg-engine's include/battle.h as Platinum's.)
         const bool hg=p.hgssBattle;
+        s.shinyCheck=true;
         uint32_t fs=pointer(hg?0x021D4158:0x021C07DC),manager=MainRange(fs,4)?pointer(fs):0;
         uint32_t child=MainRange(manager,8)?pointer(manager+4):0;
         if(MainRange(child,0x20)&&(hg?pointer(child+0x0C)==12&&(pointer(child)&1):pointer(child)==pointer(0x020EA358)))
@@ -529,6 +536,7 @@ inline Snapshot Read(const Profile& given,const Reader& read)
             m.status=U32(b+0x6C);m.statusKnown=true;
             m.type1=b[0x24];m.type2=b[0x25];m.ability=p.battleAbility16?U16(b+0x7A):b[0x27];m.item=U16(b+0x78);
             if(hg)m.form=b[0x26]&0x1F;
+            m.pid=U32(b+0x68);m.otId=U32(b+0x74);m.idKnown=true;
             for(int j=0;j<4;j++){m.moves[j]=U16(b+0x0C+j*2);m.pp[j]=b[0x2C+j];}
             // (BattleMon: attack, defence, speed, sp. attack, sp. defence from +2; the stages from +0x18: HP, attack,
             // defence, speed, sp. attack, sp. defence, accuracy, evasion, 6 for none.)

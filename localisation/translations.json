@@ -1590,7 +1590,11 @@
       "N/A": "N/D",
       "Not available in this game.": "No disponible en este juego.",
       "SHOWS ONCE YOU ARE WALKING AROUND": "APARECE CUANDO ESTÉS CAMINANDO",
-      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "Tu equipo, tu mochila y tu Pokédex aparecen aquí cuando estés caminando en tu partida: después de la pantalla de título y de una escena que ocupe la pantalla."
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "Tu equipo, tu mochila y tu Pokédex aparecen aquí cuando estés caminando en tu partida: después de la pantalla de título y de una escena que ocupe la pantalla.",
+      "SHINY FOUND": "VARIOCOLOR ENCONTRADO",
+      "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "El variocolor que encontraste y tras cuántos encuentros. Atrápalo antes de cargar un estado o reiniciar.",
+      "SHINY CHECK": "DETECTAR VARIOCOLOR",
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Se comprueba cada Pokémon salvaje que encuentras, y FullDex avisa cuando uno es variocolor. Por ahora Platino, HeartGold y SoulSilver."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3182,7 +3186,11 @@
       "N/A": "N/D",
       "Not available in this game.": "Non disponibile in questo gioco.",
       "SHOWS ONCE YOU ARE WALKING AROUND": "APPARE QUANDO STAI CAMMINANDO",
-      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "La tua squadra, la borsa e il Pokédex appaiono qui quando stai camminando nel gioco: dopo la schermata del titolo e dopo una scena che occupa lo schermo."
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "La tua squadra, la borsa e il Pokédex appaiono qui quando stai camminando nel gioco: dopo la schermata del titolo e dopo una scena che occupa lo schermo.",
+      "SHINY FOUND": "CROMATICO TROVATO",
+      "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "Il cromatico che hai incontrato e dopo quanti incontri. Catturalo prima di caricare uno stato o riavviare.",
+      "SHINY CHECK": "CONTROLLO CROMATICI",
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Ogni Pokémon selvatico che incontri viene controllato e FullDex avvisa quando è cromatico. Per ora Platino, HeartGold e SoulSilver."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4774,7 +4782,11 @@
       "N/A": "N/D",
       "Not available in this game.": "Non disponible dans ce jeu.",
       "SHOWS ONCE YOU ARE WALKING AROUND": "S'AFFICHE QUAND VOUS VOUS DÉPLACEZ",
-      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "Votre équipe, votre sac et votre Pokédex s'affichent ici quand vous vous déplacez dans le jeu : après l'écran titre et après une scène qui prend tout l'écran."
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "Votre équipe, votre sac et votre Pokédex s'affichent ici quand vous vous déplacez dans le jeu : après l'écran titre et après une scène qui prend tout l'écran.",
+      "SHINY FOUND": "CHROMATIQUE TROUVÉ",
+      "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "Le chromatique rencontré, et après combien de rencontres. Capturez-le avant de charger un état ou de redémarrer.",
+      "SHINY CHECK": "DÉTECTION CHROMATIQUE",
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Chaque Pokémon sauvage rencontré est vérifié, et FullDex prévient quand il est chromatique. Pour l'instant Platine, HeartGold et SoulSilver."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6366,7 +6378,11 @@
       "N/A": "N/V",
       "Not available in this game.": "In diesem Spiel nicht verfügbar.",
       "SHOWS ONCE YOU ARE WALKING AROUND": "ERSCHEINT, SOBALD DU UNTERWEGS BIST",
-      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "Dein Team, dein Beutel und dein Pokédex erscheinen hier, sobald du im Spiel unterwegs bist: nach dem Titelbild und nach einer Szene, die den Bildschirm einnimmt."
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "Dein Team, dein Beutel und dein Pokédex erscheinen hier, sobald du im Spiel unterwegs bist: nach dem Titelbild und nach einer Szene, die den Bildschirm einnimmt.",
+      "SHINY FOUND": "SHINY GEFUNDEN",
+      "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "Das Shiny, das du getroffen hast, und nach wie vielen Begegnungen. Fang es, bevor du einen Spielstand lädst oder neu startest.",
+      "SHINY CHECK": "SHINY-PRÜFUNG",
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Jedes wilde Pokémon, dem du begegnest, wird geprüft, und FullDex sagt, wenn es ein Shiny ist. Vorerst Platin, HeartGold und SoulSilver."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7958,7 +7974,11 @@
       "N/A": "対象外",
       "Not available in this game.": "このゲームでは使えません。",
       "SHOWS ONCE YOU ARE WALKING AROUND": "歩き回れるようになると表示されます",
-      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "手持ち、バッグ、図鑑は、ゲームで歩き回れるようになると表示されます(タイトル画面のあと、画面全体を使う場面のあと)。"
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "手持ち、バッグ、図鑑は、ゲームで歩き回れるようになると表示されます(タイトル画面のあと、画面全体を使う場面のあと)。",
+      "SHINY FOUND": "色違いを発見",
+      "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "出会った色違いと、何回目の遭遇か。ステートを読み込んだりリセットしたりする前に捕まえましょう。",
+      "SHINY CHECK": "色違いチェック",
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "出会う野生のポケモンを毎回調べ、色違いならFullDexが知らせます。今はプラチナ、ハートゴールド、ソウルシルバーのみ。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9550,7 +9570,11 @@
       "N/A": "해당 없음",
       "Not available in this game.": "이 게임에서는 사용할 수 없습니다.",
       "SHOWS ONCE YOU ARE WALKING AROUND": "걸어 다닐 수 있게 되면 표시됩니다",
-      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "파티, 가방, 도감은 게임에서 걸어 다닐 수 있게 되면 여기에 표시됩니다: 타이틀 화면 이후, 화면 전체를 쓰는 장면 이후."
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "파티, 가방, 도감은 게임에서 걸어 다닐 수 있게 되면 여기에 표시됩니다: 타이틀 화면 이후, 화면 전체를 쓰는 장면 이후.",
+      "SHINY FOUND": "이로치 발견",
+      "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "만난 이로치와 몇 번째 만남인지. 상태를 불러오거나 리셋하기 전에 잡으세요.",
+      "SHINY CHECK": "이로치 확인",
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "만나는 야생 포켓몬을 모두 확인하고, 이로치면 FullDex가 알려 줍니다. 지금은 플라티나, 하트골드, 소울실버만."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -11142,7 +11166,11 @@
       "N/A": "N/D",
       "Not available in this game.": "Não disponível neste jogo.",
       "SHOWS ONCE YOU ARE WALKING AROUND": "APARECE QUANDO ESTIVER A ANDAR",
-      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "A sua equipa, a mochila e a Pokédex aparecem aqui quando estiver a andar no jogo: depois do ecrã de título e depois de uma cena que ocupa o ecrã."
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "A sua equipa, a mochila e a Pokédex aparecem aqui quando estiver a andar no jogo: depois do ecrã de título e depois de uma cena que ocupa o ecrã.",
+      "SHINY FOUND": "SHINY ENCONTRADO",
+      "The shiny you met, and after how many encounters. Catch it before you load a state or reset.": "O shiny que encontrou e após quantos encontros. Apanhe-o antes de carregar um estado ou reiniciar.",
+      "SHINY CHECK": "VERIFICAR SHINY",
+      "Each wild Pokémon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.": "Cada Pokémon selvagem que encontra é verificado, e o FullDex avisa quando um é shiny. Por agora Platinum, HeartGold e SoulSilver."
     }
   }
 }

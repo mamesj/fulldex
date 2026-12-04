@@ -101,6 +101,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Options a game can't use now say N/A instead of being hidden or showing greyed switches (Other Version Pokemon, HMs Without Teaching, Wide Map Loading), so they don't look missing or broken.
 - GBA games: resume after closing also never goes back over a save that changed since (as DS games).
 - Windows: game.log is written line by line, so a crash or a program closed from outside no longer loses the end of the log (the lines a bug report needs).
+- SHINY HUNT: Platinum, HeartGold and SoulSilver now check each wild Pokemon you meet and say when one is shiny (SHINY FOUND on the page: which one, and after how many encounters). Other games show the check as N/A for now.
 
 ## FullDex 1.8 (26 November 2026)
 
