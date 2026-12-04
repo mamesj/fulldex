@@ -43,6 +43,7 @@
 #include "gba_guides.h"    // (COMPANION's GUIDE)
 #include "companion_types.h"
 #include "move_advice.h" // (MOVE ADVICE, after PokeDaisy's)
+#include "link_gba.h" // (LINK CABLE)
 // Cheats (CHEATS in the pause menu): Fulldex's, from its frontend folder (on the include path when
 // built into it). All off until the player turns one on.
 #if __has_include("gba_cheats.h")
@@ -722,6 +723,9 @@ struct App
     enum Screen { LIST, SETTINGS, PLAY } screen = LIST;
     Screen settingsBack = LIST;
     std::vector<Games::Game> games;
+    GbaLink::Link cable;          // LINK CABLE: the second game joined to this one
+    std::vector<int> linkChoices; // (its page's games, by their place in games)
+    SDL_Texture* cableTex = nullptr;
     int listSel = 0;
     int listCols = 3; // (the game list's columns, as last drawn: up and down move by a row)
     int settingsSel = 0;
@@ -808,7 +812,7 @@ struct App
     // RetroAchievements, from the program this is built into (embed.h). None in the standalone game.
     const GbaWide::AchievementsHost* ra = nullptr;
     bool raReady = false;
-    enum PausePage { P_ROOT, P_RA, P_LIST, P_LOGIN, P_CHEATS, P_DISPLAY, P_SOUND, P_CONTROLS, P_SETTINGS, P_QUIT, P_RESET, P_SAVE, P_LOAD, P_DEX, P_DEXENTRY, P_COMP, P_PARTY, P_BAG, P_PLACE, P_BATTLE, P_GUIDE, P_GAMEPLAY, P_FLY, P_FLYMON, P_BOXES, P_BOXMON, P_PARTYMON, P_ITEM, P_ITEMMON, P_ITEMMOVE, P_DEXKEYS } pausePage = P_ROOT;
+    enum PausePage { P_ROOT, P_RA, P_LIST, P_LOGIN, P_CHEATS, P_DISPLAY, P_SOUND, P_CONTROLS, P_SETTINGS, P_QUIT, P_RESET, P_SAVE, P_LOAD, P_DEX, P_DEXENTRY, P_COMP, P_PARTY, P_BAG, P_PLACE, P_BATTLE, P_GUIDE, P_GAMEPLAY, P_FLY, P_FLYMON, P_BOXES, P_BOXMON, P_PARTYMON, P_ITEM, P_ITEMMON, P_ITEMMOVE, P_DEXKEYS, P_LINK } pausePage = P_ROOT;
     // POKEDEX (gba_dex.h): the ROM as it was before the widescreen patch, read when first opened;
     // the species of each of its list's rows, the one whose page is open, and that one's pictures.
     std::vector<uint8_t> dexRom;
@@ -1534,6 +1538,7 @@ struct App
         flyStage = 0;
         ffPlayer = GbaFfMusic::Player();
         if (followFind.joinable()) followFind.join(); // (the look for HeartGold: a second or so at most)
+        cable.Stop(); // (LINK CABLE: the second game's save written too)
         core->deinit(core); // (writes the save)
         core = nullptr;
         if (embedded)
@@ -2032,7 +2037,24 @@ struct App
         if (!paused) ShinyAlertFrame();
         if (!paused) ItemPopupFrame();
         if (!paused) LevelCapFrame();
-        core->runFrame(core);
+        if (testMode)
+            if (const char* tl = getenv("GBAW_TEST_LINK"))
+            {
+                // (Tests: "frame,switch frame,part of a file name": that game joined by the cable at the frame, the
+                // buttons to it at the second.)
+                static long long at = -1, sw = -1;
+                static char want[128] = {};
+                if (at == -1) { at = -2; sscanf(tl, "%lld,%lld,%127[^\n]", &at, &sw, want); }
+                if ((long long)gameFrames == at)
+                {
+                    if (games.empty()) games = Games::Scan(roms, saves, listCache);
+                    for (const Games::Game& o : games)
+                        if (o.key != game.key && o.fileName.find(want) != std::string::npos) { LinkTo(o); break; }
+                }
+                if ((long long)gameFrames == sw) cable.controlP2 = !cable.controlP2;
+            }
+        if (cable.on) cable.RunFrame(keys); // (LINK CABLE: the second game beside it, the keys to the one being played)
+        else core->runFrame(core);
         fly.FrameEnded();
         if (!paused) { FlyFrame(); TmFrame(); }
         FogUndo();
@@ -2323,7 +2345,27 @@ struct App
         }
         if (pausePage == P_SETTINGS)
         {
-            for (const char* l : { "DISPLAY", "SOUND", "CONTROLS", "GAMEPLAY", "RESET GAME", "BACK" }) pause.items.push_back({ l, "" });
+            for (const char* l : { "DISPLAY", "SOUND", "CONTROLS", "GAMEPLAY", "LINK CABLE", "RESET GAME", "BACK" }) pause.items.push_back({ l, "" });
+            return;
+        }
+        if (pausePage == P_LINK)
+        {
+            // LINK CABLE: the games to join to this one; once joined, which one the buttons play and the cable out.
+            if (cable.on)
+            {
+                pause.items.push_back({ "PLAYER 2", cable.name, true });
+                pause.items.push_back({ "SWITCH PLAYER", cable.controlP2 ? "PLAYER 2" : "PLAYER 1" });
+                pause.items.push_back({ "UNPLUG THE CABLE", "" });
+            }
+            else
+            {
+                if (games.empty()) games = Games::Scan(roms, saves, listCache);
+                linkChoices.clear();
+                for (size_t i = 0; i < games.size(); i++)
+                    if (games[i].key != game.key) { linkChoices.push_back((int)i); pause.items.push_back({ games[i].name, "CONNECT" }); }
+                if (linkChoices.empty()) pause.items.push_back({ "NO OTHER GBA GAMES", "", true });
+            }
+            pause.items.push_back({ "BACK", "" });
             return;
         }
         if (pausePage == P_QUIT || pausePage == P_RESET)
@@ -4670,6 +4712,23 @@ struct App
         if (raReady && ra && ra->reset) ra->reset(ra->ud);
         Resume();
     }
+    // LINK CABLE: another of the games started beside this one, joined to it (its ROM as the GBA had it, with no
+    // widescreen patch; its own save, copied in from beside its ROM the first time as this one's is).
+    void LinkTo(const Games::Game& o)
+    {
+        std::vector<uint8_t> wide, plain;
+        std::string error;
+        if (!Games::Prepare(o, wide, error, &plain, false)) { Toast(error); return; }
+        const std::string sv = saves + "/" + o.key + ".sav";
+        if (!Games::Exists(sv) && Games::Exists(Games::SaveBeside(o)))
+        {
+            std::vector<uint8_t> s;
+            if (Games::ReadFile(Games::SaveBeside(o), s, 1 << 20)) Games::WriteFile(sv, s);
+        }
+        if (!cable.Start(core, plain.empty() ? wide : plain, sv, o.name, error)) { Toast(error); return; }
+        Toast(UiLang::F("{0} IS JOINED BY THE CABLE", { o.name }));
+        Resume();
+    }
     // SETTINGS (links to DISPLAY, SOUND, CONTROLS, and RESET GAME) and the two questions.
     void HubPageInput(const MenuIn& in)
     {
@@ -4680,9 +4739,19 @@ struct App
         }
         const int n = (int)pause.items.size();
         const std::string item = pause.selected >= 0 && pause.selected < n ? pause.items[pause.selected].label : std::string();
+        if (pausePage == P_LINK)
+        {
+            if (in.back || (in.accept && item == "BACK")) { GoPage(P_SETTINGS, "LINK CABLE"); return; }
+            if (!in.accept) return;
+            if (item == "SWITCH PLAYER") { cable.controlP2 = !cable.controlP2; holdKeys = true; Resume(); }
+            else if (item == "UNPLUG THE CABLE") { cable.Stop(); Toast("THE CABLE IS UNPLUGGED"); BuildPause(); pause.selected = 0; }
+            else if (!cable.on && pause.selected >= 0 && pause.selected < (int)linkChoices.size()) LinkTo(games[linkChoices[pause.selected]]);
+            return;
+        }
         if (pausePage == P_SAVE || pausePage == P_LOAD)
         {
             const bool saving = pausePage == P_SAVE;
+            if (in.accept && cable.on && item != "BACK") { Toast("UNPLUG THE LINK CABLE FIRST"); return; } // (a state would leave the two games out of step)
             if (in.back || (in.accept && item == "BACK")) GoPage(P_ROOT, saving ? "SAVE STATE" : "LOAD STATE");
             else if (in.accept && !saving && item == "RETRY LAST BATTLE")
             {
@@ -4709,6 +4778,12 @@ struct App
                 pause.selected = 0;
             }
             else if (item == "RESET GAME") GoPage(P_RESET, "CANCEL");
+            else if (item == "LINK CABLE")
+            {
+                pausePage = P_LINK;
+                BuildPause();
+                pause.selected = 0;
+            }
             return;
         }
         const bool quitting = pausePage == P_QUIT;
@@ -4840,8 +4915,36 @@ struct App
                 else if (l == "GAMEPLAY")
                     link(i, "GAMEPLAY", IC_SPARKLE, "", "Instant text, reusable TMs, wild encounters",
                          "Changes to how the game plays, made in the running game only: instant text, TMs kept after use, running indoors and how many wild Pok\xC3\xA9" "mon turn up.");
+                else if (l == "LINK CABLE")
+                    link(i, "LINK CABLE", IC_PEOPLE, cable.on ? cable.name : "", "Trade and battle with another of your games",
+                         "Runs another of your GBA games beside this one, joined by a link cable, so the two can trade or battle at a Pok\xC3\xA9mon Center's Cable Club. Each keeps its own save.");
                 else if (l == "RESET GAME")
                     link(i, "RESET GAME", IC_REWIND, "", "Start again from the title screen", "Restarts the game. Progress since your last save in the game will be lost.");
+            }
+        }
+        else if (pausePage == P_LINK)
+        {
+            page("LINK CABLE", IC_PEOPLE);
+            for (int i = 0; i < n; i++)
+            {
+                const std::string& l = pause.items[i].label;
+                if (l == "BACK") continue;
+                if (l == "SWITCH PLAYER")
+                    link(i, "SWITCH PLAYER", IC_PAD, pause.items[i].value, "Which game your buttons play",
+                         "Your buttons play one game at a time: switch to move in the other. The one you play fills the screen; the other shows in the corner.");
+                else if (l == "UNPLUG THE CABLE")
+                    link(i, "UNPLUG THE CABLE", IC_POWER, "", "Stop the second game", "Stops the second game. Save in it first: what it did since its last save is lost.");
+                else if (l == "PLAYER 2" || l == "NO OTHER GBA GAMES")
+                {
+                    Item it;
+                    it.label = l;
+                    it.kind = PLAIN;
+                    it.value = pause.items[i].value;
+                    put(it, i);
+                }
+                else
+                    link(i, l.c_str(), IC_PEOPLE, UiLang::Tr("CONNECT"), "Join it by the cable",
+                         "Starts this game beside yours, joined by a link cable. Go upstairs in a Pok\xC3\xA9mon Center in both to trade or battle.");
             }
         }
         else if (pausePage == P_SAVE || pausePage == P_LOAD)
@@ -5565,7 +5668,7 @@ struct App
 #endif
     {
 #ifdef GBAW_EMBEDDED
-        if (pausePage == P_SETTINGS || pausePage == P_QUIT || pausePage == P_RESET || pausePage == P_SAVE || pausePage == P_LOAD)
+        if (pausePage == P_SETTINGS || pausePage == P_QUIT || pausePage == P_RESET || pausePage == P_SAVE || pausePage == P_LOAD || pausePage == P_LINK)
         {
             HubPageInput(in);
             return;
@@ -6273,11 +6376,42 @@ struct App
         c.TextCentred(c.w / 2, c.h - 14, Hint("UP/DOWN: CHOOSE   LEFT/RIGHT: CHANGE   ESC: BACK", "D-PAD: CHOOSE AND CHANGE   B: BACK", "TAP TO CHOOSE, AGAIN TO CHANGE"), 1, Colour::Hint);
     }
 
+    // LINK CABLE: the second game's picture, in the corner, or filling the screen while the buttons play it.
+    void DrawCable()
+    {
+        int ow, oh;
+        SDL_GetRendererOutputSize(ren, &ow, &oh);
+        if (!cableTex)
+        {
+            cableTex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, 240, 160);
+            if (cableTex) SDL_SetTextureScaleMode(cableTex, SDL_ScaleModeNearest);
+        }
+        if (!cableTex || cable.video.size() < 240 * 160) return;
+        SDL_UpdateTexture(cableTex, nullptr, cable.video.data(), 240 * 4);
+        SDL_Rect dst;
+        if (cable.controlP2)
+        {
+            const int w = std::min(ow, oh * 3 / 2), h = w * 2 / 3;
+            dst = { (ow - w) / 2, (oh - h) / 2, w, h };
+            SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
+            SDL_RenderClear(ren);
+        }
+        else
+        {
+            const int w = std::max(120, ow / 4), h = w * 2 / 3, m = std::max(8, ow / 80);
+            dst = { ow - w - m, m, w, h };
+            const SDL_Rect edge = { dst.x - 2, dst.y - 2, dst.w + 4, dst.h + 4 };
+            SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
+            SDL_RenderFillRect(ren, &edge);
+        }
+        SDL_RenderCopy(ren, cableTex, nullptr, &dst);
+    }
     void Draw()
     {
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
         SDL_RenderClear(ren);
         if (core) DrawGame();
+        if (core && cable.on) DrawCable();
 #ifdef GBAW_EMBEDDED
         if (core && screen == PLAY && !paused) DrawNav();
 #endif
