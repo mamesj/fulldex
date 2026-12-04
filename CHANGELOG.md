@@ -97,6 +97,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Windows: a save's last step (the new file taking the old one's place) is written straight to the disk, so a power cut just after saving keeps the new save.
 - What's new: the first start after an update says FullDex was updated and where to see the changes (once; a first install says nothing).
 - A new game (no save yet) shows a banner a few seconds in: spoilers are hidden in the companion, and where to show them.
+- DS games: SETTINGS FOR (first in the pause menu's Settings): ALL GAMES or THIS GAME. With THIS GAME, what you change while playing it is kept for that game alone, in a file beside its save; everything else still follows the settings for all games. ALL GAMES again forgets them.
 
 ## FullDex 1.8 (26 November 2026)
 

@@ -2008,12 +2008,44 @@ struct Settings : OptionalFeatures
     }
 
     bool readOnly = false; // a test run's own settings (--set): the file is left as it was
+    // SETTINGS FOR: THIS GAME. `gamePath` (beside the save) keeps only what differs from the
+    // settings for all games (`globalPath`); a save to the global file goes there instead. The
+    // RetroAchievements account is never per game: it still goes to the global file.
+    std::string gamePath, globalPath;
 
     void Save(const std::string& path) const
     {
         if (readOnly) return;
+        if (!gamePath.empty() && path == globalPath) { SaveGame(); return; }
         std::ofstream f(path);
         Write(f);
+    }
+    void SaveGame() const
+    {
+        Settings base;
+        base.Load(globalPath);
+        if (base.ra.on != ra.on || base.ra.user != ra.user || base.ra.token != ra.token)
+        {
+            base.ra = ra;
+            std::ofstream g(globalPath);
+            base.Write(g);
+        }
+        std::ostringstream mine, all;
+        Write(mine);
+        base.Write(all);
+        std::vector<std::string> globalLines;
+        {
+            std::istringstream in(all.str());
+            for (std::string l; std::getline(in, l);) globalLines.push_back(l);
+        }
+        std::ofstream f(gamePath);
+        f << "# This game's own settings (SETTINGS FOR: THIS GAME). The rest follow settings.cfg.\n";
+        std::istringstream in(mine.str());
+        for (std::string l; std::getline(in, l);)
+        {
+            if (!l.compare(0, 3, "ra=") || !l.compare(0, 8, "ra_user=") || !l.compare(0, 9, "ra_token=")) continue;
+            if (std::find(globalLines.begin(), globalLines.end(), l) == globalLines.end()) f << l << "\n";
+        }
     }
     // The settings file's text (Save; and to tell whether anything changed since it was written).
     void Write(std::ostream& f) const
@@ -2706,6 +2738,24 @@ int main(int argc, char** argv)
 #endif
 #endif
     if (!opt.headless) cfg.Load(opt.config);
+    // (SETTINGS FOR: THIS GAME: its own file beside the save, read over the settings for all games.)
+    const std::string gameCfgPath = opt.save.empty() || opt.noSave ? std::string() : opt.save + ".settings.cfg";
+    if (!opt.headless && !gameCfgPath.empty() && std::filesystem::exists(std::filesystem::u8path(gameCfgPath)))
+    {
+        cfg.Load(gameCfgPath);
+        cfg.gamePath = gameCfgPath;
+        cfg.globalPath = opt.config;
+        fprintf(stderr, "[settings] this game's own settings: %s\n", gameCfgPath.c_str());
+    }
+    if (getenv("SSR_TEST_GAMECFG") && !gameCfgPath.empty() && !opt.config.empty())
+    {
+        // (Tests: THIS GAME chosen, then the volume changed: the global file keeps its own.)
+        cfg.gamePath = gameCfgPath;
+        cfg.globalPath = opt.config;
+        cfg.volume = 90;
+        cfg.Save(opt.config);
+        fprintf(stderr, "[test] per-game settings saved\n");
+    }
     if (getenv("SSR_TEST_SPOILERS")) cfg.spoilersShown = true; // (test runs read no settings file: SHOW SPOILERS on, for the pictures)
     g_clockShift = cfg.clockShift; // (GAME CLOCK)
     if (g_clockShift && !opt.headless) SetClock(*nds, false);
@@ -6734,7 +6784,7 @@ int main(int argc, char** argv)
         M_RESUME, M_LAYOUT, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
         M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_SELECTCOMBOS, M_EMULATION,
         M_CONTROLS, M_TOUCHLAYOUT, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
-        M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING,
+        M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING, M_PER_GAME,
         M_VOLUME, M_MUSIC, M_EFFECTS, M_MUSICQUIET, M_SONGNAMES, M_FFMUTE, M_ASPECT, M_RA, M_RA_ON, M_RA_ACCOUNT, M_RA_GAME, M_RA_LOGIN, M_RA_TYPED, M_RA_CANCEL, M_RA_BANNER, M_BOTHVER, M_HMANYWHERE,
         M_RA_LIST, M_ACH_POINTS, M_ACH_STATUS, M_ACH_RARITY,
         M_CSEARCH, M_SEARCH_LETTER, M_SEARCH_DELETE, M_SEARCH_SPACE, M_SEARCH_CLEAR, M_SEARCH_DONE,
@@ -7193,6 +7243,10 @@ int main(int argc, char** argv)
 #else
             const int lc = -1; // (the Switch has its own layouts, under DISPLAY)
 #endif
+            if (!gameCfgPath.empty())
+                picker(M_PER_GAME, "SETTINGS FOR", Glass::I_GEAR, Menu::P_NONE, { "ALL GAMES", "THIS GAME" }, cfg.gamePath.empty() ? 0 : 1,
+                       "Which settings this game uses. THIS GAME: what you change while playing it is kept for it alone; everything else still follows the settings for all games.",
+                       "ALL GAMES again forgets this game's own settings.");
             link(M_DISPLAY, "DISPLAY", Glass::I_MONITOR, lc >= 0 && lc < 8 ? layouts[lc] : "", "Screen layout, language, overlays",
                  "Opens the Display settings: how the two screens are shown, the language, the shape of the picture and what shows over the game: battle buttons, FPS, the companion window and party HUD.");
 #ifdef __SWITCH__
@@ -12413,6 +12467,24 @@ int main(int argc, char** argv)
             case M_PARTY_HUD:cfg.partyHud=!cfg.partyHud;cfg.Save(opt.config);readCompanion();break;
             case M_STATUS_BAR:cfg.statusBar=!cfg.statusBar;cfg.Save(opt.config);readCompanion();break;
             case M_LIVE_GLASS:cfg.liveGlass=!cfg.liveGlass;cfg.Save(opt.config);break;
+            case M_PER_GAME:
+                if (cfg.gamePath.empty())
+                {
+                    cfg.gamePath = gameCfgPath;
+                    cfg.globalPath = opt.config;
+                    cfg.Save(opt.config);
+                    say("THIS GAME NOW KEEPS ITS OWN SETTINGS");
+                }
+                else
+                {
+                    std::error_code ec;
+                    std::filesystem::remove(std::filesystem::u8path(cfg.gamePath), ec);
+                    cfg.gamePath.clear();
+                    cfg.Load(opt.config);
+                    say("THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN");
+                }
+                fprintf(stderr, "[settings] settings for: %s\n", cfg.gamePath.empty() ? "all games" : "this game");
+                break;
             case M_SCREEN_FILTER:cfg.screenFilter=(cfg.screenFilter+(dir<0?2:1))%3;cfg.Save(opt.config);break;
             case M_PLAYBACK:goPage(PAGE_PLAYBACK,M_FAST_SPEED);hit=-1;break;
             case M_FAST_BUTTON:
