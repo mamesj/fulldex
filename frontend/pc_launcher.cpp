@@ -61,6 +61,34 @@
 #include "direct_rom.h"
 #include "grid_scroll.h"
 #include "achievements.h"
+#include "cover_art.h"
+#include <map>
+#include <mutex>
+#include <thread>
+// (FIND ARTWORK ONLINE with a key: the search runs on its own thread; the list takes its result in.)
+namespace
+{
+std::mutex coverM;
+bool coverBusy = false, coverDone = false, coverOk = false;
+std::string coverRom, coverErr, coverImage;
+int coverIndex = 0, coverTotal = 0;
+std::map<std::string, int> coverNext;
+void StartCover(const std::string& rom, const std::string& name, const std::string& key)
+{
+    std::lock_guard<std::mutex> lock(coverM);
+    if (coverBusy) return;
+    coverBusy = true; coverDone = false; coverRom = rom;
+    const int pick = coverNext[rom]++;
+    fprintf(stderr, "[cover] looking for %s (%d)\n", name.c_str(), pick);
+    std::thread([name, key, pick]() {
+        std::string image, error;
+        int total = 0;
+        const bool ok = CoverArt::Find(name, key, pick, image, total, error);
+        std::lock_guard<std::mutex> lock(coverM);
+        coverOk = ok; coverErr = error; coverImage = std::move(image); coverTotal = total; coverIndex = total ? pick % total : 0; coverDone = true;
+    }).detach();
+}
+}
 #include "ssr_os.h"
 #ifdef SSR_IOS
 #include "ios_orient.h"
@@ -1572,6 +1600,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
 #if (defined(_WIN32) || defined(__linux__)) && !defined(__ANDROID__)
         if (key && !strcmp(key, "!more_roms")) { pickMoreRoms(); return; }
 #endif
+        if (key && !strcmp(key, "!cover_key")) { guide = false; Launcher::GlassFocus& K = Launcher::Focus(); K.kbFor = 8; K.text = Launcher::ConfigValue(fo.cfg, "sgdb_key"); K.dialog = 3; K.drow = 0; StartListKeyboard(); return; }
         if (key && !strcmp(key, "!search")) { guide = false; Launcher::GlassFocus& K = Launcher::Focus(); K.kbFor = 7; K.text = Launcher::SettingsQuery(); K.dialog = 3; K.drow = 0; StartListKeyboard(); return; }
         if (key && !strcmp(key, "!setup")) { if (guide) toggleGuide(); Launcher::Focus().page = -1; Launcher::Focus().side = -1; Launcher::OpenSetup(0); return; }
         if (key && !strcmp(key, "!ra_login"))
@@ -2206,12 +2235,13 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
     auto dialogClose = [&]() {
         Launcher::Focus().dialog = 0; kb.open = false; SDL_StopTextInput();
         // (SEARCH SETTINGS' keyboard, done or not: back to the settings, on what was found.)
-        if (Launcher::Focus().kbFor == 7)
+        if (Launcher::Focus().kbFor == 7 || Launcher::Focus().kbFor == 8)
         {
+            const bool searching = Launcher::Focus().kbFor == 7;
             Launcher::Focus().kbFor = 0;
             guide = true; onBack = false;
             page.Open(fo.cfg);
-            if (!Launcher::SettingsQuery().empty()) page.Search(Launcher::SettingsQuery());
+            if (searching && !Launcher::SettingsQuery().empty()) page.Search(Launcher::SettingsQuery());
         }
     };
     auto importPicture = [&](const std::string& rom, const std::string& path) {
@@ -2482,6 +2512,15 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             }
             if (F.drow == 1)
             {
+                // (With a COVER ART KEY: the cover from SteamGridDB, brought in by itself; again for the next one.)
+                const std::string ckey = CoverArt::Key(Launcher::ConfigValue(fo.cfg, "sgdb_key"), fo.dir);
+                if (!ckey.empty())
+                {
+                    StartCover(rom, Launcher::ShortName(games[selected]), ckey);
+                    dialogClose();
+                    note = "LOOKING ON STEAMGRIDDB";
+                    return;
+                }
                 // (The browser, with a search for the game's box art: the player saves one, then imports it.)
                 std::string q = Launcher::ShortName(games[selected]) + " Pokemon box art", url = "https://www.google.com/search?tbm=isch&q=";
                 for (unsigned char ch : q)
@@ -2499,6 +2538,18 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 reorderLibrary();
                 note = !ok ? "COULD NOT SAVE THE PICTURE" : F.drow == 2 ? "PLAIN CARD" : "ORIGINAL PICTURE BACK";
                 return;
+            }
+            dialogClose();
+            return;
+        }
+        if (F.dialog == 3 && F.kbFor == 8)
+        {
+            // (COVER ART KEY: kept in the settings, never in an export.)
+            if (F.drow == 0)
+            {
+                const std::string k = CoverArt::Trim(F.text);
+                SetConfigValues(fo.cfg, { { "sgdb_key", k } });
+                note = k.empty() ? "COVER ART KEY REMOVED" : "COVER ART KEY SAVED";
             }
             dialogClose();
             return;
@@ -3788,6 +3839,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     it.values[0].second = cut == std::string::npos ? p : p.substr(cut + 1);
                 }
                 if (it.key && !strcmp(it.key, "!folders") && !it.values.empty() && it.values[0].second == "TIDY") it.values[0].second = FoldersShown(fo);
+                if (it.key && !strcmp(it.key, "!cover_key") && !it.values.empty()) it.values[0].second = CoverArt::Key(Launcher::ConfigValue(fo.cfg, "sgdb_key"), fo.dir).empty() ? "ADD" : "SET";
                 if (it.key && !strcmp(it.key, "!more_roms") && !it.values.empty() && !fo.moreRoms.empty()) it.values[0].second = UiLang::F("{0} ADDED", { std::to_string(fo.moreRoms.size()) });
                 if (it.key && (!strcmp(it.key, "!states_folder") || !strcmp(it.key, "!cheats_folder") || !strcmp(it.key, "!settings_folder")) && !it.values.empty() && it.values[0].second == "FULLDEX'S") it.values[0].second = OwnFolderShown(fo, it.key);
 #ifdef __ANDROID__
@@ -4101,6 +4153,35 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             else n3dsReadyAt = 0;
         }
 #endif
+        {
+            // (FIND ARTWORK ONLINE's answer: the cover kept as the game's picture, as an imported one is.)
+            std::string rom, image, err; bool done = false, ok = false; int idx = 0, total = 0;
+            {
+                std::lock_guard<std::mutex> lock(coverM);
+                if (coverDone) { done = true; ok = coverOk; rom = coverRom; image.swap(coverImage); err = coverErr; idx = coverIndex; total = coverTotal; coverDone = false; coverBusy = false; }
+            }
+            if (done)
+            {
+                fprintf(stderr, "[cover] %s: %s\n", rom.c_str(), ok ? "found" : err.c_str());
+                if (ok)
+                {
+                    const std::string tmp = fo.settings + "/steamgriddb-cover.tmp";
+                    if (FILE* f = fopen(tmp.c_str(), "wb")) { fwrite(image.data(), 1, image.size(), f); fclose(f); }
+                    importPicture(rom, tmp);
+                    remove(tmp.c_str());
+                    if (note == "PICTURE CHANGED") note = UiLang::F("COVER {0} OF {1} FROM STEAMGRIDDB: FIND IT AGAIN FOR ANOTHER", { std::to_string(idx + 1), std::to_string(total) });
+                }
+                else note = err;
+            }
+            // (Tests: SSR_TEST_COVER=a game code, its cover looked for once at the start.)
+            static bool testCover = false;
+            if (const char* tc = getenv("SSR_TEST_COVER"); tc && !testCover)
+            {
+                testCover = true;
+                for (const auto& g : games)
+                    if (g.code == tc || Launcher::ShortName(g) == tc) { StartCover(g.rom, Launcher::ShortName(g), CoverArt::Key(Launcher::ConfigValue(fo.cfg, "sgdb_key"), fo.dir)); break; }
+            }
+        }
         Launcher::DrawSnowFlakes(canvas); // (CHRISTMAS SNOW: falling, behind whatever is drawn)
         SDL_SetRenderDrawColor(renderer, 16, 16, 16, 255);
         if (!texture || SDL_UpdateTexture(texture, nullptr, canvas.px.data(), canvas.w * 4) != 0 ||

@@ -2743,9 +2743,9 @@ inline int ToolAt(int x, int y)
     return 0;
 }
 // The keyboard's title, line and done key for what it is for (GlassFocus::kbFor).
-inline const char* KbTitle() { const int k = Focus().kbFor; return k == 7 ? "SEARCH SETTINGS" : k == 6 ? "THEME CODE" : k == 5 ? "THEME NAME" : k == 4 ? "TRADE CODE" : k == 1 ? "NEW TAB" : k == 2 ? "SEARCH" : k == 3 ? "RENAME TAB" : "RENAME"; }
-inline const char* KbPrompt() { const int k = Focus().kbFor; return k == 7 ? "A Word: Turbo, Rebind, Language..." : k == 6 ? "A Theme Code" : k == 5 ? "Your Theme's Name" : k == 4 ? "The Other Player's Code" : k == 1 || k == 3 ? "Tab Name" : k == 2 ? "Part Of A Game's Name" : "The Game's Own Name"; }
-inline const char* KbDone() { const int k = Focus().kbFor; return k == 7 ? "Search" : k == 6 ? "Get It" : k == 4 ? "Join" : k == 1 ? "Make Tab" : k == 2 ? "Search" : "Save"; }
+inline const char* KbTitle() { const int k = Focus().kbFor; return k == 8 ? "COVER ART KEY" : k == 7 ? "SEARCH SETTINGS" : k == 6 ? "THEME CODE" : k == 5 ? "THEME NAME" : k == 4 ? "TRADE CODE" : k == 1 ? "NEW TAB" : k == 2 ? "SEARCH" : k == 3 ? "RENAME TAB" : "RENAME"; }
+inline const char* KbPrompt() { const int k = Focus().kbFor; return k == 8 ? "Your SteamGridDB API Key" : k == 7 ? "A Word: Turbo, Rebind, Language..." : k == 6 ? "A Theme Code" : k == 5 ? "Your Theme's Name" : k == 4 ? "The Other Player's Code" : k == 1 || k == 3 ? "Tab Name" : k == 2 ? "Part Of A Game's Name" : "The Game's Own Name"; }
+inline const char* KbDone() { const int k = Focus().kbFor; return k == 8 ? "Save" : k == 7 ? "Search" : k == 6 ? "Get It" : k == 4 ? "Join" : k == 1 ? "Make Tab" : k == 2 ? "Search" : "Save"; }
 // Add To Tab (the game's menu): the player's tabs, each marked if the game is in it, New Tab and Close.
 inline void OpenAddToTab(const std::string& rom)
 {
@@ -8707,6 +8707,9 @@ inline std::vector<Setting> SettingsList()
                   "SAVES YOUR SETTINGS AS A FILE IN THE EXPORTS FOLDER BESIDE THEM, TO KEEP OR TO TAKE TO ANOTHER DEVICE. YOUR FOLDERS AND RETROACHIEVEMENTS LOGIN ARE LEFT OUT." });
     l.push_back({ "!settings_import", "IMPORT SETTINGS", { { "", "LOAD" } }, "",
                   "LOADS THE SETTINGS FILE FROM THE EXPORTS FOLDER (PUT ONE THERE FROM ANOTHER DEVICE). YOUR FOLDERS AND RETROACHIEVEMENTS LOGIN STAY AS THEY ARE." });
+    l.push_back({ "!cover_key", "COVER ART KEY", { { "", "ADD" } }, "",
+                  "YOUR OWN STEAMGRIDDB KEY, SO FIND ARTWORK ONLINE BRINGS A GAME'S COVER IN BY ITSELF. IT IS FREE: SIGN IN AT STEAMGRIDDB, OPEN PREFERENCES, THEN API, AND COPY THE KEY HERE. "
+                  "OR SAVE IT IN A FILE NAMED STEAMGRIDDB-KEY.TXT BESIDE FULLDEX. ONLY THE GAME'S NAME IS SENT." });
     l.push_back({ "!releases", "RELEASE PAGE", { { "", "OPEN" } }, "",
                   "OPENS THE LIST OF RELEASES ON GITHUB: THE CHANGES IN EACH VERSION, AND THE DOWNLOADS." });
     l.push_back({ nullptr, "RELEASE NOTES", {}, "",
@@ -8900,6 +8903,7 @@ inline int GroupOf(const Setting& s)
     if (s.key && (!strcmp(s.key, "!roms_folder") || !strcmp(s.key, "!more_roms"))) return 6;
     if (s.key && !strcmp(s.key, "!setup")) return 6;
     if (s.key && !strncmp(s.key, "!settings_", 10) && strcmp(s.key, "!settings_folder")) return 6; // (EXPORT / IMPORT SETTINGS)
+    if (s.key && !strcmp(s.key, "!cover_key")) return 6;
     if (s.key && (!strcmp(s.key, "!folders") || !strcmp(s.key, "!states_folder") || !strcmp(s.key, "!cheats_folder") || !strcmp(s.key, "!settings_folder"))) return 6;
     if (!s.key) return !strcmp(s.name, "KEYS AND BUTTONS") ? 3 : !strcmp(s.name, "RELEASE NOTES") ? 8 : 7;
     if (!strncmp(s.key,"extra_",6)) return 9;
@@ -8937,7 +8941,7 @@ inline const char* SettingSynonyms(const char* key)
         { "list_lang", "language translate idioma sprache langue lingua" }, { "list_season", "christmas xmas snow winter december" },
         { "list_row_desc", "help text description explain" }, { "!shortcuts", "desktop icons shortcut" }, { "!forwarders", "home menu icons forwarder" },
         { "!saves_folder", "saves location sync dropbox onedrive syncthing cloud" }, { "!roms_folder", "roms games folder location where" },
-        { "!more_roms", "roms games folders" }, { "!setup", "first start wizard again reset" }, { "!folders", "tidy folders organise organize" },
+        { "!more_roms", "roms games folders" }, { "!cover_key", "box art cover artwork picture steamgriddb api key download" }, { "!setup", "first start wizard again reset" }, { "!folders", "tidy folders organise organize" },
         { "ui_size", "text size font big small zoom scale" },
         { "!settings_export", "backup copy transfer move devices export save" }, { "!settings_import", "backup copy transfer move devices import load restore" }, { "battle_buttons", "battle menu touch buttons" } };
     for (const auto& e : k)
@@ -9513,7 +9517,7 @@ inline std::string SettingsExportPath(const std::string& cfg)
 inline bool SettingPortable(const std::string& key, const std::string& value)
 {
     if (key.empty() || key[0] == '#' || value.empty()) return false;
-    if (key == "ra_user" || key == "ra_token" || key == "seen_version" || key.find("folder") != std::string::npos || key.find("roms") != std::string::npos) return false;
+    if (key == "ra_user" || key == "ra_token" || key == "seen_version" || key == "sgdb_key" || key.find("folder") != std::string::npos || key.find("roms") != std::string::npos) return false;
     if (key.find("token") != std::string::npos || key.find("steam") != std::string::npos || key.find("window") != std::string::npos) return false;
     return value.find('/') == std::string::npos && value.find('\\') == std::string::npos;
 }
