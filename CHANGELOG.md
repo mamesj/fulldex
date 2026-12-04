@@ -113,6 +113,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Phones: CONTROLS, BUTTON LOOK: the on-screen buttons as glass (as before), solid, or outlines only.
 - Companion, a party Pokemon: MOVE REMINDER lists the moves it could have learned by now and doesn't know; choosing one teaches it (into a free slot, or in place of the move you choose to forget). Outside battles.
 - Change Picture, FIND ARTWORK ONLINE: with your own free SteamGridDB key (Settings, Game List, COVER ART KEY, or steamgriddb-key.txt beside FullDex) the game's cover comes in by itself, square ones first; again for the next one. ROM hacks named with a version (Blaze Black 3.1) are looked up by their name alone. Without a key, the browser search as before.
+- Save editor in the companion: a party Pokémon's level, nature, shiny, IVs and EVs (its stats worked out again), an item's count and your money.
 
 ## FullDex 1.8 (26 November 2026)
 

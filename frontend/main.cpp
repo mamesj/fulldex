@@ -80,6 +80,7 @@
 #endif
 #include "companion_types.h"
 #include "companion_rom.h"
+#include "companion_edit.h" // (SAVE EDITOR)
 #include "companion_guides.h"
 #include "guide_translations.h"
 #include "companion_black_bosses.h" // (Pokemon Black's next gym/league teams)
@@ -6803,7 +6804,7 @@ int main(int argc, char** argv)
         M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
         M_STATES, M_SLOT_SAVE, M_SLOT_LOAD, M_SLOT_PREVIOUS, M_UNDO_LOAD, M_RETRY_BATTLE, M_AUTO_STATE, M_AUTO_RESUME, M_BUSY_FAST, M_MUSIC_JINGLES,
         M_KEY0=94000, M_KEY_LAYER=94900, M_KEY_SPACE, M_KEY_DEL, M_KEY_DONE, M_KEY_SYMBOLS, // (the keyboard's keys, Menu::keyGrid: SEARCH, the log in)
-        M_FLY0=96000, M_FREEFLIGHT=95990, M_CFORM0=97000, M_RELEARN0=99500, M_FORGET0=99600, M_CPARTY0=80000, M_CDEX0=81000, M_CITEM0=83000, M_RRESULT0=86000, M_SLOT0=90000, M_GUIDE0=91000, M_CGUIDE_GYM0=91100,
+        M_FLY0=96000, M_FREEFLIGHT=95990, M_CFORM0=97000, M_RELEARN0=99500, M_FORGET0=99600, M_EDIT0=99700, M_ITEMCOUNT=99780, M_MONEY=99781, M_CPARTY0=80000, M_CDEX0=81000, M_CITEM0=83000, M_RRESULT0=86000, M_SLOT0=90000, M_GUIDE0=91000, M_CGUIDE_GYM0=91100,
         M_BACKUP0 = 70000,
         M_CHEAT0 = 1000, // (M_CHEAT0 + i: cheat i, CHEATS)
         M_ACH0 = 30000,  // (M_ACH0 + i: achievement i, ACHIEVEMENTS)
@@ -8173,6 +8174,35 @@ int main(int argc, char** argv)
                             }
                         }
                     }
+                    {
+                        // SAVE EDITOR: its level, nature, whether it is shiny, IVs and EVs, each a picker.
+                        section("EDIT",Glass::I_SPARKLE);
+                        static std::vector<std::string> levels,ivs,natures;
+                        if(levels.empty())
+                        {
+                            for(int i=1;i<=100;i++)levels.push_back(std::to_string(i));
+                            for(int i=0;i<32;i++)ivs.push_back(std::to_string(i));
+                            for(const char* n:{"HARDY","LONELY","BRAVE","ADAMANT","NAUGHTY","BOLD","DOCILE","RELAXED","IMPISH","LAX","TIMID","HASTY","SERIOUS","JOLLY","NAIVE","MODEST","MILD","QUIET","BASHFUL","RASH","CALM","GENTLE","SASSY","CAREFUL","QUIRKY"})natures.push_back(n);
+                        }
+                        const char* editTip="This changes your game, as a cheat does. Not during a battle.";
+                        picker(M_EDIT0,"LEVEL",Glass::I_GAUGE,Menu::P_NONE,levels,mon.level-1,"Its level. Its experience goes to the start of that level and its stats are worked out again.",editTip);
+                        picker(M_EDIT0+1,"NATURE",Glass::I_SPARKLE,Menu::P_NONE,natures,mon.nature%25,"Its nature, which raises one stat and lowers another.",editTip);
+                        toggle(M_EDIT0+2,"SHINY",Glass::I_SPARKLE,Menu::P_NONE,Companion::MonShiny(mon.personality,mon.otId),"Whether it is shiny. Its gender and ability stay as they are.",editTip);
+                        add(M_EDIT0+3,"MAX IVS","");
+                        {MenuItem& it=menu.items.back();it.kind=Menu::K_LINK;it.icon=Glass::I_GAUGE;it.desc="Every IV to 31, the most.";it.tip=editTip;}
+                        for(int i=0;i<6;i++)
+                            picker(M_EDIT0+10+i,UiLang::F("{0} IV",{UiLang::Tr(statNames[i])}).c_str(),Glass::I_GAUGE,Menu::P_NONE,ivs,mon.iv[i],
+                                   "One of its IVs, 0 to 31. Its stats are worked out again.",editTip);
+                        for(int i=0;i<6;i++)
+                        {
+                            std::vector<std::string> evs;
+                            for(int v=0;v<=252;v+=4)evs.push_back(std::to_string(v));
+                            const int at=std::min(63,mon.ev[i]/4);
+                            evs[at]=std::to_string(mon.ev[i]); // (one that is not a step of 4 shown as it is)
+                            picker(M_EDIT0+20+i,UiLang::F("{0} EV",{UiLang::Tr(statNames[i])}).c_str(),Glass::I_GAUGE,Menu::P_NONE,evs,at,
+                                   "One of its EVs, 0 to 252 by fours, 510 at most in all. Its stats are worked out again.",editTip);
+                        }
+                    }
                     const int t1=companionMetadata.Type(mon.species,0),t2=companionMetadata.Type(mon.species,1);
                     if(CompanionTypes::Valid(t1))
                     {
@@ -8201,8 +8231,12 @@ int main(int argc, char** argv)
                 if (pockets > 0 && (companionPocket < 0 || companionPocket >= pockets)) companionPocket = 0;
                 std::vector<std::string> pocketNames;
                 for (const auto& pk : cv.pockets) pocketNames.push_back(pk.name);
+                if (cv.money >= 0)
+                    picker(M_MONEY, "MONEY", Glass::I_LOAD, Menu::P_NONE, { MoneyText(cv.money) }, 0,
+                           "Your money. Left and right go to the next amount: 0, 1,000, 5,000, 10,000, 50,000, 100,000, 500,000 or 999,999.",
+                           "This changes your game, as a cheat does. Not during a battle.");
                 picker(M_CPOCKET, "POCKET", Glass::I_LOAD, Menu::P_CBAG, pocketNames, companionPocket,
-                       "The pocket of your bag shown below. Tap a pocket to show it.", "View only: use items through the game.");
+                       "The pocket of your bag shown below. Tap a pocket to show it.", "Use items through the game. An item's page can change how many you have.");
                 const std::string pocketName = companionPocket >= 0 && companionPocket < pockets ? cv.pockets[companionPocket].name : std::string();
                 if (!pocketName.empty()) section(pocketName.c_str(), Glass::I_LOAD);
                 for (const auto& item : companionSnapshot.items)
@@ -8254,7 +8288,18 @@ int main(int argc, char** argv)
                 };
                 section("ITEM",Glass::I_LOAD);
                 row(b.name,"");
-                row("IN YOUR BAG",std::to_string(b.quantity));
+                {
+                    // (SAVE EDITOR: how many, a picker, but for key items and machines.)
+                    int firstPocket=-1,firstCount=0;
+                    for(const auto& item:companionSnapshot.items)if(item.id==companionItem){firstPocket=item.pocket;firstCount=item.quantity;break;}
+                    if(firstPocket>=0&&firstPocket!=1&&firstPocket!=2)
+                    {
+                        picker(M_ITEMCOUNT,"IN YOUR BAG",Glass::I_LOAD,Menu::P_CITEM,{std::to_string(firstCount)},0,
+                               "How many you have. Left and right change it, from 1 to 999.","This changes your game, as a cheat does. Not during a battle.");
+                        menu.items.back().noArt=true;
+                    }
+                    else row("IN YOUR BAG",std::to_string(b.quantity));
+                }
                 for(int h:b.heldBy)
                 {
                     const auto& mon=companionSnapshot.party[h];
@@ -9463,6 +9508,41 @@ int main(int argc, char** argv)
         toast = msg;
         toastUntil = frame + 120;
     };
+    // SAVE EDITOR (COMPANION): the game's memory, read and written as the Pokemon Center does.
+    auto ramRead=[&](uint32_t at,void* out,size_t count){if(!Companion::MainRange(at,count)||!nds->MainRAM)return false;const size_t o=at-0x02000000;if(o+count>(size_t)nds->MainRAMMask+1)return false;memcpy(out,nds->MainRAM+o,count);return true;};
+    auto ramWrite=[&](uint32_t at,const void* in,size_t count){if(!Companion::MainRange(at,count)||!nds->MainRAM)return false;const size_t o=at-0x02000000;if(o+count>(size_t)nds->MainRAMMask+1)return false;memcpy(nds->MainRAM+o,in,count);return true;};
+    auto inBattle=[&](){for(size_t i=1;i<companionSnapshot.battlers.size();i++)if(companionSnapshot.battlers[i].species>0)return true;return false;};
+    // One change to the party Pokemon at index (k: 0 its level, 1 its nature, 2 shiny, 3 every IV to 31,
+    // 10-15 an IV, 20-25 an EV), a step either way (dir; 0 turns SHINY over); an EDIT_ result.
+    auto applyMonEdit=[&](int index,int k,int dir)->int{
+        if(index<0||index>=(int)companionSnapshot.party.size())return Companion::EDIT_BAD;
+        const Companion::Mon mon=companionSnapshot.party[index];
+        const int step=dir<0?-1:1;
+        Companion::MonEdit e;
+        if(k==0)e.level=(mon.level-1+step+100)%100+1;
+        else if(k==1)e.nature=(mon.nature+step+25)%25;
+        else if(k==2)e.shiny=dir==0?!Companion::MonShiny(mon.personality,mon.otId):dir>0;
+        else if(k==3)e.maxIvs=true;
+        else if(k>=10&&k<16){e.iv=k-10;e.ivValue=(mon.iv[e.iv]+step+32)%32;}
+        else if(k>=20&&k<26){e.ev=k-20;const int v=mon.ev[e.ev];int n=step>0?(v/4+1)*4:(v%4?v/4*4:v-4);if(n>252)n=0;if(n<0)n=252;e.evValue=n;}
+        else return Companion::EDIT_BAD;
+        const auto bases=Companion::BasesFor(companionMetadata.personal,companionMetadata.gen5,mon.species,mon.form);
+        const int growth=companionMetadata.Stats(mon.species).growth;
+        int result=Companion::EDIT_BAD;
+        Companion::EditPartyMon(companionProfile,companionSnapshot.heartGoldSave,companionSnapshot.saveBase,ramRead,ramWrite,mon.slot,
+            [&](uint8_t* raw,size_t n){result=Companion::EditMon(raw,n,companionMetadata.gen5,bases,growth,e);return result==Companion::EDIT_OK;});
+        fprintf(stderr,"[save editor] party %d change %d: %s\n",index,k,Companion::EditMessage(result));
+        readCompanion(true);
+        return result;
+    };
+    // The money a step either way through 0, 1,000, 5,000 ... 999,999; a bag item's count a step (1 to
+    // 9 by one, then tens, then 999).
+    auto stepMoney=[](int64_t m,int dir){static const int64_t to[]={0,1000,5000,10000,50000,100000,500000,999999};
+        if(dir<0){for(int i=7;i>=0;i--)if(to[i]<m)return to[i];return to[7];}
+        for(int i=0;i<8;i++)if(to[i]>m)return to[i];return to[0];};
+    auto stepCount=[](int n,int dir){
+        if(dir<0)return n<=1?999:n<=10?n-1:n==999?990:n%10?n/10*10:n-10;
+        return n<10?n+1:n<990?(n/10+1)*10:n<999?999:1;};
     // Achievement celebrations: the unlock banners, one at a time, about four seconds each.
     // (achievements.cpp queues them; the test hook makes one for the pictures.)
     Achievements::Unlock celebrateNow;
@@ -12432,6 +12512,30 @@ int main(int argc, char** argv)
                     goPage(PAGE_CMON,-1);
                     hit=-1;
                 }
+            }
+            if(id>=M_EDIT0 && id<M_EDIT0+30 && (id!=M_EDIT0+3 || dir==0))
+            {
+                if(inBattle())say("NOT DURING A BATTLE");
+                else{const int r=applyMonEdit(companionMon,id-M_EDIT0,dir);if(r!=Companion::EDIT_OK)say(Companion::EditMessage(r));else if(id==M_EDIT0+3)say("EVERY IV AT 31");}
+                goPage(PAGE_CMON,id);hit=-1;
+            }
+            if(id==M_ITEMCOUNT || id==M_MONEY)
+            {
+                if(inBattle())say("NOT DURING A BATTLE");
+                else if(id==M_MONEY)
+                {
+                    const bool ok=companionSnapshot.money>=0&&Companion::SetMoney(companionProfile,companionSnapshot.heartGoldSave,companionSnapshot.saveBase,ramWrite,(uint32_t)stepMoney(companionSnapshot.money,dir));
+                    if(!ok)say("COULD NOT CHANGE IT");
+                    readCompanion(true);
+                }
+                else
+                {
+                    int count=-1;for(const auto& item:companionSnapshot.items)if(item.id==companionItem){count=item.quantity;break;}
+                    const bool ok=count>0&&Companion::SetItemCount(companionProfile,companionSnapshot.heartGoldSave,companionSnapshot.saveBase,ramRead,ramWrite,companionItem,stepCount(count,dir));
+                    if(!ok)say("COULD NOT CHANGE IT");
+                    readCompanion(true);
+                }
+                goPage(menuPage,id);hit=-1;
             }
             if(id>=M_CFORM0 && id<M_CFORM0+2048 && dir==0)
             {companionSpecies=id-M_CFORM0;companionDexMoves=false;goPage(PAGE_CDEXDETAIL,-1);hit=-1;}
@@ -16964,6 +17068,29 @@ int main(int argc, char** argv)
             readCompanion(true);
             const auto& after=companionSnapshot.party[0];
             fprintf(stderr,"[test relearn] move %d ok %d; now %d %d %d %d pp %d %d %d %d, bad slots %d\n",move,ok?1:0,after.moves[0],after.moves[1],after.moves[2],after.moves[3],after.pp[0],after.pp[1],after.pp[2],after.pp[3],companionSnapshot.invalidSlots);
+        }
+        if (const char* te = getenv("SSR_TEST_EDIT"); te && !companionSnapshot.party.empty())
+        {
+            // (Tests: "frame,change,dir;..." each a SAVE EDITOR change to the first Pokemon (100: the money,
+            // 101: the bag's first item), its state before and after.)
+            auto show=[&](const char* when){const auto& m=companionSnapshot.party[0];
+                fprintf(stderr,"[test edit] %s: species %d lv %d exp %u nature %d shiny %d hp %d/%d stats %d %d %d %d %d %d iv %d %d %d %d %d %d ev %d %d %d %d %d %d money %lld item %d x%d bad %d\n",when,m.species,m.level,m.experience,m.nature,
+                    Companion::MonShiny(m.personality,m.otId)?1:0,m.hp,m.maxHp,m.stats[0],m.stats[1],m.stats[2],m.stats[3],m.stats[4],m.stats[5],m.iv[0],m.iv[1],m.iv[2],m.iv[3],m.iv[4],m.iv[5],
+                    m.ev[0],m.ev[1],m.ev[2],m.ev[3],m.ev[4],m.ev[5],(long long)companionSnapshot.money,companionSnapshot.items.empty()?0:companionSnapshot.items[0].id,companionSnapshot.items.empty()?0:companionSnapshot.items[0].quantity,companionSnapshot.invalidSlots);};
+            for(const char* s=te;s&&*s;)
+            {
+                int f=0,k=0,d=0;
+                if(sscanf(s,"%d,%d,%d",&f,&k,&d)==3&&testPcFrames==(uint32_t)f)
+                {
+                    show("before");
+                    if(k==100)Companion::SetMoney(companionProfile,companionSnapshot.heartGoldSave,companionSnapshot.saveBase,ramWrite,(uint32_t)stepMoney(companionSnapshot.money,d));
+                    else if(k==101&&!companionSnapshot.items.empty())Companion::SetItemCount(companionProfile,companionSnapshot.heartGoldSave,companionSnapshot.saveBase,ramRead,ramWrite,companionSnapshot.items[0].id,stepCount(companionSnapshot.items[0].quantity,d));
+                    else fprintf(stderr,"[test edit] change %d dir %d: %s\n",k,d,Companion::EditMessage(applyMonEdit(0,k,d)));
+                    readCompanion(true);
+                    show("after");
+                }
+                s=strchr(s,';');if(s)s++;
+            }
         }
         if (shinyHunt.TakeFound())
         {
