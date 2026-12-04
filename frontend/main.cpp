@@ -7934,7 +7934,7 @@ int main(int argc, char** argv)
                         ? UiLang::F("Your party, bag and map in a web browser on a phone or another computer on the same Wi-Fi. Open {0}.", { WebCompanion::Address() })
                         : UiLang::Tr("Your party, bag and map in a web browser on a phone or another computer on the same Wi-Fi. Turn it on to see the address to open.");
                     toggle(M_WEB_COMPANION, "WEB COMPANION", Glass::I_GLOBE, Menu::P_NONE, cfg.webCompanion, webDesc.c_str(),
-                           "The page can see your game, not change it. Your computer may ask whether FullDex can use the network.");
+                           "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.");
                 }
                 toggle(M_LIVE_GLASS, "FROSTED GLASS", Glass::I_SPARKLE, Menu::P_NONE, cfg.liveGlass,
                        "Blur the game behind the HUD, the status bar and the Companion Window. Off: dark glass, which keeps the game's frame rate.",

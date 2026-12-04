@@ -1736,7 +1736,8 @@
       "TYPE 2": "TIPO 2",
       "ATTACKS": "ATAQUES",
       "Left and right change it.": "Izquierda y derecha lo cambian.",
-      "GENERAL": "GENERAL"
+      "GENERAL": "GENERAL",
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "La página puede ver tu partida, no cambiarla. Tu ordenador puede preguntar si FullDex puede usar la red, y Chrome en un móvil si puede conectarse a dispositivos cercanos: acepta ambas."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3474,7 +3475,8 @@
       "TYPE 2": "TIPO 2",
       "ATTACKS": "ATTACCHI",
       "Left and right change it.": "Sinistra e destra lo cambiano.",
-      "GENERAL": "GENERALE"
+      "GENERAL": "GENERALE",
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "La pagina può vedere la tua partita, non modificarla. Il computer potrebbe chiedere se FullDex può usare la rete, e Chrome su un telefono se può connettersi ai dispositivi vicini: accetta entrambe."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5212,7 +5214,8 @@
       "TYPE 2": "TYPE 2",
       "ATTACKS": "ATTAQUES",
       "Left and right change it.": "Gauche et droite le changent.",
-      "GENERAL": "GÉNÉRAL"
+      "GENERAL": "GÉNÉRAL",
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "La page peut voir ta partie, pas la modifier. Ton ordinateur peut demander si FullDex peut utiliser le réseau, et Chrome sur un téléphone s'il peut se connecter aux appareils à proximité : accepte les deux."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6950,7 +6953,8 @@
       "TYPE 2": "TYP 2",
       "ATTACKS": "ANGRIFFE",
       "Left and right change it.": "Links und rechts ändern es.",
-      "GENERAL": "ALLGEMEIN"
+      "GENERAL": "ALLGEMEIN",
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "Die Seite kann dein Spiel sehen, aber nicht ändern. Dein Computer fragt vielleicht, ob FullDex das Netzwerk nutzen darf, und Chrome auf einem Handy, ob es sich mit Geräten in der Nähe verbinden darf: Erlaube beides."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8688,7 +8692,8 @@
       "TYPE 2": "タイプ2",
       "ATTACKS": "わざのタイプ",
       "Left and right change it.": "左右で変えられます。",
-      "GENERAL": "一般"
+      "GENERAL": "一般",
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "このページはゲームを見るだけで、変更はしません。パソコンが FullDex のネットワーク使用を、スマホの Chrome が付近のデバイスへの接続を確認することがあります。どちらも許可してください。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10426,7 +10431,8 @@
       "TYPE 2": "타입 2",
       "ATTACKS": "공격",
       "Left and right change it.": "왼쪽과 오른쪽으로 바꿉니다.",
-      "GENERAL": "일반"
+      "GENERAL": "일반",
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "이 페이지는 게임을 볼 수만 있고 바꾸지는 않습니다. 컴퓨터가 FullDex의 네트워크 사용을, 휴대폰의 Chrome이 주변 기기 연결을 물어볼 수 있습니다. 둘 다 허용하세요."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12164,7 +12170,8 @@
       "TYPE 2": "TIPO 2",
       "ATTACKS": "ATAQUES",
       "Left and right change it.": "Esquerda e direita mudam.",
-      "GENERAL": "GERAL"
+      "GENERAL": "GERAL",
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "A página pode ver o seu jogo, não alterá-lo. O computador pode perguntar se o FullDex pode usar a rede, e o Chrome num telemóvel se pode ligar-se a dispositivos próximos: aceite ambos."
     }
   }
 }

@@ -62,7 +62,7 @@ section{padding:8px 16px}h2{font-size:13px;letter-spacing:.06em;text-transform:u
 .types{display:flex;gap:4px;margin-top:4px}.t{font-size:11px;padding:1px 7px;border-radius:6px;color:#fff}
 .moves{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}.mv{font-size:12px;border-radius:6px;padding:3px 6px;background:#0b0f15;border-left:3px solid #666;display:flex;justify-content:space-between}
 .mv span{color:var(--dim)}.status{font-size:11px;background:#e5534b;color:#fff;border-radius:5px;padding:0 5px;margin-left:6px}
-.map{position:relative;display:inline-block;max-width:100%}.map img{display:block;width:min(100%,520px);image-rendering:pixelated;border-radius:10px}
+.map{position:relative;display:block;width:min(100%,520px)}.map img{display:block;width:100%;image-rendering:pixelated;border-radius:10px}
 .dot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#e5534b;border:2px solid #fff;box-shadow:0 0 0 3px rgba(229,83,75,.35)}
 .pocket{margin-bottom:8px}.pocket .pn{font-weight:600;margin-bottom:4px}.row{display:flex;justify-content:space-between;font-size:13px;padding:2px 0;border-bottom:1px solid var(--line)}
 .row span{color:var(--dim)}.line{font-size:13px;padding:2px 0}#state{color:var(--dim);padding:0 16px;font-size:13px}

@@ -120,6 +120,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Settings: Language, Sound and Shortcuts (one option each) are now one General group, so every group fits on the screen without scrolling
 - Hub: taller rows, and the preview shows each one's icon and how it stands under its text
 - GBA Link Cable: games listed by the names the game list uses (FireRed, Monomyth)
+- Web companion: the map fills the width on a phone; its description says Chrome on a phone asks to connect to nearby devices
 
 ## FullDex 1.8 (26 November 2026)
 
