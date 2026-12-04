@@ -56,6 +56,9 @@
 #include <sys/wait.h>
 #include <cerrno>
 #include <unistd.h>
+#if defined(__APPLE__)
+extern char** environ; // (macOS: unistd.h does not declare it; EnvWith reads it)
+#endif
 #include <climits>
 #endif
 #include "launcher.h"
