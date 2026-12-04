@@ -26,6 +26,7 @@ struct SavesState
     size_t dsBytes = 524288; // Named DS hacks may expand their cartridge flash.
     size_t want = 0;        // the save's size when not a DS or GBA game's (a 3DS game's: X and Y 405 KB, Omega Ruby and Alpha Sapphire 472 KB, Ultra Sun and Ultra Moon 435 KB)
     std::string deleted;    // the slot deleted last (kept as <slot>.deleted until Undo Delete)
+    std::string gameSave;   // a 3DS game's own save (its folder's data/user/savedata/<title id>/main), "" for the others
     std::string request;    // for the platform: "#folder:<dir>", "#play:<state>", "#replay" ("" nothing)
     std::string msg;        // what the last thing done here came to
     std::string playAnyway; // a ROM played once more without the save check (Play Anyway)
@@ -207,6 +208,14 @@ inline void SavesFor(const Game& g, const std::string& save)
     if (s.rom != g.rom || s.save != save) { s.deleted.clear(); for (long long& t : s.thumbAt) t = -1; s.healthAt = -2; s.linkAt = -2; }
     s.rom = g.rom; s.name = ShortName(g); s.save = save; s.cloudKey = HubSavePath(g); s.ds = g.platform == DS; s.dsBytes = DsSaveBytes(g); s.want = g.platform == N3DS ? (g.code == "EKJA" || g.code == "EK2A" ? 0x65600 : g.code == "A2AA" || g.code == "A2BA" ? 0x6CC00 : 0x76000) : 0;
     s.link = g.platform == DS && (g.code.rfind("IRE", 0) == 0 || g.code.rfind("IRD", 0) == 0);
+    s.gameSave.clear();
+    if (g.platform == N3DS && !g.folder.empty())
+    {
+        static const char* const ids[][2] = { { "EKJA", "0004000000055D00" }, { "EK2A", "0004000000055E00" }, { "ECRA", "000400000011C400" },
+                                             { "ECLA", "000400000011C500" }, { "A2AA", "00040000001B5000" }, { "A2BA", "00040000001B5100" } };
+        for (const auto& id : ids)
+            if (g.code == id[0]) s.gameSave = g.folder + "/data/user/savedata/" + id[1] + "/main";
+    }
 }
 // Manage Saves chosen in a game's menu: its page.
 inline void OpenSaves(const Game& g, const std::string& save)
@@ -638,6 +647,13 @@ inline void SavesPick(const std::string& pick)
         if (SavesBackUp(s.save).empty()) { close(); SavesSay("Not deleted: it could not be backed up first."); return; }
         fs::remove(fs::u8path(s.save), ec);
         if (ec) { close(); SavesSay("Not deleted: " + ec.message() + "."); return; }
+        // (A 3DS game keeps its own copy, which the next start would have brought back as the newer one (Discord, a new
+        // game in Omega Ruby and Y): set aside beside it too, as main.deleted.)
+        if (!s.gameSave.empty() && fs::exists(fs::u8path(s.gameSave), ec))
+        {
+            fs::rename(fs::u8path(s.gameSave), fs::u8path(s.gameSave + ".deleted"), ec);
+            fprintf(stderr, "[launcher] the game's own save set aside: %s.deleted%s\n", s.gameSave.c_str(), ec ? (" (" + ec.message() + ")").c_str() : "");
+        }
         fprintf(stderr, "[launcher] deleted %s (backed up first)\n", s.save.c_str());
         close();
         SavesSay("Save deleted. It is in the backups if you want it back.");
