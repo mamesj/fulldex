@@ -4834,6 +4834,7 @@ struct App
         g.icon = -1;
         g.tall = false;
         g.slotGrid = false;
+        g.keyGrid = false; // (SEARCH POKEDEX's keyboard: only on its own page, not left on the next one)
         g.title.clear();
         g.note.clear();
         g.headerNote.clear();
@@ -7063,6 +7064,15 @@ struct App
             if (l.what == "quit" && down)
             {
                 quit = true;
+                l.done = 2;
+            }
+            if (l.what == "page" && down && core)
+            {
+                // (Tests: "page <frame> <number>": the pause menu opened on that page (its place in PausePage), for pictures.)
+                if (!paused) OpenPause();
+                pausePage = (PausePage)atoi(l.arg.c_str());
+                BuildPause();
+                pause.selected = 0;
                 l.done = 2;
             }
         }
