@@ -4174,13 +4174,10 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 else note = err;
             }
             // (Tests: SSR_TEST_COVER=a game code, its cover looked for once at the start.)
-            static bool testCover = false;
-            if (const char* tc = getenv("SSR_TEST_COVER"); tc && !testCover)
-            {
-                testCover = true;
+            static int testCover = 0; // (tried each pass until the game is listed under that name: a hack's name comes a moment after)
+            if (const char* tc = getenv("SSR_TEST_COVER"); tc && testCover >= 0 && testCover++ < 400)
                 for (const auto& g : games)
-                    if (g.code == tc || Launcher::ShortName(g) == tc) { StartCover(g.rom, Launcher::ShortName(g), CoverArt::Key(Launcher::ConfigValue(fo.cfg, "sgdb_key"), fo.dir)); break; }
-            }
+                    if (g.code == tc || Launcher::ShortName(g) == tc) { StartCover(g.rom, Launcher::ShortName(g), CoverArt::Key(Launcher::ConfigValue(fo.cfg, "sgdb_key"), fo.dir)); testCover = -1; break; }
         }
         Launcher::DrawSnowFlakes(canvas); // (CHRISTMAS SNOW: falling, behind whatever is drawn)
         SDL_SetRenderDrawColor(renderer, 16, 16, 16, 255);

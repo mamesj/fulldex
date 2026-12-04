@@ -77,8 +77,36 @@ inline bool Get(const std::string& url, const std::string& key, std::string& bod
 }
 // The pick'th cover (counting round) for a game called name: its picture's bytes (PNG or JPG), and how
 // many there are. False with a message for the player.
-inline bool Find(const std::string& name, const std::string& key, int pick, std::string& image, int& total, std::string& error)
+// The name to search with: without brackets ("(Full)") and version numbers ("1.3.0", "v2").
+inline std::string SearchName(const std::string& in)
 {
+    std::string s, out;
+    int depth = 0;
+    for (char c : in)
+    {
+        if (c == '(' || c == '[') depth++;
+        else if ((c == ')' || c == ']') && depth) depth--;
+        else if (!depth) s += c;
+    }
+    size_t at = 0;
+    while (at < s.size())
+    {
+        while (at < s.size() && s[at] == ' ') at++;
+        size_t end = s.find(' ', at);
+        if (end == std::string::npos) end = s.size();
+        const std::string w = s.substr(at, end - at);
+        bool version = !w.empty();
+        for (size_t i = 0; i < w.size(); i++)
+            if (!(isdigit((unsigned char)w[i]) || w[i] == '.' || (i == 0 && (w[i] == 'v' || w[i] == 'V') && w.size() > 1))) version = false;
+        if (w.find('.') == std::string::npos && !(w.size() > 1 && (w[0] == 'v' || w[0] == 'V'))) version = false; // ("2" in "Volt White 2" is a name)
+        if (!w.empty() && !version) out += (out.empty() ? "" : " ") + w;
+        at = end;
+    }
+    return out.empty() ? Trim(in) : out;
+}
+inline bool Find(const std::string& rawName, const std::string& key, int pick, std::string& image, int& total, std::string& error)
+{
+    const std::string name = SearchName(rawName);
     const std::string api = "https://www.steamgriddb.com/api/v2";
     std::string body, err;
     int status = 0;
