@@ -40,6 +40,7 @@
 #include "switch_forwarder.h"
 #ifdef SSR_UPDATER
 #include "updater.h"
+#include "cover_art.h"
 #endif
 #endif
 #ifdef SSR_PC_ART
@@ -320,6 +321,7 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
         keysMenu.items.push_back({ "BACK", "" });
     };
     std::string note;
+    int coverKeyShown = -1; // (COVER ART KEY's row: ADD or SET; -1 to look again)
     int shown = 0;
 #ifdef SSR_ALL_GAMES
     bool installIcons = false; // (HOME MENU ICONS chosen: done after INSTALLING is on the screen)
@@ -356,6 +358,7 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
             if (page.selected < (int)page.items.size() && !page.items[page.selected].values.empty()) page.items[page.selected].values[0].second = said;
             return;
         }
+        if (key && !strcmp(key, "!cover_key")) { guide = false; Launcher::GlassFocus& K = Launcher::Focus(); K.kbFor = 8; K.text = Launcher::ConfigValue(cfgPath, "sgdb_key"); K.dialog = 3; K.drow = 0; kbLayer = 0; kbBuild(); return; }
         if (key && !strcmp(key, "!search")) { guide = false; Launcher::GlassFocus& K = Launcher::Focus(); K.kbFor = 7; K.text = Launcher::SettingsQuery(); K.dialog = 3; K.drow = 0; kbLayer = 0; kbBuild(); return; }
         if (key && !strcmp(key, "!releases")) { page.items[page.selected].values[0].second = "PHONE OR PC"; return; } // (No browser here: the release page is for another device.)
         if (key && !strcmp(key, "!keys"))
@@ -633,6 +636,7 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                 F.dialog = 0; kb.open = false;
                 // (SEARCH SETTINGS' keyboard, done or not: back to the settings, on what was found.)
                 if (F.kbFor == 7) { F.kbFor = 0; guide = true; page.Open(cfgPath); if (!Launcher::SettingsQuery().empty()) page.Search(Launcher::SettingsQuery()); }
+                if (F.kbFor == 8) { F.kbFor = 0; guide = true; } // (COVER ART KEY: back to the settings)
             };
             // The glass launcher by touch: what a tap lands on is chosen and used, as A would (a tap on a
             // game that is not the chosen one only chooses it); a tap beside the menu or a dialog closes it.
@@ -686,6 +690,16 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                 };
                 auto save = [&]() {
                     std::string name = F.text;
+                    if (F.kbFor == 8)
+                    {
+                        // (COVER ART KEY: kept in the settings, never in an export.)
+                        const std::string k = CoverArt::Trim(name);
+                        SetConfigValues(cfgPath, { { "sgdb_key", k } });
+                        note = k.empty() ? "COVER ART KEY REMOVED" : "COVER ART KEY SAVED";
+                        coverKeyShown = -1;
+                        closeDialog();
+                        return;
+                    }
                     if (F.kbFor == 7)
                     {
                         while (!name.empty() && name.back() == ' ') name.pop_back();
@@ -801,7 +815,13 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                             F.dialog = 7;
                             F.drow = 0;
                         }
-                        else if (F.drow == 1) note = "FIND ARTWORK ON YOUR PHONE OR PC";
+                        else if (F.drow == 1)
+                        {
+                            // (With a COVER ART KEY: the cover from SteamGridDB, brought in by itself; again for the next one.)
+                            const std::string ckey = CoverArt::Key(Launcher::ConfigValue(cfgPath, "sgdb_key"), home);
+                            if (ckey.empty()) note = "FIND ARTWORK ON YOUR PHONE OR PC";
+                            else { CoverArt::Start(rom, Launcher::ShortName(games[selected]), ckey); closeDialog(); note = "LOOKING ON STEAMGRIDDB"; }
+                        }
                         else if (F.drow == 2 || F.drow == 3)
                         {
                             const bool ok = Launcher::SetPair(home + "/fulldex-art.txt", rom, F.drow == 2 ? "placeholder" : "");
@@ -1201,6 +1221,22 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
             {
                 setKey.clear();
                 FillUpdateStatus(pageUpdateWork);
+                // (FIND ARTWORK ONLINE's answer: the cover kept as the game's picture, as an imported one is.)
+                CoverArt::Answer ca;
+                if (CoverArt::Take(ca))
+                {
+                    std::string error;
+                    const std::string tmp = home + "/steamgriddb-cover.tmp";
+                    if (ca.ok)
+                        if (FILE* f = fopen(tmp.c_str(), "wb")) { fwrite(ca.image.data(), 1, ca.image.size(), f); fclose(f); }
+                    if (!ca.ok) note = ca.error;
+                    else if (!Launcher::ImportArt(ca.rom, home, tmp, error)) note = error;
+                    else { refresh(selected); note = UiLang::F("COVER {0} OF {1} FROM STEAMGRIDDB: FIND IT AGAIN FOR ANOTHER", { std::to_string(ca.index + 1), std::to_string(ca.total) }); }
+                    remove(tmp.c_str());
+                }
+                if (coverKeyShown < 0) coverKeyShown = !CoverArt::Key(Launcher::ConfigValue(cfgPath, "sgdb_key"), home).empty();
+                for (auto& it : page.items)
+                    if (it.key && !strcmp(it.key, "!cover_key") && !it.values.empty()) it.values[0].second = coverKeyShown ? "SET" : "ADD";
                 // (The blurred background follows the chosen game once it has stayed on it 0.4 s.)
                 static int bgSel = -2;
                 static u64 bgSince = 0;

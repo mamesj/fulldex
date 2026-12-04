@@ -6,7 +6,10 @@
 #include "net_http.h"
 #include <cctype>
 #include <cstdio>
+#include <map>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace CoverArt
@@ -23,7 +26,9 @@ inline std::string Key(const std::string& setting, const std::string& folder)
 {
     std::string k = Trim(setting);
     if (!k.empty()) return k;
-    if (FILE* f = fopen((folder + "/steamgriddb-key.txt").c_str(), "rb"))
+    FILE* f = fopen((folder + "/steamgriddb-key.txt").c_str(), "rb");
+    if (!f) f = fopen((folder + "/SteamGridDB-key.txt").c_str(), "rb"); // (as the settings write it)
+    if (f)
     {
         char buf[256] = {};
         const size_t n = fread(buf, 1, sizeof buf - 1, f);
@@ -131,6 +136,36 @@ inline bool Find(const std::string& rawName, const std::string& key, int pick, s
     total = (int)urls.size();
     const std::string& url = urls[(size_t)(pick % total)];
     if (!Get(url, "", image, err, status) || status != 200 || image.size() < 64) { error = "THE COVER COULD NOT BE DOWNLOADED"; return false; }
+    return true;
+}
+// The search on its own thread (the list keeps drawing): Start it, then Take its answer once, each pass.
+struct Answer { bool ok = false; std::string rom, image, error; int index = 0, total = 0; };
+struct JobState { std::mutex m; bool busy = false, done = false; Answer a; std::map<std::string, int> next; };
+inline JobState& Job() { static JobState j; return j; }
+inline void Start(const std::string& rom, const std::string& name, const std::string& key)
+{
+    JobState& j = Job();
+    std::lock_guard<std::mutex> lock(j.m);
+    if (j.busy) return;
+    j.busy = true; j.done = false;
+    const int pick = j.next[rom]++;
+    fprintf(stderr, "[cover] looking for %s (%d)\n", name.c_str(), pick);
+    std::thread([rom, name, key, pick]() {
+        Answer a;
+        a.rom = rom;
+        a.ok = Find(name, key, pick, a.image, a.total, a.error);
+        a.index = a.total ? pick % a.total : 0;
+        JobState& j = Job();
+        std::lock_guard<std::mutex> lock(j.m);
+        j.a = std::move(a); j.done = true;
+    }).detach();
+}
+inline bool Take(Answer& out)
+{
+    JobState& j = Job();
+    std::lock_guard<std::mutex> lock(j.m);
+    if (!j.done) return false;
+    out = std::move(j.a); j.a = Answer(); j.done = false; j.busy = false;
     return true;
 }
 } // namespace CoverArt

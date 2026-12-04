@@ -62,33 +62,6 @@
 #include "grid_scroll.h"
 #include "achievements.h"
 #include "cover_art.h"
-#include <map>
-#include <mutex>
-#include <thread>
-// (FIND ARTWORK ONLINE with a key: the search runs on its own thread; the list takes its result in.)
-namespace
-{
-std::mutex coverM;
-bool coverBusy = false, coverDone = false, coverOk = false;
-std::string coverRom, coverErr, coverImage;
-int coverIndex = 0, coverTotal = 0;
-std::map<std::string, int> coverNext;
-void StartCover(const std::string& rom, const std::string& name, const std::string& key)
-{
-    std::lock_guard<std::mutex> lock(coverM);
-    if (coverBusy) return;
-    coverBusy = true; coverDone = false; coverRom = rom;
-    const int pick = coverNext[rom]++;
-    fprintf(stderr, "[cover] looking for %s (%d)\n", name.c_str(), pick);
-    std::thread([name, key, pick]() {
-        std::string image, error;
-        int total = 0;
-        const bool ok = CoverArt::Find(name, key, pick, image, total, error);
-        std::lock_guard<std::mutex> lock(coverM);
-        coverOk = ok; coverErr = error; coverImage = std::move(image); coverTotal = total; coverIndex = total ? pick % total : 0; coverDone = true;
-    }).detach();
-}
-}
 #include "ssr_os.h"
 #ifdef SSR_IOS
 #include "ios_orient.h"
@@ -2516,7 +2489,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 const std::string ckey = CoverArt::Key(Launcher::ConfigValue(fo.cfg, "sgdb_key"), fo.dir);
                 if (!ckey.empty())
                 {
-                    StartCover(rom, Launcher::ShortName(games[selected]), ckey);
+                    CoverArt::Start(rom, Launcher::ShortName(games[selected]), ckey);
                     dialogClose();
                     note = "LOOKING ON STEAMGRIDDB";
                     return;
@@ -4155,29 +4128,25 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
 #endif
         {
             // (FIND ARTWORK ONLINE's answer: the cover kept as the game's picture, as an imported one is.)
-            std::string rom, image, err; bool done = false, ok = false; int idx = 0, total = 0;
+            CoverArt::Answer ca;
+            if (CoverArt::Take(ca))
             {
-                std::lock_guard<std::mutex> lock(coverM);
-                if (coverDone) { done = true; ok = coverOk; rom = coverRom; image.swap(coverImage); err = coverErr; idx = coverIndex; total = coverTotal; coverDone = false; coverBusy = false; }
-            }
-            if (done)
-            {
-                fprintf(stderr, "[cover] %s: %s\n", rom.c_str(), ok ? "found" : err.c_str());
-                if (ok)
+                fprintf(stderr, "[cover] %s: %s\n", ca.rom.c_str(), ca.ok ? "found" : ca.error.c_str());
+                if (ca.ok)
                 {
                     const std::string tmp = fo.settings + "/steamgriddb-cover.tmp";
-                    if (FILE* f = fopen(tmp.c_str(), "wb")) { fwrite(image.data(), 1, image.size(), f); fclose(f); }
-                    importPicture(rom, tmp);
+                    if (FILE* f = fopen(tmp.c_str(), "wb")) { fwrite(ca.image.data(), 1, ca.image.size(), f); fclose(f); }
+                    importPicture(ca.rom, tmp);
                     remove(tmp.c_str());
-                    if (note == "PICTURE CHANGED") note = UiLang::F("COVER {0} OF {1} FROM STEAMGRIDDB: FIND IT AGAIN FOR ANOTHER", { std::to_string(idx + 1), std::to_string(total) });
+                    if (note == "PICTURE CHANGED") note = UiLang::F("COVER {0} OF {1} FROM STEAMGRIDDB: FIND IT AGAIN FOR ANOTHER", { std::to_string(ca.index + 1), std::to_string(ca.total) });
                 }
-                else note = err;
+                else note = ca.error;
             }
             // (Tests: SSR_TEST_COVER=a game code, its cover looked for once at the start.)
             static int testCover = 0; // (tried each pass until the game is listed under that name: a hack's name comes a moment after)
             if (const char* tc = getenv("SSR_TEST_COVER"); tc && testCover >= 0 && testCover++ < 400)
                 for (const auto& g : games)
-                    if (g.code == tc || Launcher::ShortName(g) == tc) { StartCover(g.rom, Launcher::ShortName(g), CoverArt::Key(Launcher::ConfigValue(fo.cfg, "sgdb_key"), fo.dir)); testCover = -1; break; }
+                    if (g.code == tc || Launcher::ShortName(g) == tc) { CoverArt::Start(g.rom, Launcher::ShortName(g), CoverArt::Key(Launcher::ConfigValue(fo.cfg, "sgdb_key"), fo.dir)); testCover = -1; break; }
         }
         Launcher::DrawSnowFlakes(canvas); // (CHRISTMAS SNOW: falling, behind whatever is drawn)
         SDL_SetRenderDrawColor(renderer, 16, 16, 16, 255);
