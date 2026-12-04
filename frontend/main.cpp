@@ -7575,7 +7575,7 @@ int main(int argc, char** argv)
                 noted("SHINY FOUND",Cheats::Fit(companionMetadata.Species(shinyHunt.Found()),18)+"  \xC2\xB7  "+std::to_string(shinyHunt.FoundAt()),
                       "The shiny you met, and after how many encounters. Catch it before you load a state or reset.");
             noted("SHINY CHECK",companionSnapshot.shinyCheck?"ON":"N/A",
-                  "Each wild Pok\xC3\xA9mon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold and SoulSilver for now.");
+                  "Each wild Pok\xC3\xA9mon you meet is checked, and FullDex says when one is shiny. Platinum, HeartGold, SoulSilver and the Black and White games for now.");
             noted("ODDS","1 / 8192","Each wild Pok\xC3\xA9mon in these games is shiny 1 time in 8,192.");
             {
                 char pc[16];

@@ -158,6 +158,7 @@ struct Mon
     int species=0, level=0, hp=0, maxHp=0, item=0, nature=0, ability=0;
     int form=0; // (its form number: block B's byte 0x18, its top five bits)
     uint32_t personality=0, status=0, experience=0;
+    uint32_t otId=0; // (its trainer's ID and secret ID: block A's word at 4)
     bool egg=false;
     std::string nickname;
     std::array<int,4> moves{},pp{};
@@ -216,7 +217,7 @@ inline bool DecodeMon(const uint8_t* raw, size_t length, bool gen5, Mon& result,
     if(!sane(party))return false;
     result={};result.species=species;result.personality=pid;result.level=party[4];
     result.hp=U16(party.data()+6);result.maxHp=U16(party.data()+8);result.status=U32(party.data());
-    result.item=U16(a+2);result.ability=a[13];result.experience=U32(a+8);result.nature=gen5?b[25]:pid%25;
+    result.item=U16(a+2);result.otId=U32(a+4);result.ability=a[13];result.experience=U32(a+8);result.nature=gen5?b[25]:pid%25;
     result.form=b[24]>>3;
     if(hge){result.ability|=(result.experience>>31)<<8;result.experience&=0x1FFFFF;}
     uint32_t iv=U32(b+16);result.egg=(iv>>30)&1;
@@ -549,6 +550,7 @@ inline Snapshot Read(const Profile& given,const Reader& read)
     }
     if(p.gen5 && p.system && p.gen5Battle)
     {
+        s.shinyCheck=true;
         uint32_t system=pointer(p.system),procSys=MainRange(system,12)?pointer(system+8):0;
         uint32_t proc=MainRange(procSys,12)?pointer(procSys+8):0;
         uint32_t main=MainRange(proc,0x18)&&pointer(proc+4)==p.battleProc?pointer(proc+0x14):0;
@@ -568,6 +570,12 @@ inline Snapshot Read(const Profile& given,const Reader& read)
                 // (Attack, defence, sp. attack, sp. defence, speed from +0xEE; their stages from +0xFC, 6 for none:
                 // checked against a level 4 Patrat's and a level 5 Oshawott's possible stats.)
                 for(int j=0;j<5;j++){m.stat[j]=U16(b.data()+0xEE + j*2);m.stage[j]=b[0xFC+j]<=12?b[0xFC+j]-6:0;}
+                // (Its Pokemon as the party keeps it, at the pointer the battle's copy starts with: its
+                // personality value and trainer ID, for SHINY HUNT. A wild one carries the player's ID.)
+                const uint32_t src=U32(b.data());
+                if(MainRange(src,220)){auto raw=bytes(src,220);Mon whole;
+                    if(raw.size()==220&&DecodeMon(raw.data(),raw.size(),true,whole)&&whole.species==m.species){m.pid=whole.personality;m.otId=whole.otId;m.idKnown=true;}}
+                if(getenv("SSR_TEST_BATTLEDUMP")&&m.idKnown)fprintf(stderr,"[dump] battler %d: species %d pid %08X id %08X\n",client,m.species,m.pid,m.otId);
                 if(m.species<1||m.species>649||m.level<1||m.level>100||m.maxHp<1||m.hp>m.maxHp)m={};
             }
             s.battlers.push_back(m);
