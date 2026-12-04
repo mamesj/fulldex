@@ -3859,7 +3859,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     if (np.art.empty()) { np.artW = np.artH = 64; np.art.resize(64 * 64); for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) np.art[y * 64 + x] = 0xFF000000u | ((60 + x * 3) << 16) | ((40 + y) << 8) | (200 - y * 2); np.artVersion = 1; }
                 }
                 MB.shown = NowPlaying::Supported() || fake;
-                MB.idle = !np.active && !np.needAccess;
+                MB.idle = !np.active && !(np.needAccess && np.soundOn); // (no song names allowed: shown only while something plays)
                 MB.blind = np.needAccess; MB.playing = np.playing; MB.canPrev = np.canPrev; MB.canNext = np.canNext;
                 MB.title = np.title; MB.artist = np.artist; MB.app = np.app;
                 static unsigned artSeen = ~0u;
