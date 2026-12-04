@@ -15222,8 +15222,11 @@ int main(int argc, char** argv)
             if (!last || last + 3 < rc_current_frame()) sectionStreak[sec] = 0;
             else if (last == rc_current_frame()) sectionStreak[sec]++;
         }
-        if (sectionWithin("OVY_8", 0) && !sectionWithin("OVY_6", 0) && !sectionWithin("OVY_7", 0))
-            battleSubmenuLast = rc_current_frame();
+        // (Fast forward runs emuSpeed frames between two looks here: the Bag or the party running in any of
+        // them counts, and the time it is held for starts from the last of them. Looking at the last frame
+        // only, at 2x or more, missed the Bag now and then and the battle flashed back over it: #309.)
+        if (sectionWithin("OVY_8", (unsigned)std::max(0, emuSpeed - 1)) && !sectionWithin("OVY_6", 0) && !sectionWithin("OVY_7", 0))
+            battleSubmenuLast = rc_current_frame() + (unsigned)std::max(0, emuSpeed - 1);
         if (top && bot && !paused) focus.Update(top, bot, fieldNow, appBottom);
         sceneMark(0);
         layout.swapped = focus.Swapped();

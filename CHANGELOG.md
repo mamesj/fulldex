@@ -121,6 +121,8 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Hub: taller rows, and the preview shows each one's icon and how it stands under its text
 - GBA Link Cable: games listed by the names the game list uses (FireRed, Monomyth)
 - Web companion: the map fills the width on a phone; its description says Chrome on a phone asks to connect to nearby devices
+- Android and touch: tapping a game just after a search plays it, instead of opening the search keyboard again
+- DS battles with fast forward: the Bag and the party stay on screen (they could flash back to the battle, #309)
 
 ## FullDex 1.8 (26 November 2026)
 

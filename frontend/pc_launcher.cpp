@@ -3497,7 +3497,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     const bool play = tapPlay >= 0 && i == tapPlay && (e.button.which == SDL_TOUCH_MOUSEID || Launcher::Glassy(canvas));
                     tapPlay = -1;
                     dragging = pressed = false;
-                    if (play) choose();
+                    // (The game tapped is what is chosen: SEARCH or a tab left chosen from before (a search
+                    // just made) took the tap, and the keyboard opened again in place of the game.)
+                    if (play) { onSettings = onTabs = false; Launcher::Focus() = Launcher::GlassFocus{}; choose(); }
                     break;
                 }
                 // A tap on another game chooses that one; a double click plays.
