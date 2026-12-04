@@ -1729,6 +1729,7 @@ struct App
         if (saved)
         {
             const std::string mark = SaveMark();
+            fprintf(stderr, "[auto-state gba] save mark %s\n", mark.c_str());
             if (FILE* f = fopen((autoStatePath + ".save").c_str(), "wb")) { fputs(mark.c_str(), f); fclose(f); }
         }
         if (!saved) { autoStateBlocked = true; Toast("AUTO STATE FAILED - PREVIOUS STATE KEPT"); }
@@ -1742,7 +1743,7 @@ struct App
             const std::string now = SaveMark();
             if (kept[0] && !now.empty() && now != kept)
             {
-                fprintf(stderr, "[auto-state gba] the save changed since the automatic state: started from the save\n");
+                fprintf(stderr, "[auto-state gba] the save changed since the automatic state (%s, now %s): started from the save\n", kept, now.c_str());
                 Toast("SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE");
                 return true;
             }

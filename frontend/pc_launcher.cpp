@@ -4751,7 +4751,13 @@ bool Start(int& argc, char**& argv)
         remove(prev.c_str());
         rename(logPath.c_str(), prev.c_str());
     }
+    // (Each line straight to the file. Windows has no line buffering (_IOLBF is full buffering
+    // there), so a crash or a killed program lost the end of game.log: the lines a report needs.)
+#ifdef _WIN32
+    if (freopen(logPath.c_str(), "w", stderr)) setvbuf(stderr, nullptr, _IONBF, 0);
+#else
     if (freopen(logPath.c_str(), "w", stderr)) setvbuf(stderr, nullptr, _IOLBF, 0);
+#endif
     Diagnostics::SetLogPath(logPath);
     CrashNote::Install(fo.dir + "/crash.txt", FULLDEX_VERSION);
     fprintf(stderr, "[launcher] FullDex %s\n", FULLDEX_VERSION);
