@@ -6198,7 +6198,10 @@ int main(int argc, char** argv)
         // (Origin HeartGold's overworld shows such gaps on every renderer: a short black line at the
         // screen's right edge, drawn across the whole wide view on the right while standing still.)
         if (hackProbes && sc.wide && !sc.edgeFill && !strcmp(sc.name, "top") && fieldActive())
+        {
             sc.suppressIsolatedRightBackdrop = true;
+            sc.isolatedBackdropRows = 3;
+        }
         // Snow, rain and sand are sprites. Repeat them beside the screen, as Platinum and the
         // Black games do from their weather functions (see Scene::weatherObj).
         if (sc.wide && screens) sc.weatherObj = MergedParticleWeather(screens[0]);

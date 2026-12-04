@@ -157,6 +157,7 @@ struct Scene
     uint8_t edgeWindow[2][192] = {};
     bool suppressIsolatedRightBackdrop = false;
     bool keepWideOverBackdrop = false;
+    int isolatedBackdropRows = 2; // the longest gap suppressIsolatedRightBackdrop takes, in rows
 
     // With `wide`: this frame shows the top screen at 4:3 after all, while the widescreen
     // renderer keeps running (a picture in 2D covers the world; see MergedEdgesArePicture).
@@ -562,7 +563,7 @@ inline int MergedEdgeColumn(const ScreenImage& top, int sy, int side)
 
 // Keep the wide world beside a short gap in the DS-resolution 3D coverage. A
 // black backdrop pixel exposed at the seam would otherwise paint the whole wing.
-inline bool MergedIsolatedRightBackdrop(const ScreenImage& top, int y)
+inline bool MergedIsolatedRightBackdrop(const ScreenImage& top, int y, int rows = 2)
 {
     if (y < 1 || y > 190 || !top.flags || !top.pixels) return false;
     const auto darkBackdrop = [&](int row) {
@@ -573,11 +574,11 @@ inline bool MergedIsolatedRightBackdrop(const ScreenImage& top, int y)
         return LayerClass(top.flags[row * 256 + x]) == LAYER_3D;
     };
     if (!darkBackdrop(y) || !world(y, 247)) return false;
-    // The run of such rows through y, up to three (Origin HeartGold's are three).
+    // The run of such rows through y, up to `rows` (two; Origin HeartGold's are three: Scene::isolatedBackdropRows).
     int above = y - 1, below = y + 1;
-    while (above >= 0 && below - above <= 4 && darkBackdrop(above)) above--;
-    while (below < 192 && below - above <= 4 && darkBackdrop(below)) below++;
-    return above >= 0 && below < 192 && below - above <= 4 &&
+    while (above >= 0 && below - above <= rows + 1 && darkBackdrop(above)) above--;
+    while (below < 192 && below - above <= rows + 1 && darkBackdrop(below)) below++;
+    return above >= 0 && below < 192 && below - above <= rows + 1 &&
         world(above, 255) && world(below, 255);
 }
 
@@ -676,7 +677,7 @@ inline EdgeContinuation MergedEdgeContinuation(const Scene& scene, const ScreenI
     // (Not a layer the scene leaves out: that one is not drawn on the screen either.)
     if (cls == LAYER_3D || (cls & scene.items[0].drop)) return none;
     if (scene.suppressIsolatedRightBackdrop && !scene.smartEdges && side == 1 && sx == 255 &&
-        cls == LAYER_BACKDROP && MergedIsolatedRightBackdrop(top, sy)) return none;
+        cls == LAYER_BACKDROP && MergedIsolatedRightBackdrop(top, sy, scene.isolatedBackdropRows)) return none;
     const EdgeContinuation finished = { top.pixels[sy * 256 + sx] & 0xFFFFFF, 16, 0 };
     if (!scene.smartEdges || !top.edge || !top.edgeBlend || !top.edgeFlat)
     {
