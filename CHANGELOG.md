@@ -92,6 +92,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **SEARCH SETTINGS on the Switch too**, with its own on-screen keyboard (+ searches, B goes back to the settings).
 - Resume after closing never goes back over a save that changed since: if the save file is different (another device, a restored backup), the game starts from the save and says why.
 - When FullDex closes unexpectedly it writes crash.txt beside game.log; the game list says so once on the next start, and Report A Bug includes it.
+- RetroAchievements (#272): a login or a game's list that fails on the connection (often the network not up yet as the game starts) is tried again on its own, up to 5 times, instead of leaving achievements off until the next start. A request that goes wrong can no longer stop the request thread.
 
 ## FullDex 1.8 (26 November 2026)
 
