@@ -103,6 +103,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Windows: game.log is written line by line, so a crash or a program closed from outside no longer loses the end of the log (the lines a bug report needs).
 - SHINY HUNT: Platinum, HeartGold and SoulSilver now check each wild Pokemon you meet and say when one is shiny (SHINY FOUND on the page: which one, and after how many encounters). Other games show the check as N/A for now.
 - Loading a state while a shiny wild Pokemon is in the battle now asks LOSE THIS SHINY? first (Platinum, HeartGold, SoulSilver).
+- GBA games: RETRY LAST BATTLE, as the DS games have it: the start of the last battle is kept, and LOAD shows it as a pill over the slots.
 
 ## FullDex 1.8 (26 November 2026)
 

@@ -1655,9 +1655,23 @@ struct App
 #endif
         Toast(ok ? "STATE SAVED" : "STATE SAVE FAILED - PREVIOUS SLOT KEPT");
     }
-    void LoadState(int slot = 0)
+    // RETRY LAST BATTLE: the game as it was when the last battle began, in its own file.
+    std::string BattleRetryPath() const { return states + "/" + game.key + ".battle.ss"; }
+    void SaveBattleRetry()
     {
-        struct VFile* vf = VFileOpen(StatePath(slot).c_str(), O_RDONLY);
+        const bool ok = GbaStateFile::Save(BattleRetryPath(), [&](const std::string& pending) {
+            struct VFile* vf = VFileOpen(pending.c_str(), O_CREAT | O_TRUNC | O_RDWR);
+            if (!vf) return false;
+            const bool wrote = mCoreSaveStateNamed(core, vf, SAVESTATE_RTC);
+            const bool closed = vf->close(vf);
+            return wrote && closed;
+        });
+        fprintf(stderr, "[battle retry gba] %s\n", ok ? "kept the battle's start" : "could not keep the battle's start");
+    }
+    void LoadState(int slot = 0) { LoadStateFile(StatePath(slot)); }
+    void LoadStateFile(const std::string& path)
+    {
+        struct VFile* vf = VFileOpen(path.c_str(), O_RDONLY);
         if (!vf)
         {
             Toast("NO SAVED STATE FOR THIS GAME YET");
@@ -2302,6 +2316,8 @@ struct App
                 pause.items.push_back({ "SLOT " + std::to_string(i + 1), GbaGlass::SlotWhen(StatePath(i)), true });
                 GbaGlass::LoadSlotPicture(StatePath(i), slotThumb[i], slotThumbW[i], slotThumbH[i]);
             }
+            if (pausePage == P_LOAD && !GbaGlass::SlotWhen(BattleRetryPath()).empty())
+                pause.items.push_back({ "RETRY LAST BATTLE", GbaGlass::SlotWhen(BattleRetryPath()) });
             pause.items.push_back({ "BACK", "" });
             return;
         }
@@ -4668,6 +4684,11 @@ struct App
         {
             const bool saving = pausePage == P_SAVE;
             if (in.back || (in.accept && item == "BACK")) GoPage(P_ROOT, saving ? "SAVE STATE" : "LOAD STATE");
+            else if (in.accept && !saving && item == "RETRY LAST BATTLE")
+            {
+                LoadStateFile(BattleRetryPath());
+                Resume();
+            }
             else if (in.accept && pause.selected < StateSlots)
             {
                 if (!saving && StateDate(pause.selected).empty()) return;
@@ -4841,6 +4862,18 @@ struct App
                 it.thumbH = slotThumbH[i];
                 put(it, i);
             }
+            for (int i = StateSlots; i < n; i++)
+                if (pause.items[i].label == "RETRY LAST BATTLE")
+                {
+                    // (As the DS games' LOAD: a pill over the slots.)
+                    Item it;
+                    it.label = pause.items[i].label;
+                    it.value = pause.items[i].value;
+                    it.kind = LINK;
+                    it.icon = IC_REWIND;
+                    it.desc = "Back to the start of the last battle, to try it again. Your in-game save stays as it is.";
+                    put(it, i);
+                }
         }
         else if (pausePage == P_QUIT || pausePage == P_RESET)
         {
@@ -5310,7 +5343,7 @@ struct App
         if (compConfig && compConfig->gMain)
         {
             const bool inBattle = (core->busRead8(core, compConfig->gMain + compConfig->inBattleOff) & 2) != 0;
-            if (inBattle && !navBattleWas) navBattleAt = gameFrames + 90;
+            if (inBattle && !navBattleWas) { navBattleAt = gameFrames + 90; if (!testMode || getenv("GBAW_TEST_RETRY")) SaveBattleRetry(); }
             navBattleWas = inBattle;
             if (navBattleAt && gameFrames >= navBattleAt)
             {
