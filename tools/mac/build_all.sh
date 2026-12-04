@@ -100,6 +100,9 @@ if [ -n "${SSR_GBA_DIR:-}" ]; then
     [ -n "${GBAW_MGBA:-}" ] && OPTS+=(-DGBAW_MGBA="$GBAW_MGBA")
     [ -n "${GBAW_PATCHES:-}" ] && OPTS+=(-DGBAW_PATCHES="$GBAW_PATCHES")
     say "GBA games too: $SSR_GBA_DIR"
+else
+    # (Self-builders asked why the GBA games and their widescreen were missing: said, not silent.)
+    say "NO GBA GAMES in this build: run tools/apple/fetch_gba.sh first (it writes gba.env beside the tables), or set SSR_GBA_DIR"
 fi
 cmake -S . -B build-mac "${OPTS[@]}" >/dev/null
 ninja -C build-mac ssrecomp
