@@ -135,6 +135,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **FAST FORWARD MUSIC** (Settings > Sound; Discord, Jvtrovao and Shiro). STEADY, as before: the music goes on at its own speed while the game runs fast. SPED UP: all of the game's sound plays faster and higher with it, as other emulators do, so the sound effects stay with what you see and the music doesn't jump when you let go.
 - **GBA GAME IN SLOT 2: Pal Park in Diamond, Pearl and Platinum** (Settings > Optional Features; Discord). One of your GBA games (Ruby, Sapphire, Emerald, FireRed or LeafGreen, as the game list found them) goes in the DS's second slot, as on a DS Lite: MIGRATE FROM <GAME> shows on the game's first menu once you have the National Pokedex, and the dual-slot Pokemon appear in the wild. Pal Park takes the Pokemon off the GBA game's save, as on a DS; a copy of that save goes to backups before anything is written to it.
 - **3DS games: Delete in Manage Saves starts a new game** (Discord, Omega Ruby and Y). The game's own copy of the save, in its folder, came back at the next start as the newer one; it is now set aside too (as main.deleted beside it), after the backup Delete already makes.
+- **3DS games: build several in a row** (Windows and Linux; Discord, der). While one 3DS game is being built, Play on another queues it: each is built when the one before is done, and the list then says they are ready, instead of waiting by each one.
 
 ## FullDex 1.8 (26 November 2026)
 

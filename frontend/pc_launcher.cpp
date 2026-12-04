@@ -372,6 +372,10 @@ void ExtractFuncs(const Folders& fo)
 
 #if defined(SSR_N3DS_PC) || defined(SSR_N3DS_IOS)
 std::string& N3dsPrepRom() { static std::string rom; return rom; } // (the game being prepared, for the card and the start)
+// (More 3DS games chosen while one is being built (Discord: set them all up at once): built one after the other, each
+// when the one before is done; then the list says they are ready, and none starts by itself.)
+std::vector<std::string>& N3dsQueue() { static std::vector<std::string> q; return q; }
+bool& N3dsQueued() { static bool b = false; return b; }
 #endif
 
 // Whether this program plays a game: SoulSilver and HeartGold need the program's own tables,
@@ -1746,7 +1750,18 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         // staying open and saying how it goes; then they play.
         if (games[selected].platform == Launcher::N3DS && !games[selected].comingSoon)
         {
-            if (N3ds::Busy()) { note = N3ds::Status(); if (note.empty()) note = "ONE GAME IS BEING PREPARED: WAIT FOR IT TO FINISH"; return; }
+            if (N3ds::Busy())
+            {
+                const std::string rom = games[selected].rom;
+                if (!N3ds::Prepared(games[selected]) && rom != N3dsPrepRom())
+                {
+                    if (std::find(N3dsQueue().begin(), N3dsQueue().end(), rom) == N3dsQueue().end()) N3dsQueue().push_back(rom);
+                    N3dsQueued() = true;
+                    note = "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE";
+                    return;
+                }
+                note = N3ds::Status(); if (note.empty()) note = "ONE GAME IS BEING PREPARED: WAIT FOR IT TO FINISH"; return;
+            }
             if (!N3ds::Prepared(games[selected])) { N3dsPrepRom() = games[selected].rom; N3ds::StartPrepare(fo.dir, games[selected]); note.clear(); return; }
             result = selected;
             quit = true;
@@ -4135,7 +4150,30 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             if (n3dsPrep.active && n3dsPrep.finished && !n3dsPrep.failed)
             {
                 if (!n3dsReadyAt) n3dsReadyAt = SDL_GetTicks();
-                if (SDL_GetTicks() - n3dsReadyAt > 1500)
+                if (SDL_GetTicks() - n3dsReadyAt > 1500 && !N3dsQueue().empty())
+                {
+                    // (The next one queued.)
+                    N3ds::Ack();
+                    n3dsReadyAt = 0;
+                    while (!N3dsQueue().empty())
+                    {
+                        const std::string rom = N3dsQueue().front();
+                        N3dsQueue().erase(N3dsQueue().begin());
+                        int at = -1;
+                        for (int i = 0; i < (int)games.size(); i++)
+                            if (games[i].platform == Launcher::N3DS && games[i].rom == rom) at = i;
+                        if (at >= 0 && !N3ds::Prepared(games[at])) { N3dsPrepRom() = rom; N3ds::StartPrepare(fo.dir, games[at]); break; }
+                    }
+                }
+                else if (SDL_GetTicks() - n3dsReadyAt > 1500 && N3dsQueued())
+                {
+                    N3ds::Ack();
+                    N3dsQueued() = false;
+                    N3dsPrepRom().clear();
+                    note = "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY";
+                    n3dsReadyAt = 0;
+                }
+                else if (SDL_GetTicks() - n3dsReadyAt > 1500)
                 {
                     int at = -1;
                     for (int i = 0; i < (int)games.size(); i++)

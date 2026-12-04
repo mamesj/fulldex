@@ -1772,7 +1772,9 @@
       "Your GBA games show here once the game list has found them.": "Tus juegos de GBA aparecen aquí cuando la lista de juegos los encuentra.",
       "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "El Parque Compi está en el primer menú del juego (Reiniciar juego). Quita los Pokémon de la partida de GBA, como en una DS; antes se guarda una copia en backups.",
       "SLOT 2 IS EMPTY": "LA RANURA 2 ESTÁ VACÍA",
-      "THAT GBA GAME COULDN'T BE READ": "NO SE PUDO LEER ESE JUEGO DE GBA"
+      "THAT GBA GAME COULDN'T BE READ": "NO SE PUDO LEER ESE JUEGO DE GBA",
+      "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "EN COLA: SE PREPARA CUANDO TERMINE EL ANTERIOR",
+      "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "LOS JUEGOS DE 3DS QUE ELEGISTE ESTÁN LISTOS"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3546,7 +3548,9 @@
       "Your GBA games show here once the game list has found them.": "I tuoi giochi GBA compaiono qui quando l'elenco dei giochi li trova.",
       "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "Il Parco Amici è nel primo menu del gioco (Riavvia gioco). Toglie i Pokémon dal salvataggio GBA, come su un DS; prima se ne tiene una copia in backups.",
       "SLOT 2 IS EMPTY": "LO SLOT 2 È VUOTO",
-      "THAT GBA GAME COULDN'T BE READ": "IMPOSSIBILE LEGGERE QUEL GIOCO GBA"
+      "THAT GBA GAME COULDN'T BE READ": "IMPOSSIBILE LEGGERE QUEL GIOCO GBA",
+      "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "IN CODA: SI PREPARA QUANDO HA FINITO QUELLO PRIMA",
+      "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "I GIOCHI 3DS CHE HAI SCELTO SONO PRONTI"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5320,7 +5324,9 @@
       "Your GBA games show here once the game list has found them.": "Tes jeux GBA apparaissent ici une fois que la liste des jeux les a trouvés.",
       "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "Le Parc Pal est dans le premier menu du jeu (Relancer le jeu). Il retire les Pokémon de la sauvegarde GBA, comme sur une DS ; une copie de cette sauvegarde est d'abord gardée dans backups.",
       "SLOT 2 IS EMPTY": "LE PORT 2 EST VIDE",
-      "THAT GBA GAME COULDN'T BE READ": "CE JEU GBA N'A PAS PU ÊTRE LU"
+      "THAT GBA GAME COULDN'T BE READ": "CE JEU GBA N'A PAS PU ÊTRE LU",
+      "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "EN ATTENTE : IL SERA PRÉPARÉ QUAND LE PRÉCÉDENT AURA FINI",
+      "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "LES JEUX 3DS CHOISIS SONT PRÊTS"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7094,7 +7100,9 @@
       "Your GBA games show here once the game list has found them.": "Deine GBA-Spiele erscheinen hier, sobald die Spieleliste sie gefunden hat.",
       "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "Der Pal-Park ist im ersten Menü des Spiels (Spiel neu starten). Er nimmt die Pokémon aus dem GBA-Spielstand, wie bei einem DS; vorher wird eine Kopie in backups abgelegt.",
       "SLOT 2 IS EMPTY": "SCHACHT 2 IST LEER",
-      "THAT GBA GAME COULDN'T BE READ": "DIESES GBA-SPIEL KONNTE NICHT GELESEN WERDEN"
+      "THAT GBA GAME COULDN'T BE READ": "DIESES GBA-SPIEL KONNTE NICHT GELESEN WERDEN",
+      "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "IN DER WARTESCHLANGE: ES WIRD VORBEREITET, WENN DAS VORHERIGE FERTIG IST",
+      "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "DIE GEWÄHLTEN 3DS-SPIELE SIND BEREIT"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8868,7 +8876,9 @@
       "Your GBA games show here once the game list has found them.": "ゲーム一覧が見つけたGBAソフトがここに出ます。",
       "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "パルパークはゲームの最初のメニューにあります（ゲームをリセット）。DSと同じく、GBAのセーブからポケモンを移します。先にそのセーブのコピーをbackupsに残します。",
       "SLOT 2 IS EMPTY": "スロット2は空です",
-      "THAT GBA GAME COULDN'T BE READ": "そのGBAソフトを読み込めませんでした"
+      "THAT GBA GAME COULDN'T BE READ": "そのGBAソフトを読み込めませんでした",
+      "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "順番待ち：前のソフトが終わると準備を始めます",
+      "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "選んだ3DSソフトの準備ができました"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10642,7 +10652,9 @@
       "Your GBA games show here once the game list has found them.": "게임 목록이 찾은 GBA 게임이 여기에 나옵니다.",
       "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "팔파크는 게임의 첫 메뉴에 있습니다(게임 리셋). DS처럼 GBA 세이브에서 포켓몬을 옮깁니다. 먼저 그 세이브의 사본을 backups에 남깁니다.",
       "SLOT 2 IS EMPTY": "슬롯 2가 비었습니다",
-      "THAT GBA GAME COULDN'T BE READ": "그 GBA 게임을 읽을 수 없습니다"
+      "THAT GBA GAME COULDN'T BE READ": "그 GBA 게임을 읽을 수 없습니다",
+      "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "대기 중: 앞의 게임이 끝나면 준비합니다",
+      "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "고른 3DS 게임이 준비되었습니다"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12416,7 +12428,9 @@
       "Your GBA games show here once the game list has found them.": "Os teus jogos de GBA aparecem aqui quando a lista de jogos os encontra.",
       "Pal Park is on the game's first menu (Reset Game). It takes the Pokemon off the GBA game's save, as on a DS; a copy of that save is kept in backups first.": "O Pal Park está no primeiro menu do jogo (Reiniciar jogo). Tira os Pokémon do save de GBA, como numa DS; antes é guardada uma cópia em backups.",
       "SLOT 2 IS EMPTY": "A RANHURA 2 ESTÁ VAZIA",
-      "THAT GBA GAME COULDN'T BE READ": "NÃO FOI POSSÍVEL LER ESSE JOGO DE GBA"
+      "THAT GBA GAME COULDN'T BE READ": "NÃO FOI POSSÍVEL LER ESSE JOGO DE GBA",
+      "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "EM FILA: É PREPARADO QUANDO O ANTERIOR TERMINAR",
+      "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "OS JOGOS DE 3DS QUE ESCOLHESTE ESTÃO PRONTOS"
     }
   }
 }
