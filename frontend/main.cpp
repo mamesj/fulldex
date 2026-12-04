@@ -1788,7 +1788,8 @@ struct Settings : OptionalFeatures
     // and the stick clicks that switch screens. Off unless asked for: brushing the stick put
     // the bottom screen up.
     bool padTouch = false;
-    bool touchFade = false; // FADE WHEN IDLE (CONTROLS, phones): the on-screen buttons fade after a few seconds unused
+    bool touchFade = false;
+    int touchLook = 0; // BUTTON LOOK (CONTROLS, phones): 0 glass, 1 solid, 2 outline // FADE WHEN IDLE (CONTROLS, phones): the on-screen buttons fade after a few seconds unused
     bool selectCombos = false; // (SELECT SHORTCUTS: hold SELECT, L saves a state and R loads it)
     bool showFps = false; // frames shown per second, in a corner
     int fpsSize = 1, fpsStyle = 0, fpsColour = 0; // (its size, the box behind it and its colour, as FPS SIZE, FPS STYLE and FPS COLOUR list them)
@@ -1929,6 +1930,7 @@ struct Settings : OptionalFeatures
             else if (k == "fps60") fps60 = v == "1";
             else if (k == "pad_touch") padTouch = v == "1";
             else if (k == "touch_fade") touchFade = v == "1";
+            else if (k == "touch_look") touchLook = std::clamp(atoi(v.c_str()), 0, 2);
             else if (k == "select_combos") selectCombos = v == "1";
             else if (k == "show_fps") showFps = v == "1";
             else if (k == "fps_size") fpsSize = std::clamp(atoi(v.c_str()), 0, 3);
@@ -2064,6 +2066,7 @@ struct Settings : OptionalFeatures
         f << "fps60=" << (fps60 ? 1 : 0) << "\n";
         f << "pad_touch=" << (padTouch ? 1 : 0) << "\n";
         f << "touch_fade=" << (touchFade ? 1 : 0) << "\n";
+        f << "touch_look=" << touchLook << "\n";
         f << "select_combos=" << (selectCombos ? 1 : 0) << "\n";
         f << "show_fps=" << (showFps ? 1 : 0) << "\n";
         f << "fps_size=" << fpsSize << "\n" << "fps_style=" << fpsStyle << "\n" << "fps_colour=" << fpsColour << "\n";
@@ -6786,7 +6789,7 @@ int main(int argc, char** argv)
     {
         M_RESUME, M_LAYOUT, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
         M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_SELECTCOMBOS, M_EMULATION,
-        M_CONTROLS, M_TOUCHLAYOUT, M_TOUCHFADE, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
+        M_CONTROLS, M_TOUCHLAYOUT, M_TOUCHFADE, M_TOUCHLOOK, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
         M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING, M_PER_GAME,
         M_VOLUME, M_MUSIC, M_EFFECTS, M_MUSICQUIET, M_SONGNAMES, M_FFMUTE, M_ASPECT, M_RA, M_RA_ON, M_RA_ACCOUNT, M_RA_GAME, M_RA_LOGIN, M_RA_TYPED, M_RA_CANCEL, M_RA_BANNER, M_BOTHVER, M_HMANYWHERE,
         M_RA_LIST, M_ACH_POINTS, M_ACH_STATUS, M_ACH_RARITY,
@@ -9220,6 +9223,9 @@ int main(int argc, char** argv)
                 for (const TouchPad::Button& b : touchPad.buttons)
                     if (!b.hidden) menu.touchShapes.push_back({ b.x / tw, b.y / th, b.r / th, b.w / tw, b.h / th, b.label ? b.label : "" });
             }
+            picker(M_TOUCHLOOK, "BUTTON LOOK", Glass::I_LAYOUT, Menu::P_NONE, { "GLASS", "SOLID", "OUTLINE" }, std::clamp(cfg.touchLook, 0, 2),
+                   "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.",
+                   "Move and resize them in TOUCH CONTROLS.");
             toggle(M_TOUCHFADE, "FADE WHEN IDLE", Glass::I_LAYOUT, Menu::P_NONE, cfg.touchFade,
                    "The on-screen buttons fade to faint after a few seconds without a press, so more of the game shows.",
                    "Any press brings them back at once.");
@@ -9536,6 +9542,7 @@ int main(int argc, char** argv)
     const std::string touchLayoutPath = TouchLayout::Profile::Path(opt.config, "ds");
     touchPad.profile.Load(touchLayoutPath);
     touchPad.fadeIdle = cfg.touchFade || getenv("SSR_TEST_TOUCHFADE");
+    touchPad.look = getenv("SSR_TEST_TOUCHLOOK") ? atoi(getenv("SSR_TEST_TOUCHLOOK")) : cfg.touchLook;
     bool touchPadUsed = false, touchMenuHeld = false, prevTouchMenu = false;
 #ifdef SSR_PHONE
     touchPadUsed = true;
@@ -12882,6 +12889,7 @@ int main(int argc, char** argv)
                 break;
 #endif
 #if !defined(__SWITCH__) && !defined(SSR_PHONE)
+            case M_TOUCHLOOK: cfg.touchLook = (cfg.touchLook + (dir < 0 ? 2 : 1)) % 3; touchPad.look = cfg.touchLook; cfg.Save(opt.config); break;
             case M_TOUCHFADE: cfg.touchFade = !cfg.touchFade; touchPad.fadeIdle = cfg.touchFade; touchPad.lastUse = SDL_GetTicks(); cfg.Save(opt.config); break;
             case M_PADTOUCH:
                 cfg.padTouch = !cfg.padTouch;

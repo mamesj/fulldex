@@ -1602,7 +1602,12 @@
       "CAN'T LEARN": "NO PUEDE",
       "FADE WHEN IDLE": "ATENUAR SIN USO",
       "The on-screen buttons fade to faint after a few seconds without a press, so more of the game shows.": "Los botones en pantalla se atenúan tras unos segundos sin pulsarlos, para ver más del juego.",
-      "Any press brings them back at once.": "Cualquier pulsación los devuelve al instante."
+      "Any press brings them back at once.": "Cualquier pulsación los devuelve al instante.",
+      "BUTTON LOOK": "ASPECTO DE BOTONES",
+      "GLASS": "CRISTAL",
+      "SOLID": "SÓLIDO",
+      "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "Cómo se ven los botones en pantalla: cristal transparente, botones sólidos que se ven en cualquier escena, o solo su contorno.",
+      "Move and resize them in TOUCH CONTROLS.": "Muévelos y cámbialos de tamaño en CONTROLES TÁCTILES."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3206,7 +3211,12 @@
       "CAN'T LEARN": "NON PUÒ",
       "FADE WHEN IDLE": "SFUMA SE INATTIVI",
       "The on-screen buttons fade to faint after a few seconds without a press, so more of the game shows.": "I pulsanti sullo schermo sfumano dopo qualche secondo senza tocchi, così si vede più gioco.",
-      "Any press brings them back at once.": "Qualsiasi tocco li fa tornare subito."
+      "Any press brings them back at once.": "Qualsiasi tocco li fa tornare subito.",
+      "BUTTON LOOK": "ASPETTO PULSANTI",
+      "GLASS": "VETRO",
+      "SOLID": "PIENO",
+      "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "L'aspetto dei pulsanti sullo schermo: vetro trasparente, pulsanti pieni visibili su ogni scena, o solo il contorno.",
+      "Move and resize them in TOUCH CONTROLS.": "Spostali e ridimensionali in COMANDI TOUCH."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4810,7 +4820,12 @@
       "CAN'T LEARN": "NE PEUT PAS",
       "FADE WHEN IDLE": "ESTOMPER AU REPOS",
       "The on-screen buttons fade to faint after a few seconds without a press, so more of the game shows.": "Les boutons à l'écran s'estompent après quelques secondes sans appui, pour voir davantage le jeu.",
-      "Any press brings them back at once.": "Un appui les fait revenir aussitôt."
+      "Any press brings them back at once.": "Un appui les fait revenir aussitôt.",
+      "BUTTON LOOK": "ASPECT DES BOUTONS",
+      "GLASS": "VERRE",
+      "SOLID": "PLEIN",
+      "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "L'aspect des boutons à l'écran : verre transparent, boutons pleins visibles sur toute scène, ou seulement leur contour.",
+      "Move and resize them in TOUCH CONTROLS.": "Déplacez-les et redimensionnez-les dans COMMANDES TACTILES."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6414,7 +6429,12 @@
       "CAN'T LEARN": "KANN ES NICHT",
       "FADE WHEN IDLE": "BEI NICHTNUTZUNG AUSBLENDEN",
       "The on-screen buttons fade to faint after a few seconds without a press, so more of the game shows.": "Die Bildschirmtasten werden nach ein paar Sekunden ohne Druck blass, damit mehr vom Spiel zu sehen ist.",
-      "Any press brings them back at once.": "Jeder Druck holt sie sofort zurück."
+      "Any press brings them back at once.": "Jeder Druck holt sie sofort zurück.",
+      "BUTTON LOOK": "TASTEN-AUSSEHEN",
+      "GLASS": "GLAS",
+      "SOLID": "VOLL",
+      "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "Wie die Bildschirmtasten aussehen: durchsichtiges Glas, volle Tasten, die auf jeder Szene sichtbar sind, oder nur ihr Umriss.",
+      "Move and resize them in TOUCH CONTROLS.": "Verschiebe und skaliere sie unter TOUCH-STEUERUNG."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8018,7 +8038,12 @@
       "CAN'T LEARN": "覚えられない",
       "FADE WHEN IDLE": "使わないときは薄く",
       "The on-screen buttons fade to faint after a few seconds without a press, so more of the game shows.": "画面のボタンは数秒押さないと薄くなり、ゲームが見やすくなります。",
-      "Any press brings them back at once.": "どこかを押すとすぐに戻ります。"
+      "Any press brings them back at once.": "どこかを押すとすぐに戻ります。",
+      "BUTTON LOOK": "ボタンの見た目",
+      "GLASS": "ガラス",
+      "SOLID": "不透明",
+      "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "画面のボタンの見た目:透けるガラス、どの場面でも見やすい不透明、または輪郭だけ。",
+      "Move and resize them in TOUCH CONTROLS.": "位置と大きさは「タッチ操作」で変えられます。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9622,7 +9647,12 @@
       "CAN'T LEARN": "배울 수 없음",
       "FADE WHEN IDLE": "사용 안 할 때 흐리게",
       "The on-screen buttons fade to faint after a few seconds without a press, so more of the game shows.": "화면 버튼을 몇 초 동안 누르지 않으면 흐려져 게임이 더 잘 보입니다.",
-      "Any press brings them back at once.": "아무 곳이나 누르면 바로 돌아옵니다."
+      "Any press brings them back at once.": "아무 곳이나 누르면 바로 돌아옵니다.",
+      "BUTTON LOOK": "버튼 모양",
+      "GLASS": "유리",
+      "SOLID": "불투명",
+      "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "화면 버튼 모양: 투명한 유리, 어떤 장면에서도 잘 보이는 불투명 버튼, 또는 윤곽선만.",
+      "Move and resize them in TOUCH CONTROLS.": "위치와 크기는 터치 조작에서 바꿀 수 있습니다."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -11226,7 +11256,12 @@
       "CAN'T LEARN": "NÃO PODE",
       "FADE WHEN IDLE": "ESBATER SEM USO",
       "The on-screen buttons fade to faint after a few seconds without a press, so more of the game shows.": "Os botões no ecrã esbatem-se após alguns segundos sem toque, para ver mais do jogo.",
-      "Any press brings them back at once.": "Qualquer toque trá-los de volta de imediato."
+      "Any press brings them back at once.": "Qualquer toque trá-los de volta de imediato.",
+      "BUTTON LOOK": "ASPETO DOS BOTÕES",
+      "GLASS": "VIDRO",
+      "SOLID": "SÓLIDO",
+      "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "O aspeto dos botões no ecrã: vidro transparente, botões sólidos visíveis em qualquer cena, ou só o contorno.",
+      "Move and resize them in TOUCH CONTROLS.": "Mova-os e redimensione-os em CONTROLES DE TOQUE."
     }
   }
 }
