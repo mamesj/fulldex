@@ -1518,7 +1518,12 @@ inline void DrawSnowFlakes(Canvas& c)
         auto dot = [&](int x, int y, float al) {
             if (x < 0 || y < 0 || x >= w || y >= h || al <= 0) return;
             const size_t k = (size_t)y * w + x;
-            if (c.px[k] != c.backdrop[k]) return; // (something is drawn there: the snow stays behind it)
+            // (Something is drawn there, a card, a button, text: the snow stays behind it. A faint tint over the
+            // background, as the phone's list area has, still lets it show.)
+            const uint32_t p0 = c.px[k], b0 = c.backdrop[k];
+            if (p0 != b0)
+                for (int sh = 0; sh <= 16; sh += 8)
+                    if (std::abs((int)(p0 >> sh & 255) - (int)(b0 >> sh & 255)) > 28) return;
             uint32_t p = c.px[k]; SnowBlend(p, al); c.px[k] = p;
         };
         for (int y = ya; y <= yb; y++)
