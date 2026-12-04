@@ -1844,6 +1844,7 @@ struct Settings : OptionalFeatures
     bool ultraNoticeSeen = false;
     // FAST FORWARD SOUND: off plays silence while fast forwarding (GitHub #45).
     bool ffMute = false;
+    bool ffMusicFast = false; // (FAST FORWARD MUSIC: SPED UP: the sound squeezed into the time shown, higher and quicker)
     // SPEED UP WAITS: fast forward by itself while the game is busy, reading no buttons (busyFrames).
     bool busyFast = false;
     // MUSIC THROUGH JINGLES: the game's pause of its music for a jingle is a silence instead (GameMusic::Duck).
@@ -1955,6 +1956,7 @@ struct Settings : OptionalFeatures
             else if (k == "ultrawide_notice") ultraNoticeSeen = v == "1";
             else if (k == "aspect") aspect = v == "16:9" ? 1 : v == "16:10" ? 2 : v == "3:2" ? 3 : v == "4:3" ? 4 : 0;
             else if (k == "ff_mute") ffMute = v == "1";
+            else if (k == "ff_music_fast") ffMusicFast = v == "1";
             else if (k == "ra_banner") raClassicBanner = v == "classic";
             else if (k == "music_quiet") musicQuiet = v == "1";
             // (The game list's look, GAME LIST: kept here so saving does not drop them; COLOUR is the
@@ -2121,6 +2123,7 @@ struct Settings : OptionalFeatures
         f << "ultrawide_notice=" << (ultraNoticeSeen ? 1 : 0) << "\n";
         f << "aspect=" << (aspect == 1 ? "16:9" : aspect == 2 ? "16:10" : aspect == 3 ? "3:2" : aspect == 4 ? "4:3" : "auto") << "\n";
         f << "ff_mute=" << (ffMute ? 1 : 0) << "\n";
+        f << "ff_music_fast=" << (ffMusicFast ? 1 : 0) << "\n";
         f << "ra_banner=" << (raClassicBanner ? "classic" : "fulldex") << "\n";
         f << "music_quiet=" << (musicQuiet ? 1 : 0) << "\n";
         if (!listColour.empty()) f << "list_colour=" << listColour << "\n";
@@ -6814,7 +6817,7 @@ int main(int argc, char** argv)
         M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_SELECTCOMBOS, M_EMULATION,
         M_CONTROLS, M_TOUCHLAYOUT, M_TOUCHFADE, M_TOUCHBUZZ, M_TOUCHLOOK, M_PCENTER, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
         M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING, M_PER_GAME,
-        M_VOLUME, M_MUSIC, M_EFFECTS, M_MUSICQUIET, M_SONGNAMES, M_FFMUTE, M_ASPECT, M_RA, M_RA_ON, M_RA_ACCOUNT, M_RA_GAME, M_RA_LOGIN, M_RA_TYPED, M_RA_CANCEL, M_RA_BANNER, M_BOTHVER, M_HMANYWHERE,
+        M_VOLUME, M_MUSIC, M_EFFECTS, M_MUSICQUIET, M_SONGNAMES, M_FFMUTE, M_FFMUSIC, M_ASPECT, M_RA, M_RA_ON, M_RA_ACCOUNT, M_RA_GAME, M_RA_LOGIN, M_RA_TYPED, M_RA_CANCEL, M_RA_BANNER, M_BOTHVER, M_HMANYWHERE,
         M_RA_LIST, M_ACH_POINTS, M_ACH_STATUS, M_ACH_RARITY,
         M_CSEARCH, M_SEARCH_LETTER, M_SEARCH_DELETE, M_SEARCH_SPACE, M_SEARCH_CLEAR, M_SEARCH_DONE,
         M_CDETAIL_TOGGLE, M_CINFO, M_BACKUPS, M_RESTORE_CONFIRM, M_LOAD_CONFIRM,
@@ -7510,6 +7513,9 @@ int main(int argc, char** argv)
                        "While your own music app is playing, turn the game's music off and keep its sound effects.", "Its music comes back when yours stops or pauses.");
             toggle(M_FFMUTE, "FAST FORWARD SOUND", Glass::I_FAST, Menu::P_NONE, !cfg.ffMute,
                    "Keep the sound on while fast forwarding.", "Off keeps fast forward silent.");
+            picker(M_FFMUSIC, "FAST FORWARD MUSIC", Glass::I_NOTE, Menu::P_NONE, { "STEADY", "SPED UP" }, cfg.ffMusicFast ? 1 : 0,
+                   "Steady: the music goes on at its own speed while the game runs fast. Sped up: all of the sound plays faster and higher, with the game.",
+                   "Sped up keeps the sound effects in step with what you see.");
             toggle(M_MUSIC_JINGLES, "MUSIC THROUGH JINGLES", Glass::I_NOTE, Menu::P_NONE, cfg.musicThroughJingles,
                    "While a jingle plays (a level up, an item), the game's music goes on silently instead of pausing, so it comes straight back.",
                    "Off: it pauses, as on a DS, and comes back a note at a time.");
@@ -13404,6 +13410,10 @@ int main(int argc, char** argv)
             case M_FFMUTE:
                 cfg.ffMute = !cfg.ffMute;
                 break;
+            case M_FFMUSIC:
+                cfg.ffMusicFast = !cfg.ffMusicFast;
+                cfg.Save(opt.config);
+                break;
             case M_MUSIC_JINGLES:
                 cfg.musicThroughJingles = !cfg.musicThroughJingles;
                 gameMusic.Duck = cfg.musicThroughJingles;
@@ -14943,7 +14953,7 @@ int main(int argc, char** argv)
 
             emuSpeed = speed;
             emuTapSlow = ffTapSlow;
-            ffMusicWanted = !boundlessPresentation && FfMusic::Supported() && !cfg.ffMute && !opt.lockstep;
+            ffMusicWanted = !boundlessPresentation && FfMusic::Supported() && !cfg.ffMute && !cfg.ffMusicFast && !opt.lockstep;
 #ifndef __ANDROID__
             // (The copy's console made ahead, at the first frame or as FAST FORWARD SOUND is turned
             // on, not as fast forward starts: see FfMusic::Prepare. Here the frames' thread is
@@ -15728,13 +15738,34 @@ int main(int argc, char** argv)
             }
         }
 
-        const bool steadyMusic = (speed > 1 || ffTapSlow) && emuMusicOn;
+        const bool steadyMusic = (speed > 1 || ffTapSlow) && emuMusicOn && !cfg.ffMusicFast;
         if (steadyMusic)
         {
             // (The song at its own speed, from the copy that only plays it: nothing waits.)
             if (!ffAudio.Empty()) ffAudio.Clear();
             got = std::min(emuMusicGot, (int)(audioBuf.size() / 2));
             memcpy(audioBuf.data(), musicBuf.data(), (size_t)got * 4);
+        }
+        else if (speed > 1 && cfg.ffMusicFast)
+        {
+            // (FAST FORWARD MUSIC: SPED UP, asked for on Discord: everything the frames made, squeezed into the time one
+            // picture is shown, higher and quicker, as other emulators play it; the sound effects stay with the picture.)
+            if (!ffAudio.Empty()) ffAudio.Clear();
+            const int want = std::clamp((int)(frameTime * ffRefreshes * 48000 + 0.5), 1, (int)(audioBuf.size() / 2));
+            if (got > 1 && got != want)
+            {
+                static std::vector<int16_t> squeeze;
+                squeeze.assign(audioBuf.begin(), audioBuf.begin() + (size_t)got * 2);
+                for (int i = 0; i < want; i++)
+                {
+                    const double at = (double)i * (got - 1) / std::max(1, want - 1);
+                    const int a = (int)at, b = std::min(a + 1, got - 1);
+                    const double f = at - a;
+                    for (int ch = 0; ch < 2; ch++)
+                        audioBuf[(size_t)i * 2 + ch] = (int16_t)std::lround(squeeze[(size_t)a * 2 + ch] * (1 - f) + squeeze[(size_t)b * 2 + ch] * f);
+                }
+                got = want;
+            }
         }
         else if (speed > 1 && boundlessPresentation)
             got = boundlessAudio.Pull(audioBuf.data(), got, frameTime * ffRefreshes, 48000);
