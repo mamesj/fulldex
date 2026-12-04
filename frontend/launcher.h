@@ -6780,13 +6780,14 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
         }
         // (The space under the words: its icon large in a glass circle and how it stands, as the
         // settings' pages have; not for Discord, whose code is there.)
-        const int roomTop = y, roomBottom = dTopC + dHP - (int)(16 * u), d = (int)(120 * u);
-        if (F.prow != 3 && roomBottom - roomTop > d + (int)(70 * u))
+        // (Smaller where there is less room: a phone held upright, the preview under the rows.)
+        const int roomTop = y, roomBottom = dTopC + dHP - (int)(16 * u), d = std::min((int)(120 * u), roomBottom - roomTop - (int)(70 * u));
+        if (F.prow != 3 && d >= (int)(56 * u))
         {
             const int cx = ix + iw / 2, cy = roomTop + (roomBottom - roomTop - d - (int)(46 * u)) / 2;
             Glass::Round(c, cx - d / 2, cy, d, d, d * 0.5f, 0x400A111C);
             Glass::Rim(c, cx - d / 2, cy, d, d, d * 0.5f, std::max(1.0f, 1.4f * u), 0x80, 0x18);
-            Glass::DrawIcon(c, chosenIcon, (float)cx, cy + d * 0.5f, 30 * u, text);
+            Glass::DrawIcon(c, chosenIcon, (float)cx, cy + d * 0.5f, d * 0.25f, text);
             if (!chosenSt.empty()) { const int sw = GW(chosenSt, 18 * u, true); GT(c, cx - sw / 2, cy + d + (int)(30 * u), chosenSt, 18 * u, chosenCol ? chosenCol : text, true); }
         }
         return;
