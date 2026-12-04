@@ -30,6 +30,7 @@ struct TouchPad
     TouchLayout::Profile profile;
     bool visible = true;
     int look = 0;           // (BUTTON LOOK: 0 glass, 1 solid, 2 outline)
+    bool buzz = false;      // (TOUCH VIBRATION: a short buzz as a finger lands on a button, phones)
     bool fadeIdle = false;  // (FADE WHEN IDLE: down to a quarter after a few seconds with no press; any press brings them back)
     Uint32 lastUse = 0;
     mutable bool navHeld = false; // (a finger on NAV: FULLDEX NAV; set by Apply)
@@ -128,6 +129,27 @@ struct TouchPad
         return saved;
     }
 
+#ifdef __ANDROID__
+    // The phone's own vibrator (SDL lists it as a haptic device where the app may use it): a tick.
+    static void TapBuzz()
+    {
+        static SDL_Haptic* h = nullptr;
+        static bool tried = false;
+        if (!tried)
+        {
+            tried = true;
+            if (SDL_InitSubSystem(SDL_INIT_HAPTIC) == 0)
+                for (int i = 0; i < SDL_NumHaptics() && !h; i++)
+                    if (SDL_Haptic* o = SDL_HapticOpen(i))
+                    {
+                        if (SDL_HapticRumbleInit(o) == 0) h = o;
+                        else SDL_HapticClose(o);
+                    }
+            if (!h) fprintf(stderr, "[touch] no vibrator to buzz with\n");
+        }
+        if (h) SDL_HapticRumblePlay(h, 0.5f, 15);
+    }
+#endif
     int HitButton(float x, float y) const
     {
         for (const Button& b : buttons)
@@ -152,6 +174,9 @@ struct TouchPad
         lastUse = SDL_GetTicks();
         int on = visible ? HitButton(x, y) : NONE;
         if (on == NONE) on = SCREEN;
+#ifdef __ANDROID__
+        if (buzz && on != SCREEN) TapBuzz();
+#endif
         // Android reuses finger ids: a new touch is not the release of the last one.
         lifted.erase(id);
         fingerOn[id] = on;

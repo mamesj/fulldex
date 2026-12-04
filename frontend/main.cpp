@@ -1792,6 +1792,7 @@ struct Settings : OptionalFeatures
     // the bottom screen up.
     bool padTouch = false;
     bool touchFade = false;
+    bool touchBuzz = false; // (TOUCH VIBRATION)
     int touchLook = 0; // BUTTON LOOK (CONTROLS, phones): 0 glass, 1 solid, 2 outline // FADE WHEN IDLE (CONTROLS, phones): the on-screen buttons fade after a few seconds unused
     bool selectCombos = false; // (SELECT SHORTCUTS: hold SELECT, L saves a state and R loads it)
     bool showFps = false; // frames shown per second, in a corner
@@ -1934,6 +1935,7 @@ struct Settings : OptionalFeatures
             else if (k == "fps60") fps60 = v == "1";
             else if (k == "pad_touch") padTouch = v == "1";
             else if (k == "touch_fade") touchFade = v == "1";
+            else if (k == "touch_vibration") touchBuzz = v == "1";
             else if (k == "touch_look") touchLook = std::clamp(atoi(v.c_str()), 0, 2);
             else if (k == "select_combos") selectCombos = v == "1";
             else if (k == "show_fps") showFps = v == "1";
@@ -2071,6 +2073,7 @@ struct Settings : OptionalFeatures
         f << "fps60=" << (fps60 ? 1 : 0) << "\n";
         f << "pad_touch=" << (padTouch ? 1 : 0) << "\n";
         f << "touch_fade=" << (touchFade ? 1 : 0) << "\n";
+        f << "touch_vibration=" << (touchBuzz ? 1 : 0) << "\n";
         f << "touch_look=" << touchLook << "\n";
         f << "select_combos=" << (selectCombos ? 1 : 0) << "\n";
         f << "show_fps=" << (showFps ? 1 : 0) << "\n";
@@ -6797,7 +6800,7 @@ int main(int argc, char** argv)
     {
         M_RESUME, M_LAYOUT, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
         M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_SELECTCOMBOS, M_EMULATION,
-        M_CONTROLS, M_TOUCHLAYOUT, M_TOUCHFADE, M_TOUCHLOOK, M_PCENTER, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
+        M_CONTROLS, M_TOUCHLAYOUT, M_TOUCHFADE, M_TOUCHBUZZ, M_TOUCHLOOK, M_PCENTER, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
         M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING, M_PER_GAME,
         M_VOLUME, M_MUSIC, M_EFFECTS, M_MUSICQUIET, M_SONGNAMES, M_FFMUTE, M_ASPECT, M_RA, M_RA_ON, M_RA_ACCOUNT, M_RA_GAME, M_RA_LOGIN, M_RA_TYPED, M_RA_CANCEL, M_RA_BANNER, M_BOTHVER, M_HMANYWHERE,
         M_RA_LIST, M_ACH_POINTS, M_ACH_STATUS, M_ACH_RARITY,
@@ -9398,6 +9401,10 @@ int main(int argc, char** argv)
             toggle(M_TOUCHFADE, "FADE WHEN IDLE", Glass::I_LAYOUT, Menu::P_NONE, cfg.touchFade,
                    "The on-screen buttons fade to faint after a few seconds without a press, so more of the game shows.",
                    "Any press brings them back at once.");
+#ifdef __ANDROID__
+            toggle(M_TOUCHBUZZ, "TOUCH VIBRATION", Glass::I_PAD, Menu::P_NONE, cfg.touchBuzz,
+                   "A short buzz as your finger lands on an on-screen button.", "Uses the phone's own vibration; off when it is turned off on the phone.");
+#endif
 #endif
             toggle(M_SELECTCOMBOS, "SELECT SHORTCUTS", Glass::I_PAD, Menu::P_NONE, cfg.selectCombos,
                    "Hold SELECT on a controller: L saves a state, R loads it.", "SELECT pressed on its own still reaches the game, as you let go.");
@@ -9746,6 +9753,7 @@ int main(int argc, char** argv)
     const std::string touchLayoutPath = TouchLayout::Profile::Path(opt.config, "ds");
     touchPad.profile.Load(touchLayoutPath);
     touchPad.fadeIdle = cfg.touchFade || getenv("SSR_TEST_TOUCHFADE");
+    touchPad.buzz = cfg.touchBuzz;
     touchPad.look = getenv("SSR_TEST_TOUCHLOOK") ? atoi(getenv("SSR_TEST_TOUCHLOOK")) : cfg.touchLook;
     bool touchPadUsed = false, touchMenuHeld = false, prevTouchMenu = false;
 #ifdef SSR_PHONE
@@ -13237,6 +13245,11 @@ int main(int argc, char** argv)
             // (BUTTON LOOK and FADE WHEN IDLE: the phones' on-screen buttons.)
             case M_TOUCHLOOK: cfg.touchLook = (cfg.touchLook + (dir < 0 ? 2 : 1)) % 3; touchPad.look = cfg.touchLook; cfg.Save(opt.config); break;
             case M_TOUCHFADE: cfg.touchFade = !cfg.touchFade; touchPad.fadeIdle = cfg.touchFade; touchPad.lastUse = SDL_GetTicks(); cfg.Save(opt.config); break;
+            case M_TOUCHBUZZ: cfg.touchBuzz = !cfg.touchBuzz; touchPad.buzz = cfg.touchBuzz; cfg.Save(opt.config);
+#ifdef __ANDROID__
+                if (cfg.touchBuzz) TouchPad::TapBuzz();
+#endif
+                break;
 #if !defined(__SWITCH__) && !defined(SSR_PHONE)
             case M_PADTOUCH:
                 cfg.padTouch = !cfg.padTouch;

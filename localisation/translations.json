@@ -1737,7 +1737,10 @@
       "ATTACKS": "ATAQUES",
       "Left and right change it.": "Izquierda y derecha lo cambian.",
       "GENERAL": "GENERAL",
-      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "La página puede ver tu partida, no cambiarla. Tu ordenador puede preguntar si FullDex puede usar la red, y Chrome en un móvil si puede conectarse a dispositivos cercanos: acepta ambas."
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "La página puede ver tu partida, no cambiarla. Tu ordenador puede preguntar si FullDex puede usar la red, y Chrome en un móvil si puede conectarse a dispositivos cercanos: acepta ambas.",
+      "TOUCH VIBRATION": "VIBRACIÓN TÁCTIL",
+      "A short buzz as your finger lands on an on-screen button.": "Una vibración breve cuando tu dedo toca un botón de la pantalla.",
+      "Uses the phone's own vibration; off when it is turned off on the phone.": "Usa la vibración del móvil; no vibra si está desactivada en el móvil."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3476,7 +3479,10 @@
       "ATTACKS": "ATTACCHI",
       "Left and right change it.": "Sinistra e destra lo cambiano.",
       "GENERAL": "GENERALE",
-      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "La pagina può vedere la tua partita, non modificarla. Il computer potrebbe chiedere se FullDex può usare la rete, e Chrome su un telefono se può connettersi ai dispositivi vicini: accetta entrambe."
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "La pagina può vedere la tua partita, non modificarla. Il computer potrebbe chiedere se FullDex può usare la rete, e Chrome su un telefono se può connettersi ai dispositivi vicini: accetta entrambe.",
+      "TOUCH VIBRATION": "VIBRAZIONE AL TOCCO",
+      "A short buzz as your finger lands on an on-screen button.": "Una breve vibrazione quando il dito tocca un pulsante sullo schermo.",
+      "Uses the phone's own vibration; off when it is turned off on the phone.": "Usa la vibrazione del telefono; non vibra se è disattivata sul telefono."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5215,7 +5221,10 @@
       "ATTACKS": "ATTAQUES",
       "Left and right change it.": "Gauche et droite le changent.",
       "GENERAL": "GÉNÉRAL",
-      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "La page peut voir ta partie, pas la modifier. Ton ordinateur peut demander si FullDex peut utiliser le réseau, et Chrome sur un téléphone s'il peut se connecter aux appareils à proximité : accepte les deux."
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "La page peut voir ta partie, pas la modifier. Ton ordinateur peut demander si FullDex peut utiliser le réseau, et Chrome sur un téléphone s'il peut se connecter aux appareils à proximité : accepte les deux.",
+      "TOUCH VIBRATION": "VIBRATION TACTILE",
+      "A short buzz as your finger lands on an on-screen button.": "Une courte vibration quand ton doigt touche un bouton à l'écran.",
+      "Uses the phone's own vibration; off when it is turned off on the phone.": "Utilise la vibration du téléphone ; rien si elle est coupée sur le téléphone."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6954,7 +6963,10 @@
       "ATTACKS": "ANGRIFFE",
       "Left and right change it.": "Links und rechts ändern es.",
       "GENERAL": "ALLGEMEIN",
-      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "Die Seite kann dein Spiel sehen, aber nicht ändern. Dein Computer fragt vielleicht, ob FullDex das Netzwerk nutzen darf, und Chrome auf einem Handy, ob es sich mit Geräten in der Nähe verbinden darf: Erlaube beides."
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "Die Seite kann dein Spiel sehen, aber nicht ändern. Dein Computer fragt vielleicht, ob FullDex das Netzwerk nutzen darf, und Chrome auf einem Handy, ob es sich mit Geräten in der Nähe verbinden darf: Erlaube beides.",
+      "TOUCH VIBRATION": "BERÜHRUNGSVIBRATION",
+      "A short buzz as your finger lands on an on-screen button.": "Ein kurzes Vibrieren, wenn dein Finger eine Bildschirmtaste berührt.",
+      "Uses the phone's own vibration; off when it is turned off on the phone.": "Nutzt die Vibration des Handys; aus, wenn sie am Handy ausgeschaltet ist."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8693,7 +8705,10 @@
       "ATTACKS": "わざのタイプ",
       "Left and right change it.": "左右で変えられます。",
       "GENERAL": "一般",
-      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "このページはゲームを見るだけで、変更はしません。パソコンが FullDex のネットワーク使用を、スマホの Chrome が付近のデバイスへの接続を確認することがあります。どちらも許可してください。"
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "このページはゲームを見るだけで、変更はしません。パソコンが FullDex のネットワーク使用を、スマホの Chrome が付近のデバイスへの接続を確認することがあります。どちらも許可してください。",
+      "TOUCH VIBRATION": "タッチ振動",
+      "A short buzz as your finger lands on an on-screen button.": "画面上のボタンに指が触れたときに短く振動します。",
+      "Uses the phone's own vibration; off when it is turned off on the phone.": "スマホ本体の振動を使います。スマホ側でオフのときは振動しません。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10432,7 +10447,10 @@
       "ATTACKS": "공격",
       "Left and right change it.": "왼쪽과 오른쪽으로 바꿉니다.",
       "GENERAL": "일반",
-      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "이 페이지는 게임을 볼 수만 있고 바꾸지는 않습니다. 컴퓨터가 FullDex의 네트워크 사용을, 휴대폰의 Chrome이 주변 기기 연결을 물어볼 수 있습니다. 둘 다 허용하세요."
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "이 페이지는 게임을 볼 수만 있고 바꾸지는 않습니다. 컴퓨터가 FullDex의 네트워크 사용을, 휴대폰의 Chrome이 주변 기기 연결을 물어볼 수 있습니다. 둘 다 허용하세요.",
+      "TOUCH VIBRATION": "터치 진동",
+      "A short buzz as your finger lands on an on-screen button.": "화면 버튼에 손가락이 닿으면 짧게 진동합니다.",
+      "Uses the phone's own vibration; off when it is turned off on the phone.": "휴대폰의 진동을 사용합니다. 휴대폰에서 꺼져 있으면 진동하지 않습니다."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12171,7 +12189,10 @@
       "ATTACKS": "ATAQUES",
       "Left and right change it.": "Esquerda e direita mudam.",
       "GENERAL": "GERAL",
-      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "A página pode ver o seu jogo, não alterá-lo. O computador pode perguntar se o FullDex pode usar a rede, e o Chrome num telemóvel se pode ligar-se a dispositivos próximos: aceite ambos."
+      "The page can see your game, not change it. Your computer may ask whether FullDex can use the network, and Chrome on a phone whether it can connect to nearby devices: say yes to both.": "A página pode ver o seu jogo, não alterá-lo. O computador pode perguntar se o FullDex pode usar a rede, e o Chrome num telemóvel se pode ligar-se a dispositivos próximos: aceite ambos.",
+      "TOUCH VIBRATION": "VIBRAÇÃO AO TOCAR",
+      "A short buzz as your finger lands on an on-screen button.": "Uma vibração curta quando o dedo toca num botão do ecrã.",
+      "Uses the phone's own vibration; off when it is turned off on the phone.": "Usa a vibração do telemóvel; não vibra se estiver desligada no telemóvel."
     }
   }
 }

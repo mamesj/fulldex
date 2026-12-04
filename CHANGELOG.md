@@ -124,6 +124,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - Android and touch: tapping a game just after a search plays it, instead of opening the search keyboard again
 - DS battles with fast forward: the Bag and the party stay on screen (they could flash back to the battle, #309)
 - ROMs in .zip files: a .zip holding a DS or GBA ROM is unpacked beside it once and listed (PC, Linux, Android)
+- Android: TOUCH VIBRATION (Settings, Controls): a short buzz as a finger lands on an on-screen button (off by default)
 
 ## FullDex 1.8 (26 November 2026)
 
