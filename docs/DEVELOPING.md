@@ -237,7 +237,7 @@ tools/ios/build_all.sh build-gen-tables [art-folder] [icon]
 
 The Mac build writes `build-mac-dist/pokemon-ds-wide-pc-macos-<arm64|x86_64>.zip`; the iOS
 build writes `build-ios-dist/pokemon-ds-wide-ios.ipa` (unsigned, for sideloading).
-`tools/apple/fetch_gba.sh` prepares the GBA work folder on Apple hosts. CI runs the compile
+`tools/apple/fetch_gba.sh` prepares the GBA games on Apple hosts: this checkout's `gba/`, the pinned mGBA with its patch, and the widescreen patches from the inputs' `gba-patches/` (every patch the PC build has, the ROM hacks' too; without it, only the base games' in `gba/wide-patches/`). CI runs the compile
 checks; see `.github/workflows/mac.yml` and `ios.yml`.
 
 ## Switch build
