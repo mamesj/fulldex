@@ -584,6 +584,63 @@ inline Snapshot Read(const Profile& given,const Reader& read)
     s.ready=true;s.message=s.invalidSlots?"SOME PARTY SLOTS COULD NOT BE VERIFIED":"READ-ONLY SNAPSHOT";
     return s;
 }
+// POKEMON CENTER (COMPANION, PARTY): one party Pokemon healed in place, as a Pokemon Center does: its
+// HP to full, no status, each move's PP to its most (the move's PP and its PP Ups). Its blocks are
+// decrypted, changed, given their new checksum and encrypted again; its stats with its personality
+// value. One the game is part way through changing (flags), an egg, or one that does not check out,
+// is left alone. True when anything changed.
+inline bool HealMon(uint8_t* raw,size_t length,const std::function<int(int)>& basePP)
+{
+    if(length<236&&length!=0xDC)return false;
+    const uint32_t pid=U32(raw),flags=U16(raw+4),checksum=U16(raw+6);
+    if(flags&3)return false;
+    auto sum=[](const Bytes& b){uint16_t t=0;for(size_t i=0;i<128;i+=2)t+=U16(b.data()+i);return t;};
+    Bytes blocks=Crypt(raw+8,128,checksum);
+    if(sum(blocks)!=checksum)return false;
+    static const char* orders[]={"ABCD","ABDC","ACBD","ACDB","ADBC","ADCB","BACD","BADC","BCAD","BCDA","BDAC","BDCA",
+        "CABD","CADB","CBAD","CBDA","CDAB","CDBA","DABC","DACB","DBAC","DBCA","DCAB","DCBA"};
+    const char* order=orders[((pid>>13)&31)%24];
+    uint8_t* b=blocks.data()+(strchr(order,'B')-order)*32;
+    if((U32(b+16)>>30)&1)return false; // (an egg)
+    Bytes stats=Crypt(raw+136,length-136,pid);
+    const int level=stats[4],hp=U16(stats.data()+6),maxHp=U16(stats.data()+8);
+    if(level<1||level>100||maxHp<1||maxHp>999||hp>maxHp)return false;
+    bool changed=false;
+    for(int j=0;j<4;j++)
+    {
+        const int move=U16(b+j*2);
+        if(move<=0)continue;
+        const int base=basePP(move);
+        if(base<=0)continue;
+        const int most=base*(5+std::min<int>(b[12+j],3))/5;
+        if(b[8+j]!=most){b[8+j]=(uint8_t)most;changed=true;}
+    }
+    if(hp!=maxHp){stats[6]=(uint8_t)maxHp;stats[7]=(uint8_t)(maxHp>>8);changed=true;}
+    if(U32(stats.data())!=0){stats[0]=stats[1]=stats[2]=stats[3]=0;changed=true;}
+    if(!changed)return false;
+    const uint16_t fresh=sum(blocks);
+    raw[6]=(uint8_t)fresh;raw[7]=(uint8_t)(fresh>>8);
+    const Bytes enc=Crypt(blocks.data(),128,fresh),encStats=Crypt(stats.data(),stats.size(),pid);
+    std::copy(enc.begin(),enc.end(),raw+8);
+    std::copy(encStats.begin(),encStats.end(),raw+136);
+    return true;
+}
+// The party, healed: how many changed (0: all were well already), -1 when the party could not be read.
+using Writer=std::function<bool(uint32_t,const void*,size_t)>;
+inline int HealParty(Profile p,bool heartGoldSave,uint32_t base,const Reader& read,const Writer& write,const std::function<int(int)>& basePP)
+{
+    if(heartGoldSave)p=WithoutEngineSave(p);
+    if(!base)return -1;
+    Bytes head(8);
+    if(!read(base+p.party,head.data(),8)||U32(head.data())!=6||U32(head.data()+4)>6)return -1;
+    const int count=U32(head.data()+4),stride=p.gen5?0xDC:0xEC;
+    Bytes party((size_t)count*stride);
+    if(count<=0||!read(base+p.party+8,party.data(),party.size()))return -1;
+    int healed=0;
+    for(int i=0;i<count;i++)if(HealMon(party.data()+(size_t)i*stride,stride,basePP))healed++;
+    if(healed&&!write(base+p.party+8,party.data(),party.size()))return -1;
+    return healed;
+}
 inline const char* Status(uint32_t status)
 {
     if(status&7)return "ASLEEP";

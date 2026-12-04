@@ -6789,7 +6789,7 @@ int main(int argc, char** argv)
     {
         M_RESUME, M_LAYOUT, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
         M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_FPS_SIZE, M_FPS_STYLE, M_FPS_COLOUR, M_FPS_RESET, M_COMPANION_RESET, M_BUTTONS, M_PADTOUCH, M_SELECTCOMBOS, M_EMULATION,
-        M_CONTROLS, M_TOUCHLAYOUT, M_TOUCHFADE, M_TOUCHLOOK, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
+        M_CONTROLS, M_TOUCHLAYOUT, M_TOUCHFADE, M_TOUCHLOOK, M_PCENTER, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
         M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING, M_PER_GAME,
         M_VOLUME, M_MUSIC, M_EFFECTS, M_MUSICQUIET, M_SONGNAMES, M_FFMUTE, M_ASPECT, M_RA, M_RA_ON, M_RA_ACCOUNT, M_RA_GAME, M_RA_LOGIN, M_RA_TYPED, M_RA_CANCEL, M_RA_BANNER, M_BOTHVER, M_HMANYWHERE,
         M_RA_LIST, M_ACH_POINTS, M_ACH_STATUS, M_ACH_RARITY,
@@ -8073,6 +8073,16 @@ int main(int argc, char** argv)
                              (m.hp ? std::to_string(m.hp) + " / " + std::to_string(m.maxHp) + " HP" : std::string("Fainted"));
                 }
                 if (party.empty()) info("NO POKEMON IN THE PARTY YET");
+                else
+                {
+                    add(M_PCENTER, "POKEMON CENTER", "");
+                    MenuItem& it = menu.items.back();
+                    it.kind = Menu::K_LINK;
+                    it.icon = Glass::I_SPARKLE;
+                    it.sub = "HP, status and PP back to full";
+                    it.desc = "Heals your party as a Pok\xC3\xA9mon Center does: HP, status and every move's PP. Not during a battle.";
+                    it.tip = "This changes your game, as a cheat does. The game keeps it when it next saves.";
+                }
             }
             else if (menuPage == PAGE_CMON && companionMon>=0 && companionMon<(int)companionSnapshot.party.size())
             {
@@ -12632,6 +12642,27 @@ int main(int argc, char** argv)
             case M_COMPANION:
                 readCompanion(true);goPage(PAGE_COMPANION,M_CPARTY);hit=-1;break;
             case M_CPARTY:goPage(PAGE_CPARTY,-1);hit=-1;break;
+            case M_PCENTER:
+            {
+                bool battle=false;
+                for(size_t i=1;i<companionSnapshot.battlers.size();i++)if(companionSnapshot.battlers[i].species>0)battle=true;
+                if(battle){say("NOT DURING A BATTLE");break;}
+                auto read=[&](uint32_t at,void* out,size_t count){
+                    if(!Companion::MainRange(at,count)||!nds->MainRAM)return false;
+                    const size_t offset=at-0x02000000;if(offset+count>(size_t)nds->MainRAMMask+1)return false;
+                    memcpy(out,nds->MainRAM+offset,count);return true;};
+                auto write=[&](uint32_t at,const void* in,size_t count){
+                    if(!Companion::MainRange(at,count)||!nds->MainRAM)return false;
+                    const size_t offset=at-0x02000000;if(offset+count>(size_t)nds->MainRAMMask+1)return false;
+                    memcpy(nds->MainRAM+offset,in,count);return true;};
+                const int healed=Companion::HealParty(companionProfile,companionSnapshot.heartGoldSave,companionSnapshot.saveBase,read,write,
+                    [&](int move){return companionMetadata.MoveData(move).pp;});
+                fprintf(stderr,"[pokemon center] %d healed\n",healed);
+                say(healed>0?"PARTY HEALED":healed==0?"YOUR PARTY IS ALREADY WELL":"COULD NOT READ THE PARTY");
+                readCompanion(true);
+                hit=-1;
+                break;
+            }
             case M_CBAG:companionReferenceReturn=false;goPage(PAGE_CBAG,M_CPOCKET);hit=-1;break;
             case M_CDEX:companionReferenceReturn=false;goPage(PAGE_CDEX,M_CDEX_FILTER);hit=-1;break;
             case M_CGUIDE:goPage(PAGE_CGUIDE,-1);hit=-1;break;
@@ -16831,6 +16862,28 @@ int main(int argc, char** argv)
         const bool flushNow = frame % 120 == 0 || (Host::SaveIsDirty && quietFrames == 15);
         const bool cloudDirty = !opt.noSave && flushNow && Host::SaveIsDirty;
         if (!autoStateNote.empty()) { say(autoStateNote); autoStateNote.clear(); }
+        static uint32_t testPcFrames = 0; testPcFrames++;
+        if (const char* tp = getenv("SSR_TEST_PCENTER"); tp && testPcFrames == (uint32_t)atoi(tp))
+        {
+            // (Tests: the first Pokemon hurt and poisoned by hand, then POKEMON CENTER, then the party read again.)
+            auto read=[&](uint32_t at,void* out,size_t count){const size_t o=at-0x02000000;if(!Companion::MainRange(at,count)||o+count>(size_t)nds->MainRAMMask+1)return false;memcpy(out,nds->MainRAM+o,count);return true;};
+            auto write=[&](uint32_t at,const void* in,size_t count){const size_t o=at-0x02000000;if(!Companion::MainRange(at,count)||o+count>(size_t)nds->MainRAMMask+1)return false;memcpy(nds->MainRAM+o,in,count);return true;};
+            Companion::Profile p=companionProfile;if(companionSnapshot.heartGoldSave)p=Companion::WithoutEngineSave(p);
+            const uint32_t at=companionSnapshot.saveBase+p.party+8;const size_t stride=p.gen5?0xDC:0xEC;
+            Companion::Bytes raw(stride);
+            if(companionSnapshot.saveBase&&read(at,raw.data(),stride))
+            {
+                const uint32_t pid=Companion::U32(raw.data());
+                Companion::Bytes st=Companion::Crypt(raw.data()+136,stride-136,pid);st[6]=1;st[7]=0;st[0]=8;
+                const Companion::Bytes enc=Companion::Crypt(st.data(),st.size(),pid);std::copy(enc.begin(),enc.end(),raw.begin()+136);write(at,raw.data(),stride);
+            }
+            readCompanion(true);
+            fprintf(stderr,"[test pcenter] before: hp %d/%d status %u\n",companionSnapshot.party.empty()?-1:companionSnapshot.party[0].hp,companionSnapshot.party.empty()?-1:companionSnapshot.party[0].maxHp,companionSnapshot.party.empty()?0u:companionSnapshot.party[0].status);
+            const int healed=Companion::HealParty(companionProfile,companionSnapshot.heartGoldSave,companionSnapshot.saveBase,read,write,[&](int move){return companionMetadata.MoveData(move).pp;});
+            readCompanion(true);
+            fprintf(stderr,"[test pcenter] healed %d; after: hp %d/%d status %u, bad slots %d\n",healed,companionSnapshot.party.empty()?-1:companionSnapshot.party[0].hp,companionSnapshot.party.empty()?-1:companionSnapshot.party[0].maxHp,companionSnapshot.party.empty()?0u:companionSnapshot.party[0].status,companionSnapshot.invalidSlots);
+            for(const auto& m:companionSnapshot.party)fprintf(stderr,"[test pcenter]   species %d hp %d/%d pp %d %d %d %d\n",m.species,m.hp,m.maxHp,m.pp[0],m.pp[1],m.pp[2],m.pp[3]);
+        }
         if (shinyHunt.TakeFound())
         {
             say("A SHINY POKEMON!");

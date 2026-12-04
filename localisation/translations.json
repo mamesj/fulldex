@@ -1607,7 +1607,15 @@
       "GLASS": "CRISTAL",
       "SOLID": "SÓLIDO",
       "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "Cómo se ven los botones en pantalla: cristal transparente, botones sólidos que se ven en cualquier escena, o solo su contorno.",
-      "Move and resize them in TOUCH CONTROLS.": "Muévelos y cámbialos de tamaño en CONTROLES TÁCTILES."
+      "Move and resize them in TOUCH CONTROLS.": "Muévelos y cámbialos de tamaño en CONTROLES TÁCTILES.",
+      "POKEMON CENTER": "CENTRO POKÉMON",
+      "HP, status and PP back to full": "PS, estado y PP al máximo",
+      "Heals your party as a Pokémon Center does: HP, status and every move's PP. Not during a battle.": "Cura a tu equipo como un Centro Pokémon: PS, estado y los PP de cada movimiento. No durante un combate.",
+      "This changes your game, as a cheat does. The game keeps it when it next saves.": "Esto cambia tu partida, como un truco. El juego lo guarda la próxima vez que guardes.",
+      "NOT DURING A BATTLE": "NO DURANTE UN COMBATE",
+      "PARTY HEALED": "EQUIPO CURADO",
+      "YOUR PARTY IS ALREADY WELL": "TU EQUIPO YA ESTÁ BIEN",
+      "COULD NOT READ THE PARTY": "NO SE PUDO LEER EL EQUIPO"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3216,7 +3224,15 @@
       "GLASS": "VETRO",
       "SOLID": "PIENO",
       "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "L'aspetto dei pulsanti sullo schermo: vetro trasparente, pulsanti pieni visibili su ogni scena, o solo il contorno.",
-      "Move and resize them in TOUCH CONTROLS.": "Spostali e ridimensionali in COMANDI TOUCH."
+      "Move and resize them in TOUCH CONTROLS.": "Spostali e ridimensionali in COMANDI TOUCH.",
+      "POKEMON CENTER": "CENTRO POKÉMON",
+      "HP, status and PP back to full": "PS, stato e PP al massimo",
+      "Heals your party as a Pokémon Center does: HP, status and every move's PP. Not during a battle.": "Cura la squadra come un Centro Pokémon: PS, stato e i PP di ogni mossa. Non durante una lotta.",
+      "This changes your game, as a cheat does. The game keeps it when it next saves.": "Questo modifica la partita, come un trucco. Il gioco lo tiene al prossimo salvataggio.",
+      "NOT DURING A BATTLE": "NON DURANTE UNA LOTTA",
+      "PARTY HEALED": "SQUADRA CURATA",
+      "YOUR PARTY IS ALREADY WELL": "LA SQUADRA STA GIÀ BENE",
+      "COULD NOT READ THE PARTY": "IMPOSSIBILE LEGGERE LA SQUADRA"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4825,7 +4841,15 @@
       "GLASS": "VERRE",
       "SOLID": "PLEIN",
       "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "L'aspect des boutons à l'écran : verre transparent, boutons pleins visibles sur toute scène, ou seulement leur contour.",
-      "Move and resize them in TOUCH CONTROLS.": "Déplacez-les et redimensionnez-les dans COMMANDES TACTILES."
+      "Move and resize them in TOUCH CONTROLS.": "Déplacez-les et redimensionnez-les dans COMMANDES TACTILES.",
+      "POKEMON CENTER": "CENTRE POKÉMON",
+      "HP, status and PP back to full": "PV, statut et PP au maximum",
+      "Heals your party as a Pokémon Center does: HP, status and every move's PP. Not during a battle.": "Soigne votre équipe comme un Centre Pokémon : PV, statut et PP de chaque capacité. Pas pendant un combat.",
+      "This changes your game, as a cheat does. The game keeps it when it next saves.": "Cela modifie votre partie, comme un code de triche. Le jeu le garde à la prochaine sauvegarde.",
+      "NOT DURING A BATTLE": "PAS PENDANT UN COMBAT",
+      "PARTY HEALED": "ÉQUIPE SOIGNÉE",
+      "YOUR PARTY IS ALREADY WELL": "VOTRE ÉQUIPE VA DÉJÀ BIEN",
+      "COULD NOT READ THE PARTY": "IMPOSSIBLE DE LIRE L'ÉQUIPE"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6434,7 +6458,15 @@
       "GLASS": "GLAS",
       "SOLID": "VOLL",
       "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "Wie die Bildschirmtasten aussehen: durchsichtiges Glas, volle Tasten, die auf jeder Szene sichtbar sind, oder nur ihr Umriss.",
-      "Move and resize them in TOUCH CONTROLS.": "Verschiebe und skaliere sie unter TOUCH-STEUERUNG."
+      "Move and resize them in TOUCH CONTROLS.": "Verschiebe und skaliere sie unter TOUCH-STEUERUNG.",
+      "POKEMON CENTER": "POKÉMON-CENTER",
+      "HP, status and PP back to full": "KP, Status und AP wieder voll",
+      "Heals your party as a Pokémon Center does: HP, status and every move's PP. Not during a battle.": "Heilt dein Team wie ein Pokémon-Center: KP, Status und die AP jeder Attacke. Nicht während eines Kampfes.",
+      "This changes your game, as a cheat does. The game keeps it when it next saves.": "Das ändert dein Spiel wie ein Cheat. Das Spiel behält es beim nächsten Speichern.",
+      "NOT DURING A BATTLE": "NICHT WÄHREND EINES KAMPFES",
+      "PARTY HEALED": "TEAM GEHEILT",
+      "YOUR PARTY IS ALREADY WELL": "DEIN TEAM IST SCHON FIT",
+      "COULD NOT READ THE PARTY": "TEAM KONNTE NICHT GELESEN WERDEN"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8043,7 +8075,15 @@
       "GLASS": "ガラス",
       "SOLID": "不透明",
       "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "画面のボタンの見た目:透けるガラス、どの場面でも見やすい不透明、または輪郭だけ。",
-      "Move and resize them in TOUCH CONTROLS.": "位置と大きさは「タッチ操作」で変えられます。"
+      "Move and resize them in TOUCH CONTROLS.": "位置と大きさは「タッチ操作」で変えられます。",
+      "POKEMON CENTER": "ポケモンセンター",
+      "HP, status and PP back to full": "HP・状態・PPを全回復",
+      "Heals your party as a Pokémon Center does: HP, status and every move's PP. Not during a battle.": "ポケモンセンターのように手持ちを回復します:HP、状態、すべての技のPP。戦闘中は使えません。",
+      "This changes your game, as a cheat does. The game keeps it when it next saves.": "チートと同じようにゲームを変更します。次にセーブしたときに保存されます。",
+      "NOT DURING A BATTLE": "戦闘中は使えません",
+      "PARTY HEALED": "手持ちを回復しました",
+      "YOUR PARTY IS ALREADY WELL": "手持ちはもう元気です",
+      "COULD NOT READ THE PARTY": "手持ちを読み取れませんでした"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9652,7 +9692,15 @@
       "GLASS": "유리",
       "SOLID": "불투명",
       "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "화면 버튼 모양: 투명한 유리, 어떤 장면에서도 잘 보이는 불투명 버튼, 또는 윤곽선만.",
-      "Move and resize them in TOUCH CONTROLS.": "위치와 크기는 터치 조작에서 바꿀 수 있습니다."
+      "Move and resize them in TOUCH CONTROLS.": "위치와 크기는 터치 조작에서 바꿀 수 있습니다.",
+      "POKEMON CENTER": "포켓몬센터",
+      "HP, status and PP back to full": "HP, 상태, PP 모두 회복",
+      "Heals your party as a Pokémon Center does: HP, status and every move's PP. Not during a battle.": "포켓몬센터처럼 파티를 회복합니다: HP, 상태, 모든 기술의 PP. 배틀 중에는 안 됩니다.",
+      "This changes your game, as a cheat does. The game keeps it when it next saves.": "치트처럼 게임을 바꿉니다. 다음에 저장할 때 유지됩니다.",
+      "NOT DURING A BATTLE": "배틀 중에는 안 됩니다",
+      "PARTY HEALED": "파티를 회복했습니다",
+      "YOUR PARTY IS ALREADY WELL": "파티는 이미 건강합니다",
+      "COULD NOT READ THE PARTY": "파티를 읽을 수 없습니다"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -11261,7 +11309,15 @@
       "GLASS": "VIDRO",
       "SOLID": "SÓLIDO",
       "How the on-screen buttons look: see-through glass, solid buttons that show on any scene, or only their outlines.": "O aspeto dos botões no ecrã: vidro transparente, botões sólidos visíveis em qualquer cena, ou só o contorno.",
-      "Move and resize them in TOUCH CONTROLS.": "Mova-os e redimensione-os em CONTROLES DE TOQUE."
+      "Move and resize them in TOUCH CONTROLS.": "Mova-os e redimensione-os em CONTROLES DE TOQUE.",
+      "POKEMON CENTER": "CENTRO POKÉMON",
+      "HP, status and PP back to full": "PS, estado e PP ao máximo",
+      "Heals your party as a Pokémon Center does: HP, status and every move's PP. Not during a battle.": "Cura a sua equipa como um Centro Pokémon: PS, estado e os PP de cada movimento. Não durante uma batalha.",
+      "This changes your game, as a cheat does. The game keeps it when it next saves.": "Isto altera o seu jogo, como um truque. O jogo guarda-o quando gravar a seguir.",
+      "NOT DURING A BATTLE": "NÃO DURANTE UMA BATALHA",
+      "PARTY HEALED": "EQUIPA CURADA",
+      "YOUR PARTY IS ALREADY WELL": "A SUA EQUIPA JÁ ESTÁ BEM",
+      "COULD NOT READ THE PARTY": "NÃO FOI POSSÍVEL LER A EQUIPA"
     }
   }
 }
