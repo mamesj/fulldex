@@ -99,6 +99,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - A new game (no save yet) shows a banner a few seconds in: spoilers are hidden in the companion, and where to show them.
 - DS games: SETTINGS FOR (first in the pause menu's Settings): ALL GAMES or THIS GAME. With THIS GAME, what you change while playing it is kept for that game alone, in a file beside its save; everything else still follows the settings for all games. ALL GAMES again forgets them.
 - Options a game can't use now say N/A instead of being hidden or showing greyed switches (Other Version Pokemon, HMs Without Teaching, Wide Map Loading), so they don't look missing or broken.
+- GBA games: resume after closing also never goes back over a save that changed since (as DS games).
 
 ## FullDex 1.8 (26 November 2026)
 

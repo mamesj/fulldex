@@ -1700,6 +1700,20 @@ struct App
         fprintf(stderr, "[save] let the save in progress finish: %d frames%s\n", ran, gba->memory.savedata.dirty ? " (time up)" : "");
     }
 
+    // (The in-game save as it is now, as a short mark: kept beside the automatic state, so a resume
+    // never goes back over a save that changed since, on another device or from a backup.)
+    std::string SaveMark() const
+    {
+        if (!core || core->platform(core) != mPLATFORM_GBA) return "";
+        const struct GBA* gba = (const struct GBA*)core->board;
+        if (!gba->memory.savedata.data) return "";
+        const size_t n = GBASavedataSize(&gba->memory.savedata);
+        uint64_t h = 1469598103934665603ull;
+        for (size_t i = 0; i < n; i++) { h ^= gba->memory.savedata.data[i]; h *= 1099511628211ull; }
+        char buf[24];
+        snprintf(buf, sizeof buf, "%016llx", (unsigned long long)h);
+        return buf;
+    }
     void SaveAutomatic()
     {
         if (!core || !autoStatePlayed || autoStateBlocked || autoStatePath.empty() || set.Get("auto_state") != "1") return;
@@ -1712,11 +1726,27 @@ struct App
         });
         autoStateTimer.Saved(SDL_GetTicks());
         fprintf(stderr, "[auto-state gba] %s frame=%llu\n", saved ? "saved" : "failed; previous state kept", gameFrames);
+        if (saved)
+        {
+            const std::string mark = SaveMark();
+            if (FILE* f = fopen((autoStatePath + ".save").c_str(), "wb")) { fputs(mark.c_str(), f); fclose(f); }
+        }
         if (!saved) { autoStateBlocked = true; Toast("AUTO STATE FAILED - PREVIOUS STATE KEPT"); }
     }
     bool ResumeAutomatic()
     {
         if (set.Get("auto_resume") != "1" || !AutoState::Present(autoStatePath)) return true;
+        {
+            char kept[40] = "";
+            if (FILE* f = fopen((autoStatePath + ".save").c_str(), "rb")) { const size_t r = fread(kept, 1, sizeof kept - 1, f); kept[r] = 0; fclose(f); }
+            const std::string now = SaveMark();
+            if (kept[0] && !now.empty() && now != kept)
+            {
+                fprintf(stderr, "[auto-state gba] the save changed since the automatic state: started from the save\n");
+                Toast("SAVE CHANGED SINCE YOU LEFT - STARTED FROM THE SAVE");
+                return true;
+            }
+        }
         // Keep a recovery state before a loader can mutate the current console.
         VFile* before = VFileMemChunk(nullptr, 0);
         if (!before || !mCoreSaveStateNamed(core, before, SAVESTATE_RTC))

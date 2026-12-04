@@ -7911,9 +7911,9 @@ int main(int argc, char** argv)
                 }
                 else
                 {
-                    add(M_NOTHING, snap.message.empty() ? "START OR LOAD A GAME" : snap.message.c_str(), "", true);
+                    add(M_NOTHING, snap.message.empty() ? "SHOWS ONCE YOU ARE WALKING AROUND" : snap.message.c_str(), "", true);
                     menu.items.back().disabled = true;
-                    menu.items.back().desc = "The companion reads your party, bag and Pokedex from the game once it is running.";
+                    menu.items.back().desc = "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.";
                 }
                 section("HELP", Glass::I_INFO);
                 if (!companionGuide.empty())

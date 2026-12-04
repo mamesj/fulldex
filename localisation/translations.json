@@ -1588,7 +1588,9 @@
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "ESTE JUEGO AHORA GUARDA SUS PROPIOS AJUSTES",
       "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "ESTE JUEGO VUELVE A USAR LOS AJUSTES PARA TODOS LOS JUEGOS",
       "N/A": "N/D",
-      "Not available in this game.": "No disponible en este juego."
+      "Not available in this game.": "No disponible en este juego.",
+      "SHOWS ONCE YOU ARE WALKING AROUND": "APARECE CUANDO ESTÉS CAMINANDO",
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "Tu equipo, tu mochila y tu Pokédex aparecen aquí cuando estés caminando en tu partida: después de la pantalla de título y de una escena que ocupe la pantalla."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3178,7 +3180,9 @@
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "ORA QUESTO GIOCO HA LE SUE IMPOSTAZIONI",
       "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "QUESTO GIOCO USA DI NUOVO LE IMPOSTAZIONI PER TUTTI I GIOCHI",
       "N/A": "N/D",
-      "Not available in this game.": "Non disponibile in questo gioco."
+      "Not available in this game.": "Non disponibile in questo gioco.",
+      "SHOWS ONCE YOU ARE WALKING AROUND": "APPARE QUANDO STAI CAMMINANDO",
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "La tua squadra, la borsa e il Pokédex appaiono qui quando stai camminando nel gioco: dopo la schermata del titolo e dopo una scena che occupa lo schermo."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -4768,7 +4772,9 @@
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "CE JEU GARDE MAINTENANT SES PROPRES PARAMÈTRES",
       "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "CE JEU UTILISE À NOUVEAU LES PARAMÈTRES DE TOUS LES JEUX",
       "N/A": "N/D",
-      "Not available in this game.": "Non disponible dans ce jeu."
+      "Not available in this game.": "Non disponible dans ce jeu.",
+      "SHOWS ONCE YOU ARE WALKING AROUND": "S'AFFICHE QUAND VOUS VOUS DÉPLACEZ",
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "Votre équipe, votre sac et votre Pokédex s'affichent ici quand vous vous déplacez dans le jeu : après l'écran titre et après une scène qui prend tout l'écran."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -6358,7 +6364,9 @@
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "DIESES SPIEL HAT JETZT EIGENE EINSTELLUNGEN",
       "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "DIESES SPIEL NUTZT WIEDER DIE EINSTELLUNGEN FÜR ALLE SPIELE",
       "N/A": "N/V",
-      "Not available in this game.": "In diesem Spiel nicht verfügbar."
+      "Not available in this game.": "In diesem Spiel nicht verfügbar.",
+      "SHOWS ONCE YOU ARE WALKING AROUND": "ERSCHEINT, SOBALD DU UNTERWEGS BIST",
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "Dein Team, dein Beutel und dein Pokédex erscheinen hier, sobald du im Spiel unterwegs bist: nach dem Titelbild und nach einer Szene, die den Bildschirm einnimmt."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -7948,7 +7956,9 @@
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "このゲーム専用の設定を保存します",
       "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "このゲームは再びすべてのゲーム共通の設定を使います",
       "N/A": "対象外",
-      "Not available in this game.": "このゲームでは使えません。"
+      "Not available in this game.": "このゲームでは使えません。",
+      "SHOWS ONCE YOU ARE WALKING AROUND": "歩き回れるようになると表示されます",
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "手持ち、バッグ、図鑑は、ゲームで歩き回れるようになると表示されます(タイトル画面のあと、画面全体を使う場面のあと)。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -9538,7 +9548,9 @@
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "이제 이 게임은 자체 설정을 사용합니다",
       "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "이 게임은 다시 모든 게임 설정을 사용합니다",
       "N/A": "해당 없음",
-      "Not available in this game.": "이 게임에서는 사용할 수 없습니다."
+      "Not available in this game.": "이 게임에서는 사용할 수 없습니다.",
+      "SHOWS ONCE YOU ARE WALKING AROUND": "걸어 다닐 수 있게 되면 표시됩니다",
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "파티, 가방, 도감은 게임에서 걸어 다닐 수 있게 되면 여기에 표시됩니다: 타이틀 화면 이후, 화면 전체를 쓰는 장면 이후."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -11128,7 +11140,9 @@
       "THIS GAME NOW KEEPS ITS OWN SETTINGS": "ESTE JOGO AGORA TEM AS SUAS PRÓPRIAS DEFINIÇÕES",
       "THIS GAME USES THE SETTINGS FOR ALL GAMES AGAIN": "ESTE JOGO VOLTA A USAR AS DEFINIÇÕES PARA TODOS OS JOGOS",
       "N/A": "N/D",
-      "Not available in this game.": "Não disponível neste jogo."
+      "Not available in this game.": "Não disponível neste jogo.",
+      "SHOWS ONCE YOU ARE WALKING AROUND": "APARECE QUANDO ESTIVER A ANDAR",
+      "Your party, bag and Pokedex appear here once you are walking around in your game: after the title screen, and after a scene that takes over the screen.": "A sua equipa, a mochila e a Pokédex aparecem aqui quando estiver a andar no jogo: depois do ecrã de título e depois de uma cena que ocupa o ecrã."
     }
   }
 }
