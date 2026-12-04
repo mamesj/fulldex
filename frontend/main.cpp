@@ -1850,7 +1850,7 @@ struct Settings : OptionalFeatures
     bool ultraNoticeSeen = false;
     // FAST FORWARD SOUND: off plays silence while fast forwarding (GitHub #45).
     bool ffMute = false;
-    bool ffMusicFast = false; // (FAST FORWARD MUSIC: SPED UP: the sound squeezed into the time shown, higher and quicker)
+    bool ffMusicFast = false; // (FAST FORWARD MUSIC: SPED UP: all the sound played faster and higher, with the game)
     // SPEED UP WAITS: fast forward by itself while the game is busy, reading no buttons (busyFrames).
     bool busyFast = false;
     // MUSIC THROUGH JINGLES: the game's pause of its music for a jingle is a silence instead (GameMusic::Duck).
