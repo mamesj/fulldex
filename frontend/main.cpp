@@ -147,6 +147,7 @@ static unsigned PortableOverlaySize(int) { return 0; }
 #endif
 #include "bw1.h" // Pokemon Black and White's own layouts
 #include "gen5strip.h" // the Gen 5 battles' buttons on the message box (BATTLE BUTTONS: STRIP)
+#include "bw2widebg.h" // Black 2 and White 2's move backgrounds beside the screen in a wide battle
 #include "sm_buttons_art.h" // BATTLE BUTTONS: SUN AND MOON's words
 #include "bw2map.h" // Black 2 and White 2: more of the map loaded beside the player
 #if defined(__SWITCH__) && defined(SSR_DEKO3D)
@@ -283,9 +284,11 @@ static std::set<uint32_t> g_sceneShots;
 // already scrolled off them (pickScene). Drawn as screens 2 and 3.
 static uint32_t g_dexCover[2][256 * 192];
 static bool g_dexCoverKept = false;
-// (Boundless Black 2's right-hand TERRAIN or WEATHER tab as it was without the cursor over it, read by
-// the compositor as screen 7: Gen5Strip::Black2FieldEffects.)
+// (Boundless Black 2's right-hand TERRAIN or WEATHER tab as it was without the cursor over it, and the
+// FIGHT! button's label as it was without the Pokemon's icons over it, read by the compositor as screen 7:
+// Gen5Strip::Kept, Black2FieldEffects and Commands.)
 static uint32_t g_keptTab[256 * 192];
+static const bool g_keptTabSet = [] { Gen5Strip::Kept().pixels = g_keptTab; Gen5Strip::Kept().screen = 7; return true; }();
 // Its list page as last shown (both screens), with its paper and ruling: what the cover uncovers
 // as it slides away is laid out as the list page, and the screens only show the part of it that
 // has come onto them. Drawn as screens 4 and 5.
@@ -3189,6 +3192,7 @@ int main(int argc, char** argv)
         std::vector<int> setupOther; // the other kinds of battle (multi, link), where named
         int fieldmap = -1;           // the overworld, every frame
         int save = -1, saveWrite = -1;
+        int saveCrc = -1;            // the save's checksums, worked out before it is written
         std::vector<int> levelUpWin; // the level-up window in a battle (BtlvCore_Wait*LevelUp*)
         int battleTarget = -1;       // choosing a move's target (double, triple, rotation battles)
         int evolution = -1;          // the evolution scene, which the battle fades out into
@@ -3250,6 +3254,10 @@ int main(int argc, char** argv)
         // Waits for the save memory: while the game writes its save it does nothing else, for
         // over a second, not even the overworld (see the save layout).
         bw2.saveWrite = bw2Find("CARD_WaitBackupAsync");
+        // Boundless Black 2's 1 MB save is checked (CRC-16) and written in turns that stop the
+        // game for up to two seconds each, a new game's introduction's too (it saves the new
+        // game while the professor talks): nothing else runs then but these two.
+        bw2.saveCrc = bw2Find("MATH_CalcCRC16CCITT");
         bw2.battleTarget = bw2Find("BtlvCore_WaitTargetSelect");
         bw2.evolution = bw2Find("ShinkaDemo_Main");
         bw2.ballBarCreate = bw2Find("BtlvBGauge_Create");
@@ -3886,7 +3894,7 @@ int main(int argc, char** argv)
         // player's HP box (whose numbers end at y 132), over the empty right part of the
         // message box, keeping the game's own arrangement so that the D-pad moves the
         // highlight where it looks like it should.
-        auto cornerPanel = [&](Element crop, float scale, float inset = 0) { // (inset: room left at its right)
+        auto cornerPanel = [&](Element crop, float scale, float inset = 0, bool moves = false) { // (inset: room left at its right)
             const float pad = 2;
             const float w = crop.sw * scale, h = crop.sh * scale;
             const float x = (wideView ? 128 + viewWidth / 2 : 256.0f) - w - pad - 2 - inset;
@@ -3896,7 +3904,9 @@ int main(int argc, char** argv)
             crop.dx = x;
             crop.dy = y;
             crop.scale = scale;
-            sc.items.push_back(crop);
+            // (Boundless Black 2's moves beside its Mega Evolution button: Gen5Strip::MovesPiece.)
+            if (moves) Gen5Strip::MovesPiece(sc, crop);
+            else sc.items.push_back(crop);
         };
         // The edges of the view the bottom screen fills when it stands against the right edge.
         const float viewLeft = 128 - viewWidth / 2, viewRight = 128 + viewWidth / 2;
@@ -4215,6 +4225,9 @@ int main(int argc, char** argv)
             // the buttons on the message box, STRIP, to make room for the row of the party's balls
             // under it, above the FIGHT! plate).
             const int BattleBoxLift = !bw1.on && (cfg.battleButtons == 1 || cfg.battleButtons == 4) ? 8 : 4;
+            // (Boundless Black 2's TERRAIN and WEATHER tabs in the view's top left corner, 33 rows at 0.72 from
+            // row 2, and a little room under them.)
+            constexpr int BoundlessTabsHeight = 28;
             // How much of a part of the top screen is 2D, in tenths: where the HP boxes are, some
             // of it; none when the boxes are not shown (the screen going black into an evolution,
             // where the wide arena can still show the last picture through the holes); nearly all
@@ -4245,7 +4258,19 @@ int main(int argc, char** argv)
                     }
                 return n * 20 > (x1 - x0) * (y1 - y0);
             };
-            const bool boxesShown = (foes2D >= 1 || mine2D >= 1) && foes2D < 9 && mine2D < 9
+            // (Nor under a move's background over the whole screen in 2D, Agility's streaks or Psychic's
+            // waves: a background at both of the screen's edges on half the rows or more, where in a battle
+            // only the message's box reaches them. Where the boxes were, the waves were cut out, the black
+            // of the arena behind them, and shown again at the view's edges.)
+            int edgeBg[2] = {};
+            if (screens && screens[0].flags)
+                for (int y = 0; y < 192; y++)
+                    for (int side = 0; side < 2; side++)
+                        edgeBg[side] += (LayerClass(screens[0].flags[y * 256 + (side ? 255 : 0)]) & 0x0F) != 0;
+            // (Agility's yellow streaks are 3D, in front of its blue background: that is at the edges on 100 to
+            // 192 rows; in a battle the message's box alone, 42.)
+            const bool fullBg = edgeBg[0] >= 90 && edgeBg[1] >= 90;
+            const bool boxesShown = (foes2D >= 1 || mine2D >= 1) && foes2D < 9 && mine2D < 9 && !fullBg
                 && (lit(0, 4, 124, 70) || lit(136, 78, 256, 147)) && !funcWatch.Ran(bw2.evolution, 2)
                 // (Nor while the bars of Poke Balls are up as a trainer battle starts: they cross
                 // the boxes' places, and moving those cut the bars into pieces. The battle keeps
@@ -4268,8 +4293,11 @@ int main(int argc, char** argv)
                 bool levelUp = false;
                 for (int f : bw2.levelUpWin) levelUp |= funcWatch.Ran(f, 3);
                 const bool one = kind == 1;
+                // (The player's piece starts 2 to 4 pixels left of its box: Boundless Black 2's Mega
+                // Evolution mark, left of the name, starts at x 136. Cut at 138, its outline's two columns
+                // stayed behind beside where the box had been.)
                 const int enemy[4] = { 0, one ? 26 : 4, one ? 116 : 124, one ? 56 : 70 },
-                          mine[4] = { one ? 138 : 136, levelUp ? 20 : one ? 106 : 78, 256, one ? 142 : 147 };
+                          mine[4] = { one ? 134 : 132, levelUp ? 20 : one ? 106 : 78, 256, one ? 142 : 147 };
                 std::copy(enemy, enemy + 4, top.holes[0]);
                 std::copy(mine, mine + 4, top.holes[1]);
                 // A side whose boxes are gone keeps its place: while a Poke Ball is thrown the
@@ -4285,7 +4313,10 @@ int main(int argc, char** argv)
                 // screen's; the player's runs to the right edge of its piece.)
                 Element e = Crop(0, enemy[0], enemy[1], enemy[2] - enemy[0], enemy[3] - enemy[1]);
                 e.dx = viewLeft;
-                e.dy = enemy[1];
+                // (Boundless Black 2's foes' boxes in a double, triple or rotation battle lower by the height of
+                // its TERRAIN and WEATHER tabs, which go in the view's top left corner above them, as in a
+                // single battle: Black2FieldEffects below.)
+                e.dy = enemy[1] + (gameCode == "IMWE" && !one ? BoundlessTabsHeight : 0);
                 e.drop = LAYER_3D | LAYER_BACKDROP;
                 e.crisp = true;
                 e.wideOnly = true;
@@ -4336,8 +4367,10 @@ int main(int argc, char** argv)
             // right of the foes' boxes in the others (theirs x 0-123).
             if (command && screens && !bw1.on)
             {
-                static Gen5Strip::KeptTab keptTab{ g_keptTab, 7 };
-                Gen5Strip::Black2FieldEffects(sc, screens[1], (wideView ? viewLeft : 0) + (kind == 2 ? 126 : 3), 2, 0.72f, &keptTab);
+                // (In a wide view the foes' boxes of the other kinds of battle are lowered below them, as the
+                // single battle's box is below them; at 4:3 they stay where the game has them, the tabs right
+                // of them.)
+                Gen5Strip::Black2FieldEffects(sc, screens[1], wideView ? viewLeft + 3 : kind == 2 ? 126 : 3, 2, 0.72f, &Gen5Strip::Kept());
             }
             if (strip)
             {
@@ -4378,7 +4411,8 @@ int main(int argc, char** argv)
                 c.dx = viewRight - 2 - c.sw * c.scale - (mega >= 0 ? megaW + 3 : 0);
                 c.dy = 147;
                 c.border = true;
-                sc.items.push_back(c);
+                if (mega >= 0) Gen5Strip::MovesPiece(sc, c);
+                else sc.items.push_back(c);
                 if (mega >= 0) Gen5Strip::Black2MegaButton(sc, screens[1], mega, viewRight - 2 - megaW, 147, megaW, 43, c.scale);
             }
             else if (style == 1) {} // (STRIP between two menus: nothing)
@@ -4387,7 +4421,7 @@ int main(int argc, char** argv)
                 // (Boundless Black 2's Mega Evolution button at the right end, the moves left of it.)
                 const int mega = screens ? Gen5Strip::Black2Mega(screens[1]) : -1;
                 const float megaW = 56 * 0.5f, edge = wideView ? 128 + viewWidth / 2 : 256.0f;
-                cornerPanel(Crop(1, 0, 30, 256, 98), 0.5f, mega >= 0 ? megaW + 4 : 0); // the four moves, two by two (49 high)
+                cornerPanel(Crop(1, 0, 30, 256, 98), 0.5f, mega >= 0 ? megaW + 4 : 0, mega >= 0); // the four moves, two by two (49 high)
                 if (mega >= 0) Gen5Strip::Black2MegaButton(sc, screens[1], mega, edge - 2 - 2 - megaW, 192 - 49 - 2 - 1, megaW, 49, 0.5f);
             }
             else if (command)
@@ -4485,7 +4519,14 @@ int main(int argc, char** argv)
             // The opening: only the Poke Ball, filling the view, until the list takes over.
             Bw2DexCover(sc, viewWidth, screens);
         else if (funcWatch.Ran(bw2.dexEntry, 2))
-            only("pokedex-entry", 1); // the other screen is an empty grid
+        {
+            // An entry: on INFO and AREA the other screen is an empty grid; on CRY it has the
+            // Pokemon and its name (Boundless Black 2's FORMS too): both screens side by side then.
+            if (screens && DexTopHasContent(screens[0]))
+                sc = Stack("pokedex-page", { Crop(0, 0, 0, 256, 192), Crop(1, 0, 0, 256, 192) }, true, viewWidth);
+            else
+                only("pokedex-entry", 1);
+        }
         else if (funcWatch.Ran(bw2.dexList, 2))
         {
             // The list runs on from the top screen into the bottom one: one column, as on the DS,
@@ -9682,6 +9723,7 @@ int main(int argc, char** argv)
             {
                 if (ffMusicWait > 0) ffMusicWait--;
                 else if (!ffMusic.Begin(*nds)) ffMusic.gaveUp = true;
+                else ffMusic.QuietChannels(gameMusic.sampleChannels);
             }
         }
         else if (ffMusic.playing || ffMusic.gaveUp || ffMusicWait)
@@ -12907,6 +12949,22 @@ int main(int argc, char** argv)
         // of it: see MergedHeldWorld.)
         auto takeWideImage = [&]() {
             takeWideImageNow();
+            // (Black 2 and White 2's battles: a move's background in 2D drawn beside the screen too, into the
+            // world image: bw2widebg.h.)
+            scene.besideBg = 0;
+            if (funcWatchOn && !pt.on && scene.wide && !scene.narrow && scene.name && !strcmp(scene.name, "battle") &&
+                wideImage.pixels && !wideImage.placed && topUnitOf() == 0)
+            {
+                static std::vector<uint32_t> besidePx;
+                const ScreenImage topImage = { nds->GPU.Framebuffer[nds->GPU.FrontBuffer][singleView() ? 1 : 0].get(),
+                    static_cast<GPU2D::SoftRenderer&>(nds->GPU.GetRenderer2D()).LayerFlags[0] };
+                if (const uint8_t layers = Bw2WideBg::Build(*nds, topImage, wideImage, MergedMakeView(outW, outH).width, besidePx))
+                {
+                    wideImage.pixels = besidePx.data();
+                    wideImage.serial = 0;
+                    scene.besideBg = layers;
+                }
+            }
             static std::vector<uint32_t> heldWorldPx;
             static WideImage heldWorld;
             static int heldCount = 0;
@@ -12936,7 +12994,33 @@ int main(int argc, char** argv)
                 if (frame - narrowFrame > 1) heldCount++;
                 narrowFrame = frame;
                 const int mode = wideImage.fadeMode, f = wideImage.fade;
+                const WideImage live = wideImage;
                 wideImage = heldWorld;
+                // Moved and faded as the picture is (Black 2's doors zoom into it, then fade it into the
+                // room: MergedHeldWorldFollow). The picture is BG3 or BG2 as a bitmap, as GPU2D_Soft's
+                // EdgeFlat finds it; its blending with the world, the alpha blending of that layer.
+                {
+                    const auto& u = nds->GPU.GPU2D_A;
+                    const int dmode = u.DispCnt & 7;
+                    const bool bg3 = (u.DispCnt & 0x0800) && dmode >= 3 && dmode <= 5 && (u.BGCnt[3] & 0x80);
+                    const bool bg2 = (u.DispCnt & 0x0400) && ((dmode == 5 && (u.BGCnt[2] & 0x80)) || dmode == 6);
+                    if (bg3 || bg2)
+                    {
+                        const int i = bg3 ? 1 : 0;
+                        const bool alpha = ((u.BlendCnt >> 6) & 3) == 1 && (u.BlendCnt & (bg3 ? 0x08 : 0x04));
+                        static std::vector<uint32_t> followPx;
+                        if (const uint32_t* px = MergedHeldWorldFollow(heldWorld, live, u.BGRotA[i], u.BGRotB[i], u.BGRotC[i],
+                                u.BGRotD[i], u.BGXRef[i], u.BGYRef[i], alpha ? u.EVA : 16, alpha ? u.EVB : 0, followPx))
+                        {
+                            wideImage.pixels = px;
+                            wideImage.serial = 0; // (a new picture every frame)
+                        }
+                    }
+                    else if (live.pixels && !live.placed)
+                        // (The picture gone, for the frames the 4:3 view waits: the world drawn now, the
+                        // room the street faded into, rather than the street again.)
+                        wideImage = live;
+                }
                 wideImage.fadeMode = mode;
                 wideImage.fade = f;
                 wideImage.held = heldCount;
@@ -13706,6 +13790,8 @@ int main(int argc, char** argv)
                 // games make as they start. Shown again every few seconds until it stops listening.)
                 if (openFor >= 90 && (openFor - 90) % 600 == 0 && !lr) say("HOLD L AND R TOGETHER TO BLOW INTO THE MICROPHONE");
             }
+            // (Boundless Black 2's Mega Evolution button with the D-pad and A: Gen5Strip::MegaNav.)
+            keys = Gen5Strip::MegaNav().Keys(keys, touching);
             nds->SetKeyMask(~keys & 0xFFF);
             if (touching) nds->TouchScreen((u16)touchX, (u16)touchY);
             else nds->ReleaseScreen();
@@ -14112,7 +14198,12 @@ int main(int argc, char** argv)
             // one on screen, so that the frames of a transition in which the game is between
             // two states do not flash a third layout. The battle panel stays longer: the
             // game stops polling it while its buttons animate between menus.
-            const bool writing = saveWriting();
+            // (Black 2, Black and White: the card waited on, or the save's checksums worked out.
+            // Boundless Black 2's 1 MB save stops the game in turns for over twenty seconds:
+            // its X menu's SAVE and a new game's introduction took turns with the two screens
+            // side by side, and the overworld without the save's message.)
+            const bool writing = saveWriting() || (funcWatchOn && !pt.on &&
+                (funcWatch.Ran(bw2.saveWrite, 8) || funcWatch.Ran(bw2.saveCrc, 8)));
             fieldHeldBySave = writing && fieldActive();
             Scene picked = funcWatchOn ? pickSceneBw2(view.width, screenImages)
                                        : pickScene(frame < cursorShownUntil, view.width, screenImages);
@@ -14166,11 +14257,15 @@ int main(int argc, char** argv)
                     lastAppFrame = frame;
                 }
                 else if (generic && lastAppFrame && frame - lastAppFrame < 90 && !fieldNow && !appBottomNow &&
-                         !(pt.on && funcWatch.Ran(pt.field, 2)))
+                         !(pt.on && funcWatch.Ran(pt.field, 2)) && !(funcWatchOn && !pt.on && funcWatch.Ran(bw2.field, 16)))
                     // (Not when another application has started, e.g. the party after a summary;
                     // nor once Platinum's overworld runs, which fieldNow, from SoulSilver's code,
                     // doesn't see: after CONTINUE the Journal's layout, 4:3, stayed over the
-                    // overworld for a second and a half.)
+                    // overworld for a second and a half. Nor once Black 2's or Black and White's
+                    // runs (FieldmapProc_Update), which fieldNow doesn't see either: the PC's
+                    // boxes, both screens side by side, and the Name Rater's keyboard stayed over
+                    // the overworld as it faded in. Over the 16 frames its layout looks back, as
+                    // it runs unevenly while it starts again: the layouts took turns.)
                     picked = lastApp;
                 else if (!generic)
                     lastAppFrame = 0;
@@ -14267,7 +14362,13 @@ int main(int argc, char** argv)
         if (funcWatchOn)
         {
             static uint32_t pictureFrame = 0;
-            if (scene.wide && MergedEdgesArePicture(scene, screenImages)) pictureFrame = frame ? frame : 1;
+            static bool pictureFading = false;
+            bool fading = false;
+            if (scene.wide && MergedEdgesArePicture(scene, screenImages, &fading))
+            {
+                pictureFrame = frame ? frame : 1;
+                pictureFading = fading;
+            }
             // Screens drawn on below their last line (Scene::extraRows): copies with the rows
             // added, two of each in turn (the pipeline shows one while the next is made).
             for (int s = 0; s < 2; s++)
@@ -14344,7 +14445,9 @@ int main(int argc, char** argv)
                 screenImages[s].edgeBlend = nullptr;
                 screenImages[s].edgeFlat = nullptr;
             }
-            scene.narrow = scene.wide && pictureFrame && frame - pictureFrame < 10;
+            // (A picture faded into the world, a door's, has no flashes to wait through: wide at once
+            // once it has gone, or the room's edge rows were continued beside the screen meanwhile.)
+            scene.narrow = scene.wide && pictureFrame && frame - pictureFrame < (pictureFading ? 2u : 10u);
         }
         if (opt.logSections)
         {

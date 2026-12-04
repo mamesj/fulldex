@@ -129,6 +129,12 @@ struct GameMusic
                 musicOn &= ~(1u << a0);
                 musicEvent++;
             }
+            // START_PREPARED_SEQ and PAUSE_SEQ (paused, or going on again) on a song's player: fast
+            // forward's copy of the console (ff_music.h) takes the game's state again, as for a new song.
+            // It hears none of the game's commands once it has started: the area's song, paused for the
+            // Pokemon Center's fanfare or for a battle and going on again after it, stayed paused in the
+            // copy, and fast forward had no music until it was let go (Black 2 and White 2 pause it so).
+            else if ((id == 0x03 || id == 0x04) && a0 < 16 && Song(a0)) musicEvent++;
             else if (id == 0x06 && a0 < 16 && a1 == 6 && a3 == 2) // PLAYER_PARAM: volume
             {
                 const int16_t game = (int16_t)a2;
@@ -168,6 +174,21 @@ struct GameMusic
             if (m[p * 0x24 + 1] != p || m[p * 0x24] > 7) return false;
         return true;
     }
+
+    // How many tracks player p has open in the sound processor (SNDPlayer.tracks, 16 bytes at +8, 0xFF
+    // where none) while it plays (bit 0 of its flags), or 0 before the players have been found. A song
+    // has 4 or more, as Tracks says: also one that started before a save state was loaded, which no
+    // command here has shown.
+    static int PlayerTracks(const uint8_t* players, int p)
+    {
+        if (!players || !PlayersAt(players)) return 0;
+        const uint8_t* m = players + p * 0x24;
+        if (!(m[0] & 1)) return 0;
+        int n = 0;
+        for (int t = 0; t < 16; t++) n += m[8 + t] != 0xFF;
+        return n;
+    }
+    bool Song(int p) const { return (musicOn >> p & 1) || PlayerTracks(players, p) >= 4; }
 
     uint8_t* FindPlayers()
     {

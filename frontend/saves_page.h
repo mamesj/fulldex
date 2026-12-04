@@ -23,7 +23,7 @@ struct SavesState
     std::string rom, name, save, cloudKey; // the game's ROM and name, its save, that save as cloud saves name it
     bool ds = true;
     bool link = false;      // Black 2 or White 2: the Memory Link row
-    size_t want = 0;        // the save's size when not a DS or GBA game's (a 3DS game's: X and Y 405 KB, Omega Ruby and Alpha Sapphire 472 KB, Ultra Sun and Ultra Moon 435 KB)
+    size_t want = 0;        // the save's size: a DS game's (DsSaveBytes: 512 KB, Boundless Black 2's 1 MB) or a 3DS game's (X and Y 405 KB, Omega Ruby and Alpha Sapphire 472 KB, Ultra Sun and Ultra Moon 435 KB); 0 a GBA game's (SaveHealthOfData)
     std::string deleted;    // the slot deleted last (kept as <slot>.deleted until Undo Delete)
     std::string request;    // for the platform: "#folder:<dir>", "#play:<state>", "#replay" ("" nothing)
     std::string msg;        // what the last thing done here came to
@@ -190,12 +190,19 @@ inline void SavesForgetJob(std::string path)
 }
 inline void SavesSay(const std::string& m) { Saves().msg = m; Hub().version++; }
 
+// The size a game's save should be (SavesState::want): a DS game's by its code, a 3DS game's; 0 a GBA game's.
+inline size_t SavesWantOf(const Game& g)
+{
+    if (g.platform == DS) return DsSaveBytes(g.code);
+    if (g.platform == N3DS) return g.code == "EKJA" || g.code == "EK2A" ? 0x65600 : g.code == "A2AA" || g.code == "A2BA" ? 0x6CC00 : 0x76000;
+    return 0;
+}
 // Fills in the game the page is for (also for the check before Play, from the game list).
 inline void SavesFor(const Game& g, const std::string& save)
 {
     SavesState& s = Saves();
     if (s.rom != g.rom || s.save != save) { s.deleted.clear(); for (long long& t : s.thumbAt) t = -1; s.healthAt = -2; s.linkAt = -2; }
-    s.rom = g.rom; s.name = ShortName(g); s.save = save; s.cloudKey = HubSavePath(g); s.ds = g.platform == DS; s.want = g.platform == N3DS ? (g.code == "EKJA" || g.code == "EK2A" ? 0x65600 : g.code == "A2AA" || g.code == "A2BA" ? 0x6CC00 : 0x76000) : 0;
+    s.rom = g.rom; s.name = ShortName(g); s.save = save; s.cloudKey = HubSavePath(g); s.ds = g.platform == DS; s.want = SavesWantOf(g);
     s.link = g.platform == DS && (g.code.rfind("IRE", 0) == 0 || g.code.rfind("IRD", 0) == 0);
 }
 // Manage Saves chosen in a game's menu: its page.
@@ -432,7 +439,7 @@ inline bool SavesPlayCheck(const Game& g, const std::string& save)
 {
     SavesState& s = Saves();
     if (s.playAnyway == g.rom) { s.playAnyway.clear(); return false; }
-    const SaveHealth h = SaveHealthOf(save, g.platform == DS);
+    const SaveHealth h = SaveHealthOf(save, g.platform == DS, g.platform == DS ? DsSaveBytes(g.code) : 0);
     if (h.state != 2) return false;
     SavesFor(g, save);
     std::string when;
@@ -492,7 +499,7 @@ inline void SavesPick(const std::string& pick)
     {
         const std::string f = pick.substr(8);
         std::vector<unsigned char> d = SaveBackups::Read(f);
-        const size_t want = s.ds ? 524288 : 131072;
+        const size_t want = s.ds ? s.want : 131072;
         if (s.ds && d.size() == want + 122) d.resize(want); // (DeSmuME's .dsv: the save, then its own footer)
         const SaveHealth ih = SaveHealthOfData(d, s.ds, true, s.want);
         if (ih.state != 1) { close(); SavesSay("Not imported: " + SvFile(f) + ". " + (ih.why.empty() ? std::string("It cannot be read.") : ih.why)); return; }
@@ -504,7 +511,7 @@ inline void SavesPick(const std::string& pick)
     {
         const std::string f = pick.substr(10);
         std::vector<unsigned char> d = SaveBackups::Read(f);
-        const size_t want = s.ds ? 524288 : 131072;
+        const size_t want = s.ds ? s.want : 131072;
         if (s.ds && d.size() == want + 122) d.resize(want);
         std::string error;
         if (SvExists(s.save) && SavesBackUp(s.save).empty()) { close(); SavesSay("Not imported: your save could not be backed up first."); return; }

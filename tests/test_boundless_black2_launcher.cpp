@@ -2,7 +2,9 @@
 // by its file's name, with a save of its own and Black 2's function table. A synthetic header only.
 #include "../frontend/launcher.h"
 #include <cassert>
+#include <cstdio>
 #include <string>
+#include <vector>
 
 int main(int argc, char** argv)
 {
@@ -25,4 +27,15 @@ int main(int argc, char** argv)
     assert(game.saveName == Launcher::HackSave(path) && game.saveName == "hack-boundless-black-2-v1-0.sav");
     assert(game.name == "BOUNDLESS BLACK 2 V1.0");
     assert(Launcher::IsHack(game));
+    // Its save is 1 MB (a 1 MB flash cartridge's code): healthy at that size, before Play too.
+    assert(DsSaveBytes("IMWE") == 0x100000 && DsSaveBytes("IREO") == 0x80000);
+    assert(Launcher::SavesWantOf(game) == 0x100000);
+    std::vector<unsigned char> data(0x100000, 0x5A);
+    assert(Launcher::SaveHealthOfData(data, true, true, Launcher::SavesWantOf(game)).state == 1);
+    data.resize(0x80000);
+    assert(Launcher::SaveHealthOfData(data, true, true, Launcher::SavesWantOf(game)).state == 2);
+    const std::string save = folder + "/bb2_test.sav";
+    if (FILE* f = fopen(save.c_str(), "wb")) { data.resize(0x100000, 0x5A); fwrite(data.data(), 1, data.size(), f); fclose(f); }
+    assert(!Launcher::SavesPlayCheck(game, save));
+    remove(save.c_str());
 }

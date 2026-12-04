@@ -1081,6 +1081,23 @@ struct WideAccess
                 if (p[1] == b.y1) { b.bl = std::min(b.bl, p[0]); b.br = std::max(b.br, p[0]); }
             }
         }
+        // A picture laid over the DS's whole view, a quad at one depth with W 1 (orthographic, in front of
+        // everything) from the DS screen's left edge to its right edge or further: Boundless Black 2's
+        // terrains glowing over the whole battle as they start (the electric one's yellow, as wide as the
+        // DS's view), Headlong Rush's dust (from its left edge to the wide view's right). It covers the
+        // whole wide view, its ends at the DS screen's edges moved out to the view's: it stopped there,
+        // the battle plain beside it, on one side or both. (Not a polygon the rules below look at.)
+        for (u32 i = 0; i < count; i++)
+        {
+            Box& b = boxes[i];
+            if (b.x1 < b.x0 || b.w0 != 4096 || b.w1 != 4096) continue;
+            const bool atLeft = std::abs(b.x0 - dsLeft) <= 2, atRight = std::abs(b.x1 - dsRight) <= 2;
+            if (!(atLeft || b.x0 <= 0) || !(atRight || b.x1 >= full) || !(atLeft || atRight)) continue;
+            const s32 nearX = (b.x0 + b.x1) / 2;
+            if (atLeft) Continue(list[i], 1, nearX, dsLeft + 3, 0, false, 2);
+            if (atRight) Continue(list[i], 2, nearX, dsRight - 3, full, false, 2);
+            b.x1 = b.x0 - 1;
+        }
         // The furthest W in the picture: a sky's layers are about as far as anything.
         s32 farW = 0;
         for (const Box& b : boxes)
