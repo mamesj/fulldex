@@ -1639,6 +1639,19 @@ struct App
         for (char& c : out) c = (char)toupper((unsigned char)c);
         return out;
     }
+    // RETRY LAST BATTLE: the game as it was when the last battle began, in its own file.
+    std::string BattleRetryPath() const { return states + "/" + game.key + ".battle.ss"; }
+    void SaveBattleRetry()
+    {
+        const bool ok = GbaStateFile::Save(BattleRetryPath(), [&](const std::string& pending) {
+            struct VFile* vf = VFileOpen(pending.c_str(), O_CREAT | O_TRUNC | O_RDWR);
+            if (!vf) return false;
+            const bool wrote = mCoreSaveStateNamed(core, vf, SAVESTATE_RTC);
+            const bool closed = vf->close(vf);
+            return wrote && closed;
+        });
+        fprintf(stderr, "[battle retry gba] %s\n", ok ? "kept the battle's start" : "could not keep the battle's start");
+    }
     void SaveState(int slot = 0)
     {
         const bool ok = GbaStateFile::Save(StatePath(slot), [&](const std::string& pending) {
@@ -1654,19 +1667,6 @@ struct App
         if (ok && !glassShot.empty() && glassShotW > 0) GbaGlass::SaveSlotPicture(StatePath(slot), glassShot.data(), glassShotW, glassShotH);
 #endif
         Toast(ok ? "STATE SAVED" : "STATE SAVE FAILED - PREVIOUS SLOT KEPT");
-    }
-    // RETRY LAST BATTLE: the game as it was when the last battle began, in its own file.
-    std::string BattleRetryPath() const { return states + "/" + game.key + ".battle.ss"; }
-    void SaveBattleRetry()
-    {
-        const bool ok = GbaStateFile::Save(BattleRetryPath(), [&](const std::string& pending) {
-            struct VFile* vf = VFileOpen(pending.c_str(), O_CREAT | O_TRUNC | O_RDWR);
-            if (!vf) return false;
-            const bool wrote = mCoreSaveStateNamed(core, vf, SAVESTATE_RTC);
-            const bool closed = vf->close(vf);
-            return wrote && closed;
-        });
-        fprintf(stderr, "[battle retry gba] %s\n", ok ? "kept the battle's start" : "could not keep the battle's start");
     }
     void LoadState(int slot = 0) { LoadStateFile(StatePath(slot)); }
     void LoadStateFile(const std::string& path)
