@@ -795,6 +795,10 @@ struct App
     std::vector<uint32_t> zoomBuf = std::vector<uint32_t>((size_t)PkWideCamera::Camera::MaxW * PkWideCamera::Camera::MaxH);
     PkWideCamera::Window zoomWin;
     bool zoomShown = false;
+    // (ZOOM pressed at 1x with the stick still: WIDE's scene is not read then (the skip), so it may be old. zoomAsk
+    // is the frames left until it has been read fresh, then the step is taken; sceneFresh: the last frame read it.)
+    int zoomAsk = 0;
+    bool sceneFresh = false;
     int wideExtra = -1;
     int narrowFrames = 0; // (frames the game has drawn only its 240 columns of a wide picture: #303)
     bool paused = false;
@@ -1498,6 +1502,7 @@ struct App
         camera.Reset();
         camera.level = 0;
         zoomShown = false;
+        zoomAsk = 0;
         fprintf(stderr, "[gba] zoom: %s\n", pkWide ? "this game is known" : "off for this game");
         game = g;
         screen = PLAY;
@@ -2003,11 +2008,14 @@ struct App
         const bool idle = camera.level == 0 && std::fabs(camera.stickX) < 0.2f && std::fabs(camera.stickY) < 0.2f;
         // (DAY AND NIGHT goes by the scene too: a one-pixel view then.)
         // (EXPAND, expandOnly: no patch draws the sides, so the plain 1x view is WIDE's too.)
-        if (!shown || !w.valid || (idle && camera.Plain() && !SceneWanted() && !flying && !expandOnly))
+        if (!shown || !w.valid || (idle && camera.Plain() && !SceneWanted() && !flying && !expandOnly && zoomAsk == 0))
         {
+            sceneFresh = false;
             pk_wide_skip(core, frame240.data());
             return;
         }
+        if (zoomAsk > 0 && --zoomAsk == 0) ZoomCycle();   // (the scene from the frame before this one: fresh)
+        sceneFresh = true;
         if (((camera.Plain() && !expandOnly) || inside) && !flying)
         {
             uint32_t px = 0;
@@ -2054,6 +2062,11 @@ struct App
         // (Only on the map: in a battle, a menu or a text box the camera is held close, and a step chosen there showed
         // the battle drawn smaller between repeated strips on a phone (Discord, Beforedeth: "zoom in feature with
         // Monomyth bugs battles and loading scenes").)
+        if (camera.level == 0 && !sceneFresh)
+        {
+            zoomAsk = 2;
+            return;
+        }
         if (pk_wide_scene() != PkWideCamera::SCENE_FIELD)
         {
             Toast("ZOOM WORKS ON THE OVERWORLD", 1200);
