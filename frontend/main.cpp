@@ -10772,7 +10772,11 @@ int main(int argc, char** argv)
             {
                 double& part = i == emuSpeed - 1 ? ffShownMs : i == emuSpeed - 2 ? ffDrawnMs : ffHiddenMs;
                 const double ms = perfNow() - f0;
-                part = part > 0 ? part * 0.9 + 0.1 * ms : ms;
+                // (A stall is left out, PokeDaisy's FfGroupFit: a frame over 8 refreshes (a map loading, the system
+                // holding the thread up) is not what a frame costs. Counted, one 200 ms load held fast forward to
+                // fewer frames a picture for a second or more after it.)
+                if (!(part > 0 && ms > 8 * 1000.0 / 60.0))
+                    part = part > 0 ? part * 0.9 + 0.1 * ms : ms;
             }
         }
         emuGot = filled;

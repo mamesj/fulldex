@@ -147,6 +147,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 GBA ZOOM: works again on the map straight after starting a game (the scene is read before the step)
 3DS games: Play no longer says the save has a problem (it checked a 3DS save against a GBA save's 128 KB)
 GBA FAST FORWARD MUSIC: each map's and battle's song is recorded ahead in the background, so fast forward has its music the first time too
+DS fast forward: a map loading no longer holds it back for a second or more after (a stalled frame is left out of its measure)
 
 ## FullDex 1.8 (26 November 2026)
 
