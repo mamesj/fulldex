@@ -2051,6 +2051,14 @@ struct App
             Toast(!pkWide ? "ZOOM ISN'T AVAILABLE FOR THIS GAME YET" : "ZOOM AND LOOK AROUND IS OFF (DISPLAY)");
             return;
         }
+        // (Only on the map: in a battle, a menu or a text box the camera is held close, and a step chosen there showed
+        // the battle drawn smaller between repeated strips on a phone (Discord, Beforedeth: "zoom in feature with
+        // Monomyth bugs battles and loading scenes").)
+        if (pk_wide_scene() != PkWideCamera::SCENE_FIELD)
+        {
+            Toast("ZOOM WORKS ON THE OVERWORLD", 1200);
+            return;
+        }
         const int l = camera.Cycle();
         char t[48];
         snprintf(t, sizeof t, "ZOOM %.1fX", camera.Factor(l));
