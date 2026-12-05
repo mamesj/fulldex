@@ -159,6 +159,9 @@
 - GBA sound: a missed screen refresh no longer runs the sound low (the next frame runs at once instead), for the crackle some phones had
 - **Black and White at 60 FPS: buildings and curbs no longer split while running.** On every in-between frame the parts nearest the camera (a tall building's roof, the curbs at the bottom of the picture) were drawn a step ahead of the rest: they move further across the screen than the rest of the scene, and the 60 FPS frames only allowed for that at walking speed. Each piece is now also recognised by moving exactly as the still scene does before perspective is applied, whatever its distance from the camera, so look-alike trees and tiles are still told apart.
 - **Windows: build the PC program on Windows itself** with `tools/pc/build_windows.sh` in MSYS2's MINGW64 shell, without Linux or WSL (the program only; no GBA games, online parts or game-list pictures). Thanks to LowPolyKiwi (PR #305).
+- **Switch: faster, steadier fast forward.** Fast forward now holds each picture for two refreshes when the Switch can't fit all the frames into one, so it runs at about 2x instead of 1.5x, at a calmer 30 pictures a second.
+- **Switch: fast forward music at its normal speed and pitch.** The Switch now plays the song from a silent copy of the game while fast-forwarding, as Windows, Linux and Android already did, so music no longer sounds chopped or sped up and the crackling is reduced.
+- **Switch: no crash on the way back to the game list** after fast-forwarding.
 
 ## FullDex 1.8 (26 November 2026)
 
