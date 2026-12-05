@@ -47,6 +47,7 @@ struct GameMusic
     int Music = 100, Effects = 100; // percent, as the menu shows them
     bool External = false; // the player's own music is playing and QUIET GAME MUSIC is on: no music
     bool Duck = false; // MUSIC THROUGH JINGLES: a music player's pause is a silence instead (see above)
+    bool Songs = false; // fast forward's copy of the song (ff_music.h) is wanted: find songs already playing too
     bool Log = false;
     // MUSIC THROUGH JINGLES: the players silenced in place of a pause (ducked), until the game ends
     // the pause or starts or stops a song on them; of those, the ones at channel priority 0 (lowered,
@@ -320,7 +321,9 @@ struct GameMusic
         // (Both at full: the game's own volumes put back once, then left alone. With MUSIC THROUGH
         // JINGLES the players are found all the same, for the silenced ones; see ducked.)
         const bool ours = Music < 100 || Effects < 100 || External;
-        if (!ours && !active && !Duck && !ducked) return;
+        // (Songs: after a resume, the song already playing is found below, else fast forward's copy never
+        // started for it and the older, choppier sound played until the next song.)
+        if (!ours && !active && !Duck && !ducked && !Songs) return;
         if (!players)
         {
             if (searchWait) { searchWait--; return; }

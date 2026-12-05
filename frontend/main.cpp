@@ -15647,6 +15647,7 @@ int main(int argc, char** argv)
             emuSpeed = speed;
             emuTapSlow = ffTapSlow;
             ffMusicWanted = !boundlessPresentation && FfMusic::Supported() && !cfg.ffMute && !cfg.ffMusicFast && !opt.lockstep;
+            gameMusic.Songs = ffMusicWanted;
 #ifndef __ANDROID__
             // (The copy's console made ahead, at the first frame or as FAST FORWARD SOUND is turned
             // on, not as fast forward starts: see FfMusic::Prepare. Here the frames' thread is
