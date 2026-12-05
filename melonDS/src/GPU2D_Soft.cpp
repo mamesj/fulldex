@@ -229,15 +229,23 @@ void SoftRenderer::RecordEdges(u32 line, bool trackGap)
         // A bitmap background: where the game shows a captured picture of the screen
         // (BG2 or BG3 as an extended bitmap, or BG2 in the large-bitmap mode).
         const u32 mode = CurUnit->DispCnt & 7;
-        const bool bitmap = (flag1 & 0xC0) == 0 &&
-            (((flag1 & 0x04) && ((mode == 5 && (CurUnit->BGCnt[2] & 0x80)) || mode == 6)) ||
-             ((flag1 & 0x08) && mode >= 3 && mode <= 5 && (CurUnit->BGCnt[3] & 0x80)));
+        auto isBitmap = [&](u32 flag) {
+            return (flag & 0xC0) == 0 &&
+                (((flag & 0x04) && ((mode == 5 && (CurUnit->BGCnt[2] & 0x80)) || mode == 6)) ||
+                 ((flag & 0x08) && mode >= 3 && mode <= 5 && (CurUnit->BGCnt[3] & 0x80)));
+        };
+        const bool bitmap = isBitmap(flag1);
         const bool shaded = (((master >> 14) == 1 || (master >> 14) == 2) && (master & 0x1F)) ||
             (((blendCnt >> 6) & 3) >= 2 && CurUnit->EVY && (blendCnt & 0x21));
         const bool gap = trackGap && (CurUnit->DispCnt & 0x30108) == 0x10108 && !(rc_hide_layers[0] & 1) &&
             flag1 == 0x20 && !shaded && (WindowMask[i] & 0x01) && _3DLine && (_3DLine[i] >> 24) == 0;
+        // Or such a picture under see-through 3D that is blended with it: Black 2's badge shows the
+        // badge's glow and rings over a picture of the field (PR #281). (Not known where the 3D is
+        // drawn by the graphics chip: the line has no alpha for it then.)
+        const bool underSeeThrough = (flag1 & 0xC0) == 0x40 && !GPU.GPU3D.IsRendererAccelerated() &&
+            (flag1 & 0x1F) < 31 && isBitmap(flag2) && (blendCnt & ((flag2 & 0x0F) << 8));
         EdgeFlat[CurUnit->Num][line * 2 + side] = (flat ? 1 : 0) | (bitmap ? 2 : 0) |
-            (gap ? melonDS::SsrEdge3DGap : 0);
+            (gap ? melonDS::SsrEdge3DGap : 0) | (underSeeThrough ? melonDS::SsrEdgeSeeThrough : 0);
     }
 }
 

@@ -471,7 +471,7 @@ static void CutInSides()
     std::vector<uint32_t> out;
 
     // Darkened to 40%, the band on rows 80 to 111 (opaque 3D, across the whole view as the 3D draws it), sparks on
-    // rows 130 to 133 (see-through 3D).
+    // rows 130 to 133 (see-through 3D, half way).
     for (int y = 0; y < 192; y++)
         for (int x = 0; x < 256; x++)
             top[y * 256 + x] = change(worldAt(x, y), 0.6, true);
@@ -488,25 +488,100 @@ static void CutInSides()
         for (int x = 0; x < 256; x++) flags[y * 256 + x] = LAYER_3D;
         for (int x = 0; x < w; x++) live[(size_t)y * w + x] = 0x80FFFF00u;
     }
-    const uint32_t* px = MergedHeldWorldSides(heldImage, liveImage, topImage, outW, outH, out);
+    const uint32_t* px = MergedHeldWorldSides(heldImage, liveImage, topImage, true, outW, outH, out);
     assert(px);
-    for (int y : { 20, 131, 170 })
+    for (int y : { 20, 170 })
         for (int x : { 5, 300 }) assert(near(px[(size_t)y * w + x], change(held[(size_t)y * w + x], 0.6, true)));
     assert(px[90 * w + 5] == 0xFFD02020u && px[90 * w + 300] == 0xFFD02020u);
+    // (The sparks blended over the darkened room: half way to their yellow.)
+    for (int x : { 5, 300 })
+    {
+        const uint32_t d = change(held[(size_t)131 * w + x], 0.6, true);
+        uint32_t want = 0xFF000000u;
+        for (int sh = 0; sh <= 16; sh += 8) want |= ((((0xFFFF00u >> sh) & 0xFF) * 0x80 + ((d >> sh) & 0xFF) * 0x7F + 127) / 255) << sh;
+        assert(near(px[(size_t)131 * w + x], want));
+    }
+    // With the 3D behind the picture, none of it beside the screen.
+    px = MergedHeldWorldSides(heldImage, liveImage, topImage, false, outW, outH, out);
+    assert(px && near(px[90 * w + 5], change(held[90 * w + 5], 0.6, true)));
 
     // Washed out halfway to white, without a band.
     std::fill(flags.begin(), flags.end(), LAYER_BG2);
     for (int y = 0; y < 192; y++)
         for (int x = 0; x < 256; x++)
             top[y * 256 + x] = change(worldAt(x, y), 0.5, false);
-    px = MergedHeldWorldSides(heldImage, liveImage, topImage, outW, outH, out);
+    px = MergedHeldWorldSides(heldImage, liveImage, topImage, true, outW, outH, out);
     assert(px && near(px[50 * w + 10], change(held[50 * w + 10], 0.5, false)));
 
     // The picture as the world is (a door's, as it zooms): the held world as it is.
     for (int y = 0; y < 192; y++)
         for (int x = 0; x < 256; x++)
             top[y * 256 + x] = worldAt(x, y);
-    assert(!MergedHeldWorldSides(heldImage, liveImage, topImage, outW, outH, out));
+    assert(!MergedHeldWorldSides(heldImage, liveImage, topImage, false, outW, outH, out));
+}
+
+// Black 2's badge: the badge, its glow and rings in see-through 3D over a picture of the field. The view stays 4:3
+// while the rings cross the screen's edges (and while the picture's edges are one colour, once 4:3); the bars beside
+// it are the picture's, not the 3D's; over the world, the screen's see-through 3D is the screen's own (blended with
+// the picture) where the world's is see-through too, and the world's is shown over black.
+static void BadgeSeeThrough()
+{
+    std::vector<uint32_t> px(256 * 192, 0xFF000000u);
+    std::vector<uint8_t> flags(256 * 192, LAYER_BG2);
+    std::vector<uint8_t> flat(192 * 2, 2);
+    std::vector<uint16_t> blend(192 * 2, 16);
+    std::vector<uint32_t> edge(192 * 2, 0);
+    Scene scene;
+    scene.wide = true;
+    scene.items = { FullScreen(0) };
+    ScreenImage screens[2] = { { px.data(), flags.data(), edge.data(), blend.data(), flat.data() }, { px.data(), flags.data() } };
+    // A ring over the picture's edges on every row: see-through 3D (alpha 10) over it.
+    for (int y = 0; y < 192; y++)
+        for (int side = 0; side < 2; side++)
+        {
+            flags[y * 256 + (side ? 255 : 0)] = 0x40 | 10;
+            flat[y * 2 + side] = 4;
+            blend[y * 2 + side] = 16 << 8;
+        }
+    assert(MergedEdgesArePicture(scene, screens));
+    // The picture's edges all of one colour (the dark gym): a picture only once the view is 4:3 for it.
+    for (int y = 0; y < 192; y++)
+        for (int side = 0; side < 2; side++)
+        {
+            flags[y * 256 + (side ? 255 : 0)] = LAYER_BG2;
+            flat[y * 2 + side] = 3;
+            blend[y * 2 + side] = 16;
+        }
+    assert(!MergedEdgesArePicture(scene, screens) && MergedEdgesArePicture(scene, screens, nullptr, true));
+
+    // The calm bars: the picture's black, not the white 3D over half of each edge's columns.
+    for (int y = 0; y < 192; y++)
+        for (int k = 0; k < 4; k++)
+            for (int x : { k, 255 - k })
+            {
+                px[y * 256 + x] = 0xFFFFFFFFu;
+                flags[y * 256 + x] = 0x40 | 31;
+            }
+    uint32_t left[192], right[192];
+    MergedNarrowBars(screens[0], left, right, true);
+    assert(left[96] == 0xFF000000u && right[10] == 0xFF000000u);
+    MergedNarrowBars(screens[0], left, right, false); // (not calm: as the screen shows them)
+    assert(left[96] != 0xFF000000u);
+
+    // Over the world.
+    WideImage wide;
+    wide.liveOver = true;
+    assert(MergedKeepSeeThrough(wide, 0x40 | 10, 0x80FFFFFFu, 100, 100));
+    assert(MergedKeepSeeThrough(wide, 0x40 | 10, 0, 100, 100));
+    assert(!MergedKeepSeeThrough(wide, 0x40 | 10, 0xFFFFFFFFu, 100, 100)); // (the world's opaque there: its own)
+    assert(!MergedKeepSeeThrough(wide, 0x40 | 31, 0x80FFFFFFu, 100, 100)); // (opaque on the screen)
+    assert(!MergedKeepSeeThrough(wide, LAYER_BG2, 0x80FFFFFFu, 100, 100));
+    assert(!MergedKeepSeeThrough(wide, 0x40 | 10, 0x80FFFFFFu, 0, 100) && !MergedKeepSeeThrough(wide, 0x40 | 10, 0x80FFFFFFu, 100, 191));
+    wide.liveOver = false;
+    assert(!MergedKeepSeeThrough(wide, 0x40 | 10, 0x80FFFFFFu, 100, 100));
+    const uint32_t half = MergedSeeThroughOverBlack(0x80FF4000u);
+    assert(half >> 24 == 0xFF && std::abs((int)((half >> 16) & 0xFF) - 128) <= 1 && std::abs((int)((half >> 8) & 0xFF) - 32) <= 1 && (half & 0xFF) == 0);
+    assert(MergedSeeThroughOverBlack(0xFF123456u) == 0xFF123456u && MergedSeeThroughOverBlack(0) == 0);
 }
 
 int main()
@@ -520,7 +595,8 @@ int main()
     LaterPokemon();
     MegaCamera();
     CutInSides();
-    std::printf("PASS: Boundless Black 2's mega button, terrain and weather, DexNav search, later Pokemon, Mega Evolution's camera and "
-                "the trainer cut-ins' sides\n");
+    BadgeSeeThrough();
+    std::printf("PASS: Boundless Black 2's mega button, terrain and weather, DexNav search, later Pokemon, Mega Evolution's camera, "
+                "the trainer cut-ins' sides and the badge's see-through 3D\n");
     return 0;
 }
