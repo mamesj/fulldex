@@ -143,6 +143,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **Monomyth and the other GBA games with ZOOM: zooming in a battle** (Discord, Beforedeth): a zoom step chosen in a battle, a menu or a text box drew the battle smaller between repeated strips. Zoom now works on the map only and says so elsewhere.
 - **HeartGold and SoulSilver: ZOOM stops at 1.5x** (Discord, Steam Deck report): at the last step, 2x, a black band showed along the top past the part of the map the game had loaded. The other DS games keep 2x.
 - **CHEATS: the cursor stays on the code you turn on or off** (Discord, LastXWar, Switch). ON NOW appears above the codes with the first one on and goes with the last one off; the cursor stayed on its row, so it slipped onto the next code or the folder (where A closes the folder), and a code looked as if it could not be turned back off.
+- **Switch: SCREEN LAYOUT and BATTLE LAYOUT** (Discord, supersora22): the layouts the other versions have (Big + Small, Side by Side, Stacked, Top or Bottom only) are in Settings, Display on the Switch too. A layout saved by an older Switch version is still ignored: the Switch keeps the one wide screen until a layout is chosen there.
 
 ## FullDex 1.8 (26 November 2026)
 

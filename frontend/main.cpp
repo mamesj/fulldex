@@ -1826,6 +1826,7 @@ struct Settings : OptionalFeatures
     bool smartFast = false, turboA = false;
     bool zoom = true, zoomText = true; // ZOOM AND LOOK AROUND, AUTO ZOOM IN (ds_zoom.h)
     int zoomLevel = 0; // ZOOM's step last chosen (the map zoom), kept between launches (#298)
+    bool layoutChosen = false; // SCREEN LAYOUT changed in the menu (the Switch keeps a saved layout only then)
     bool fastButtonToggle = false;
     bool fastLock = false; // pause-menu FAST FORWARD, retained for the next launch
     bool autoState = true, autoResume = true; // (on for a new player: Continue opens where they left; the in-game save is kept)
@@ -2000,6 +2001,7 @@ struct Settings : OptionalFeatures
             else if (k == "zoom") zoom = v=="1";
             else if (k == "zoom_text") zoomText = v=="1";
             else if (k == "zoom_level") zoomLevel = std::clamp(atoi(v.c_str()), 0, 15);
+            else if (k == "layout_chosen") layoutChosen = v == "1";
             else if (k == "turbo_a") turboA = v=="1";
             else if (k == "start_button") startMenu = v != "ds";
             else if (k == "cpu_boost") cpuBoost = v == "1";
@@ -2126,6 +2128,7 @@ struct Settings : OptionalFeatures
         f << "zoom=" << zoom << "\n";
         f << "zoom_text=" << zoomText << "\n";
         f << "zoom_level=" << zoomLevel << "\n";
+        f << "layout_chosen=" << (layoutChosen ? 1 : 0) << "\n";
         f << "turbo_a=" << turboA << "\n";
         f << "volume=" << volume << "\n";
         f << "music=" << music << "\n";
@@ -2892,9 +2895,13 @@ int main(int argc, char** argv)
 #ifdef __SWITCH__
     // (No CPU BOOST any more: the system kept taking its boost mode away and the game dropped
     // frames. sys-clk sets the clocks; see README. A boost a saved setting asks for is ignored.)
-    // One wide screen always: a layout or large screen saved by an older version is ignored.
-    if (!opt.layoutGiven) cfg.layout = "merged";
-    cfg.focusMode = 0;
+    // One wide screen unless SCREEN LAYOUT was chosen here: a layout or large screen saved by a version before
+    // the Switch had SCREEN LAYOUT is ignored.
+    if (!opt.layoutGiven && !cfg.layoutChosen)
+    {
+        cfg.layout = "merged";
+        cfg.focusMode = 0;
+    }
 #endif
     if (opt.layoutGiven || opt.headless) cfg.layout = opt.layout;
     if (opt.fullscreen) cfg.fullscreen = true;
@@ -7039,7 +7046,6 @@ int main(int argc, char** argv)
     bool confirmReset = false; // PAGE_QUIT_CONFIRM asks about RESET GAME (else QUIT GAME)
     int diagResult = 0;        // PAGE_DIAGNOSTICS: 1 copied, 2 saved only, 3 neither
     int loadFromSlot = -1;     // PAGE_LOAD_CONFIRM opened from LOAD's grid: that slot (back returns to it)
-#ifndef __SWITCH__
     // SCREEN LAYOUT's eight choices: MERGED, HYBRID with the large screen chosen automatically, the
     // top or the bottom (LARGE SCREEN, which only HYBRID uses), SIDE, VERTICAL, TOP and BOTTOM.
     auto layoutChoice = [&]() {
@@ -7061,7 +7067,6 @@ int main(int argc, char** argv)
         if (c >= 1 && c <= 3) focus.mode = c - 1; // (AUTO, TOP, BOTTOM)
         focus.manualFlip = false;
     };
-#endif
     TouchPad* touchPadForMenu = nullptr; // (the on-screen controls, for CONTROLS' preview: set once they exist)
     auto buildMenu = [&]() {
         menu.columns = menuPage == PAGE_MAIN ? 5 : 0; // (the first page: ten glass tiles, two rows of five)
@@ -7384,11 +7389,7 @@ int main(int argc, char** argv)
                 it.desc = desc;
             };
             static const char* const layouts[] = { "WIDESCREEN", "BIG + SMALL", "BIG TOP", "BIG BOTTOM", "SIDE BY SIDE", "STACKED", "TOP ONLY", "BOTTOM ONLY" };
-#ifndef __SWITCH__
             const int lc = layoutChoice();
-#else
-            const int lc = -1; // (the Switch has its own layouts, under DISPLAY)
-#endif
             if (!gameCfgPath.empty())
                 picker(M_PER_GAME, "SETTINGS FOR", Glass::I_GEAR, Menu::P_NONE, { "ALL GAMES", "THIS GAME" }, cfg.gamePath.empty() ? 0 : 1,
                        "Which settings this game uses. THIS GAME: what you change while playing it is kept for it alone; everything else still follows the settings for all games.",
@@ -7506,8 +7507,7 @@ int main(int argc, char** argv)
             picker(M_UISIZE, "UI SIZE", Glass::I_EXPAND, Menu::P_NONE, { "AUTO", "1X", "1.25X", "1.5X", "1.75X", "2X" }, uiSizeAt(),
                    "How large the menus and the overlays over the game are. Auto: 1.5x on a handheld's screen under 720 lines; 1x on larger ones, phones and the Switch.",
                    "The game list follows the next time it opens.");
-#ifndef __SWITCH__
-            // (The Switch always shows the one wide screen these layouts are built around.)
+            // (On the Switch too since 1.9: supersora22 on Discord missed them there.)
             // One setting: LARGE SCREEN only ever changed HYBRID (layout.h, Layout::swapped), so its
             // three choices are HYBRID's here. (layoutChoice: LayoutMode and focus.mode as one.)
             picker(M_LAYOUT, "SCREEN LAYOUT", Glass::I_LAYOUT, Menu::P_LAYOUT,
@@ -7538,6 +7538,7 @@ int main(int argc, char** argv)
                        "How large the small screen is, as a share of the large one's width. Auto fits it beside the large one.",
                        "Too large to fit beside it: it goes over the large one's corner.", { 1, 1, 1, 1, 1, 1 });
             }
+#ifndef __SWITCH__
 #if !defined(SSR_PHONE)
             // (Always full screen on the Switch and phones. Borderless: a window the size of the
             // screen, so other windows come up at once.)
@@ -13331,9 +13332,9 @@ int main(int argc, char** argv)
                 menu.open = false;
                 swallowMenuButtons = true;
                 break;
-#ifndef __SWITCH__
             case M_LAYOUT:
                 setLayoutChoice(layoutChoice() + (dir < 0 ? -1 : 1));
+                cfg.layoutChosen = true;
                 break;
             case M_SMALLSIDE:
                 cfg.smallSide = 1 - cfg.smallSide;
@@ -13347,6 +13348,7 @@ int main(int argc, char** argv)
                 cfg.smallSize = ((cfg.smallSize + (dir < 0 ? -1 : 1)) % 6 + 6) % 6;
                 cfg.Save(opt.config);
                 break;
+#ifndef __SWITCH__
             case M_GBASLOT:
             {
                 int on = 0;
@@ -13364,6 +13366,7 @@ int main(int argc, char** argv)
                 cfg.Save(opt.config);
                 break;
             }
+#endif
             case M_BATTLELAYOUT:
             {
                 static const char* const names[] = { "", "merged", "hybrid", "side", "vertical", "top", "bottom" };
@@ -13377,7 +13380,6 @@ int main(int argc, char** argv)
                 focus.mode = (focus.mode + (dir < 0 ? 2 : 1)) % 3;
                 focus.manualFlip = false;
                 break;
-#endif
             case M_ASPECT:
                 cfg.aspect = (cfg.aspect + (dir < 0 ? 4 : 1)) % 5;
                 break;
