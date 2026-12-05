@@ -214,9 +214,9 @@ static void FightBrackets()
     assert(bracketAt(after, 1, false) && bracketAt(after, 1, true) && !bracketAt(after, 239, false));
 }
 
-// Pokestar Studios' shoots: the command menu's SCENARIO and RETIRE (longer labels than BAG's and
-// RUN's, told by SCENARIO's purple), a film's SCENE banner (sprites across the screen) not taken for
-// a double battle's boxes, and the choice of lines whole.
+// Pokestar Studios: the command menu's SCENARIO and RETIRE (longer labels than BAG's and RUN's, told
+// by SCENARIO's purple), a film's SCENE banner (sprites across the screen) not taken for a double
+// battle's boxes, the choice of lines whole, and a film played in the theater told by its letterbox.
 static void PokestarStudios()
 {
     // The command menu as FightBrackets has it, with BAG's yellow or SCENARIO's purple.
@@ -309,6 +309,25 @@ static void PokestarStudios()
                 assert(tx == col && ty == row);
             }
     }
+
+    // A film played in the theater, letterboxed (Gen5Strip::FilmLetterbox): the backdrop's black over
+    // rows 0-7 and 158-191, the scene in 3D between (not its last column, as the game draws it), the
+    // subtitles on the lower band; with a cut-in's portraits (sprites) over the scene too. Not a
+    // battle (its arena on the top rows, the message box over the bottom ones), nor a fade to black.
+    Screen film;
+    film.Fill(0, 0, 255, 191, 0x000000, 0x00);
+    film.Fill(0, 8, 254, 157, 0x406080, LAYER_3D);
+    film.Fill(40, 165, 200, 176, 0xF8F8F8, LAYER_BG1);
+    int top = 0, bottom = 0;
+    assert(Gen5Strip::FilmLetterbox(film.Image(), top, bottom) && top == 8 && bottom == 158);
+    film.Fill(0, 40, 120, 157, 0xE08040, LAYER_OBJ);
+    film.Fill(150, 8, 254, 150, 0x60A040, LAYER_OBJ);
+    assert(Gen5Strip::FilmLetterbox(film.Image(), top, bottom) && top == 8 && bottom == 158);
+    Screen arena, black;
+    arena.Fill(0, 0, 255, 191, 0x40A040, LAYER_3D);
+    arena.Fill(0, 147, 255, 189, 0x204020, LAYER_BG1);
+    black.Fill(0, 0, 255, 191, 0x000000, 0x00);
+    assert(!Gen5Strip::FilmLetterbox(arena.Image(), top, bottom) && !Gen5Strip::FilmLetterbox(black.Image(), top, bottom));
 }
 
 // The DexNav's search on the touch screen: a panel in the overworld's upper right corner.
@@ -694,7 +713,7 @@ int main()
     MegaCamera();
     CutInSides();
     BadgeSeeThrough();
-    std::printf("PASS: Boundless Black 2's mega button, terrain and weather, Pokestar Studios' shoots, DexNav search, later Pokemon, "
+    std::printf("PASS: Boundless Black 2's mega button, terrain and weather, Pokestar Studios' shoots and theater, DexNav search, later Pokemon, "
                 "Mega Evolution's camera, the trainer cut-ins' sides and the badge's see-through 3D\n");
     return 0;
 }

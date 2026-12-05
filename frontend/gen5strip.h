@@ -121,6 +121,32 @@ inline bool StudioBubblesShown(const ScreenImage& touch, bool going = false)
     return light >= 2000;
 }
 
+// A Pokestar Studios film played in the theater (Black 2 and White 2): the battle on the top screen
+// letterboxed, its 3D between two black bands of the backdrop (rows 0-7 and 158-191), the film's
+// subtitles on the lower one. Whether the top screen is so, and where the bands end: rows from the
+// top (4 to 40 of them) and from the bottom (16 to 64, which may carry 2D: the subtitles) with no
+// 3D in them and their backdrop black, and something other than that black on the first row
+// between them. (A battle has its arena on its top rows; a fade to black has no rows between.)
+inline bool FilmLetterbox(const ScreenImage& top, int& barTop, int& barBottom)
+{
+    barTop = 0;
+    barBottom = 192;
+    if (!top.pixels || !top.flags) return false;
+    auto bar = [&](int y, bool words) {
+        for (int x = 0; x < 256; x++)
+        {
+            const uint8_t cl = LayerClass(top.flags[y * 256 + x]);
+            const uint32_t c = top.pixels[y * 256 + x];
+            if (cl == LAYER_3D) return false;
+            if (cl == LAYER_BACKDROP ? ((c >> 16) & 0xFF) + ((c >> 8) & 0xFF) + (c & 0xFF) > 48 : !words) return false;
+        }
+        return true;
+    };
+    while (barTop < 41 && bar(barTop, false)) barTop++;
+    while (barBottom > 127 && bar(barBottom - 1, true)) barBottom--;
+    return barTop >= 4 && barTop <= 40 && 192 - barBottom >= 16 && 192 - barBottom <= 64 && !bar(barTop, true);
+}
+
 // A choice on the touch screen in a battle, its question on the top screen ("Will you switch your
 // Pokemon?"): two bars (BG1, long hexagons as the moves are, x 9-246, rows 34-77 and 82-125, their
 // words on BG2) with the backdrop around them, the cursor's brackets (sprites) beside the one it

@@ -3553,6 +3553,7 @@ int main(int argc, char** argv)
         int battleList = -1, battleBag = -1, battleChoice = -1, battleYesNo = -1;
         int battleScenario = -1;     // a Pokestar Studios shoot's SCENARIO, the film's page on the touch screen
         int battleLines = -1;        // a shoot's choice of lines, in speech bubbles on the touch screen
+        int theaterCount = -1, theaterBriefing = -1, theaterCredits = -1; // Pokestar Studios' theater around a film
         int battleYesNoPoll = -1;
         int setupSingle = -1, setupDouble = -1, setupTriple = -1, setupRotation = -1;
         std::vector<int> setupOther; // the other kinds of battle (multi, link), where named
@@ -3611,6 +3612,9 @@ int main(int argc, char** argv)
         bw2.battleChoice = bw2Find("BChoiceMain_Task"); // a choice on the touch screen in a battle
         bw2.battleScenario = bw2Find("BtlvCore_WaitScenario"); // a shoot's SCENARIO (Pokestar Studios)
         bw2.battleLines = bw2Find("BtlvCore_WaitChoice");      // a shoot's lines to choose from
+        bw2.theaterCount = bw2Find("PkwdCount_Main");          // a film's countdown, the studio's logo, its title
+        bw2.theaterBriefing = bw2Find("PkwdBriefing_Main");    // the narrator setting a film's scene, the audience below
+        bw2.theaterCredits = bw2Find("PkwdBriefing_CreditsMain"); // the cast rolling up after it
         bw2.battleYesNo = bw2Find("BtlvInput_YesNoTask"); // YES / NO in a battle ("Use next Pokemon?")
         // The opening task ends before the player answers. The poll lasts for the question.
         bw2.battleYesNoPoll = bw2Find("BtlvCore_PollYesNo");
@@ -4597,6 +4601,15 @@ int main(int argc, char** argv)
                 sc.items.push_back(m);
             }
         }
+        else if (funcWatch.Ran(bw2.theaterCount, 2) || funcWatch.Ran(bw2.theaterBriefing, 2) ||
+                 funcWatch.Ran(bw2.theaterCredits, 2))
+            // Pokestar Studios' theater around a film: its countdown, the studio's logo and the
+            // film's title (PkwdCount), the narrator setting the scene (PkwdBriefing) and the cast
+            // rolling up after it, on the top screen, the audience in their seats on the touch
+            // screen. The film's screen alone at full height between black bars, as a cinema shows
+            // it: the two screens side by side gave the audience half the view, and the countdown
+            // flicked to them and back. (The film itself is the battle, below.)
+            only("pokestar-theater", 0);
         else if (funcWatch.Ran(bw2.battle, 2) && (funcWatch.Ran(bw2.battleList, 2) || funcWatch.Ran(bw2.battleBag, 2) ||
                                                  funcWatch.Ran(bw2.battleScenario, 2)))
         {
@@ -4739,7 +4752,13 @@ int main(int argc, char** argv)
             // (Agility's yellow streaks are 3D, in front of its blue background: that is at the edges on 100 to
             // 192 rows; in a battle the message's box alone, 42.)
             const bool fullBg = edgeBg[0] >= 90 && edgeBg[1] >= 90;
-            const bool boxesShown = (foes2D >= 1 || mine2D >= 1) && foes2D < 9 && mine2D < 9 && !fullBg
+            // A Pokestar Studios film played in the theater (Gen5Strip::FilmLetterbox): it has no HP
+            // boxes; the pieces moved for them cut the film's cut-ins (its actors' portraits, sprites
+            // over most of the screen) into pieces and moved them about. Its black bands go across
+            // the view (below).
+            int filmTop = 0, filmBottom = 192;
+            const bool film = worldWide && screens && !bw1.on && Gen5Strip::FilmLetterbox(screens[0], filmTop, filmBottom);
+            const bool boxesShown = !film && (foes2D >= 1 || mine2D >= 1) && foes2D < 9 && mine2D < 9 && !fullBg
                 && (lit(0, 4, 124, 70) || lit(136, 78, 256, 147)) && !funcWatch.Ran(bw2.evolution, 2)
                 // (Nor while the bars of Poke Balls are up as a trainer battle starts: they cross
                 // the boxes' places, and moving those cut the bars into pieces. The battle keeps
@@ -4903,6 +4922,29 @@ int main(int argc, char** argv)
                 cornerPanel(Crop(1, 0, 22, 256, 110), 0.45f); // the targets (50 high)
             else if (command)
                 cornerPanel(Crop(1, 0, 78, 256, 114), 0.44f); // FIGHT above BAG, RUN and POKEMON (50 high)
+            if (film)
+            {
+                // The cut-ins' portraits (sprites) reach the screen's edges: drawn as a piece of
+                // their own, so that the scene, not their edge columns drawn out as streaks, goes on
+                // beside the screen.
+                sc.items[0].drop |= LAYER_OBJ;
+                Element sprites = FullScreen(0);
+                sprites.drop = LAYER_3D | LAYER_BACKDROP | LAYER_BG0 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3;
+                sc.items.push_back(sprites);
+                // The film's black bands across the whole view, as a widescreen film has them, the
+                // subtitles on the lower one: the bands are the screen's backdrop, which the wide
+                // arena showed through, the subtitles over the scene in strips.
+                const int bands[2][2] = { { 0, filmTop }, { filmBottom, 192 } };
+                for (const auto& band : bands)
+                {
+                    sc.items.push_back(FillRect(viewLeft - 1, (float)band[0], (int)viewWidth + 3, band[1] - band[0], 0x000000));
+                    Element words = Crop(0, 0, band[0], 256, band[1] - band[0]);
+                    words.dy = (float)band[0];
+                    words.drop = LAYER_3D | LAYER_BACKDROP;
+                    words.crisp = true;
+                    sc.items.push_back(words);
+                }
+            }
         }
         else if (funcWatch.Ran(bw2.save, boundlessPresentation ? 16 : 8) ||
                  (funcWatch.Ran(bw2.saveWrite, boundlessPresentation ? 16 : 8) && !strcmp(lastKnownBw2.name, "save")))
