@@ -63,15 +63,15 @@
 - European HeartGold and SoulSilver (English, revision 10): FLY, OPEN PC and the other quick actions, and the field-aware fast forward, now work there as in the US carts.
 - Diamond and Pearl: the COMPANION now reads them (party, bag, Pokedex, money, badges, where you last went through a door), with their own names, pictures and wild Pokemon from the ROM. The Repel prompt is not in them yet.
 - Pause menu on phones: each tile is kept as drawn when chosen and put back on the next move, so moving round it takes about 7 ms a step instead of about 20 (Pixel 9 Pro XL).
-Phones: the Companion Window and the HUD are larger and readable, the window sitting right of the middle out to the face buttons, the HUD half as large again and moved beside the D-pad when a full party would not fit above it.
-Companion Window: compact, only as tall as the tab needs, with only the Pokemon you have in Party, so it covers less of the game.
-Companion Window: drag it anywhere by touch or with the mouse; it stays where you leave it.
-FPS counter: drag it anywhere, and choose its size (Small to Huge), what is round it (Dark Box, Light Box, Outline or None) and its colour (White, Black, Green, Yellow, Red, Blue, Pink or By Speed).
-Reset Position for the Companion Window and the FPS counter, in their settings, after dragging them.
-Phones: the touch buttons keep working under the Companion Window and the FPS counter.
-Black 2, White 2, Black and White: in double battles the target buttons on the STRIP no longer flicker while you choose a target.
-Controls: SELECT SHORTCUTS (off to start): hold SELECT, then L saves a state and R loads it. SELECT pressed on its own still reaches the game.
-GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUTTONS work there too (F5 and F8 to start), for a quick restart without the menu.
+- Phones: the Companion Window and the HUD are larger and readable, the window sitting right of the middle out to the face buttons, the HUD half as large again and moved beside the D-pad when a full party would not fit above it.
+- Companion Window: compact, only as tall as the tab needs, with only the Pokemon you have in Party, so it covers less of the game.
+- Companion Window: drag it anywhere by touch or with the mouse; it stays where you leave it.
+- FPS counter: drag it anywhere, and choose its size (Small to Huge), what is round it (Dark Box, Light Box, Outline or None) and its colour (White, Black, Green, Yellow, Red, Blue, Pink or By Speed).
+- Reset Position for the Companion Window and the FPS counter, in their settings, after dragging them.
+- Phones: the touch buttons keep working under the Companion Window and the FPS counter.
+- Black 2, White 2, Black and White: in double battles the target buttons on the STRIP no longer flicker while you choose a target.
+- Controls: SELECT SHORTCUTS (off to start): hold SELECT, then L saves a state and R loads it. SELECT pressed on its own still reaches the game.
+- GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUTTONS work there too (F5 and F8 to start), for a quick restart without the menu.
 - **A save in progress finishes before the game closes (DS and GBA, every platform).** Quitting, or a phone closing FullDex in the background, while the game was still writing its save ("Saving... Don't turn off the power") could keep the save before it. The game now runs on for a moment with no buttons held until the save is written, then closes (at most 3 seconds; 1.5 on a phone going to the background). Tested on Windows: Emerald and Black 2 quit in the middle of a save now keep the complete new save; 1.8 kept a half-written one. The idea is PokeDaisy's (GPL-3.0).
 - **New players see the companion and pick up where they left off.** The HUD (party and mini map) is on to start with, and AUTO SAVE STATE and RESUME ON START are on, so Continue opens the game where it was closed (DS and GBA; the in-game save is kept as before). Only for a new settings file: settings already saved stay as they are.
 - **Names written as they should be.** "Nintendo WFC" (was "Nintendo Wfc"), "FullDex" in the pause menu and the settings header (was "Fulldex"), and a hack's version kept as written ("Emerald Rogue 2.2.1-EX", was "2.2.1-ex"). The Companion page before a game's data can be read now says "Your team and bag show here once you're in the game" (was "Start or Load A Game to Read Its Data"), in all 8 languages.
@@ -144,15 +144,15 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **HeartGold and SoulSilver: ZOOM stops at 1.5x** (Discord, Steam Deck report): at the last step, 2x, a black band showed along the top past the part of the map the game had loaded. The other DS games keep 2x.
 - **CHEATS: the cursor stays on the code you turn on or off** (Discord, LastXWar, Switch). ON NOW appears above the codes with the first one on and goes with the last one off; the cursor stayed on its row, so it slipped onto the next code or the folder (where A closes the folder), and a code looked as if it could not be turned back off.
 - **Switch: SCREEN LAYOUT and BATTLE LAYOUT** (Discord, supersora22): the layouts the other versions have (Big + Small, Side by Side, Stacked, Top or Bottom only) are in Settings, Display on the Switch too. A layout saved by an older Switch version is still ignored: the Switch keeps the one wide screen until a layout is chosen there.
-GBA ZOOM: works again on the map straight after starting a game (the scene is read before the step)
-3DS games: Play no longer says the save has a problem (it checked a 3DS save against a GBA save's 128 KB)
-GBA FAST FORWARD MUSIC: each map's and battle's song is recorded ahead in the background, so fast forward has its music the first time too
-DS fast forward: a map loading no longer holds it back for a second or more after (a stalled frame is left out of its measure)
-GBA sound: a missed screen refresh no longer runs the sound low (the next frame runs at once instead), for the crackle some phones had
+- GBA ZOOM: works again on the map straight after starting a game (the scene is read before the step)
+- 3DS games: Play no longer says the save has a problem (it checked a 3DS save against a GBA save's 128 KB)
+- GBA FAST FORWARD MUSIC: each map's and battle's song is recorded ahead in the background, so fast forward has its music the first time too
+- DS fast forward: a map loading no longer holds it back for a second or more after (a stalled frame is left out of its measure)
+- GBA sound: a missed screen refresh no longer runs the sound low (the next frame runs at once instead), for the crackle some phones had
+- **Black and White at 60 FPS: buildings and curbs no longer split while running.** On every in-between frame the parts nearest the camera (a tall building's roof, the curbs at the bottom of the picture) were drawn a step ahead of the rest: they move further across the screen than the rest of the scene, and the 60 FPS frames only allowed for that at walking speed. Each piece is now also recognised by moving exactly as the still scene does before perspective is applied, whatever its distance from the camera, so look-alike trees and tiles are still told apart.
 
 ## FullDex 1.8 (26 November 2026)
 
-- **Black and White at 60 FPS: buildings and curbs no longer split while running.** On every in-between frame the parts nearest the camera (a tall building's roof, the curbs at the bottom of the picture) were drawn a step ahead of the rest: they move further across the screen than the rest of the scene, and the 60 FPS frames only allowed for that at walking speed. Each piece is now also recognised by moving exactly as the still scene does before perspective is applied, whatever its distance from the camera, so look-alike trees and tiles are still told apart.
 - **Repel Prompt** (DS and GBA games; Settings > Display, on to start). When a Repel wears off and the Bag has another, FullDex Nav opens on its Repel app: A uses the strongest one, B closes it. In the GBA games the watch waits until you close the game's "REPEL's effect wore off..." text. Black 2 and White 2 already ask by themselves, so nothing changes there.
 - **European Platinum: Fly and Open PC** from FullDex Nav and the Companion (the European cart, CPUE rev 10, uses the US cart's code at the same places). European HeartGold and SoulSilver already had them.
 - **Damage ranges in Battle Info** (Platinum, Black, White, Black 2 and White 2, where Battle Info reads the battle). Each of your moves shows the share of the foe's HP it takes, lowest and highest roll ("1x · 29-42%"), from both Pokémon's stats and stat changes, and a new section shows the foe's moves and what each would do to yours. Weather, held items, critical hits and most abilities are not counted.
