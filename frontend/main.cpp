@@ -9322,6 +9322,16 @@ int main(int argc, char** argv)
             }
             if (menu.selected >= (int)menu.items.size())
                 menu.selected = (int)menu.items.size() - 1;
+            // (ON NOW comes in above the codes as the first one is turned on, and goes as the last is turned
+            // off: the cursor stays on the code, where it had stayed on its row and slipped to the next
+            // code or onto the folder, whose A closes it, so a code looked as if it could not be turned
+            // back off: Discord, LastXWar on the Switch.)
+            static std::vector<int> cheatIdsBefore;
+            if (menu.selected >= 0 && menu.selected < (int)cheatIdsBefore.size() && menu.selected < (int)menuIds.size() &&
+                menuIds[menu.selected] != cheatIdsBefore[menu.selected])
+                for (size_t k = 0; k < menuIds.size(); k++)
+                    if (menuIds[k] == cheatIdsBefore[menu.selected]) { menu.selected = (int)k; break; }
+            cheatIdsBefore = menuIds;
         }
         else if (menuPage == PAGE_CSEARCH || menuPage == PAGE_RSEARCH)
         {

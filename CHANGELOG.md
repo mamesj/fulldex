@@ -142,6 +142,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **GBA ZOOM on phones and tablets**: the touch controls have a ZOOM button beside R (in a widescreen game with ZOOM AND LOOK AROUND on), which zooms out a step as a click of the right stick does. Before, a phone without a controller could not zoom at all. It can be moved or hidden in the touch controls editor like the others.
 - **Monomyth and the other GBA games with ZOOM: zooming in a battle** (Discord, Beforedeth): a zoom step chosen in a battle, a menu or a text box drew the battle smaller between repeated strips. Zoom now works on the map only and says so elsewhere.
 - **HeartGold and SoulSilver: ZOOM stops at 1.5x** (Discord, Steam Deck report): at the last step, 2x, a black band showed along the top past the part of the map the game had loaded. The other DS games keep 2x.
+- **CHEATS: the cursor stays on the code you turn on or off** (Discord, LastXWar, Switch). ON NOW appears above the codes with the first one on and goes with the last one off; the cursor stayed on its row, so it slipped onto the next code or the folder (where A closes the folder), and a code looked as if it could not be turned back off.
 
 ## FullDex 1.8 (26 November 2026)
 
