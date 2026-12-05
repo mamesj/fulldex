@@ -5,9 +5,11 @@
 #pragma once
 
 #include <chrono>
+#include <cstdio>
 #include <vector>
 #include <SDL.h>
 #include "merged.h"
+#include "widezc.h"
 
 class GpuCompositor
 {
@@ -27,6 +29,25 @@ public:
         else if (scene.bgColor) bg = scene.bgColor & 0xFFFFFF;
         const bool useWide = scene.wide && !scene.narrow && wide && wide->pixels && wide->w > 0 && wide->h > 0;
         const MergedView v = MergedMakeView(outW, outH);
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+        // (SSR_WIDE_ZEROCOPY: the world's picture only in its texture. The piece over the world
+        // leaves out its backdrop where the world has something, MergedWideCovers, which reads
+        // the picture: read back first when that piece has any backdrop. The frontend does this
+        // before the frame is drawn, widezc.h; this is in case it did not.)
+        WideImage zcWide;
+        if (useWide && wide->zcTex && wide->zcStale && !wide->placed && GpuTopHasBackdrop(scene, screens))
+        {
+            zcWide = *wide;
+            zcWide.zcStale = false;
+            if (!GpuReadTexture(R, static_cast<SDL_Texture*>(wide->zcTex), const_cast<uint32_t*>(wide->pixels), wide->w, wide->h))
+            {
+                static int reported = 0;
+                if (reported++ < 5) fprintf(stderr, "[wide] zero copy: the picture could not be read back: %s\n", SDL_GetError());
+            }
+            wide = &zcWide;
+            WideReadBacks++;
+        }
+#endif
 
         SDL_SetRenderDrawBlendMode(R, SDL_BLENDMODE_NONE);
         SDL_SetRenderDrawColor(R, useWide ? 0 : (bg >> 16) & 0xFF, useWide ? 0 : (bg >> 8) & 0xFF, useWide ? 0 : bg & 0xFF, 255);
@@ -447,35 +468,57 @@ private:
     void DrawWide(const Scene& scene, const ScreenImage screens[2], int outW, int outH, const MergedView& v, bool smooth,
         const WideImage& wide)
     {
-        SDL_Texture* tex = Make(WideTex, wide.w, wide.h);
-        if (!tex) return;
-        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
-        SDL_SetTextureScaleMode(tex, smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
         const int fillX0 = (int)std::floor(MergedWideX(v.originX, wide.w, outW, outH));
         const int fillX1 = (int)std::ceil(MergedWideX(v.originX + 256 * v.unit, wide.w, outW, outH));
-        // (A game can publish its world every other frame. Keep the uploaded picture while
-        // the producer's serial and the hole-fill boundaries stay the same. Fades and 2D
-        // pieces still draw every frame; untracked/battle pictures always upload.)
-        if (wide.placed || !wide.serial || !WideTex.hasSig || WideTex.sig != wide.serial ||
-            fillX0 != WideFillX0 || fillX1 != WideFillX1 || wide.liveOver)
+        const uint32_t* px = nullptr;
+        // (Not with the 3D in front of a picture (liveOver): its see-through pixels are changed here first.)
+        if (wide.zcTex && !wide.placed && !wide.liveOver)
+        {
+            // (zcStale: every row has something drawn at both ends, so there is nothing to fill.)
+            px = wide.zcStale ? wide.pixels : MergedFillWideHoles(wide, fillX0, fillX1, WideFilled);
+        }
+        SDL_Texture* tex = nullptr;
+        if (px && px == wide.pixels)
         {
             const auto t0 = std::chrono::steady_clock::now();
-            const uint32_t* px = wide.placed ? wide.pixels
-                : MergedFillWideHoles(wide, fillX0, fillX1, WideFilled);
-            // (With the 3D in front of a picture, its see-through pixels over black: MergedSeeThroughOverBlack.)
-            if (wide.liveOver && !wide.placed)
-            {
-                WideOver.resize((size_t)wide.w * wide.h);
-                for (size_t i = 0; i < WideOver.size(); i++) WideOver[i] = MergedSeeThroughOverBlack(px[i]);
-                px = WideOver.data();
-            }
-            const bool uploaded = SDL_UpdateTexture(tex, nullptr, px, wide.w * 4) == 0;
-            WideTex.hasSig = uploaded && !wide.placed && wide.serial != 0 && !wide.liveOver;
-            WideTex.sig = wide.serial;
-            WideFillX0 = fillX0; WideFillX1 = fillX1;
+            // (SSR_WIDE_ZEROCOPY: drawn by the graphics chip into this texture, nothing to upload.
+            // Bound once by hand and let go of, so that SDL binds it again for its draw: what
+            // another context drew into a texture is seen where it is bound after that finished.)
+            tex = static_cast<SDL_Texture*>(wide.zcTex);
+            SDL_GL_BindTexture(tex, nullptr, nullptr);
+            SDL_GL_UnbindTexture(tex);
+            WideZeroCopies++;
             WideUploadMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-            WideUploads++;
         }
+        else
+        {
+            tex = Make(WideTex, wide.w, wide.h);
+            if (!tex) return;
+            // (A game can publish its world every other frame. Keep the uploaded picture while
+            // the producer's serial and the hole-fill boundaries stay the same. Fades and 2D
+            // pieces still draw every frame; untracked/battle pictures always upload.)
+            if (wide.placed || !wide.serial || !WideTex.hasSig || WideTex.sig != wide.serial ||
+                fillX0 != WideFillX0 || fillX1 != WideFillX1 || wide.liveOver)
+            {
+                const auto t0 = std::chrono::steady_clock::now();
+                if (!px) px = wide.placed ? wide.pixels : MergedFillWideHoles(wide, fillX0, fillX1, WideFilled);
+                // (With the 3D in front of a picture, its see-through pixels over black: MergedSeeThroughOverBlack.)
+                if (wide.liveOver && !wide.placed)
+                {
+                    WideOver.resize((size_t)wide.w * wide.h);
+                    for (size_t i = 0; i < WideOver.size(); i++) WideOver[i] = MergedSeeThroughOverBlack(px[i]);
+                    px = WideOver.data();
+                }
+                const bool uploaded = SDL_UpdateTexture(tex, nullptr, px, wide.w * 4) == 0;
+                WideTex.hasSig = uploaded && !wide.placed && wide.serial != 0 && !wide.liveOver;
+                WideTex.sig = wide.serial;
+                WideFillX0 = fillX0; WideFillX1 = fillX1;
+                WideUploadMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                WideUploads++;
+            }
+        }
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
+        SDL_SetTextureScaleMode(tex, smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
         if (wide.placed)
         {
             // The widened top screen, at its place in the view.
@@ -787,6 +830,9 @@ public:
     // Time spent handing the widescreen picture to the renderer (for the frontend's timing line).
     double WideUploadMs = 0;
     unsigned WideUploads = 0;
+    // (SSR_WIDE_ZEROCOPY: pictures drawn from the graphics chip's texture without an upload, and
+    // read back here for the piece over the world.)
+    unsigned WideZeroCopies = 0, WideReadBacks = 0;
     // (For SSR_EMU_PROF: the pieces' signatures, the piece under the world, the other pieces
     // that were uploaded, and how many were.)
     double SignatureMs = 0, UnderWorldMs = 0, UploadMs = 0;
