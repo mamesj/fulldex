@@ -132,11 +132,18 @@ static void FieldEffects()
     assert(left && right && left->dx == -20 && std::abs(right->dx - (-20 + 48 * 0.75f)) < 0.01f);
     assert(left->drop & LAYER_BG1 && !(left->drop & LAYER_OBJ));
     assert(kept.valid && (keptPixels[24 * 256 + 245] & 0xFFFFFF) == 0xF3F3FB && keptPixels[24 * 256 + 205] == 0);
-    // The bracket over it: the tab's end from the kept copy (screen 7), the rest live.
+    // The bracket over it: the tab's end from the kept copy (screen 7), the rest live; the corner below
+    // the end from the kept copy too, the tab's own there, the kept one's where the bracket's outline
+    // (0x282828) is over it.
     touch.Fill(241, 22, 255, 28, 0xC31028, LAYER_OBJ);
+    touch.Fill(248, 29, 250, 31, 0x282828, LAYER_OBJ);
+    touch.Fill(246, 40, 246, 40, 0x123456, LAYER_OBJ);
     Scene over;
     Gen5Strip::Black2FieldEffects(over, touch.Image(), 0, 2, 1.0f, &kept);
-    assert(Find(over, 1, 211, 20, 28, 33) && Find(over, 1, 239, 29, 7, 24) && Find(over, 1, 246, 29, 5, 24));
+    assert(Find(over, 1, 211, 20, 28, 33) && Find(over, 1, 239, 29, 7, 24) && !Find(over, 1, 246, 29, 5, 24));
+    const Element* corner = Find(over, 7, 246, 29, 5, 24);
+    assert(corner && corner->keys[0] == 0xFF00FF);
+    assert((keptPixels[30 * 256 + 249] & 0xFFFFFF) == 0x204979 && (keptPixels[40 * 256 + 246] & 0xFFFFFF) == 0x123456);
     const Element* end = Find(over, 7, 239, 20, 12, 9);
     assert(end && end->keys[0] == 0xFF00FF && !Find(over, 1, 211, 20, 40, 33));
     // Drawn from that image by both compositors: its white, not the bracket's red.

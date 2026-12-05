@@ -182,6 +182,9 @@ struct Scene
     // the screen's edge, where each of their pixels became a streak to the view's edge.
     // HeartGold's falling leaves while the Kimono Girls dance for Ho-Oh.
     uint8_t weatherRepeat = 0;
+    // With `wide`: background layers drawn beside the screen in the world image (Black 2 and White 2's
+    // move backgrounds, bw2widebg.h): never continued from the screen's edge either.
+    uint8_t besideBg = 0;
     // The layer classes repeated beside the screen (weatherObj, weatherRepeat).
     uint8_t WeatherClasses() const { return (weatherObj ? LAYER_OBJ : 0) | weatherRepeat; }
     // Rows of each screen drawn on below its last line (belowscreen.h), which its pieces may
@@ -611,8 +614,8 @@ inline EdgeContinuation MergedEdgeContinuation(const Scene& scene, const ScreenI
     const EdgeContinuation none = { 0, 0, 16 };
     // (Nor where the piece leaves the screen out: that part is drawn elsewhere.)
     if (scene.items[0].Skips(sx, sy)) return none;
-    // (Nor a layer that is repeated beside the screen instead: Scene::weatherRepeat.)
-    if (top.flags && (LayerClass(top.flags[sy * 256 + sx]) & scene.weatherRepeat)) return none;
+    // (Nor a layer that is repeated or drawn beside the screen instead: Scene::weatherRepeat, besideBg.)
+    if (top.flags && (LayerClass(top.flags[sy * 256 + sx]) & (scene.weatherRepeat | scene.besideBg))) return none;
     // A sprite over a band at the edge (the badge beside a place's name, a pixel in from the
     // screen's side in Black 2): the row goes on as the band's nearest row of the same kind
     // does (two, four... rows away: the bands' dots alternate by row), where the band is at
@@ -823,6 +826,58 @@ inline bool MergedParticleWeather(const ScreenImage& top)
     return runs >= 4;
 }
 
+// The world held beside a still picture of it (WideImage::held), moved and faded as the game moves and fades
+// the picture. Black 2 zooms into its snapshot of the street as the player walks through a door (the
+// snapshot's background scaled: texel = (ref + (a b; c d) * pixel) / 256, 8.8 fixed point) and then fades it
+// (eva / 16) into the room behind (evb / 16 of the live world): beside the screen the street stood still while
+// the screen zoomed, and stayed after the room had come in. The picture's texel (tx, ty) is the base pixel it
+// was taken from; the held world covers the view's width at the screen's 192 rows. nullptr: nothing to change
+// (the picture neither moved nor blended), the held world is used as it is.
+inline const uint32_t* MergedHeldWorldFollow(const WideImage& held, const WideImage& live, int a, int b, int c, int d,
+    int refX, int refY, int eva, int evb, std::vector<uint32_t>& out)
+{
+    if (!held.pixels || held.placed || held.w <= 0 || held.h <= 0) return nullptr;
+    const bool moved = a != 256 || b != 0 || c != 0 || d != 256 || refX != 0 || refY != 0;
+    const bool blended = evb > 0 && live.pixels && !live.placed && live.w == held.w && live.h == held.h;
+    if (!moved && !blended) return nullptr;
+    eva = std::clamp(eva, 0, 16);
+    evb = std::clamp(evb, 0, 16);
+    out.resize((size_t)held.w * held.h);
+    const float k = 192.0f / held.h;               // base pixels per pixel of the held world
+    const float left = 128 - 0.5f * held.w * k;    // the base x of its left edge
+    for (int wy = 0; wy < held.h; wy++)
+    {
+        const float by = (wy + 0.5f) * k - 0.5f;
+        const uint32_t* h = held.pixels + (size_t)wy * held.w;
+        const uint32_t* l = blended ? live.pixels + (size_t)wy * held.w : nullptr;
+        uint32_t* o = out.data() + (size_t)wy * held.w;
+        // (The texel along the row: a step of a * k / 256 for each pixel to the right.)
+        float tx = (refX + a * (left + 0.5f * k - 0.5f) + b * by) / 256.0f;
+        float ty = (refY + c * (left + 0.5f * k - 0.5f) + d * by) / 256.0f;
+        const float dtx = a * k / 256.0f, dty = c * k / 256.0f;
+        for (int wx = 0; wx < held.w; wx++, tx += dtx, ty += dty)
+        {
+            uint32_t t = h[wx];
+            if (moved)
+            {
+                const int sx = (int)std::floor((tx + 0.5f - left) / k), sy = (int)std::floor((ty + 0.5f) / k);
+                t = sx >= 0 && sx < held.w && sy >= 0 && sy < held.h ? held.pixels[(size_t)sy * held.w + sx] : 0;
+            }
+            if (blended)
+            {
+                const uint32_t w = l[wx];
+                const uint32_t tc = t >> 24 ? t : 0, wc = w >> 24 ? w : 0;
+                uint32_t mix = (t | w) & 0xFF000000u;
+                for (int shift = 0; shift < 24; shift += 8)
+                    mix |= (uint32_t)std::min(255u, (((tc >> shift) & 0xFF) * eva + ((wc >> shift) & 0xFF) * evb) / 16) << shift;
+                t = mix;
+            }
+            o[wx] = t;
+        }
+    }
+    return out.data();
+}
+
 // Whether the held world (WideImage::held) is of the scene the still picture on the top screen shows: the
 // screen's outer columns match it on at least half the rows (a band across them aside). Once it matches, it
 // stays so for that picture, so the sides don't flicker through a flash.
@@ -988,6 +1043,30 @@ inline Scene BattleChoiceScene(float viewWidth)
         y += h + gap;
     }
     return sc;
+}
+
+// Whether the top screen of a Black 2 Pokedex entry shows more than its page's grid. On INFO and AREA it is
+// the grid alone (two colours over rows 24-139), and the entry shows the touch screen by itself; on CRY it
+// has the Pokemon and its name (Boundless Black 2's FORMS, its forms), which that left out.
+inline bool DexTopHasContent(const ScreenImage& top)
+{
+    if (!top.pixels) return false;
+    uint32_t colour[8] = {};
+    int count[8] = {}, kinds = 0, total = 0, rest = 0;
+    for (int y = 24; y < 140; y += 2)
+        for (int x = 8; x < 248; x += 2)
+        {
+            const uint32_t c = top.pixels[y * 256 + x] & 0xFFFFFF;
+            total++;
+            int i = 0;
+            while (i < kinds && colour[i] != c) i++;
+            if (i < kinds) count[i]++;
+            else if (kinds < 8) { colour[kinds] = c; count[kinds++] = 1; }
+            else rest++;
+        }
+    std::sort(count, count + kinds, [](int a, int b) { return a > b; });
+    const int grid = count[0] + (kinds > 1 ? count[1] : 0);
+    return total > 0 && grid * 100 < total * 97;
 }
 
 // Black and Black 2's Bag: the touch screen alone while browsing the pockets; once an item is

@@ -209,6 +209,7 @@ inline void SavesForgetJob(std::string path)
 }
 inline void SavesSay(const std::string& m) { Saves().msg = m; Hub().version++; }
 
+// The size a game's save should be (SavesState::want): a DS game's by its code, a 3DS game's; 0 a GBA game's.
 // Fills in the game the page is for (also for the check before Play, from the game list).
 inline void SavesFor(const Game& g, const std::string& save)
 {

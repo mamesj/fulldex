@@ -39,3 +39,7 @@ inline std::string FuncsCode(const std::string& code)
     const char* base = OwnCodeHackBase(code);
     return base ? base : code;
 }
+// A DS game's save, in bytes: 512 KB, as every DS Pokemon game's; Boundless Black 2's 1 MB. Its code
+// is a 1 MB flash cartridge's (melonDS's ROM list: IMWE, save type 7), and the hack keeps more of its
+// own past Black 2's 512 KB.
+inline size_t DsSaveBytes(const std::string& code) { return code == "IMWE" ? 0x100000 : 0x80000; }
