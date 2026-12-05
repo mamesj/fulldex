@@ -224,6 +224,14 @@ struct WideImage
     // number for each time.
     int held = 0;
     uint64_t serial = 0; // changes with the world pixels; 0 means an untracked image
+
+    // Android, SSR_WIDE_ZEROCOPY=1 (widezc.h): the picture is also in this SDL texture, where the
+    // graphics chip drew it (slot zcSlot), so gpucompose.h need not upload it. zcStale: `pixels`
+    // does not hold the picture; only its outermost columns were looked at, and every row has
+    // something drawn at both ends (MergedFillWideHoles then fills nothing).
+    void* zcTex = nullptr;
+    int zcSlot = -1;
+    bool zcStale = false;
 };
 
 struct ScreenImage
