@@ -146,6 +146,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **Switch: SCREEN LAYOUT and BATTLE LAYOUT** (Discord, supersora22): the layouts the other versions have (Big + Small, Side by Side, Stacked, Top or Bottom only) are in Settings, Display on the Switch too. A layout saved by an older Switch version is still ignored: the Switch keeps the one wide screen until a layout is chosen there.
 GBA ZOOM: works again on the map straight after starting a game (the scene is read before the step)
 3DS games: Play no longer says the save has a problem (it checked a 3DS save against a GBA save's 128 KB)
+GBA FAST FORWARD MUSIC: each map's and battle's song is recorded ahead in the background, so fast forward has its music the first time too
 
 ## FullDex 1.8 (26 November 2026)
 
