@@ -5,8 +5,10 @@
 #include "gen5strip.h"
 #include "companion_rom.h"
 #include "gamecode.h"
+#include "bb2_mega_camera.h"
 #include <cassert>
 #include <cstdio>
+#include <map>
 
 using namespace Companion;
 
@@ -314,6 +316,116 @@ static void LaterPokemon()
     assert(!s.caught[713] && !s.seen[716]);
 }
 
+// The Mega Evolution's camera in a triple battle: a synthetic memory with a triple battle's matrices and the
+// player's left Pokemon where the turn's camera has it past the screen's left edge (taken from a battle).
+struct FakeMemory : Bb2Memory
+{
+    std::map<uint32_t, uint32_t> words;
+    uint32_t stack[64] = {};               // (the processor's stack, at 0x02FE3600)
+    uint32_t regs[16] = {};
+    uint32_t Read(uint32_t a) override { auto it = words.find(a); return it == words.end() ? 0 : it->second; }
+    void Write(uint32_t a, uint32_t v) override { words[a] = v; }
+    uint32_t* At(uint32_t a) override { return a >= 0x02FE3600 && a < 0x02FE3700 ? &stack[(a - 0x02FE3600) / 4] : nullptr; }
+    uint32_t Reg(int r) override { return regs[r]; }
+};
+
+static void MegaCamera()
+{
+    constexpr uint32_t g = 0x022DA3A8, cam = 0x022E2C90, table = 0x022DC058, work = Bb2MegaCamera::HackWork;
+    auto battle = [&](uint32_t style, uint32_t pos) {
+        FakeMemory m;
+        size_t n;
+        const Bb2MegaCamera::CodeWord* code = Bb2MegaCamera::Code(n);
+        for (size_t i = 0; i < n; i++) m.words[code[i].at] = code[i].word;
+        m.words[Bb2MegaCamera::BtlvGlobal] = g;
+        m.words[g + 0x1BC] = style;
+        m.words[g + 0x19C] = cam;
+        m.words[g + 0x190] = table;
+        const uint32_t mtx[12] = { 0xEEC, 0xFFFFFEC1, 0x5A4, 0, 0xFA0, 0x374, 0xFFFFFA39, 0xFFFFFCC8, 0xE92, 0xFFFFFFF9, 0xFFFFD759, 0xFFFEC701 };
+        const uint32_t proj[16] = { 0x335A, 0, 0, 0, 0, 0x4555, 0, 0, 0, 0, 0xFFFFEFF0, 0xFFFFF000, 0, 0, 0xFFFFDFF0, 0 };
+        for (int i = 0; i < 12; i++) m.words[Bb2MegaCamera::CameraMtx + 4 * i] = mtx[i];
+        for (int i = 0; i < 16; i++) m.words[Bb2MegaCamera::ProjMtx + 4 * i] = proj[i];
+        // The player's left Pokemon (position 2) and middle one (4): their sprites' places in the arena.
+        const uint32_t sprites[2][4] = { { 2, 0xFFFFC000, 0x666, 0x7000 }, { 4, 0xC00, 0x666, 0x4C00 } };
+        for (int i = 0; i < 2; i++)
+        {
+            const uint32_t entry = table + 8 + 0x5C * i, mcss = 0x0231CCC4 + 0x1000 * i;
+            m.words[entry] = mcss;
+            m.words[entry + 0x48] = sprites[i][0];
+            for (int k = 0; k < 3; k++) m.words[mcss + 0xE0 + 4 * k] = sprites[i][1 + k];
+        }
+        // The game's camera for position 2 in a triple battle and in a double one.
+        const uint32_t triple[6] = { 0x1B33, 0x6333, 0x144CD, 0xFFFFB000, 0x219A, 0x3000 }, dbl[6] = { 0x2B33, 0x5333, 0x114CD, 0xFFFFC000, 0x119A, 0 };
+        for (int k = 0; k < 6; k++)
+        {
+            m.words[Bb2MegaCamera::TripleCameras[k / 3] + 4 * (k % 3)] = triple[k];
+            m.words[Bb2MegaCamera::DoubleCameras[k / 3] + 4 * (k % 3)] = dbl[k];
+        }
+        // The camera where every turn starts, still.
+        const uint32_t start[6] = { 0x6B33, 0x6B33, 0x114CD, 0, 0x299A, 0 };
+        for (int k = 0; k < 6; k++) m.words[cam + 0x18 + 4 * k] = m.words[cam + 0x30 + 4 * k] = start[k];
+        m.words[work + 0x14] = pos;
+        return m;
+    };
+
+    // A triple battle, the player's left Pokemon: the camera moves to it as the effect starts, and the place kept
+    // for the sphere is forgotten while it moves.
+    FakeMemory m = battle(2, 2);
+    Bb2MegaCamera fix;
+    fix.Init("IMWE", &m);
+    fix.DoFrame();
+    assert(m.Read(cam + 0x14) == 0);
+    m.words[work + 0x10] = 1;
+    m.words[work + 0x20] = 1;
+    fix.DoFrame();
+    assert((m.Read(cam + 0x14) & 3) == 3);
+    assert(m.Read(cam + 0x30) == 0x1B33 && m.Read(cam + 0x3C) == 0xFFFFB000 && m.Read(cam + 0x44) == 0x3000);
+    assert((int32_t)m.Read(cam + 0x48) == (0x1B33 - 0x6B33) / 24 && (int32_t)m.Read(cam + 0x5C) == 0x3000 / 24);
+    assert(m.Read(work + 0x20) == 0);
+    // Once it has stopped, the place worked out then is kept.
+    m.words[cam + 0x14] = 0;
+    m.words[work + 0x20] = 1;
+    fix.DoFrame();
+    assert(m.Read(work + 0x20) == 1);
+    // The hack's move back meanwhile stays where the camera is, and is made once the effect is over.
+    m.regs[1] = 0x02FE3684;
+    m.regs[2] = 0x02FE3678;
+    const uint32_t back[6] = { 0x6B33, 0x6B33, 0x114CD, 0, 0x299A, 0 };
+    for (int k = 0; k < 3; k++) { *m.At(0x02FE3684 + 4 * k) = back[k]; *m.At(0x02FE3678 + 4 * k) = back[3 + k]; }
+    Bb2MegaCamera::MoveTo(&fix);
+    assert(*m.At(0x02FE3684) == 0x1B33 && *m.At(0x02FE3688) == 0x6333 && *m.At(0x02FE3678) == 0xFFFFB000 && *m.At(0x02FE3680) == 0x3000);
+    m.words[work + 0x10] = 0;
+    fix.DoFrame();
+    assert((m.Read(cam + 0x14) & 3) == 3 && m.Read(cam + 0x30) == 0x6B33 && m.Read(cam + 0x38) == 0x114CD && m.Read(cam + 0x40) == 0x299A);
+    // After it, a move of the hack's is its own.
+    m.words[cam + 0x14] = 0;
+    *m.At(0x02FE3684) = 0x1234;
+    Bb2MegaCamera::MoveTo(&fix);
+    assert(*m.At(0x02FE3684) == 0x1234);
+
+    // A double battle, the player's left Pokemon (16 pixels in from the edge there): moved to with the double battle's camera.
+    FakeMemory d = battle(1, 2);
+    Bb2MegaCamera fixD;
+    fixD.Init("IMWE", &d);
+    d.words[work + 0x10] = 1;
+    fixD.DoFrame();
+    assert((d.Read(cam + 0x14) & 3) == 3 && d.Read(cam + 0x30) == 0x2B33 && d.Read(cam + 0x3C) == 0xFFFFC000);
+
+    // Nothing is done: for the middle Pokemon (near the screen's middle), in a single battle, without the hack's
+    // code, or for another game.
+    for (int c = 0; c < 4; c++)
+    {
+        FakeMemory o = battle(c == 1 ? 0 : 2, c == 0 ? 4 : 2);
+        if (c == 2) o.words[0x023CF8E8] = 0;
+        Bb2MegaCamera other;
+        other.Init(c == 3 ? "IREO" : "IMWE", &o);
+        o.words[work + 0x10] = 1;
+        o.words[work + 0x20] = 1;
+        other.DoFrame();
+        assert(o.Read(cam + 0x14) == 0 && o.Read(cam + 0x30) == 0x6B33 && o.Read(work + 0x20) == 1);
+    }
+}
+
 int main()
 {
     assert(SDL_Init(SDL_INIT_VIDEO) == 0);
@@ -323,6 +435,7 @@ int main()
     FightBrackets();
     DexNavSearch();
     LaterPokemon();
-    std::printf("PASS: Boundless Black 2's mega button, terrain and weather, DexNav search and later Pokemon\n");
+    MegaCamera();
+    std::printf("PASS: Boundless Black 2's mega button, terrain and weather, DexNav search, later Pokemon and Mega Evolution's camera\n");
     return 0;
 }
