@@ -214,6 +214,103 @@ static void FightBrackets()
     assert(bracketAt(after, 1, false) && bracketAt(after, 1, true) && !bracketAt(after, 239, false));
 }
 
+// Pokestar Studios' shoots: the command menu's SCENARIO and RETIRE (longer labels than BAG's and
+// RUN's, told by SCENARIO's purple), a film's SCENE banner (sprites across the screen) not taken for
+// a double battle's boxes, and the choice of lines whole.
+static void PokestarStudios()
+{
+    // The command menu as FightBrackets has it, with BAG's yellow or SCENARIO's purple.
+    for (bool studio : { false, true })
+    {
+        Screen top, touch;
+        touch.Fill(30, 140, 50, 175, studio ? 0xC371FB : 0xFBCB28, LAYER_BG0);
+        touch.Fill(118, 150, 136, 185, 0x20A2FB, LAYER_BG0);
+        touch.Fill(206, 140, 226, 175, 0x71DB30, LAYER_BG0);
+        assert(Gen5Strip::Black2IsStudio(touch.Image()) == studio);
+        ScreenImage screens[2] = { top.Image(), touch.Image() };
+        Scene sc;
+        Gen5Strip::Black2(sc, 290, screens, false, {});
+        // SCENARIO's label (x 7-67) and RETIRE's (x 109-147) whole, where BAG's and RUN's are shorter
+        // (they came out as "ENAR" and "RETIRI").
+        assert((Find(sc, 1, 7, 163, 61, 10) != nullptr) == studio && (Find(sc, 1, 109, 175, 39, 10) != nullptr) == studio);
+        assert((Find(sc, 1, 23, 163, 32, 10) != nullptr) != studio && (Find(sc, 1, 112, 175, 32, 10) != nullptr) != studio);
+    }
+    // (Its own words even with BATTLE BUTTONS: SUN AND MOON, which has no SCENARIO.)
+    assert(Gen5Strip::Black2StudioCommands().ownWords && !Gen5Strip::Black2Commands().ownWords);
+
+    // A single battle told by its boxes when its setup was not seen (a snapshot loaded mid-battle):
+    // the film strip above the foe's box left out, and the SCENE banner across the screen too. It
+    // made a double battle of the shoot, the banner and the film strip cut up with the boxes' pieces.
+    Screen one;
+    std::fill(one.fl.begin(), one.fl.end(), LAYER_3D);
+    one.Fill(4, 30, 109, 51, 0x303030, LAYER_BG1);       // the foe's box
+    one.Fill(142, 110, 255, 138, 0x303030, LAYER_BG1);   // the player's
+    one.Fill(5, 2, 130, 14, 0xF8F8F8, LAYER_OBJ);        // the film strip
+    assert(Gen5Strip::BattleKindByBoxes(one.fl.data()) == 1);
+    one.Fill(0, 88, 255, 103, 0x000000, LAYER_OBJ);      // SCENE 01
+    one.Fill(100, 92, 150, 99, 0xF8F8F8, LAYER_OBJ);
+    assert(Gen5Strip::BattleKindByBoxes(one.fl.data()) == 1);
+    Screen two;
+    std::fill(two.fl.begin(), two.fl.end(), LAYER_3D);
+    two.Fill(4, 8, 120, 30, 0x303030, LAYER_BG1);        // a double battle's foes' boxes
+    two.Fill(4, 38, 120, 60, 0x303030, LAYER_BG1);
+    two.Fill(142, 84, 255, 106, 0x303030, LAYER_BG1);    // and the player's two
+    two.Fill(142, 116, 255, 140, 0x303030, LAYER_BG1);
+    assert(Gen5Strip::BattleKindByBoxes(two.fl.data()) == 2);
+
+    // The choice of lines is laid out once its bubbles are there: not over the battle's idle Poke
+    // Ball (dark, the status bar's white numbers above row 16), black, or bubbles still grey as they
+    // fade in from black.
+    Screen idle, grey, bubbles;
+    idle.Fill(60, 30, 196, 170, 0x404040, LAYER_BG1);
+    idle.Fill(4, 2, 120, 12, 0xF8F8F8, LAYER_BG0);
+    grey.Fill(0, 0, 255, 191, 0x000000, LAYER_BG0);
+    for (int y : { 8, 48, 88, 128 })
+    {
+        grey.Fill(24, y + 4, 236, y + 27, 0x747880, LAYER_BG1);
+        bubbles.Fill(24, y + 4, 236, y + 27, 0xE8F0F8, LAYER_BG1);
+    }
+    assert(!Gen5Strip::StudioBubblesShown(idle.Image()) && !Gen5Strip::StudioBubblesShown(grey.Image()));
+    assert(Gen5Strip::StudioBubblesShown(bubbles.Image()));
+    // Two bubbles are enough.
+    Screen pair;
+    pair.Fill(24, 48, 236, 75, 0xE8F0F8, LAYER_BG1);
+    pair.Fill(24, 89, 236, 116, 0xE8F0F8, LAYER_BG1);
+    assert(Gen5Strip::StudioBubblesShown(pair.Image()));
+    // Once shown, the line picked flashing blue and the others grey still count; the idle Ball not.
+    Screen picked;
+    picked.Fill(24, 12, 236, 39, 0x60E0F8, LAYER_BG1);
+    for (int y : { 50, 91, 130 }) picked.Fill(24, y, 236, y + 27, 0x9098A0, LAYER_BG1);
+    assert(!Gen5Strip::StudioBubblesShown(picked.Image()) && Gen5Strip::StudioBubblesShown(picked.Image(), true));
+    assert(!Gen5Strip::StudioBubblesShown(idle.Image(), true));
+
+    // The choice of lines: four speech bubbles down the touch screen (rows 8-39, 48-79, 88-119 and
+    // 128-159), each whole and a click on it going to it, below the message box they answer. (A
+    // battle's question showed rows 33-79 and 80-126 of them: the middle two, cut.)
+    for (float width : { 256.0f, 307.2f, 341.3f })
+    {
+        const Scene lines = StudioLinesScene(width);
+        const Element* box = nullptr;
+        const Element* bubbles = nullptr;
+        for (const Element& e : lines.items)
+        {
+            if (e.screen == 0) box = &e;
+            if (e.screen == 1) bubbles = &e;
+        }
+        assert(box && bubbles && box->sy == 147 && box->sh == 43 && bubbles->sy == 0 && bubbles->sh == 192);
+        assert(box->dy >= -0.01f && box->dy + box->sh * box->scale <= bubbles->dy + 0.01f);
+        assert(bubbles->dy + 192 * bubbles->scale <= 192.01f && bubbles->scale >= 0.75f);
+        assert(bubbles->dx >= 128 - width / 2 - 0.01f && bubbles->dx + 256 * bubbles->scale <= 128 + width / 2 + 0.01f);
+        for (int row : { 8, 39, 48, 79, 88, 119, 128, 159 })
+            for (int col : { 30, 128, 230 })
+            {
+                int tx, ty;
+                assert(MergedTouch(lines, bubbles->dx + (col + 0.5f) * bubbles->scale, bubbles->dy + (row + 0.5f) * bubbles->scale, tx, ty));
+                assert(tx == col && ty == row);
+            }
+    }
+}
+
 // The DexNav's search on the touch screen: a panel in the overworld's upper right corner.
 static void DexNavSearch()
 {
@@ -591,12 +688,13 @@ int main()
     MegaNavigation();
     FieldEffects();
     FightBrackets();
+    PokestarStudios();
     DexNavSearch();
     LaterPokemon();
     MegaCamera();
     CutInSides();
     BadgeSeeThrough();
-    std::printf("PASS: Boundless Black 2's mega button, terrain and weather, DexNav search, later Pokemon, Mega Evolution's camera, "
-                "the trainer cut-ins' sides and the badge's see-through 3D\n");
+    std::printf("PASS: Boundless Black 2's mega button, terrain and weather, Pokestar Studios' shoots, DexNav search, later Pokemon, "
+                "Mega Evolution's camera, the trainer cut-ins' sides and the badge's see-through 3D\n");
     return 0;
 }
