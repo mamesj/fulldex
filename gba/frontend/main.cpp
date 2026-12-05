@@ -7221,6 +7221,17 @@ struct App
 
     // -----------------------------------------------------------------------------------------
 
+    // The sound queued against Sound()'s target: -1 running low (under 3/8 of twice the target), 1 near full (over
+    // 7/10 of it), else 0.
+    int AudioGuard()
+    {
+        if (!audio || have.freq <= 0) return 0;
+        const double frameBytes = have.freq / Fps * 4;
+        const double target = std::max(frameBytes * 4, have.samples * 4.0 * 2);
+        const double queued = SDL_GetQueuedAudioSize(audio);
+        return queued < target * 0.75 ? -1 : queued > target * 1.4 ? 1 : 0;
+    }
+
     int Run()
     {
         fpsSince = SDL_GetTicks();
@@ -7238,6 +7249,7 @@ struct App
         int perFrame = 1; // pictures for each GBA frame
         const bool canLock = realTime && !getenv("GBAW_TEST_CLOCK");
         bool lockToVsync = false;
+        int catchUps = 0; // (frames run at once in a row for the sound, below)
         PresentClock presentClock;
         int vsyncCount = 0, lastEven = 0;
         if (realTime) Note("screen %d Hz", refresh);
@@ -7298,6 +7310,17 @@ struct App
                 if (lockToVsync)
                     run = ++vsyncCount >= perFrame ? 1 : 0;
                 if (run && lockToVsync) vsyncCount = 0;
+                // The sound guards the pace (PokeDaisy's vsyncPace, GitHub #80 there): with a refresh missed its frame
+                // never ran and the sound buffer runs low, so the next frame runs at once (two in a row at most) rather
+                // than the buffer running dry, which was the crackle; a buffer near full waits for the next refresh.
+                // The small rate nudge in Sound() keeps it near its target in between.
+                if (lockToVsync && audio && !FastForward() && SceneSpeed() <= 1)
+                {
+                    const int g = AudioGuard();
+                    if (g < 0 && catchUps < 2) { run += 1; catchUps++; }
+                    else if (g > 0 && run) { run = 0; vsyncCount = perFrame - 1; }
+                    if (g >= 0) catchUps = 0;
+                }
                 if (realTime && !lockToVsync)
                 {
                     due += dt * Fps;
