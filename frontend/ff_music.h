@@ -44,12 +44,12 @@ struct FfMusic
     // main memory, copied straight across: Savestate::MainRAMApart.)
     std::vector<uint8_t> state;
 
-    // Windows, Linux and Android, where it has been run. A second console is memory the Switch is
-    // short of, and on Apple's processors making one changes the thread's JIT write mode: those
+    // Windows, Linux, Android and the Switch (FullDex runs there with the whole of its memory, about 3.1 GB, from
+    // sphaira or a forwarder; the copy is some tens of MB). On Apple's processors making one changes the thread's JIT write mode: those
     // keep FastForwardAudio's stretches until it has been tried there.
     static bool Supported()
     {
-#if defined(__SWITCH__) || defined(__APPLE__)
+#if defined(__APPLE__)
         return false;
 #else
         static const bool off = getenv("FULLDEX_FFMUSIC") && atoi(getenv("FULLDEX_FFMUSIC")) == 0;

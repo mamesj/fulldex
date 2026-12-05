@@ -16486,7 +16486,8 @@ int main(int argc, char** argv)
         else if (speed > 1)
         {
             ffAudio.Push(audioBuf.data(), got, 48000);
-            got = ffAudio.Pull(audioBuf.data(), frameTime, 48000, (int)(audioBuf.size() / 2));
+            // (As long as the picture is shown: at two refreshes a picture, one frame's sound left the queue empty half the time.)
+            got = ffAudio.Pull(audioBuf.data(), frameTime * ffRefreshes, 48000, (int)(audioBuf.size() / 2));
         }
         else if (!ffAudio.Empty()) ffAudio.Clear();
 
