@@ -6537,6 +6537,7 @@ struct App
         settingsRect = UiRect();
         touchLayout = Touch::Make(ui.w, ui.h);
         Touch::Apply(touchLayout, touchProfile, ui.w, ui.h);
+        touchLayout.zoomOn = ZoomOn(); // (made again for each picture: the ZOOM button's, Touch::Layout::zoomOn)
         bool any = true;
         if (screen == LIST) DrawList(ui);
         else if (screen == SETTINGS) DrawSettings(ui);
