@@ -195,7 +195,8 @@ const std::vector<Setting>& SettingsList()
           "ON: THE COLOURS AS THEY LOOKED ON A GBA'S SCREEN (THE GAMES WERE MADE EXTRA BRIGHT FOR IT). "
           "OFF: THE GAME'S OWN COLOURS." },
         { "zoom", "ZOOM AND LOOK AROUND", onOff, "1",
-          "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK "
+          "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF "
+          "THE MAP, AND THE RIGHT STICK "
           "(I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, "
           "LEAFGREEN, ULTRA VIOLET AND MONOMYTH." },
         { "zoom_text", "AUTO ZOOM IN", onOff, "1",
@@ -2069,6 +2070,7 @@ struct App
         }
         uint32_t keys = paused ? 0 : GameKeys();
 #ifdef GBAW_EMBEDDED
+        touchLayout.zoomOn = ZoomOn(); // (the touch controls' ZOOM button: Touch::Layout::zoomOn)
         if (!paused) keys = NavTick(keys); // (FULLDEX NAV open: the keys are the watch's)
 #endif
         if (holdKeys)
@@ -6945,12 +6947,15 @@ struct App
                 fingers.erase(f.fingerId);
             else
             {
+                touchLayout.zoomOn = ZoomOn();
                 const uint32_t m = Touch::Hit(touchLayout, x, y);
                 if (f.type == SDL_FINGERDOWN)
                 {
                     if (m & (1u << Touch::MENU)) in.menu = true;
                     // (The >> button on the screen: a tap turns fast forward on, another off.)
                     if (m & (1u << Touch::FAST)) fastToggle = !fastToggle;
+                    // (ZOOM: zooms out a step, as a click of the right stick does; phones have no right stick.)
+                    if ((m & (1u << Touch::ZOOM)) && ZoomOn()) ZoomCycle();
 #ifdef GBAW_EMBEDDED
                     // (FULLDEX NAV: its button opens and closes the watch; a tap on an app uses it, one off the
                     // watch and the controls closes it.)

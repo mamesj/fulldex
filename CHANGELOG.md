@@ -139,6 +139,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **Origin HeartGold on one screen** (Discord, supersora22): the battle's FIGHT / BAG / RUN / POKeMON buttons and the moves show as the strip under the battle, the X menu shows beside the overworld, and the overworld and the battle's opening no longer show both screens joined. The hack's battle and menu code differ from HeartGold's, so FullDex tells them by what is on screen.
 - **Origin HeartGold: wide overworld** (Discord, supersora22): the overworld fills the wide screen as HeartGold's does, with the X menu over it. FullDex now knows where the hack keeps the functions it watches (its code is HeartGold's moved about), so the overworld, saving, the evolution scene and the touch menus are recognised as in HeartGold. A short black line that could cross the right of the wide view while standing still is gone.
 - **Origin HeartGold: the menus' own layouts** (Discord, supersora22): the Pokedex, the Bag, the Pokegear and the hack's other screens are recognised by their own functions too (169 of HeartGold's watched functions found in the hack), so they get their one-screen layouts as in HeartGold.
+- **GBA ZOOM on phones and tablets**: the touch controls have a ZOOM button beside R (in a widescreen game with ZOOM AND LOOK AROUND on), which zooms out a step as a click of the right stick does. Before, a phone without a controller could not zoom at all. It can be moved or hidden in the touch controls editor like the others.
 
 ## FullDex 1.8 (26 November 2026)
 
