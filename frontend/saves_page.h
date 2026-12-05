@@ -56,6 +56,9 @@ inline size_t SavesWant3ds(const Game& g)
     if (g.platform != N3DS) return 0;
     return (g.code == "EKJA" || g.code == "EK2A" ? 0x65600 : g.code == "A2AA" || g.code == "A2BA" ? 0x6CC00 : 0x76000);
 }
+// A game's save size for the save checks: a DS game's (DsSaveBytes: 512 KB, Boundless Black 2's 1 MB), a 3DS
+// game's (SavesWant3ds), 0 a GBA game's (SaveHealthOfData's 128 KB). (PR #281)
+inline size_t SavesWantOf(const Game& g) { return g.platform == DS ? DsSaveBytes(g) : SavesWant3ds(g); }
 inline bool SavesDs() { return Saves().ds; }
 // The state Play From Slot starts a game from (taken by the platform's launch, then cleared).
 inline std::string& PlayState() { static std::string s; return s; }

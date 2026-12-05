@@ -656,7 +656,7 @@ static void BadgeSeeThrough()
         for (int side = 0; side < 2; side++)
         {
             flags[y * 256 + (side ? 255 : 0)] = 0x40 | 10;
-            flat[y * 2 + side] = 4;
+            flat[y * 2 + side] = melonDS::SsrEdgeSeeThrough;
             blend[y * 2 + side] = 16 << 8;
         }
     assert(MergedEdgesArePicture(scene, screens));
@@ -668,7 +668,7 @@ static void BadgeSeeThrough()
             flat[y * 2 + side] = 3;
             blend[y * 2 + side] = 16;
         }
-    assert(!MergedEdgesArePicture(scene, screens) && MergedEdgesArePicture(scene, screens, nullptr, true));
+    assert(!MergedEdgesArePicture(scene, screens) && MergedEdgesArePicture(scene, screens, false, false, true));
 
     // The calm bars: the picture's black, not the white 3D over half of each edge's columns.
     for (int y = 0; y < 192; y++)
