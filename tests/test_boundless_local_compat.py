@@ -30,7 +30,7 @@ class BoundlessTests(unittest.TestCase):
 
     def test_named_hack_save_size_is_used_by_play_health_and_import(self):
         s = (ROOT / 'frontend/saves_page.h').read_text()
-        self.assertIn('g.platform == DS ? DsSaveBytes(g) : 0', s)
+        self.assertIn('g.platform == DS ? DsSaveBytes(g) : SavesWant3ds(g)', s)
         self.assertIn('s.dsBytes = DsSaveBytes(g);', s)
         self.assertIn('SaveHealthOfData(d, s.ds, true, SavesWant(s))', s)
         self.assertNotIn('SaveHealthOfData(d, s.ds, true, s.want)', s)
