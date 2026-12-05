@@ -158,6 +158,7 @@
 - DS fast forward: a map loading no longer holds it back for a second or more after (a stalled frame is left out of its measure)
 - GBA sound: a missed screen refresh no longer runs the sound low (the next frame runs at once instead), for the crackle some phones had
 - **Black and White at 60 FPS: buildings and curbs no longer split while running.** On every in-between frame the parts nearest the camera (a tall building's roof, the curbs at the bottom of the picture) were drawn a step ahead of the rest: they move further across the screen than the rest of the scene, and the 60 FPS frames only allowed for that at walking speed. Each piece is now also recognised by moving exactly as the still scene does before perspective is applied, whatever its distance from the camera, so look-alike trees and tiles are still told apart.
+- **Windows: build the PC program on Windows itself** with `tools/pc/build_windows.sh` in MSYS2's MINGW64 shell, without Linux or WSL (the program only; no GBA games, online parts or game-list pictures). Thanks to LowPolyKiwi (PR #305).
 
 ## FullDex 1.8 (26 November 2026)
 
