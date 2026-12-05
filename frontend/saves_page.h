@@ -48,6 +48,14 @@ inline size_t DsSaveBytes(const Game& g)
 }
 inline size_t SavesWant(const SavesState& s) { return s.ds ? s.dsBytes : s.want; }
 inline SavesState& Saves() { static SavesState s; return s; }
+// A 3DS game's save size (X and Y, Omega Ruby and Alpha Sapphire, Sun and Moon, Ultra Sun and Moon); 0 for any other
+// game. (Play's check used to take every game that is not a DS one for a GBA one: Ultra Moon's 435 KB save said
+// "this game's saves are 128 KB".)
+inline size_t SavesWant3ds(const Game& g)
+{
+    if (g.platform != N3DS) return 0;
+    return (g.code == "EKJA" || g.code == "EK2A" ? 0x65600 : g.code == "A2AA" || g.code == "A2BA" ? 0x6CC00 : 0x76000);
+}
 inline bool SavesDs() { return Saves().ds; }
 // The state Play From Slot starts a game from (taken by the platform's launch, then cleared).
 inline std::string& PlayState() { static std::string s; return s; }
@@ -206,7 +214,7 @@ inline void SavesFor(const Game& g, const std::string& save)
 {
     SavesState& s = Saves();
     if (s.rom != g.rom || s.save != save) { s.deleted.clear(); for (long long& t : s.thumbAt) t = -1; s.healthAt = -2; s.linkAt = -2; }
-    s.rom = g.rom; s.name = ShortName(g); s.save = save; s.cloudKey = HubSavePath(g); s.ds = g.platform == DS; s.dsBytes = DsSaveBytes(g); s.want = g.platform == N3DS ? (g.code == "EKJA" || g.code == "EK2A" ? 0x65600 : g.code == "A2AA" || g.code == "A2BA" ? 0x6CC00 : 0x76000) : 0;
+    s.rom = g.rom; s.name = ShortName(g); s.save = save; s.cloudKey = HubSavePath(g); s.ds = g.platform == DS; s.dsBytes = DsSaveBytes(g); s.want = SavesWant3ds(g);
     s.link = g.platform == DS && (g.code.rfind("IRE", 0) == 0 || g.code.rfind("IRD", 0) == 0);
     s.gameSave.clear();
     if (g.platform == N3DS && !g.folder.empty())
@@ -517,7 +525,7 @@ inline bool SavesPlayCheck(const Game& g, const std::string& save)
 {
     SavesState& s = Saves();
     if (s.playAnyway == g.rom) { s.playAnyway.clear(); return false; }
-    const SaveHealth h = SaveHealthOf(save, g.platform == DS, g.platform == DS ? DsSaveBytes(g) : 0);
+    const SaveHealth h = SaveHealthOf(save, g.platform == DS, g.platform == DS ? DsSaveBytes(g) : SavesWant3ds(g));
     if (h.state != 2) return false;
     SavesFor(g, save);
     std::string when;
