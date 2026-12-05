@@ -978,6 +978,13 @@ own: a text file named after the ROM ([Cheats](#cheats)).
 buttons are beside the action when the game needs them. The swap-screens button (on the Switch, a press
 of the right stick; set yours in **CONTROLS > KEYS AND BUTTONS**) shows the other screen at any time, and **SCREEN LAYOUT** in the settings has both DS screens side by side or stacked.
 
+**Ultra Sun or Ultra Moon on the Switch: the copy fails or the game won't start.** Their dumps
+are exactly 4 GB, one byte more than a FAT32 SD card can hold in a file. Use a trimmed dump (the
+empty padding at the end removed: the game is the same, about 3.7 GB), or format the card as exFAT.
+
+**Copying a big file to the Switch without taking the SD card out:** DBI's **Run MTP responder**
+shows the card on a computer over USB, as a drive you can copy to.
+
 ## Reporting a bug
 
 Open a **[bug report](https://github.com/mamesj/fulldex/issues/new?template=bug_report.yml)**
