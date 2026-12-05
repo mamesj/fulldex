@@ -18354,6 +18354,11 @@ int main(int argc, char** argv)
         SDL_Quit();
     }
 #ifdef __SWITCH__
+    // (Fast forward's copy of the console, ff_music.h, before the game's: made ahead at the first frame, it was
+    // still there when the Switch had given back the JIT's memory, and its end crashed after "[exit] done".)
+    ffMusic.End();
+    ffMusic.copy.reset();
+    std::vector<uint8_t>().swap(ffMusic.state);
     exitStep("console");
     nds.reset();
     exitFinished = true;
