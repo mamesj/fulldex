@@ -6,9 +6,13 @@
 #include "companion_rom.h"
 #include "gamecode.h"
 #include "bb2_mega_camera.h"
+#include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
+#include <vector>
 
 using namespace Companion;
 
@@ -426,6 +430,85 @@ static void MegaCamera()
     }
 }
 
+// Black 2's trainer cut-ins: the room as a still picture, darkened (or washed out), a band in 3D across it. Beside
+// the screen, the held room changed as the picture is, and on the band's rows the band the 3D draws across the view.
+static void CutInSides()
+{
+    const int outW = 1280, outH = 800, w = 307, h = 192;
+    std::vector<uint32_t> held((size_t)w * h), live((size_t)w * h, 0), top(256 * 192);
+    std::vector<uint8_t> flags(256 * 192, LAYER_BG2);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            held[(size_t)y * w + x] = 0xFF000000u | (uint32_t)(90 + x % 120) << 16 | (uint32_t)(60 + y % 100) << 8 | 140;
+    const MergedView v = MergedMakeView(outW, outH);
+    auto worldAt = [&](int sx, int sy) {
+        const int wx = std::clamp((int)MergedWideX(v.originX + (sx + 0.5f) * v.unit, w, outW, outH), 0, w - 1);
+        const int wy = std::clamp((int)((v.originY + (sy + 0.5f) * v.unit) * h / outH), 0, h - 1);
+        return held[(size_t)wy * w + wx];
+    };
+    // Each colour a share f of the way to black (dark) or to white.
+    auto change = [](uint32_t c, double f, bool dark) {
+        uint32_t o = c & 0xFF000000u;
+        for (int sh = 0; sh <= 16; sh += 8)
+        {
+            const double ch = (c >> sh) & 0xFF;
+            o |= (uint32_t)std::lround(dark ? ch * (1 - f) : ch + (255 - ch) * f) << sh;
+        }
+        return o;
+    };
+    auto near = [](uint32_t a, uint32_t b) {
+        for (int sh = 0; sh <= 24; sh += 8)
+            if (std::abs((int)((a >> sh) & 0xFF) - (int)((b >> sh) & 0xFF)) > 3) return false;
+        return true;
+    };
+    WideImage heldImage, liveImage;
+    heldImage.pixels = held.data();
+    heldImage.w = liveImage.w = w;
+    heldImage.h = liveImage.h = h;
+    heldImage.held = 1;
+    liveImage.pixels = live.data();
+    const ScreenImage topImage = { top.data(), flags.data() };
+    std::vector<uint32_t> out;
+
+    // Darkened to 40%, the band on rows 80 to 111 (opaque 3D, across the whole view as the 3D draws it), sparks on
+    // rows 130 to 133 (see-through 3D).
+    for (int y = 0; y < 192; y++)
+        for (int x = 0; x < 256; x++)
+            top[y * 256 + x] = change(worldAt(x, y), 0.6, true);
+    for (int y = 80; y < 112; y++)
+        for (int x = 0; x < 256; x++)
+        {
+            top[y * 256 + x] = 0xFFD02020u;
+            flags[y * 256 + x] = LAYER_3D;
+        }
+    for (int x = 0; x < w; x++)
+        for (int y = 80; y < 112; y++) live[(size_t)y * w + x] = 0xFFD02020u;
+    for (int y = 130; y < 134; y++)
+    {
+        for (int x = 0; x < 256; x++) flags[y * 256 + x] = LAYER_3D;
+        for (int x = 0; x < w; x++) live[(size_t)y * w + x] = 0x80FFFF00u;
+    }
+    const uint32_t* px = MergedHeldWorldSides(heldImage, liveImage, topImage, outW, outH, out);
+    assert(px);
+    for (int y : { 20, 131, 170 })
+        for (int x : { 5, 300 }) assert(near(px[(size_t)y * w + x], change(held[(size_t)y * w + x], 0.6, true)));
+    assert(px[90 * w + 5] == 0xFFD02020u && px[90 * w + 300] == 0xFFD02020u);
+
+    // Washed out halfway to white, without a band.
+    std::fill(flags.begin(), flags.end(), LAYER_BG2);
+    for (int y = 0; y < 192; y++)
+        for (int x = 0; x < 256; x++)
+            top[y * 256 + x] = change(worldAt(x, y), 0.5, false);
+    px = MergedHeldWorldSides(heldImage, liveImage, topImage, outW, outH, out);
+    assert(px && near(px[50 * w + 10], change(held[50 * w + 10], 0.5, false)));
+
+    // The picture as the world is (a door's, as it zooms): the held world as it is.
+    for (int y = 0; y < 192; y++)
+        for (int x = 0; x < 256; x++)
+            top[y * 256 + x] = worldAt(x, y);
+    assert(!MergedHeldWorldSides(heldImage, liveImage, topImage, outW, outH, out));
+}
+
 int main()
 {
     assert(SDL_Init(SDL_INIT_VIDEO) == 0);
@@ -436,6 +519,8 @@ int main()
     DexNavSearch();
     LaterPokemon();
     MegaCamera();
-    std::printf("PASS: Boundless Black 2's mega button, terrain and weather, DexNav search, later Pokemon and Mega Evolution's camera\n");
+    CutInSides();
+    std::printf("PASS: Boundless Black 2's mega button, terrain and weather, DexNav search, later Pokemon, Mega Evolution's camera and "
+                "the trainer cut-ins' sides\n");
     return 0;
 }

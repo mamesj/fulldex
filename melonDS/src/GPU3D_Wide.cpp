@@ -1215,12 +1215,16 @@ struct WideAccess
         // terrains glowing over the whole battle as they start (the electric one's yellow, as wide as the
         // DS's view), Headlong Rush's dust (from its left edge to the wide view's right). It covers the
         // whole wide view, its ends at the DS screen's edges moved out to the view's: it stopped there,
-        // the battle plain beside it, on one side or both. (Not a polygon the rules below look at.)
+        // the battle plain beside it, on one side or both. (Not a polygon the rules below look at.) Its
+        // ends may be a little past the DS screen's edges, up to 24 DS pixels: Team Plasma's battle intros
+        // draw the black above and below their band 16 pixels past both, and with only the band's blue
+        // behind it moved out, the blue showed beside the black, down the sides of the view.
+        const s32 overhang = (dsRight - dsLeft) * 24 / 256;
         for (u32 i = 0; i < count; i++)
         {
             Box& b = boxes[i];
             if (b.x1 < b.x0 || b.w0 != 4096 || b.w1 != 4096) continue;
-            const bool atLeft = std::abs(b.x0 - dsLeft) <= 2, atRight = std::abs(b.x1 - dsRight) <= 2;
+            const bool atLeft = b.x0 <= dsLeft + 2 && b.x0 >= dsLeft - overhang, atRight = b.x1 >= dsRight - 2 && b.x1 <= dsRight + overhang;
             if (!(atLeft || b.x0 <= 0) || !(atRight || b.x1 >= full) || !(atLeft || atRight)) continue;
             const s32 nearX = (b.x0 + b.x1) / 2;
             if (atLeft) Continue(list[i], 1, nearX, dsLeft + 3, 0, false, 2);

@@ -880,7 +880,8 @@ inline const uint32_t* MergedHeldWorldFollow(const WideImage& held, const WideIm
 
 // Whether the held world (WideImage::held) is of the scene the still picture on the top screen shows: the
 // screen's outer columns match it on at least half the rows (a band across them aside). Once it matches, it
-// stays so for that picture, so the sides don't flicker through a flash.
+// stays so for that picture, so the sides don't flicker through a flash. (Where the screen's column is 3D, a
+// flash or a band the 3D draws, it is no part of the picture, and is not compared: MergedHeldWorldSides.)
 inline bool MergedHeldWorld(const WideImage& wide, const ScreenImage& top, int outW, int outH)
 {
     if (!wide.held || !wide.pixels || wide.placed || wide.w <= 0 || wide.h <= 0 || !top.pixels || outH <= 0) return false;
@@ -895,6 +896,7 @@ inline bool MergedHeldWorld(const WideImage& wide, const ScreenImage& top, int o
         for (int side = 0; side < 2; side++)
         {
             const int sx = side ? 252 : 3;
+            if (top.flags && LayerClass(top.flags[sy * 256 + sx]) == LAYER_3D) continue;
             const int wx = std::clamp((int)MergedWideX(v.originX + (sx + 0.5f) * v.unit, wide.w, outW, outH), 0, wide.w - 1);
             const uint32_t a = top.pixels[sy * 256 + sx], b = wide.pixels[(size_t)wy * wide.w + wx];
             rows++;
@@ -905,8 +907,109 @@ inline bool MergedHeldWorld(const WideImage& wide, const ScreenImage& top, int o
         }
     }
     lastHeld = wide.held;
-    lastOK = same * 2 >= rows;
+    lastOK = rows > 0 && same * 2 >= rows;
     return lastOK;
+}
+
+// Beside a still picture of the world that the game shows darkened or washed out, with a band drawn in 3D across
+// it: Black 2's trainer cut-ins (a gym leader's VS band, Boundless Black 2's Team Plasma) take the room or street as
+// a picture (2D), darken it, and draw the band and the names over it in 3D. The held world `held` (as it is to be
+// shown beside the picture) is darkened or washed out as the picture is, by the same share for all three colours
+// (measured at the screen's outer columns where the picture reaches them), kept when the held world so changed
+// matches the picture there (as MergedHeldWorld finds a match). On each side, the rows where opaque 3D reaches
+// that edge of the screen (the band) are the world the 3D draws now (`live`, the same size), which has the band
+// across the whole view. (Not where it is see-through: a cut-in's sparks, big glows mostly beside the screen,
+// showed whole there as red blocks.) Without this the held world didn't match the darkened picture, and the bars
+// beside it were the picture's edges blurred down the rows: the band's red and yellow ran down the sides.
+// Returns the pixels to show instead of `held`'s (in `out`), or null where nothing changes.
+inline const uint32_t* MergedHeldWorldSides(const WideImage& held, const WideImage& live, const ScreenImage& top, int outW, int outH,
+    std::vector<uint32_t>& out)
+{
+    if (!held.pixels || held.placed || held.w <= 0 || held.h <= 0 || !top.pixels || !top.flags || outW <= 0 || outH <= 0) return nullptr;
+    const bool haveLive = live.pixels && !live.placed && live.w == held.w && live.h == held.h;
+    const MergedView v = MergedMakeView(outW, outH);
+    auto worldY = [&](int sy) { return std::clamp((int)((v.originY + (sy + 0.5f) * v.unit) * held.h / outH), 0, held.h - 1); };
+    auto worldX = [&](int sx) { return std::clamp((int)MergedWideX(v.originX + (sx + 0.5f) * v.unit, held.w, outW, outH), 0, held.w - 1); };
+    // The picture's pixels against the held world's, 3 columns in from each edge, every 4th row.
+    uint32_t a[96], b[96];
+    int n = 0;
+    double sumA = 0, sumB = 0;
+    bool any3D = false;
+    for (int y = 2; y < 192; y += 4)
+        for (int side = 0; side < 2; side++)
+        {
+            const int x = side ? 252 : 3;
+            if (LayerClass(top.flags[y * 256 + x]) == LAYER_3D)
+            {
+                any3D = true;
+                continue;
+            }
+            const uint32_t w = held.pixels[(size_t)worldY(y) * held.w + worldX(x)];
+            if (!(w >> 24)) continue;
+            a[n] = top.pixels[y * 256 + x];
+            b[n] = w;
+            for (int sh = 0; sh <= 16; sh += 8)
+            {
+                sumA += (a[n] >> sh) & 0xFF;
+                sumB += (b[n] >> sh) & 0xFF;
+            }
+            n++;
+        }
+    // Darkened (each colour a share f of the way to black) where the picture is darker on the whole, else washed
+    // out (each colour a share f of the way to white), as the game does either; f from the means (a fit of each
+    // pixel would come out flatter than it is wherever the two don't line up exactly, a door's picture as it
+    // zooms). Kept when it changes the world clearly, f 0.15 or more, and the world so changed matches the
+    // picture on at least half these rows.
+    int lut[256];
+    bool change = false;
+    if (n >= 8 && sumB > 0)
+    {
+        const double meanA = sumA / (n * 3.0), meanB = sumB / (n * 3.0);
+        const double f = meanA < meanB ? 1 - meanA / meanB : meanB < 255 ? (meanA - meanB) / (255 - meanB) : 0;
+        if (f >= 0.15 && f <= 0.9)
+        {
+            for (int i = 0; i < 256; i++)
+                lut[i] = std::clamp((int)std::lround(meanA < meanB ? i * (1 - f) : i + (255 - i) * f), 0, 255);
+            int same = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int d = 0;
+                for (int sh = 0; sh <= 16; sh += 8) d += std::abs((int)((a[i] >> sh) & 0xFF) - lut[(b[i] >> sh) & 0xFF]);
+                same += d < 48;
+            }
+            change = same * 2 >= n;
+        }
+    }
+    if (!change && !(any3D && haveLive)) return nullptr;
+    const int edgeX[2] = { worldX(0), worldX(255) };
+    out.resize((size_t)held.w * held.h);
+    for (int wy = 0; wy < held.h; wy++)
+    {
+        const int y = (int)std::floor(((wy + 0.5f) * outH / held.h - v.originY) / v.unit);
+        const uint32_t* hrow = held.pixels + (size_t)wy * held.w;
+        const uint32_t* lrow = haveLive ? live.pixels + (size_t)wy * held.w : nullptr;
+        uint32_t* o = out.data() + (size_t)wy * held.w;
+        for (int side = 0; side < 2; side++)
+        {
+            const int x0 = side ? held.w / 2 : 0, x1 = side ? held.w : held.w / 2;
+            if (lrow && y >= 0 && y < 192 && LayerClass(top.flags[y * 256 + (side ? 255 : 0)]) == LAYER_3D && (lrow[edgeX[side]] >> 24) == 0xFF)
+            {
+                std::copy(lrow + x0, lrow + x1, o + x0);
+                continue;
+            }
+            if (!change)
+            {
+                std::copy(hrow + x0, hrow + x1, o + x0);
+                continue;
+            }
+            for (int x = x0; x < x1; x++)
+            {
+                const uint32_t c = hrow[x];
+                o[x] = (c & 0xFF000000u) | (uint32_t)lut[(c >> 16) & 0xFF] << 16 | (uint32_t)lut[(c >> 8) & 0xFF] << 8 | (uint32_t)lut[c & 0xFF];
+            }
+        }
+    }
+    return out.data();
 }
 
 // A pixel of the wide world with the game's fade (WideImage::fadeMode, fade); black where nothing was drawn.

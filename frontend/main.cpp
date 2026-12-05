@@ -14363,7 +14363,10 @@ int main(int argc, char** argv)
                 }
                 return n * 8 * 2 > wideImage.h;
             };
-            if (scene.wide && !scene.narrow && wideImage.pixels && !wideImage.placed && wideImage.w > 0 && wideImage.h > 0)
+            // (Not again until half a second after a still picture: a trainer's cut-in flashes white for a quarter of a
+            // second between its pictures, the 3D white across the view, which was held instead of the room.)
+            if (scene.wide && !scene.narrow && wideImage.pixels && !wideImage.placed && wideImage.w > 0 && wideImage.h > 0 &&
+                (!narrowFrame || frame - narrowFrame > 30))
             {
                 if (heldFrame != frame && drawnAtEdges())
                 {
@@ -14374,6 +14377,11 @@ int main(int argc, char** argv)
                 }
             }
             else if (!scene.wide) heldWorld = WideImage();
+            // (A frame with the 3D layer off just after the world was drawn, Black 2's door as its picture of the
+            // street takes the world's place: the world as it was, rather than black beside the screen for that
+            // frame. The 4:3 view takes over from the next. PR #281)
+            if (scene.wide && !scene.narrow && !wideImage.pixels && heldWorld.pixels && heldFrame && frame - heldFrame <= 2)
+                wideImage = heldWorld;
             if (!boundlessPresentation && scene.wide && scene.narrow && heldWorld.pixels)
             {
                 if (frame - narrowFrame > 1) heldCount++;
@@ -14405,6 +14413,19 @@ int main(int argc, char** argv)
                         // (The picture gone, for the frames the 4:3 view waits: the world drawn now, the
                         // room the street faded into, rather than the street again.)
                         wideImage = live;
+                }
+                // (A trainer's cut-in: the picture darkened, its band in 3D. The held world darkened as the picture
+                // is, and the band's rows from the world drawn now: MergedHeldWorldSides.)
+                {
+                    static std::vector<uint32_t> sidesPx;
+                    const ScreenImage topNow = { nds->GPU.Framebuffer[nds->GPU.FrontBuffer][singleView() ? 1 : 0].get(),
+                        static_cast<GPU2D::SoftRenderer&>(nds->GPU.GetRenderer2D()).LayerFlags[topUnitOf()] };
+                    if (wideImage.pixels != live.pixels)
+                        if (const uint32_t* px = MergedHeldWorldSides(wideImage, live, topNow, outW, outH, sidesPx))
+                        {
+                            wideImage.pixels = px;
+                            wideImage.serial = 0;
+                        }
                 }
                 wideImage.fadeMode = mode;
                 wideImage.fade = f;
