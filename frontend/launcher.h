@@ -336,12 +336,17 @@ inline int PopupBase() { return 7; }
 // (Windows: a 3DS game's menu also has Put On My Switch, Put On My Phone and Put On My iPhone after Play, items 8 to 10;
 // set as the menu is drawn, for the game it is drawn for.)
 inline bool& Popup3ds() { static bool b = false; return b; }
-inline int PopupCount() { return PopupBase() + (Popup3ds() ? 3 : 0); }
+// (Windows: English Black's menu has Put On My Switch after Play too, item 8: FullDex builds the native Switch
+// program from the player's ROM, n3ds_setup.h. Set as the menu is drawn, as Popup3ds is.)
+inline bool& PopupNativeDs() { static bool b = false; return b; }
+inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && g.code == "IRBO" && !g.comingSoon && !g.hack; }
+inline int PopupExtra() { return Popup3ds() ? 3 : PopupNativeDs() ? 1 : 0; }
+inline int PopupCount() { return PopupBase() + PopupExtra(); }
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
 // Tab, Remove Game (row -> what it is, PopupLabel's numbers).
 inline int PopupItem(int row)
 {
-    if (Popup3ds()) { if (row >= 1 && row <= 3) return row + 7; if (row > 3) row -= 3; }
+    if (const int x = PopupExtra()) { if (row >= 1 && row <= x) return row + 7; if (row > x) row -= x; }
     static const int order[] = { 0, 4, 1, 7, 2, 3, 5, 6 };
     return row >= 0 && row < PopupBase() ? (PopupBase() == 8 ? order[row] : order[row < 3 ? row : row + 1]) : row;
 }
@@ -8254,6 +8259,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
 #ifdef _WIN32 // (SSR_N3DS_PC is set by n3ds.h, after this)
             // (Not for a ROM hack: the Switch and phone programs play only the games' own title ids.)
             Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack;
+            PopupNativeDs() = NativeDsBuildable(g);
 #endif
             const int n = PopupCount(), rowH = (int)(44 * u), rg = (int)(4 * u), pad = (int)(8 * u), pw = (int)(250 * u);
             const int ph = n * rowH + (n - 1) * rg + 2 * pad;

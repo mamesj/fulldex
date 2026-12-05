@@ -700,6 +700,15 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	La prossima volta che inserisci la scheda in questo PC, Metti sulla mia Switch raccoglie gli shader nuovi.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Copia la cartella {} in /switch/ sulla scheda SD della tua Switch (contiene il gioco e il tuo dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Poi apri FullDex sulla tua Switch e scegli {} nella scheda 3DS Beta.
+# DS: Put On My Switch for English Black (its native Switch program)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Togli la scheda SD dalla tua Switch e inseriscila in questo PC: FullDex trasforma {} in un gioco nativo per Switch a partire dalla tua ROM e lo mette sulla scheda. Ci vogliono circa 10 minuti.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	La prima volta FullDex scarica anche gli strumenti necessari (circa 800 MB).
+Building the game from your ROM	Creazione del gioco dalla tua ROM
+Making the Switch program	Creazione del programma per Switch
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Ora, sulla tua Switch: rimetti la scheda SD, apri FullDex e gioca a {} come sempre: ora funziona come un gioco nativo per Switch.
+Copy the folder {} into /switch/ on your Switch's SD card.	Copia la cartella {} in /switch/ sulla scheda SD della tua Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Poi apri FullDex sulla tua Switch e gioca a {} come sempre: ora funziona come un gioco nativo per Switch.
+This ROM can't be used: it needs a clean dump of Pokémon Black in English.	Questa ROM non si può usare: serve un dump pulito di Pokémon Black in inglese.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copia {}.so sul tuo telefono (cavo USB, Google Drive, come vuoi).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Poi in FullDex sul telefono apri le Opzioni gioco di {} e scegli Usa codice di gioco dal PC.
 Couldn't Finish	Impossibile finire
