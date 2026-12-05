@@ -20,6 +20,7 @@
 #include <string>
 #include <chrono>
 #include <thread>
+#include <atomic>
 #include "sampler.h"
 #include "../gba/frontend/fast_forward_button.h"
 #include "../gba/frontend/follower_hgss.h"
@@ -147,6 +148,12 @@
 #include "recomp_api.h"
 #include "GPU3D_Wide.h"
 #include "GPU3D_WideGpu.h"
+#include "widezc.h"
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+// Zero copy (Android, unless SSR_WIDE_ZEROCOPY=0): the widescreen world handed to SDL without copies (widezc.h); set up once
+// SDL's renderer exists, nullptr otherwise.
+static WideZeroCopy* WideZc = nullptr;
+#endif
 #include "SsrThreads.h"
 #include "SsrProf.h"
 #include "switch_platform.h"
@@ -614,14 +621,14 @@ static std::vector<uint8_t> ReadFile(const std::string& path)
     return data;
 }
 
-static bool FlushSave(const std::string& path)
+// Writes data as the save at path: to a temporary file first, put in its place once complete.
+static bool WriteSaveFile(const std::string& path, const std::vector<uint8_t>& data)
 {
-    if (!Host::SaveIsDirty) return true;
     if (path.empty()) return false;
     std::string tmp = path + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) { fprintf(stderr, "cannot open save temporary file %s\n", tmp.c_str()); return false; }
-    bool ok = fwrite(Host::SaveData.data(), 1, Host::SaveData.size(), f) == Host::SaveData.size();
+    bool ok = fwrite(data.data(), 1, data.size(), f) == data.size();
     // A completed stdio write alone does not ask Linux to persist the data to storage.
 #if defined(__linux__)
     if (ok) ok = fflush(f) == 0;
@@ -679,8 +686,69 @@ static bool FlushSave(const std::string& path)
     if (synced) { synced = fsync(dir) == 0; if (close(dir) != 0) synced = false; }
     if (!synced) { fprintf(stderr, "cannot sync save directory %s\n", parent.c_str()); return false; }
 #endif
-    fprintf(stderr, "[save] persisted %zu bytes to %s\n", Host::SaveData.size(), path.c_str());
+    fprintf(stderr, "[save] persisted %zu bytes to %s\n", data.size(), path.c_str());
     fflush(stderr);
+    return true;
+}
+
+// The save written while the game goes on, on a thread of its own. Writing it on the frame's
+// thread held that frame up for as long as the storage took to persist it: on a Mangmi Air X
+// (Android's shared storage, fsync of the file and its folder) the frames around each of the
+// game's saves were 90 to 250 ms late, where the others were within 31 ms. Started between
+// frames with a copy of the save; a write that fails leaves the save to be written again.
+// Not on the Switch, whose file system and threads are left as they were.
+struct SaveWriter
+{
+    // Starts writing the save as it is now; nothing if a write is still going.
+    void Start(const std::string& path)
+    {
+        if (Busy) return;
+        Data = Host::SaveData;
+        Host::SaveIsDirty = false;
+        Done = false;
+        Busy = true;
+        T = std::thread([this, path] {
+            Ok = WriteSaveFile(path, Data);
+            Done = true;
+        });
+    }
+    // Whether a write has ended since the last call, without waiting; whether it worked in ok.
+    bool Collect(bool& ok)
+    {
+        if (!Busy || !Done) return false;
+        End(ok);
+        return true;
+    }
+    // Waits for a write that is still going; whether it worked (true when there was none).
+    bool Wait()
+    {
+        bool ok = true;
+        if (Busy) End(ok);
+        return ok;
+    }
+    ~SaveWriter() { Wait(); }
+
+private:
+    void End(bool& ok)
+    {
+        T.join();
+        Busy = false;
+        ok = Ok;
+        if (!ok) Host::SaveIsDirty = true; // (written again at the next chance)
+    }
+    std::thread T;
+    std::vector<uint8_t> Data;
+    std::atomic<bool> Done { false };
+    bool Ok = true, Busy = false;
+};
+static SaveWriter saveWriter;
+
+// Writes the save now if it has changed, after any write still going on the save writer's thread.
+static bool FlushSave(const std::string& path)
+{
+    saveWriter.Wait();
+    if (!Host::SaveIsDirty) return true;
+    if (!WriteSaveFile(path, Host::SaveData)) return false;
     Host::SaveIsDirty = false;
     return true;
 }
@@ -718,6 +786,7 @@ static int FinishSaveInProgress(melonDS::NDS& nds, unsigned maxMs)
 // .prelaunch.bak is replaced at every start, by then already with the save that went back.
 static void BackupSave(const std::string& path)
 {
+    saveWriter.Wait();
     namespace fs = std::filesystem;
     const std::vector<uint8_t> data = ReadFile(path);
     if (data.empty()) return;
@@ -800,6 +869,7 @@ struct Options
     std::set<uint32_t> traceFuncsAt;     // frames at which to list the functions that just ran
     std::string symbols = "gen/symbols.txt";
     std::string config;          // settings file
+    bool configGiven = false;    // --config given: a headless run reads it too (benchmarks with the app's settings)
     std::string cloudDir;        // where cloud.ini is (the launcher's settings folder)
     std::string stateLoad;       // snapshot to resume from
     std::string stateSave;       // snapshot to write
@@ -827,7 +897,8 @@ static void Usage()
         "  --save <file>        save file (default: <rom>.sav)\n"
         "  --no-save            never write the save file\n"
         "  --layout <name>      merged | hybrid | side | vertical | top | bottom (default merged)\n"
-        "  --config <file>      settings file (default: ssrecomp.cfg beside the save)\n"
+        "  --config <file>      settings file (default: ssrecomp.cfg beside the save; read by\n"
+        "                       --headless only when given)\n"
         "  --scale <n>          window scale (default 3)\n"
         "  --fullscreen         start in fullscreen (F11 toggles)\n"
         "  --headless           no window or audio; run as fast as possible\n"
@@ -889,7 +960,7 @@ static bool ParseArgs(int argc, char** argv, Options& o)
         else if (a == "--cheats") FolderSet::CheatsDir() = next(); // (FOLDERS: the cheats' folder)
         else if (a == "--no-save") o.noSave = true;
         else if (a == "--layout") { o.layout = next(); o.layoutGiven = true; }
-        else if (a == "--config") o.config = next();
+        else if (a == "--config") { o.config = next(); o.configGiven = true; }
         else if (a == "--cloud-dir") o.cloudDir = next(); // (the launcher's settings folder: cloud.ini)
         else if (a == "--audio-stats") o.audioStats = true;
         else if (a == "--shot-layers") o.shotLayers = true;
@@ -1097,10 +1168,12 @@ static void ApplyDSGpu(NDS& nds, bool on)
 // Whether the DS-resolution 3D picture goes to the graphics chip with the widescreen world.
 static bool DSPictureOnGpu(bool headless)
 {
+    if (const char* e = getenv("SSR_DS_GPU")) return e[0] == '1'; // (test: 1 on the graphics chip, 0 the processor)
 #ifdef __SWITCH__
     return true;
 #else
-    return headless;
+    // (SSR_PLAY_RENDER=1: a headless benchmark draws as play does.)
+    return headless && !getenv("SSR_PLAY_RENDER");
 #endif
 }
 static bool StartWideGpu()
@@ -1876,7 +1949,7 @@ struct Settings : OptionalFeatures
     bool jit = true;      // Switch, games that are not recompiled: melonDS's JIT (read at start-up)
     bool fastMem = true;  // ... and its fast memory (also read at start-up)
     bool cgearOff = true; // Black 2: answer its C-Gear question on starting (cgear_start=off|ask)
-    bool pipeline = true; // Switch: show each frame while the next one is emulated (emuthread.h)
+    bool pipeline = true; // Switch and Android: show each frame while the next one is emulated (emuthread.h)
     bool frameAhead = true; // ... and one frame further ahead, shown at even times (`ahead`)
     bool displayPacing = true; // Android: pictures follow the screen's refresh ("display_pacing=0" in the settings file: the DS's own clock, as before)
     // The 3D scene drawn by the graphics chip (melonDS/src/GPU3D_GLThread.h). Off unless asked
@@ -2179,6 +2252,11 @@ struct Settings : OptionalFeatures
         f << "pipeline=" << (pipeline ? 1 : 0) << "\n";
         f << "frame_ahead=" << (frameAhead ? 1 : 0) << "\n";
         if (!displayPacing) f << "display_pacing=0\n"; // (kept only when turned off by hand)
+#endif
+#ifdef __ANDROID__
+        // (Kept only when turned off by hand in the settings file.)
+        if (!pipeline) f << "pipeline=0\n";
+        if (!displayPacing) f << "display_pacing=0\n";
 #endif
     }
 };
@@ -2788,7 +2866,7 @@ int main(int argc, char** argv)
     cfg.wideLines = 720;
 #endif
 #endif
-    if (!opt.headless) cfg.Load(opt.config);
+    if (!opt.headless || opt.configGiven) cfg.Load(opt.config);
     // (SETTINGS FOR: THIS GAME: its own file beside the save, read over the settings for all games.)
     const std::string gameCfgPath = opt.save.empty() || opt.noSave ? std::string() : opt.save + ".settings.cfg";
     if (!opt.headless && !gameCfgPath.empty() && std::filesystem::exists(std::filesystem::u8path(gameCfgPath)))
@@ -2955,8 +3033,8 @@ int main(int argc, char** argv)
         melonDS::WideGpuGLGetProc = SsrGLGetProc;
 #ifndef __SWITCH__
         // In play its drawing goes on a thread of its own (the headless tests keep everything on
-        // their one thread).
-        melonDS::WideGpuGLThreaded = !opt.headless;
+        // their one thread; SSR_PLAY_RENDER=1 gives a headless benchmark the thread of play).
+        melonDS::WideGpuGLThreaded = !opt.headless || getenv("SSR_PLAY_RENDER");
         melonDS::WideGpuGLRelease = SsrReleaseGLContext;
 #endif
 #endif
@@ -3125,6 +3203,23 @@ int main(int argc, char** argv)
         gameTitle = PcLauncher::GameName();
         windowTitle = gameTitle.empty() ? "FullDex" : gameTitle.c_str(); // (not "Pokemon SoulSilver", the old program's)
 #endif
+#ifdef __ANDROID__
+        // SDL asks EGL for a 16-bit depth buffer by default (SDL_GL_ResetAttributes). Nothing
+        // drawn to the window uses one (the 3D renderers draw into their own framebuffers), and
+        // on a tiled GPU it takes room in tile memory: fewer, larger tiles without it.
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+        SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 0);
+#ifdef SSR_GPU3D
+        // (SSR_WIDE_ZEROCOPY, widezc.h: SDL's context made OpenGL ES 3, like the widescreen
+        // worker's, which shares its textures. SDL's renderer asks for 2.0 otherwise.)
+        if (melonDS::WideZcWanted())
+        {
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+        }
+#endif
+#endif
         window = SDL_CreateWindow(windowTitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
             w, h,
             SDL_WINDOW_RESIZABLE |
@@ -3161,6 +3256,13 @@ int main(int argc, char** argv)
             SDL_SetHint(SDL_HINT_RENDER_DRIVER, "direct3d11");
 #else
         if (!getenv("SDL_RENDER_DRIVER")) SDL_SetHint(SDL_HINT_RENDER_DRIVER, "opengles2");
+#endif
+#ifdef __ANDROID__
+        // Naming the driver turns SDL's command batching off (SDL_render.c, SDL_CreateRenderer):
+        // every SDL_Render* call is then sent to OpenGL at once, each with a glBufferSubData into
+        // one of 8 vertex buffers in turn. Batched, a frame's draws go in a few uploads.
+        // (Safe here: no OpenGL calls are made on SDL's context between SDL's own.)
+        if (!getenv("SDL_RENDER_BATCHING")) SDL_SetHint(SDL_HINT_RENDER_BATCHING, "1");
 #endif
         Uint32 rendererFlags = SDL_RENDERER_ACCELERATED;
 #if defined(__APPLE__)
@@ -3234,6 +3336,25 @@ int main(int argc, char** argv)
 #ifdef SSR_GPU3D
         // (Its OpenGL context, which the 3D on the graphics chip hands back after each turn.)
         if (renderer) SsrSetSdlContext(window, SDL_GL_GetCurrentContext());
+#ifdef __ANDROID__
+        // (SSR_WIDE_ZEROCOPY: the widescreen worker, started before SDL's context existed, is
+        // started again with a context that shares it. SDL's context is current here.)
+        if (renderer && melonDS::WideZcWanted())
+        {
+            SDL_RendererInfo ri {};
+            if (SDL_GetRendererInfo(renderer, &ri) == 0 && ri.name && !strcmp(ri.name, "opengles2") && SsrShareWithSdl())
+            {
+                melonDS::WideGpuGLCreateShared = SsrCreateGLContextShared;
+                WideZc = new WideZeroCopy();
+                if (melonDS::WideGpuCurrent)
+                {
+                    melonDS::WideGpuStop();
+                    StartWideGpu();
+                }
+            }
+            else fprintf(stderr, "[widegpu] zero copy (SSR_WIDE_ZEROCOPY): off, SDL's renderer is not OpenGL ES\n");
+        }
+#endif
 #endif
         if (!renderer)
         {
@@ -7084,7 +7205,8 @@ int main(int argc, char** argv)
     FastForwardButton fastButton;
     FastForwardTrigger fastTrigger;
     bool fastInputFocused = true;
-    double ffFrameMs = 0; // emulation time of one frame while fast forwarding (see speed)
+    double ffFrameMs = 0; // emulation time of one frame while fast forwarding (the frames a
+                          // refresh holds, where the screen's own clock spaces the pictures)
     // (The same in parts: the frame that is shown, which draws its screens; the one before it,
     // which draws the 3D and the widescreen world the picture shows (ffDrawnMs); and each hidden
     // one before those, which draws nothing. Measured as one, the hidden frames cost more the
@@ -10693,7 +10815,14 @@ int main(int argc, char** argv)
                 if (sc.edgeFlat) { edgeFlat[i].assign(sc.edgeFlat, sc.edgeFlat + 2 * 192); sc.edgeFlat = edgeFlat[i].data(); }
                 if (sc.edgeUnder) { edgeUnder[i].assign(sc.edgeUnder, sc.edgeUnder + 2 * 192); sc.edgeUnder = edgeUnder[i].data(); }
             }
-            if (severalFrames && wide.pixels && wide.w > 0 && wide.h > 0 && wide.pixels == melonDS::Wide.Front)
+            // ssrecomp: with the world in a texture of its own (widezc.h), the texture and its
+            // fence keep the picture until it is shown; copying it here cost 8 MB a picture at
+            // 1080 lines, half of the main thread's time while fast forwarding.
+            if (severalFrames && wide.pixels && wide.w > 0 && wide.h > 0 && wide.pixels == melonDS::Wide.Front
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+                && !wide.zcTex
+#endif
+            )
             {
                 widePixels.assign(wide.pixels, wide.pixels + (size_t)wide.w * wide.h);
                 wide.pixels = widePixels.data();
@@ -10743,11 +10872,16 @@ int main(int argc, char** argv)
 
     // The pipeline: each frame is shown while the next one is emulated on a thread of its
     // own (emuthread.h), so that the time for showing it no longer adds to the emulation's.
-    // On the Switch by default ("pipeline" in the settings), elsewhere with SSR_PIPELINE=1.
-    // A frame then reaches the screen one frame later. Not with the headless tests or
-    // lockstep, nor with screenshots unless SSR_PIPELINE is set.
-#ifdef __SWITCH__
+    // On the Switch and Android by default ("pipeline" in the settings), elsewhere with
+    // SSR_PIPELINE=1. A frame then reaches the screen one frame later. Not with the headless
+    // tests or lockstep, nor with screenshots unless SSR_PIPELINE is set.
+    // (Android: without it a frame's emulation, 7 to 12 ms on a Mangmi Air X, and its drawing
+    // and presenting, 4 to 8 ms, came one after the other, over the 16.7 ms of a frame: in its
+    // game.log, 30 to 100 of 300 frames were shown late. SSR_PIPELINE=0 turns it off there.)
+#if defined(__SWITCH__)
     bool pipelined = cfg.pipeline;
+#elif defined(__ANDROID__)
+    bool pipelined = cfg.pipeline && !(getenv("SSR_PIPELINE") && getenv("SSR_PIPELINE")[0] == '0');
 #else
     bool pipelined = getenv("SSR_PIPELINE") != nullptr;
 #endif
@@ -10785,7 +10919,9 @@ int main(int argc, char** argv)
     // the song, a frame of it for each frame shown. Its sound instead of the game's while there
     // is any (emuMusicGot); else the stretches of FastForwardAudio, as before.
     FfMusic ffMusic;
-    std::vector<int16_t> musicBuf(4096 * 2);
+    // (A second of the song's sound: a picture at 8x holds 32 frames of it, and a hold-up's
+    // backlog is played over the next pictures.)
+    std::vector<int16_t> musicBuf(32768 * 2);
     int emuMusicGot = 0, ffMusicWait = 0, ffMusicFind = 0;
     // (The copy is playing: its sound is the one heard, even in a picture it ran no frame for.)
     bool emuMusicOn = false;
@@ -10845,19 +10981,30 @@ int main(int argc, char** argv)
             ffMusicWait = 0;
             ffMusicEvent = gameMusic.musicEvent;
         }
+        // (The frame that draws the 3D and the widescreen world: the one before the shown frame for
+        // a picture of two frames, and the first of the batch for three or more. The graphics chip
+        // then draws the world while the frames after it run, instead of a single frame's head
+        // start and a wait of its whole time at the shown frame's line 215 (the 540-line world
+        // takes 16 ms and takes 11 of a 33 ms picture). The shown picture pairs a world up to
+        // n - 1 frames old with its 2D instead of one frame: what fast forward accepts for the
+        // rate, and both halves stay the same picture because the DS's 3D lines are drawn on the
+        // same frame and the hidden frames leave them as they are.
+        // Not where the DS-resolution picture itself is on the graphics chip (headless, the
+        // Switch): that one is handed over at the line it is read, and takes the frame before it.)
+        const int drawAt = emuSpeed > 2 && !DSPictureOnGpu(opt.headless) ? 0 : emuSpeed - 2;
         const double b1 = perfNow();
         for (int i = 0; i < emuSpeed; i++)
         {
             // (The widescreen world drawn during a frame is shown after the next one.)
             rc_frame_hidden = !ffFull && emuSpeed > 1 && i < emuSpeed - 1;
-            rc_wide_render_skip = !ffFull && emuSpeed > 1 && i < emuSpeed - 2;
+            rc_wide_render_skip = !ffFull && emuSpeed > 1 && i != drawAt && i != emuSpeed - 1;
             // (The shown frame hands on the world drawn in the frame before it and draws none for
             // the frame after, a hidden one: rc_wide_draw_skip. Drawn, it was never shown, a whole
             // picture of the world at the 3D RESOLUTION each picture of fast forward.)
-            rc_wide_draw_skip = !ffFull && emuSpeed > 1 && i == emuSpeed - 1;
+            rc_wide_draw_skip = !ffFull && emuSpeed > 1 && i != drawAt;
             // (The DS-resolution 3D picture on the graphics chip, drawn at the end of this frame
             // for the next: only the one the shown frame takes, see WideGpuDSLazy.)
-            melonDS::WideGpuDSLazy = rc_3d_render_skip = !ffFull && emuSpeed > 1 && i != emuSpeed - 2;
+            melonDS::WideGpuDSLazy = rc_3d_render_skip = !ffFull && emuSpeed > 1 && i != drawAt;
             rc_frame++;
             if (funcWatchOn) funcWatch.NextFrame();
             const double f0 = perfNow();
@@ -10883,7 +11030,7 @@ int main(int argc, char** argv)
             // each frame a picture holds.)
             if (emuSpeed > 1)
             {
-                double& part = i == emuSpeed - 1 ? ffShownMs : i == emuSpeed - 2 ? ffDrawnMs : ffHiddenMs;
+                double& part = i == emuSpeed - 1 ? ffShownMs : i == drawAt ? ffDrawnMs : ffHiddenMs;
                 const double ms = perfNow() - f0;
                 // (A stall is left out, PokeDaisy's FfGroupFit: a frame over 8 refreshes (a map loading, the system
                 // holding the thread up) is not what a frame costs. Counted, one 200 ms load held fast forward to
@@ -10909,10 +11056,11 @@ int main(int argc, char** argv)
         emuMusicGot = 0;
         if (ffMusic.playing)
         {
-            // (At most 4 at once: a longer hold-up, a song starting, is not made up.)
+            // (At most the frames of a picture: a picture of sixteen at 4x is a sixth of a
+            // second of music, and a longer hold-up, a song starting, is not made up.)
             ffMusicDue += ffMusicAt > 0 ? (m0 - ffMusicAt) / (frameTime * 1000) : 1.0;
             ffMusicAt = m0;
-            const int run = std::min((int)ffMusicDue, 4);
+            const int run = std::min((int)ffMusicDue, std::max(4, emuSpeed));
             ffMusicDue = std::min(ffMusicDue - run, 1.0);
             for (int k = 0; k < run; k++)
                 emuMusicGot += ffMusic.Frame(musicBuf.data() + (size_t)emuMusicGot * 2, (int)(musicBuf.size() / 2) - emuMusicGot);
@@ -10939,6 +11087,10 @@ int main(int argc, char** argv)
 #endif
         fprintf(stderr, "[pipeline] %s\n", pipelined ? "on: each frame is shown while the next one is emulated" : "could not start");
     }
+#ifdef __ANDROID__
+    // (This thread draws and presents the frames, and emulates them too without the pipeline.)
+    if (!opt.headless) FastCores::KeepThisThread("main thread");
+#endif
 
     uint64_t lastShownAt = 0, shownGaps = 0, shownGapsLong = 0;
     uint64_t lastPresentRet = 0; // when the last SDL_RenderPresent returned (what a frame-time graph sees)
@@ -11359,14 +11511,16 @@ int main(int argc, char** argv)
             perfMark(4);
         }
         // How evenly the frames are handed to the screen, for the timing lines: gaps between
-        // them of more than 17.5 ms (a frame takes 16.7). (Taken before presenting: how long
-        // that takes depends on the screen's own refresh.)
+        // them of more than the refresh they are paced at, a millisecond over (a frame takes
+        // 16.7). (Taken before presenting: how long that takes depends on the screen's own
+        // refresh.)
+        const double shownAt = paceTime * ffRefreshes + 0.0008;
         {
             const uint64_t t = SDL_GetPerformanceCounter();
             if (lastShownAt && !j.wantShot)
             {
                 shownGaps++;
-                if ((double)(t - lastShownAt) / perfFreq > 0.0175) shownGapsLong++;
+                if ((double)(t - lastShownAt) / perfFreq > shownAt) shownGapsLong++;
             }
             lastShownAt = t;
         }
@@ -11375,6 +11529,9 @@ int main(int argc, char** argv)
         // (The picture's work counted from here: with the screen's refresh as the clock, Present
         // waits for it, which is not work; else Present's own time is.)
         pictureWorkFrom = syncToDisplay ? perfNow() : presentFrom;
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+        if (WideZc) WideZeroCopy::Presented(j.wide);
+#endif
         if (perfOn)
         {
             const uint64_t r = SDL_GetPerformanceCounter();
@@ -11483,6 +11640,10 @@ int main(int argc, char** argv)
     // Always on on the Switch (cfg.frameAhead, see where the settings are read); a test run's
     // "set frame_ahead=0" or SSR_AHEAD=0 turns it off for comparing.
     bool aheadAllowed = pipelined && !(getenv("SSR_AHEAD") && getenv("SSR_AHEAD")[0] == '0');
+#ifdef __ANDROID__
+    // (Android: not yet tried there, and it adds a frame before a press is seen. SSR_AHEAD=1.)
+    if (!(getenv("SSR_AHEAD") && getenv("SSR_AHEAD")[0] == '1')) aheadAllowed = false;
+#endif
 #ifdef SSR_GPU3D
     if (melonDS::GLThreadRenderer::Current) aheadAllowed = false;
 #endif
@@ -11531,6 +11692,10 @@ int main(int argc, char** argv)
         return t < nextTick ? (double)(nextTick - t) / perfFreq : 0.0;
     };
 
+    std::vector<uint32_t> heldWorldPx;
+    WideImage heldWorld;
+    int heldCount = 0;
+    uint32_t heldFrame = 0, narrowFrame = 0;
     while (running && !Host::StopRequested)
     {
         ffPictureTimed = false; // (frames run with no picture after them: not a picture's measure)
@@ -11569,13 +11734,30 @@ int main(int argc, char** argv)
                 char extra[200];
                 snprintf(extra, sizeof(extra), "; waited for 3D %.2f wide %.2f ms (wide lines %d)", w3d, wwide, WideLinesNow);
                 std::string tail = extra;
-                if (gpuCompose && gpuCompose->WideUploads)
+                if (gpuCompose && (gpuCompose->WideUploads || gpuCompose->WideZeroCopies))
                 {
                     snprintf(extra, sizeof(extra), "; of compose, the world picture's upload %.2f ms",
                         gpuCompose->WideUploadMs / perfN);
                     tail += extra;
+                    // (SSR_WIDE_ZEROCOPY: pictures uploaded, drawn from the worker's texture, and
+                    // read back from it, of the frames counted.)
+                    unsigned zcRead = gpuCompose->WideReadBacks;
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+                    if (WideZc)
+                    {
+                        zcRead += WideZc->ReadBacks;
+                        WideZc->ReadBacks = 0;
+                    }
+#endif
+                    if (gpuCompose->WideZeroCopies || zcRead)
+                    {
+                        snprintf(extra, sizeof(extra), " (zero copy: %u uploaded, %u not, %u read back here)", gpuCompose->WideUploads,
+                            gpuCompose->WideZeroCopies, zcRead);
+                        tail += extra;
+                    }
                     gpuCompose->WideUploadMs = 0;
                     gpuCompose->WideUploads = 0;
+                    gpuCompose->WideZeroCopies = gpuCompose->WideReadBacks = 0;
                 }
                 if (gpuCompose && SsrProf::On)
                 {
@@ -11636,8 +11818,8 @@ int main(int argc, char** argv)
                 presentIntervals.clear();
                 if (shownGaps)
                 {
-                    snprintf(extra, sizeof(extra), "; shown over 17.5 ms after the last: %llu of %llu",
-                        (unsigned long long)shownGapsLong, (unsigned long long)shownGaps);
+                    snprintf(extra, sizeof(extra), "; shown over %.1f ms after the last: %llu of %llu",
+                        (paceTime * ffRefreshes + 0.0008) * 1000.0, (unsigned long long)shownGapsLong, (unsigned long long)shownGaps);
                     tail += extra;
                     shownGaps = shownGapsLong = 0;
                 }
@@ -13565,6 +13747,9 @@ int main(int argc, char** argv)
                 else
                 {
                     ApplyDSGpu(*nds, false);
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+                    if (WideZc) WideZc->BeforeStop(renderer);
+#endif
                     melonDS::WideGpuStop();
                     if (!WideGpuMarker.empty()) remove(WideGpuMarker.c_str());
                     fprintf(stderr, "[widegpu] off: the processor draws the widescreen world\n");
@@ -13866,10 +14051,6 @@ int main(int argc, char** argv)
 #endif
         // Fast forward (4x) while the right trigger (ZR on the Switch) or Left Shift is held, or
         // locked on from the menu.
-        // Fast forward runs several frames at once and shows the last, up to 4. As many as fit
-        // in about 33 ms by the last time's measure (ffFrameMs): where the emulation itself is
-        // the limit (the Switch, 10 ms or more a frame) running 4 at once is no faster than 3, it
-        // only shows fewer of them.
         // SPEED UP WAITS: fast forward by itself once the game has read no buttons for a third of a
         // second (busyFrames), back to normal speed with the first frame that reads them again.
         const bool busyFast = cfg.busyFast && !opt.lockstep && busyFrames.load(std::memory_order_relaxed) >= 20;
@@ -13878,95 +14059,32 @@ int main(int argc, char** argv)
             if (busyFast != wasBusyFast) fprintf(stderr, "[ff] frame %u: %s\n", frame, busyFast ? "the game is busy: fast forward (SPEED UP WAITS)" : "the game goes on: normal speed");
             wasBusyFast = busyFast;
         }
-        if (!paused && ((fastRequested && (!cfg.smartFast || ((pokeActions.Flags() & PK_NDS_FIELD_SCREEN) && !(pokeActions.Flags() & (PK_NDS_FIELD_LOCKED|PK_NDS_FIELD_TEXT))) || ((pokeActions.Flags() & PK_NDS_FIELD_BATTLE) && !(pokeActions.Flags() & PK_NDS_FIELD_BATTLE_INPUT)) || (!pokeActions.Supported() && (ffInBattle || lastFieldForSpeed)))) || busyFast))
-        {
-            speed = ffFrameMs > 0 && !opt.headless ? std::clamp((int)(33.3 / ffFrameMs), 2, cfg.fastSpeed) : cfg.fastSpeed; // (tests: always 4)
-            // Where two frames or more fit in one refresh of the screen with the picture's own
-            // work (about 3 ms), and that is no slower than the above over two refreshes, that
-            // many: a picture every refresh. (A Pixel 9 Pro at 4x ran four frames in a little
-            // under or over two refreshes by turns: 33 to 48 pictures a second, unevenly.) The
-            // number in use is kept until it clearly no longer fits, or one more clearly does,
-            // so that it does not flicker between two.
-            static int oneRefresh = 0;
-            if (ffShownMs > 0 && ffDrawnMs > 0 && !opt.headless)
-            {
-                // (Besides the frames: the picture's own work, as measured where it is done on the
-                // same thread, ffPictureMs, with the music's copy in it; else about 3 ms beside the
-                // music's copy, which is on the frames' thread. A millisecond more to spare there
-                // too had two frames a picture, which fitted, taken for too many by turns: a
-                // picture every refresh and every second refresh, back and forth.)
-                const double other = pipelined ? 3.0 + ffMusicMs : std::max(3.0, ffPictureMs);
-                const double paceMs = paceTime * 1000;
-                // (The frames of n: the shown one, the one before, and n - 2 that draw nothing, as
-                // last measured; none measured yet, as the one before.)
-                const double hidden = ffHiddenMs > 0 ? ffHiddenMs : ffDrawnMs;
-                auto framesMs = [&](int n) { return ffShownMs + ffDrawnMs + (n - 2) * hidden; };
-                // (On one thread, the picture's work and its frames together within the refresh:
-                // a little over is a late picture there, so the number is kept only while it
-                // fits, and taken up with a tenth of the whole to spare. Queued ahead (the
-                // pipeline), the frames within what the picture's work leaves, kept while a
-                // little over: the frames around make it up.)
-                auto fits = [&](int n, double slack) {
-                    return n >= 2 && n <= cfg.fastSpeed &&
-                        (pipelined ? framesMs(n) * slack <= paceMs - other : (framesMs(n) + other) * slack <= paceMs);
-                };
-                if (!fits(oneRefresh, pipelined ? 0.95 : 1.0)) oneRefresh = 0;
-                for (int n = cfg.fastSpeed; n > oneRefresh && n >= 2; n--)
-                    if (fits(n, 1.1)) { oneRefresh = n; break; }
-                // (A picture every refresh where the frames that fit in one are at least half the
-                // speed set: 8x on a Steam Deck, which fits four, is a smooth 4x rather than a choppy
-                // 8x. Where fewer fit, the speed set wins and the pictures are a whole number of
-                // refreshes apart: a phone that fits two or three (a Galaxy S23 at 540 lines) was held
-                // to 2-3x by the every-refresh rule in 1.8, where it had run 8x (FD-07).)
-                if (oneRefresh >= 2 && oneRefresh * 2 >= speed) speed = oneRefresh;
-                // Otherwise the pictures are shown a whole number of refreshes apart, as many as
-                // their frames take. Shown as each was ready, pictures 25 ms apart reached a
-                // 60 Hz screen 17 and 33 ms apart by turns, which is the judder in the
-                // fast forward report. (Kept as the number in use, as above.)
-                static int refreshes = 1;
-                if (speed != oneRefresh)
-                {
-                    const double need = (framesMs(speed) + other) / paceMs;
-                    if (need > refreshes) refreshes = (int)std::ceil(need);
-                    else if (need * 1.1 < refreshes - 1) refreshes = std::max(1, (int)std::ceil(need * 1.1));
-                    ffRefreshes = refreshes = std::clamp(refreshes, 1, 4);
-                }
-                else refreshes = 1;
-            }
-            // (FD-07: what the frames chosen above came to, timed. Where the picture's own work (its
-            // upload, the wait for the screen) is more than the measures say, a Pixel 9 Pro XL in
-            // Black's overworld ran 2 frames a picture 47 ms apart: 0.7x, slower than no fast forward.
-            // Under 1.15x over half a second, two more frames a picture, up to the speed set.)
-            if (!opt.headless)
-            {
-                // (ran: the DS frames run since t0, as many a picture as speed was each time.)
-                static uint32_t t0 = 0, seen = 0, ran = 0;
-                static int extra = 0, last = 0;
-                const uint32_t now = SDL_GetTicks();
-                if (now - seen > 1000) { extra = 0; t0 = now; ran = 0; last = 0; }
-                seen = now;
-                ran += (uint32_t)last;
-                if (now - t0 >= 500)
-                {
-                    const double x = (double)ran / ((now - t0) * 0.06);
-                    if (x < 1.15 && speed + extra < cfg.fastSpeed)
-                    {
-                        const int before = speed + extra;
-                        extra += 2;
-                        fprintf(stderr, "[ff] %.2fx with %d frames a picture: %d now (FD-07)\n", x, before, std::min(cfg.fastSpeed, speed + extra));
-                    }
-                    t0 = now;
-                    ran = 0;
-                }
-                speed = std::min(cfg.fastSpeed, speed + extra);
-                last = speed;
-            }
-        }
-        // Fast forward where the game's 3D runs at 30 pictures a second (the gen 4 overworld: a
-        // new 3D frame every second display frame): an odd number of frames a picture (3x, as
-        // the measure above often chose) showed the world 1 and 2 frames on by turns, a judder
-        // that looked like 30 fps (GitHub #178). There it runs an even number (3 becomes 2).
-        // Told by the 3D frames' spacing: always an even number of display frames apart.
+        // Fast forward runs several frames at once and shows the last. The speed set (2x, 4x)
+        // is how much faster the game runs, not the frames a picture holds: a picture of n
+        // frames shown every r refreshes runs the game at n/r frames a refresh, so at the speed
+        // set n is the speed set times r. Pictures a whole number of refreshes apart hold more
+        // frames, whose 2D and 3D are not drawn (rc_frame_hidden); on a device that cannot run
+        // the speed set's frames in one refresh, that is how it reaches the speed set. (A
+        // Mangmi Air X at 2x held two frames every second refresh: 60 DS frames a second, no
+        // faster than normal, with every picture late.) A refresh is added only while the DS
+        // runs slower than the speed set over half a second of pictures: a picture's own work,
+        // whose measure changes with the frames it holds, then does not choose for it. A
+        // refresh comes back off when the speed set's frames fit one fewer (a heavy scene's
+        // raised count would otherwise stay, showing fewer pictures than the device can).
+        // Past two refreshes it is the frames a picture that give way, not the refresh: at 8x
+        // with the widescreen world the pacer raised the picture to four refreshes, 159 ms,
+        // and the screen showed six pictures a second, which is what the eye saw whatever the
+        // DS ran at. A picture is two refreshes apart from then on (33 ms, 30 pictures a
+        // second), and it runs as many frames as the pictures themselves say fit them, four at
+        // least: two frames a picture is the one count never to choose, because the world is
+        // drawn and waited for inside those two frames and both cost their most. The count
+        // stays through a menu or a text box: only the window starts again, so fast forward
+        // picks up at the speed it had.
+        // Does the game's 3D run at 30 pictures a second (the gen 4 overworld: a new 3D frame
+        // every second display frame)? An odd number of frames a picture then showed the world
+        // 1 and 2 frames on by turns, a judder that looked like 30 fps (GitHub #178): the
+        // frames a picture holds are kept even there.
+        static bool halfRate3D = false;
         {
             static uint64_t lastFlush = 0;
             static int evenRun = 0, still = 0;
@@ -13979,12 +14097,195 @@ int main(int argc, char** argv)
                 evenRun = (d % 2 == 0) ? std::min(evenRun + 1, 100) : 0;
                 lastFlush = lf;
             }
-            static bool told = false;
-            if (speed > 2 && (speed & 1) && evenRun >= 4)
+            halfRate3D = evenRun >= 4;
+        }
+        // (Fast forward's window of DS frames, counted as they run: a frame a picture holds is
+        // counted then, because a direction's tap and Free Flight can lower the speed after the
+        // count here chose it.)
+        static int paceFrames = 0;
+        static bool paceOn = false;
+        paceOn = false;
+        if (!paused && ((fastRequested && (!cfg.smartFast || ((pokeActions.Flags() & PK_NDS_FIELD_SCREEN) && !(pokeActions.Flags() & (PK_NDS_FIELD_LOCKED|PK_NDS_FIELD_TEXT))) || ((pokeActions.Flags() & PK_NDS_FIELD_BATTLE) && !(pokeActions.Flags() & PK_NDS_FIELD_BATTLE_INPUT)) || (!pokeActions.Supported() && (ffInBattle || lastFieldForSpeed)))) || busyFast))
+        {
+            const int target = std::max(2, cfg.fastSpeed);
+            // (The Switch's queue ahead and a driver-held swap space the pictures by the screen's
+            // own clock, one refresh each: there the speed is the frames that fit a refresh, as
+            // the fix for slower PCs had it (#260). Elsewhere a picture can be held over several
+            // refreshes, and the count below chooses how many.)
+            const bool spaced = !ahead && !swapPaced;
+            if (!spaced)
             {
-                speed--;
-                if (!told) { told = true; fprintf(stderr, "[ff] the 3D runs at half rate: fast forward in even steps (%d)\n", speed); }
+                speed = ffFrameMs > 0 && !opt.headless ? std::clamp((int)(33.3 / ffFrameMs), 2, target) : target;
+                ffRefreshes = 1;
             }
+            else if (!opt.headless)
+            {
+                // (The refreshes a picture is shown apart, kept between frames: up while the DS is
+                // slower than the speed set, never over two. A fresh start begins at one, and the
+                // speed set's frames in the first picture.)
+                static int paceRefresh = 1, paceTarget = 0, paceCount = 0;
+                static double paceAt = 0, paceSeen = 0, paceLast = 0, pacePicMean = 0;
+                // (A count that just did not hold is not tried again at once: the delay doubles
+                // with each failure, and a scene change, a gap since the last picture, clears it.)
+                static double paceRetryAt = 0, paceBackoff = 0;
+                // (The same for the refreshes: one refresh that just did not hold its speed is not
+                // gone back to at once, or a scene on the edge of it shows 60 and 30 pictures a
+                // second by turns.)
+                static double paceDownAt = 0, paceDownBackoff = 0;
+                // (The pictures of the last window: how many, how long they were apart, and how
+                // many came later than the two refreshes they are paced at. Their interval is
+                // what the eye sees; the parts of a frame measured at one count do not predict
+                // another, because the fixed part is shared among however many frames there are.)
+                static int pacePics = 0, pacePicsLate = 0;
+                static double pacePicSum = 0;
+                const double now = perfNow(); // (ms)
+                if (target != paceTarget)
+                {
+                    paceTarget = target; paceRefresh = 1; paceCount = 0; paceAt = now; paceFrames = 0;
+                    paceRetryAt = paceBackoff = 0;
+                    paceDownAt = paceDownBackoff = 0;
+                    pacePics = pacePicsLate = 0; pacePicSum = 0;
+                }
+                else if (paceAt == 0) { paceAt = now; paceFrames = 0; }
+                // (A gap since the last fast-forward picture: a menu, a text box, the wait before
+                // the first picture. The DS ran no faster then, so the window it leaves is not a
+                // measure of the speed set and is dropped. A picture at the highest count takes
+                // about 100 ms on the Air X.)
+                const double since = paceLast > 0 ? now - paceLast : 0;
+                if (since > 150.0)
+                {
+                    paceAt = now; paceFrames = 0;
+                    pacePics = pacePicsLate = 0; pacePicSum = 0;
+                    paceRetryAt = paceBackoff = 0; // (a scene change: the count it left may fit again)
+                    paceDownAt = paceDownBackoff = 0;
+                }
+                else if (paceRefresh > 1 && since > 0)
+                {
+                    // (The picture just shown, made at two refreshes: judged by the interval it
+                    // actually kept between one call and the next. Not the interval that carried
+                    // the gap above.)
+                    pacePics++;
+                    pacePicSum += since;
+                    if (since > paceTime * 2000.0 + 0.8) pacePicsLate++;
+                }
+                paceLast = now;
+                const double hidden = ffHiddenMs > 0 ? std::min(ffHiddenMs, ffDrawnMs) : 2.0;
+                const double other = pipelined ? 1.0 + ffMusicMs : std::max(3.0, ffPictureMs);
+                const double paceMs = paceTime * 1000;
+                auto fits = [&](int n, int r) {
+                    return (ffShownMs + ffDrawnMs + std::max(0, n - 2) * hidden + other) * 1.03
+                        <= paceMs * r;
+                };
+                // (The frames a picture at two refreshes: the speed set's at most, four at least
+                // (two a picture is the count whose frames are both expensive, the world drawn
+                // and waited for inside them), and even while the game draws its 3D every other
+                // frame (halfRate3D: an odd count showed the world 1 and 2 frames on by turns).)
+                const int floorCount = std::min(4, target * 2); // (two frames are the trap, target >= 2)
+                auto pacedCount = [&](int n) {
+                    n = std::clamp(n, floorCount, target * 2);
+                    if (halfRate3D && (n & 1)) n--;
+                    return n;
+                };
+                if (paceRefresh > 1 && ffShownMs > 0 && ffDrawnMs > 0)
+                {
+                    // (Down while the speed set's frames fit one fewer refresh by the last measure,
+                    // with headroom: a picture a little over its refresh is a late one. Not to a count
+                    // whose frames the even-step below would make fewer than the speed set: at 3x a
+                    // picture of three would show two.)
+                    while (paceRefresh > 1 && now >= paceDownAt && !(halfRate3D && ((target * (paceRefresh - 1)) & 1))
+                        && fits(target * (paceRefresh - 1), paceRefresh - 1))
+                        paceRefresh--;
+                    if (paceRefresh <= 1) paceCount = 0; // (one refresh again: the next rise takes the measure afresh)
+                }
+                const double window = now - paceAt;
+                if (window >= 500.0)
+                {
+                    // (A few percent short is not worth another refresh: at 2x, two refreshes
+                    // that run 4% short show 30 pictures a second and three that run exact show
+                    // 20, and the pictures are what the eye has.)
+                    const double fps = paceFrames * 1000.0 / window;
+                    const double want = (1.0 / frameTime) * target;
+                    paceSeen = fps;
+                    pacePicMean = pacePics > 0 ? pacePicSum / pacePics : 0;
+                    // (Up from one refresh while the speed set's frames do not fit it. From two,
+                    // the frames a picture give way instead, chosen by the intervals the pictures
+                    // kept: a cost measured at another count is not a measure of this one.)
+                    if (paceRefresh < 2)
+                    {
+                        if (fps < want * 0.92)
+                        {
+                            paceRefresh++;
+                            paceDownBackoff = paceDownBackoff > 0 ? std::min(paceDownBackoff * 2, 16000.0) : 2000.0;
+                            paceDownAt = now + paceDownBackoff;
+                        }
+                    }
+                    else if (paceCount > 0 && ffShownMs > 0 && ffDrawnMs > 0)
+                    {
+                        const int step = halfRate3D ? 2 : 1;
+                        const double budget = paceMs * 2;
+                        // (What the pictures took, from the parts measured at this count: the
+                        // shown frame, the one that drew the world, the hidden ones, the rest.)
+                        const double work = ffShownMs + ffDrawnMs
+                            + std::max(0, paceCount - 2) * hidden + other;
+                        const double headroom = budget - work;
+                        const bool late = pacePics > 0
+                            && (pacePicMean > budget * 1.04 || pacePicsLate * 4 > pacePics);
+                        if (late)
+                        {
+                            // (Down at once by a step, never under four, and never back to one
+                            // refresh over it: four frames at two refreshes is the slowest the
+                            // DS may run here, and the picture rate is what gives way.)
+                            const int n = std::max(floorCount, paceCount - step);
+                            if (n < paceCount)
+                            {
+                                paceCount = pacedCount(n);
+                                paceBackoff = paceBackoff > 0 ? std::min(paceBackoff * 2, 8000.0) : 1000.0;
+                                paceRetryAt = now + paceBackoff;
+                            }
+                        }
+                        // (Up a step while a window's pictures all held their count and the batch
+                        // keeps a hidden frame's measured cost of room: the frames of a picture
+                        // get cheaper as the count grows (the fixed part is shared), so that is
+                        // the least the step can take. One that still overruns shows in the next
+                        // window's intervals and is taken back above, with the retry delayed.)
+                        else if (now >= paceRetryAt && paceCount + step <= target * 2
+                            && headroom >= hidden + 1.0)
+                            paceCount = pacedCount(paceCount + step);
+                    }
+                    paceAt = now;
+                    paceFrames = 0;
+                    pacePics = pacePicsLate = 0;
+                    pacePicSum = 0;
+                }
+                // (The first picture at two refreshes starts at the most frames the one-refresh
+                // measure suggests, never under four: the measurement of the pictures then takes
+                // over, a window at a time.)
+                if (paceRefresh > 1 && paceCount <= 0 && ffShownMs > 0 && ffDrawnMs > 0)
+                {
+                    int n = target * 2;
+                    while (n > floorCount && !fits(n, 2)) n--;
+                    paceCount = pacedCount(n);
+                }
+                speed = paceRefresh > 1 && paceCount > 0 ? paceCount : target * paceRefresh;
+                ffRefreshes = paceRefresh;
+                // (Only while the pictures are spaced by the count: elsewhere the speed is the
+                // frames that fit a refresh and nothing is being decided.)
+                paceOn = true;
+                static int toldRefresh = 1, toldFrames = 0;
+                if (paceRefresh != toldRefresh || speed != toldFrames)
+                {
+                    fprintf(stderr, "[ff] %d refreshes a picture, %d frames, the speed set %d: the DS ran %.1f fps, pictures %.1f ms apart, a shown frame cost %.1f ms, a drawn one %.1f, a hidden one %.1f\n",
+                        paceRefresh, speed, target, paceSeen, pacePicMean, ffShownMs, ffDrawnMs, ffHiddenMs);
+                    toldRefresh = paceRefresh;
+                    toldFrames = speed;
+                }
+            }
+            else
+            {
+                speed = target;
+                ffRefreshes = 1;
+            }
+            if (halfRate3D && (speed & 1)) speed--;
         }
         // With Smart Fast only, a new direction runs normally for its first quarter second. The
         // games repeat a held direction in menus after a few frames: at 4x a quick tap lasted
@@ -14295,6 +14596,13 @@ int main(int argc, char** argv)
             melonDS::Wide.ExtendEdges = funcWatchOn && !pt.on;
             melonDS::Wide.Width = ww;
             melonDS::Wide.Height = wh;
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+            // (SSR_WIDE_ZEROCOPY: textures of this size for the worker, and whether this frame's
+            // picture is wanted in memory: see widezc.h.)
+            if (WideZc)
+                WideZc->Prepare(renderer, ww, wh, scene.edgeFill || ahead || cpuCompose || !opt.shotDir.empty() ||
+                    opt.logSections, frame);
+#endif
             wideFrames = wantWide ? wideFrames + 1 : 0;
         }
         // Filled in after the frame has run: the renderer hands over its picture then.
@@ -14303,6 +14611,12 @@ int main(int argc, char** argv)
         auto takeWideImageNow = [&]() {
             wideImage = WideImage();
             battleRenderLater = false;
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+            // (SSR_WIDE_ZEROCOPY: a picture only in its texture, read back here when something
+            // on the processor reads it below or after: see widezc.h.)
+            const bool zcCpu = scene.edgeFill || ahead || cpuCompose || !opt.shotDir.empty() || opt.logSections;
+            if (WideZc && zcCpu) WideZc->EnsurePixels(renderer, melonDS::Wide.Front, melonDS::Wide.FrontW, melonDS::Wide.FrontH);
+#endif
             // A battle on a wide view: the screen widened (battlewide.h) instead of the bars.
             if (scene.edgeFill && cfg.wide && !opt.noWide)
             {
@@ -14374,6 +14688,9 @@ int main(int argc, char** argv)
                 }
                 wideImage.fadeMode = mode;
                 wideImage.fade = f;
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+                if (WideZc && !zcCpu) WideZc->Attach(wideImage);
+#endif
             }
             if (opt.logSections)
             {
@@ -14437,21 +14754,50 @@ int main(int argc, char** argv)
             if (scene.wide && !scene.narrow && wideImage.pixels && !wideImage.placed && wideImage.w > 0 && wideImage.h > 0 &&
                 (!narrowFrame || frame - narrowFrame > 30) && !liveOver)
             {
-                if (heldFrame != frame && drawnAtEdges())
+                if (heldFrame != frame && (!wideImage.serial || wideImage.serial != heldWorld.serial) &&
+                    (wideImage.zcStale || drawnAtEdges()))
                 {
-                    heldWorldPx.assign(wideImage.pixels, wideImage.pixels + (size_t)wideImage.w * wideImage.h);
-                    heldWorld = wideImage;
-                    heldWorld.pixels = heldWorldPx.data();
+                    const uint32_t* pixels = nullptr;
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+                    // (A texture-only picture is kept on the GPU until the still picture needs
+                    // it. zcStale already means the worker checked both edges of every row.)
+                    if (wideImage.zcStale && !WideZc->Hold(wideImage.pixels)) return;
+                    if (WideZc && !wideImage.zcStale) WideZc->ReleaseHeld();
+#endif
+                    if (!wideImage.zcStale)
+                    {
+                        heldWorldPx.assign(wideImage.pixels, wideImage.pixels + (size_t)wideImage.w * wideImage.h);
+                        pixels = heldWorldPx.data();
+                    }
+                    heldWorld = WideImage();
+                    heldWorld.pixels = pixels;
+                    heldWorld.w = wideImage.w;
+                    heldWorld.h = wideImage.h;
+                    heldWorld.serial = wideImage.serial;
                     heldFrame = frame;
                 }
             }
-            else if (!scene.wide) heldWorld = WideImage();
+            else if (!scene.wide)
+            {
+                heldWorld = WideImage();
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+                if (WideZc) WideZc->ReleaseHeld();
+#endif
+            }
             // (A frame with the 3D layer off just after the world was drawn, Black 2's door as its picture of the
             // street takes the world's place: the world as it was, rather than black beside the screen for that
             // frame. The 4:3 view takes over from the next. PR #281)
             if (scene.wide && !scene.narrow && !wideImage.pixels && heldWorld.pixels && heldFrame && frame - heldFrame <= 2)
                 wideImage = heldWorld;
             wideImage.liveOver = liveOver && wideImage.pixels && !wideImage.placed;
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+            if (scene.wide && scene.narrow && heldWorld.w > 0 && !heldWorld.pixels && WideZc)
+            {
+                heldWorldPx.resize((size_t)heldWorld.w * heldWorld.h);
+                if (WideZc->ReadHeld(renderer, heldWorldPx.data(), heldWorld.w, heldWorld.h))
+                    heldWorld.pixels = heldWorldPx.data();
+            }
+#endif
             if (!boundlessPresentation && scene.wide && scene.narrow && heldWorld.pixels)
             {
                 if (frame - narrowFrame > 1) heldCount++;
@@ -15367,7 +15713,15 @@ int main(int argc, char** argv)
                 ffPictureTimed = !pipelined && emuSpeed > 1;
             }
             got = emuGot;
+#ifdef __ANDROID__
+            {
+                // (The system told how long the emulation took: fast_cores.h.)
+                static FastCores::WorkHint workHint;
+                workHint.Report(emuMs, pipelined ? emuThread.ThreadId() : 0);
+            }
+#endif
             perfDsFrames += emuSpeed;
+            if (paceOn) paceFrames += emuSpeed;
             if (emuSpeed > 1) ffFrameMs = ffFrameMs > 0 ? ffFrameMs * 0.8 + 0.2 * emuMs / emuSpeed : emuMs / emuSpeed;
             // (Silent while the C-Gear's question is answered unseen.)
             if (cgearHidden && got > 0) std::fill(audioBuf.begin(), audioBuf.begin() + (size_t)got * 2, (int16_t)0);
@@ -17598,6 +17952,14 @@ int main(int argc, char** argv)
             // emulated (from copies of what that emulation overwrites).
             sceneMark(3);
             if (merged) takeWideImage();
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+            // (SSR_WIDE_ZEROCOPY: a top screen with backdrop over the world reads the world's
+            // picture under it, MergedWideCovers: read back now, between frames, rather than in
+            // the middle of drawing one.)
+            if (WideZc && wideImage.zcStale && GpuTopHasBackdrop(scene, screenImages) &&
+                WideZc->EnsurePixels(renderer, wideImage.pixels, wideImage.w, wideImage.h))
+                wideImage.zcStale = false;
+#endif
             // (--log-sections: how much of the view's sides the widescreen picture leaves empty,
             // rows with nothing drawn at its left and right edges, in tenths, as it changes.)
             if (opt.logSections && merged && wideImage.pixels && wideImage.w > 0 && wideImage.h > 0)
@@ -17944,6 +18306,9 @@ int main(int argc, char** argv)
     // data that is destroyed when the program ends (this crashed on exit now and then). Its
     // threads are ended here too, rather than by the program's own clean-up at the very end.
     exitStep("widescreen threads");
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+    if (WideZc) WideZc->ReleaseHeld();
+#endif
     ApplyDSGpu(*nds, false);
     melonDS::WideWait();
     melonDS::WideShutdown();
