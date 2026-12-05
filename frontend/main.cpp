@@ -14112,7 +14112,14 @@ int main(int argc, char** argv)
             // own clock, one refresh each: there the speed is the frames that fit a refresh, as
             // the fix for slower PCs had it (#260). Elsewhere a picture can be held over several
             // refreshes, and the count below chooses how many.)
+#ifdef __SWITCH__
+            // (FD-09: on the Switch the queue ahead holds each picture for ffRefreshes refreshes too, presentFrame's
+            // untilNext, so the pacer below applies there. A Switch runs a DS frame in about 10 ms even boosted: at one
+            // refresh a picture it ran 1.8 frames a picture, 20 ms apart with nine in ten late, about 1.5x.)
+            const bool spaced = !swapPaced;
+#else
             const bool spaced = !ahead && !swapPaced;
+#endif
             if (!spaced)
             {
                 speed = ffFrameMs > 0 && !opt.headless ? std::clamp((int)(33.3 / ffFrameMs), 2, target) : target;
