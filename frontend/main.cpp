@@ -9967,7 +9967,8 @@ int main(int argc, char** argv)
     // few frames), then its towns on PAGE_FLY. False (and said why) when it cannot start.
     // ZOOM AND LOOK AROUND (ds_zoom.h): the camera, and what the controls asked of it since the last frame.
     DsZoom dsZoom;
-    dsZoom.level = std::clamp(cfg.zoomLevel, 0, DsZoom::Levels - 1); // (#298: the zoom chosen last time)
+    if (soulSilverRom) dsZoom.maxLevel = 5; // (1.5x: DsZoom::maxLevel)
+    dsZoom.level = std::clamp(cfg.zoomLevel, 0, dsZoom.maxLevel); // (#298: the zoom chosen last time)
     bool dsZoomCycle = false, dsZoomWalking = false, dsZoomLooking = false;
     float dsZoomSX = 0, dsZoomSY = 0;
     auto flySay = [&](const std::string& msg) { fprintf(stderr, "[fly] %s\n", msg.c_str()); say(msg); };

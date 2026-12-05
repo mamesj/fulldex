@@ -141,6 +141,7 @@ GBA games: the SAVE STATE, LOAD STATE and RESET GAME shortcuts from KEYS AND BUT
 - **Origin HeartGold: the menus' own layouts** (Discord, supersora22): the Pokedex, the Bag, the Pokegear and the hack's other screens are recognised by their own functions too (169 of HeartGold's watched functions found in the hack), so they get their one-screen layouts as in HeartGold.
 - **GBA ZOOM on phones and tablets**: the touch controls have a ZOOM button beside R (in a widescreen game with ZOOM AND LOOK AROUND on), which zooms out a step as a click of the right stick does. Before, a phone without a controller could not zoom at all. It can be moved or hidden in the touch controls editor like the others.
 - **Monomyth and the other GBA games with ZOOM: zooming in a battle** (Discord, Beforedeth): a zoom step chosen in a battle, a menu or a text box drew the battle smaller between repeated strips. Zoom now works on the map only and says so elsewhere.
+- **HeartGold and SoulSilver: ZOOM stops at 1.5x** (Discord, Steam Deck report): at the last step, 2x, a black band showed along the top past the part of the map the game had loaded. The other DS games keep 2x.
 
 ## FullDex 1.8 (26 November 2026)
 
