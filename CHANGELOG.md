@@ -163,6 +163,7 @@
 - **Switch: fast forward music at its normal speed and pitch.** The Switch now plays the song from a silent copy of the game while fast-forwarding, as Windows, Linux and Android already did, so music no longer sounds chopped or sped up and the crackling is reduced.
 - **Switch: no crash on the way back to the game list** after fast-forwarding.
 - **DS games: fast forward music right after resuming.** When a game resumed from its automatic save state, fast forward played the older, choppier sound until the next song started. It now plays the song already playing at its normal speed straight away (it happened when MUSIC and SOUND EFFECTS were both at 100).
+- **Switch: HOME Menu icons for the 3DS games (#304).** HOME MENU ICONS now also makes icons for Omega Ruby, Alpha Sapphire, X, Y, Ultra Sun and Ultra Moon once they are built for the Switch. The icon opens FullDex, which starts the game straight away, so it gets the same memory and settings as starting it from the list (a forwarder made straight to a 3DS game's own .nro could close at once, #302).
 
 ## FullDex 1.8 (26 November 2026)
 
