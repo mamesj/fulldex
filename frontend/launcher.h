@@ -286,6 +286,9 @@ struct Game
     bool needsSetup = false;
     // A 3DS ROM hack with a title id of its own (X Legacy, n3ds.h): that id; its code is its game's.
     std::string hackId;
+    // A 3DS ROM hack made of mods (a folder with Luma3DS's luma/titles/<title id> or Azahar's mods/<title id>,
+    // n3ds.h): its game's own dump, which it plays over; rom is the hack's folder.
+    std::string modsDump;
 };
 
 inline std::string& ContinueRom() { static std::string r; return r; } // the game played last (last-game.txt)

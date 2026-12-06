@@ -478,6 +478,14 @@ game's title ID (about 1.7 GB; your file is not changed), because the 3DS progra
 games' own title IDs, and then builds it as above. For now the 3DS program's Companion shows the
 wrong Party, Bag and Pokédex for them; Location and the Mini Map are right.
 
+**Older 3DS ROM hacks** (Rising Ruby, Sinking Sapphire and others made for Luma3DS or Azahar; Windows and
+Linux): put the hack's folder, with `luma/titles/<title ID>` or `mods/<title ID>` inside it, in your ROMs
+folder beside your own decrypted `.3ds` of its game, for example `ROMs/Rising Ruby/luma/titles/000400000011C400/`.
+It is listed in the **3DS Beta** and **Romhacks** tabs under the folder's name, with a save of its own, and plays
+over your dump (its `romfs` files, `code.bin`, `code.ips`, `code.bps` and `exheader.bin`); its code is built once
+as above. A hack made into a `.3ds` that kept its game's title ID is told apart by the title in its icon. A
+`luma` or `mods` folder put straight in the ROMs folder changes the game itself, not a hack of its own.
+
 It is a beta: back up your saves, and please [report](#reporting-a-bug) anything that goes wrong.
 
 **Custom 3DS textures:** the runtime accepts Citra-style PNG replacements in the
