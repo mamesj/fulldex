@@ -155,12 +155,15 @@ std::string InstallHomeIcons(const std::vector<Launcher::Game>& games)
     {
         // (Omega Ruby and the other 3DS games too, once built for the Switch: the icon starts this program,
         // which hands over to the game's own program as the list does; a dump still to set up has none.)
-        if (!Playable(g) || g.hack || (g.platform == Launcher::N3DS && g.needsSetup) || std::find(done.begin(), done.end(), g.code) != done.end()) continue;
-        done.push_back(g.code);
+        // (A ROM hack too, Boundless Black 2 and the like: its icon names the hack's own file, "--rom",
+        // as "--game" would start the game it was made from.)
+        const std::string one = g.hack ? g.rom : g.code;
+        if (!Playable(g) || (g.platform == Launcher::N3DS && (g.needsSetup || g.hack)) || std::find(done.begin(), done.end(), one) != done.end()) continue;
+        done.push_back(one);
         SwitchForwarder::Entry e;
         const Launcher::KnownGame* k = Launcher::Known(g.code);
-        e.name = k ? k->name : Launcher::TitleCase(g.name);
-        e.args = "--game " + g.code;
+        e.name = k && !g.hack ? k->name : Launcher::TitleCase(g.name);
+        e.args = g.hack ? "--rom \"" + g.rom + "\"" : "--game " + g.code;
         // The icon: the player's own picture in icons/ if there is one, else the box art built
         // into the program, else the list's picture (a one-game program's icon can be a placeholder).
         Launcher::Game pic = g;
@@ -170,7 +173,7 @@ std::string InstallHomeIcons(const std::vector<Launcher::Game>& games)
 #ifdef SSR_PC_ART
         size_t size = 0;
         std::vector<uint32_t> art;
-        if (!own)
+        if (!own && !g.hack) // (a hack keeps its own picture, not its game's box art)
             if (const unsigned char* data = PcLauncher::BuiltInArt(g.code.c_str(), size))
                 if (Launcher::LoadArt(data, size, art)) pic.art = art;
 #else
@@ -1723,13 +1726,16 @@ bool Start(int& argc, char**& argv)
 
     // "--game IREO" (the HOME Menu icons: switch_forwarder.cpp): that game at once, without the
     // list. Other arguments (e.g. sent with nxlink while testing) are used as they are.
-    std::string direct;
+    // ("--rom PATH": a ROM hack's icon, that file.)
+    std::string direct, directRom;
 #ifdef SSR_ALL_GAMES
     if (argc == 3 && !strcmp(argv[1], "--game"))
     {
         direct = argv[2];
         for (char& c : direct) c = (char)toupper((unsigned char)c);
     }
+    else if (argc == 3 && !strcmp(argv[1], "--rom"))
+        directRom = argv[2];
     else
 #endif
     if (argc >= 2) return true;
@@ -1766,6 +1772,10 @@ bool Start(int& argc, char**& argv)
         if (games[i].code == direct && Playable(games[i]) && (directGame < 0 || (games[directGame].hack && !games[i].hack)))
             directGame = (int)i;
     if (!direct.empty() && directGame < 0) fprintf(stderr, "[switch] --game %s: not in the list\n", direct.c_str());
+    for (size_t i = 0; i < games.size() && !directRom.empty() && directGame < 0; i++)
+        if (games[i].rom == directRom && Playable(games[i])) directGame = (int)i;
+    if (!directRom.empty() && directGame < 0) fprintf(stderr, "[switch] --rom %s: not in the list\n", directRom.c_str());
+    if (!directRom.empty()) direct = directRom; // (for the line below)
     if (directGame >= 0)
     {
         // (Noted as the game played last, so that the list starts on it after QUIT.)
