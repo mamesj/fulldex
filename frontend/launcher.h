@@ -1498,6 +1498,17 @@ inline void DrawSnow(std::vector<uint32_t>& px, int w, int h, float pile)
 // card, a button or text): flakes of every size drifting down, a few six-armed, gone into the pile.
 inline void DrawSnowFlakes(Canvas& c)
 {
+    // (Last time's flakes taken off first, where nothing has been drawn over them since: a page that
+    // was not drawn again (nothing on it changed, as the Switch's list often is) still had them, and
+    // they built up into streaks down the screen.)
+    struct Drawn { size_t k; uint32_t before, after; };
+    static std::vector<Drawn> drawn;
+    static const uint32_t* drawnOn = nullptr;
+    if (drawnOn == c.px.data())
+        for (auto it = drawn.rbegin(); it != drawn.rend(); ++it)
+            if (it->k < c.px.size() && c.px[it->k] == it->after) c.px[it->k] = it->before;
+    drawn.clear();
+    drawnOn = c.px.data();
     if (!SnowNow() || c.w <= 0 || c.h <= 0 || c.backdrop.size() != c.px.size()) return;
     const int w = c.w, h = c.h;
     const float u = std::max(1.0f, std::min(w, h) / 720.0f), t = SnowSeconds(), pile = SnowPile();
@@ -1524,7 +1535,7 @@ inline void DrawSnowFlakes(Canvas& c)
             if (p0 != b0)
                 for (int sh = 0; sh <= 16; sh += 8)
                     if (std::abs((int)(p0 >> sh & 255) - (int)(b0 >> sh & 255)) > 28) return;
-            uint32_t p = c.px[k]; SnowBlend(p, al); c.px[k] = p;
+            uint32_t p = c.px[k]; SnowBlend(p, al); drawn.push_back({ k, c.px[k], p }); c.px[k] = p;
         };
         for (int y = ya; y <= yb; y++)
             for (int x = xa; x <= xb; x++)
