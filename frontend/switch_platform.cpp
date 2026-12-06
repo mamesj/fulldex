@@ -153,7 +153,9 @@ std::string InstallHomeIcons(const std::vector<Launcher::Game>& games)
     std::vector<std::string> done;
     for (const Launcher::Game& g : games)
     {
-        if (!Playable(g) || g.hack || g.platform == Launcher::N3DS || std::find(done.begin(), done.end(), g.code) != done.end()) continue;
+        // (Omega Ruby and the other 3DS games too, once built for the Switch: the icon starts this program,
+        // which hands over to the game's own program as the list does; a dump still to set up has none.)
+        if (!Playable(g) || g.hack || (g.platform == Launcher::N3DS && g.needsSetup) || std::find(done.begin(), done.end(), g.code) != done.end()) continue;
         done.push_back(g.code);
         SwitchForwarder::Entry e;
         const Launcher::KnownGame* k = Launcher::Known(g.code);
