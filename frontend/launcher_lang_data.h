@@ -6851,6 +6851,34 @@ Quick Save	快速存档
 Saves Location	存档位置
 A Word: Turbo, Rebind, Language...	一个词: 连发、重新绑定、语言...
 Search Settings	搜索设置
+# Spotlight and Handheld layouts
+Spotlight	聚光灯
+Handheld	掌机
+Tiles	磁贴
+Last Played	上次游玩
+Today	今天
+Yesterday	昨天
+{#} Days Ago	{#} 天前
+Trainer {}	训练家 {}
+{#} Caught	已捕捉 {#} 只
+1 Hour Played	已玩 1 小时
+{#} Hours Played	已玩 {#} 小时
+{#} Minutes Played	已玩 {#} 分钟
+{#} Caught In All Games	所有游戏共捕捉 {#} 只
+Library	游戏库
+Add And Manage ROMs	添加和管理 ROM
+Controls, Screens And Sound	操作、屏幕和声音
+Layout And Themes	布局和主题
+Help And Credits	帮助和制作人员
+Trade And Move Pokémon	交换和移动宝可梦
+All Games	所有游戏
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	主页的布局。侧边栏: 游戏上方显示"继续游玩"。仅网格: 隐藏这个横幅，用空间显示更多行。磁贴: 游戏轮播。聚光灯: 游戏在顶部排成一行，所选游戏铺满屏幕。掌机: 两行游戏和圆形按钮，其余游戏在"所有游戏"中。选择它即可切换，或用左右键。
+Last Played {}	上次游玩: {}
+Time Played	游玩时间
+{#} Hours	{#} 小时
+1 Hour	1 小时
+{#} Minutes	{#} 分钟
+Pokédex	宝可梦图鉴
 Finding a cover on SteamGridDB	正在 SteamGridDB 上查找封面
 Loading the Theme Gallery	正在加载主题画廊
 )FDXLANG";
