@@ -2823,6 +2823,17 @@ int main(int argc, char** argv)
     // RETRY LAST BATTLE (the load page): a state made as each battle starts, to go back to its
     // start after a loss or a bad turn. Loaded as LOAD STATE does: the in-game save kept as it is.
     const std::string battleRetryState = quickState + ".battle";
+    // UNDO TURN (the load page, in a battle; idea from PokeDaisy 1.7.1): a state taken in memory each time the battle
+    // asks for a command (FIGHT / BAG / POKEMON / RUN) after a turn has played, this turn's and the last one's. Kept in
+    // memory only (nothing written each turn); written to <state>.turn and loaded as LOAD STATE when chosen.
+    struct TurnStates
+    {
+        std::shared_ptr<std::vector<uint8_t>> now, last; // (this turn's start and the one before, as SAVE STATE's file holds them)
+        bool menuWas = false, turnPlayed = false;
+        uint32_t menuAt = 0;
+        void Clear() { now.reset(); last.reset(); menuWas = false; turnPlayed = false; menuAt = 0; }
+    } turnStates;
+    const std::string turnUndoState = quickState + ".turn";
     const std::string autoStatePath = AutoState::Path(quickState, autoRomCrc, autoRomBytes);
     // (RESUME ON START never resumes over a save that changed since the auto state was made: a save
     // imported, restored from a backup, synced from the cloud or played on another device. The game
@@ -7179,7 +7190,7 @@ int main(int argc, char** argv)
         M_QUIT_YES, M_RESET_YES, // (QUIT GAME / RESET GAME asked first: PAGE_QUIT_CONFIRM)
         M_SHORTCUTS, // (CONTROLS: Fulldex's own four shortcuts, opening KEYS AND BUTTONS at them)
         M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_WEB_COMPANION, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
-        M_STATES, M_SLOT_SAVE, M_SLOT_LOAD, M_SLOT_PREVIOUS, M_UNDO_LOAD, M_RETRY_BATTLE, M_AUTO_STATE, M_AUTO_RESUME, M_BUSY_FAST, M_MUSIC_JINGLES,
+        M_STATES, M_SLOT_SAVE, M_SLOT_LOAD, M_SLOT_PREVIOUS, M_UNDO_LOAD, M_RETRY_BATTLE, M_AUTO_STATE, M_AUTO_RESUME, M_BUSY_FAST, M_MUSIC_JINGLES, M_UNDO_TURN,
         M_KEY0=94000, M_KEY_LAYER=94900, M_KEY_SPACE, M_KEY_DEL, M_KEY_DONE, M_KEY_SYMBOLS, // (the keyboard's keys, Menu::keyGrid: SEARCH, the log in)
         M_FLY0=96000, M_FREEFLIGHT=95990, M_CFORM0=97000, M_RELEARN0=99500, M_FORGET0=99600, M_EDIT0=99700, M_ITEMCOUNT=99780, M_MONEY=99781, M_CPARTY0=80000, M_CDEX0=81000, M_CITEM0=83000, M_RRESULT0=86000, M_SLOT0=90000, M_GUIDE0=91000, M_CGUIDE_GYM0=91100,
         M_BACKUP0 = 70000,
@@ -7552,6 +7563,12 @@ int main(int argc, char** argv)
                 pill(M_RETRY_BATTLE, "RETRY LAST BATTLE", Glass::I_REWIND);
                 menu.items.back().value = StateSlots::Friendly(battleRetryState);
                 menu.items.back().desc = "Back to the start of the last battle, to try it again. Your in-game save stays as it is.";
+            }
+            // (UNDO TURN: while the battle asks for a command, back to the turn before; during a turn, back to its start.)
+            if (!saving && battleSceneNow && (turnStates.menuWas ? turnStates.last : turnStates.now))
+            {
+                pill(M_UNDO_TURN, "UNDO TURN", Glass::I_REWIND);
+                menu.items.back().desc = "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.";
             }
             if (!opt.noSave) pill(M_BACKUPS, "SAVE BACKUPS", Glass::I_LOAD);
             add(M_EXTRA0 + 2, "THUMBNAILS", "");
@@ -9011,7 +9028,6 @@ int main(int argc, char** argv)
                             const std::string who = order == 1 ? UiLang::Tr("You") : order == -1 ? f.name : UiLang::Tr("Speed tie");
                             add(M_NOTHING, "MOVES FIRST", who, true);
                             menu.items.back().desc = "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.";
-                            menu.items.back().tip = staticTip;
                         }
                     }
                     // (Your Pokemon in battle, and its moves.)
@@ -9099,7 +9115,6 @@ int main(int argc, char** argv)
                                 const std::string label = title(companionMetadata.ItemName(b.item)) + "  x" + std::to_string(b.count);
                                 add(M_NOTHING, label.c_str(), value, true);
                                 menu.items.back().desc = "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.";
-                                menu.items.back().tip = staticTip;
                             }
                         }
                     }
@@ -13507,6 +13522,18 @@ int main(int argc, char** argv)
             case M_SLOT_PREVIOUS:pendingState=StateSlots::Path(quickState,stateSlot)+".previous";goPage(PAGE_LOAD_CONFIRM,M_BACK);hit=-1;break;
             case M_UNDO_LOAD:pendingState=undoLoadState;loadFromSlot=-1;goPage(PAGE_LOAD_CONFIRM,M_BACK);hit=-1;break;
             case M_RETRY_BATTLE:pendingState=battleRetryState;loadFromSlot=-1;goPage(PAGE_LOAD_CONFIRM,M_BACK);hit=-1;break;
+            case M_UNDO_TURN:
+            {
+                const auto blob = turnStates.menuWas ? turnStates.last : turnStates.now;
+                const bool kept = blob && StateSlots::Save(turnUndoState, [&](const std::string& temporary) {
+                    FILE* f = fopen(temporary.c_str(), "wb");
+                    if (!f) return false;
+                    bool ok = fwrite(blob->data(), 1, blob->size(), f) == blob->size();
+                    return fclose(f) == 0 && ok;
+                });
+                if (kept) { pendingState = turnUndoState; loadFromSlot = -1; goPage(PAGE_LOAD_CONFIRM, M_BACK); }
+                hit = -1; break;
+            }
             case M_COMPANION:
                 readCompanion(true);goPage(PAGE_COMPANION,M_CPARTY);hit=-1;break;
             case M_CPARTY:goPage(PAGE_CPARTY,-1);hit=-1;break;
@@ -16473,6 +16500,34 @@ int main(int argc, char** argv)
                     }).detach();
                 }
             }
+        }
+        // (UNDO TURN: a battle's command menu coming up after a turn has played (90 frames with no command or move menu):
+        // that turn's start kept, the one before kept as the last. A new battle starts afresh.)
+        if (inBattle && !fdNavBattleWas) turnStates.Clear();
+        if (!inBattle && fdNavBattleWas) turnStates.Clear();
+        if (inBattle && !opt.lockstep)
+        {
+            const bool command = std::strcmp(scene.name, "battle-cmd") == 0 || (bw2.battleCommand >= 0 && funcWatch.Ran(bw2.battleCommand, 1));
+            const bool moves = std::strcmp(scene.name, "battle-moves") == 0 || (bw2.battleMove >= 0 && funcWatch.Ran(bw2.battleMove, 1));
+            if (command || moves) turnStates.menuAt = frame;
+            else if (frame - turnStates.menuAt > 90) turnStates.turnPlayed = true;
+            if (command && !turnStates.menuWas && (turnStates.turnPlayed || !turnStates.now))
+            {
+                if (pipelined) emuThread.Wait();
+                Savestate st;
+                if (nds->DoSavestate(&st) && !st.Error)
+                {
+                    st.Finish();
+                    auto blob = std::make_shared<std::vector<uint8_t>>(4 + (size_t)st.Length());
+                    memcpy(blob->data(), &frame, 4);
+                    memcpy(blob->data() + 4, st.Buffer(), st.Length());
+                    turnStates.last = turnStates.now;
+                    turnStates.now = blob;
+                    turnStates.turnPlayed = false;
+                    fprintf(stderr, "[undo-turn] kept frame=%u (%s)\n", frame, turnStates.last ? "and the last turn's" : "first turn");
+                }
+            }
+            turnStates.menuWas = command;
         }
         fdNavBattleWas = inBattle;
         if (fdNavBattleAt && frame >= fdNavBattleAt)

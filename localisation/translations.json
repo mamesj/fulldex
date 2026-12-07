@@ -1786,7 +1786,9 @@
       "BEST": "MEJOR",
       "CATCH CHANCE": "PROBABILIDAD DE CAPTURA",
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Quién ataca primero cuando ambos movimientos tienen la misma prioridad (un movimiento rápido va antes). Según la Velocidad de cada uno y sus cambios de características; la parálisis la reduce a una cuarta parte. No se cuentan los objetos ni las habilidades que cambian la Velocidad.",
-      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La probabilidad de que esta Ball capture ahora al rival, según sus PS, su estado y su ratio de captura, con la fórmula del propio juego. No se listan las Balls cuya bonificación depende del turno, la hora o el lugar."
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La probabilidad de que esta Ball capture ahora al rival, según sus PS, su estado y su ratio de captura, con la fórmula del propio juego. No se listan las Balls cuya bonificación depende del turno, la hora o el lugar.",
+      "UNDO TURN": "DESHACER TURNO",
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Vuelve al inicio del último turno de este combate para elegir de nuevo. Tu partida guardada en el juego no cambia."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3574,7 +3576,9 @@
       "BEST": "MIGLIORE",
       "CATCH CHANCE": "PROBABILITÀ DI CATTURA",
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Chi attacca per primo quando le due mosse hanno la stessa priorità (una mossa rapida va prima). In base alla Velocità di ciascuno e alle sue modifiche; la paralisi la riduce a un quarto. Strumenti e abilità che cambiano la Velocità non sono contati.",
-      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La probabilità che questa Ball catturi ora l'avversario, in base ai PS, alla condizione e al tasso di cattura, con la formula del gioco stesso. Le Ball il cui bonus dipende dal turno, dall'ora o dal luogo non sono elencate."
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La probabilità che questa Ball catturi ora l'avversario, in base ai PS, alla condizione e al tasso di cattura, con la formula del gioco stesso. Le Ball il cui bonus dipende dal turno, dall'ora o dal luogo non sono elencate.",
+      "UNDO TURN": "ANNULLA TURNO",
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Torna all'inizio dell'ultimo turno di questa lotta per scegliere di nuovo. Il salvataggio nel gioco resta com'è."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5362,7 +5366,9 @@
       "BEST": "MEILLEURE",
       "CATCH CHANCE": "CHANCES DE CAPTURE",
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Qui agit en premier quand les deux capacités ont la même priorité (une capacité rapide passe avant). D'après la Vitesse de chacun et ses changements de stats ; la paralysie la divise par quatre. Les objets et talents qui changent la Vitesse ne sont pas comptés.",
-      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La chance que cette Ball capture l'adversaire maintenant, d'après ses PV, son statut et son taux de capture, avec la formule du jeu. Les Balls dont le bonus dépend du tour, de l'heure ou du lieu ne sont pas listées."
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La chance que cette Ball capture l'adversaire maintenant, d'après ses PV, son statut et son taux de capture, avec la formule du jeu. Les Balls dont le bonus dépend du tour, de l'heure ou du lieu ne sont pas listées.",
+      "UNDO TURN": "ANNULER LE TOUR",
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Revient au début du dernier tour de ce combat pour choisir à nouveau. Ta sauvegarde dans le jeu reste telle quelle."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7150,7 +7156,9 @@
       "BEST": "BESTE",
       "CATCH CHANCE": "FANGCHANCE",
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Wer zuerst angreift, wenn beide Attacken dieselbe Priorität haben (eine schnelle Attacke kommt vorher). Nach der Initiative beider und ihren Statusänderungen; Paralyse viertelt sie. Items und Fähigkeiten, die die Initiative ändern, zählen nicht.",
-      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "Die Chance, dass dieser Ball den Gegner jetzt fängt, nach seinen KP, seinem Zustand und seiner Fangrate, mit der Formel des Spiels. Bälle, deren Bonus von der Runde, der Uhrzeit oder dem Ort abhängt, werden nicht aufgeführt."
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "Die Chance, dass dieser Ball den Gegner jetzt fängt, nach seinen KP, seinem Zustand und seiner Fangrate, mit der Formel des Spiels. Bälle, deren Bonus von der Runde, der Uhrzeit oder dem Ort abhängt, werden nicht aufgeführt.",
+      "UNDO TURN": "RUNDE ZURÜCK",
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Zurück zum Anfang der letzten Runde dieses Kampfes, um neu zu wählen. Dein Spielstand im Spiel bleibt, wie er ist."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8938,7 +8946,9 @@
       "BEST": "最適",
       "CATCH CHANCE": "捕獲率",
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "両方の技の優先度が同じときに先に動く方(先制技はその前)。それぞれの素早さと能力変化から。まひは4分の1にする。素早さを変える道具と特性は数えない。",
-      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "このボールで今相手を捕まえられる確率。相手のHP、状態、捕獲率から、ゲーム自身の式で計算。ターン、時間、場所でボーナスが変わるボールは表示しない。"
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "このボールで今相手を捕まえられる確率。相手のHP、状態、捕獲率から、ゲーム自身の式で計算。ターン、時間、場所でボーナスが変わるボールは表示しない。",
+      "UNDO TURN": "ターンを戻す",
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "このバトルの最後のターンの始めに戻って選び直します。ゲーム内のセーブはそのままです。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10726,7 +10736,9 @@
       "BEST": "최선",
       "CATCH CHANCE": "포획 확률",
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "두 기술의 우선도가 같을 때 먼저 행동하는 쪽(선공기는 그보다 먼저). 각자의 스피드와 능력 변화로 계산하며, 마비는 4분의 1로 줄입니다. 스피드를 바꾸는 도구와 특성은 계산하지 않습니다.",
-      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "이 볼로 지금 상대를 잡을 확률. 상대의 HP, 상태, 포획률로 게임 자체의 공식에 따라 계산합니다. 턴, 시간, 장소에 따라 보너스가 달라지는 볼은 표시하지 않습니다."
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "이 볼로 지금 상대를 잡을 확률. 상대의 HP, 상태, 포획률로 게임 자체의 공식에 따라 계산합니다. 턴, 시간, 장소에 따라 보너스가 달라지는 볼은 표시하지 않습니다.",
+      "UNDO TURN": "턴 되돌리기",
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "이 배틀의 마지막 턴 시작으로 돌아가 다시 고릅니다. 게임 안의 세이브는 그대로입니다."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12514,7 +12526,9 @@
       "BEST": "MELHOR",
       "CATCH CHANCE": "CHANCE DE CAPTURA",
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Quem ataca primeiro quando os dois golpes têm a mesma prioridade (um golpe rápido vai antes). Pela Velocidade de cada um e suas mudanças de atributos; a paralisia a reduz a um quarto. Itens e habilidades que mudam a Velocidade não são contados.",
-      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "A chance de esta Ball capturar o oponente agora, pelo PS, pela condição e pela taxa de captura, com a fórmula do próprio jogo. Balls cujo bônus depende do turno, da hora ou do lugar não são listadas."
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "A chance de esta Ball capturar o oponente agora, pelo PS, pela condição e pela taxa de captura, com a fórmula do próprio jogo. Balls cujo bônus depende do turno, da hora ou do lugar não são listadas.",
+      "UNDO TURN": "DESFAZER TURNO",
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Volta ao início do último turno desta batalha para escolher de novo. Seu save no jogo fica como está."
     }
   }
 }
