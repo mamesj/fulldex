@@ -700,7 +700,7 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	次にこのPCにカードを入れた時、Switchに入れるで新しいシェーダーも取り込めます。
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	フォルダ{}をSwitchのSDカードの/switch/にコピーしてください（ゲームとダンプが入っています）。
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	それからSwitchでFullDexを開き、3DS Betaタブの{}を選んでください。
-# DS: Put On My Switch for English Black (its native Switch program)
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
 Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	SwitchからSDカードを抜いてこのPCに入れてください。FullDexがあなた自身のROMから{}をSwitchのネイティブゲームにして、カードに入れます。約10分かかります。
 The first time, FullDex also downloads the tools it needs (about 800 MB).	初回は必要なツール（約800 MB）もダウンロードします。
 Building the game from your ROM	ROMからゲームを作成中
@@ -708,7 +708,7 @@ Making the Switch program	Switch用プログラムを作成中
 Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	次はSwitchで：SDカードを戻し、FullDexを開いていつも通り{}を遊んでください。Switchのネイティブゲームとして動きます。
 Copy the folder {} into /switch/ on your Switch's SD card.	フォルダ{}をSwitchのSDカードの/switch/にコピーしてください。
 Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	それからSwitchでFullDexを開き、いつも通り{}を遊んでください。Switchのネイティブゲームとして動きます。
-This ROM can't be used: it needs a clean dump of Pokémon Black in English.	このROMは使えません。英語版Pokémon Blackのクリーンなダンプが必要です。
+This ROM can't be used: it needs a clean dump of {} in English.	このROMは使えません。英語版{}のクリーンなダンプが必要です。
 Copy {}.so to your phone (USB cable, Google Drive, anything).	{}.soをスマホにコピーしてください（USBケーブル、Googleドライブなど何でも）。
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	それからスマホのFullDexで{}のゲームオプションを開き、PCのゲームコードを使うを選んでください。
 Couldn't Finish	完了できませんでした

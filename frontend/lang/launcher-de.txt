@@ -700,7 +700,7 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	Wenn du die Karte das nächste Mal in diesen PC steckst, holt Auf meine Switch neue Shader dazu.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Kopiere den Ordner {} nach /switch/ auf der SD-Karte deiner Switch (darin sind das Spiel und dein Dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Öffne dann FullDex auf deiner Switch und wähle {} im Tab 3DS Beta.
-# DS: Put On My Switch for English Black (its native Switch program)
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
 Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Nimm die SD-Karte aus deiner Switch und steck sie in diesen PC: FullDex macht {} aus deinem eigenen ROM zu einem nativen Switch-Spiel und legt es auf die Karte. Das dauert etwa 10 Minuten.
 The first time, FullDex also downloads the tools it needs (about 800 MB).	Beim ersten Mal lädt FullDex auch die nötigen Werkzeuge herunter (etwa 800 MB).
 Building the game from your ROM	Das Spiel wird aus deinem ROM erstellt
@@ -708,7 +708,7 @@ Making the Switch program	Das Switch-Programm wird erstellt
 Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Jetzt auf deiner Switch: steck die SD-Karte wieder rein, öffne FullDex und spiel {} wie gewohnt: es läuft jetzt als natives Switch-Spiel.
 Copy the folder {} into /switch/ on your Switch's SD card.	Kopiere den Ordner {} nach /switch/ auf der SD-Karte deiner Switch.
 Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Öffne dann FullDex auf deiner Switch und spiel {} wie gewohnt: es läuft jetzt als natives Switch-Spiel.
-This ROM can't be used: it needs a clean dump of Pokémon Black in English.	Dieses ROM kann nicht verwendet werden: es braucht einen sauberen Dump von Pokémon Black (englische Version).
+This ROM can't be used: it needs a clean dump of {} in English.	Dieses ROM kann nicht verwendet werden: es braucht einen sauberen Dump von {} (englische Version).
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Kopiere {}.so auf dein Handy (USB-Kabel, Google Drive, egal wie).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Öffne dann in FullDex auf deinem Handy die Spieloptionen von {} und wähle Spielcode vom PC verwenden.
 Couldn't Finish	Konnte nicht fertig werden

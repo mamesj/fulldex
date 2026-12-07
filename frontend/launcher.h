@@ -336,10 +336,11 @@ inline int PopupBase() { return 7; }
 // (Windows: a 3DS game's menu also has Put On My Switch, Put On My Phone and Put On My iPhone after Play, items 8 to 10;
 // set as the menu is drawn, for the game it is drawn for.)
 inline bool& Popup3ds() { static bool b = false; return b; }
-// (Windows: English Black's menu has Put On My Switch after Play too, item 8: FullDex builds the native Switch
+// (Windows: English Black's, HeartGold's and SoulSilver's menus have Put On My Switch after Play too, item 8: FullDex builds the native Switch
 // program from the player's ROM, n3ds_setup.h. Set as the menu is drawn, as Popup3ds is.)
 inline bool& PopupNativeDs() { static bool b = false; return b; }
-inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && g.code == "IRBO" && !g.comingSoon && !g.hack; }
+// (English Black, and HeartGold and SoulSilver (US): the games the FullDex Native Builder makes)
+inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && (g.code == "IRBO" || g.code == "IPKE" || g.code == "IPGE") && !g.comingSoon && !g.hack; }
 inline int PopupExtra() { return Popup3ds() ? 3 : PopupNativeDs() ? 1 : 0; }
 inline int PopupCount() { return PopupBase() + PopupExtra(); }
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
