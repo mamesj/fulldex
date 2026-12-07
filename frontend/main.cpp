@@ -93,6 +93,7 @@
 #include "companion_gen4_bosses.h" // (HeartGold/SoulSilver and Platinum's)
 #include "companion_panel.h"
 #include "companion_battle.h"
+#include "companion_catch.h"
 #include "optional_features.h"
 #include "gba_slot.h"
 #include "nuzlocke_tracker.h"
@@ -123,6 +124,14 @@
 #include "emuthread.h"
 #include "pc_launcher.h"
 
+// BATTLE INFO's hits to faint ("KO", "2 hits", "2-3 hits"), in the menus' language.
+static std::string HitsText(const CompanionBattle::Hits& h)
+{
+    if (!h.known) return "";
+    if (h.most == 1) return UiLang::Tr("KO");
+    if (h.fewest == h.most) return UiLang::F("{0} hits", { std::to_string(h.most) });
+    return UiLang::F("{0}-{1} hits", { std::to_string(h.fewest), std::to_string(h.most) });
+}
 // WORLD ON GPU, the widescreen world drawn by the graphics chip (melonDS/src/GPU3D_WideGpu.h):
 // deko3D on the Switch, OpenGL on a PC (EGL on Linux, WGL on Windows).
 #if defined(SSR_DEKO3D) || (defined(SSR_GPU3D) && !defined(__SWITCH__))
@@ -8993,11 +9002,24 @@ int main(int argc, char** argv)
                         it.desc = snap.trainerBattle ? "The trainer's Pok\xC3\xA9" "mon you are fighting." : "The wild Pok\xC3\xA9" "mon you are fighting.";
                         it.tip = staticTip;
                     }
+                    // (BATTLE NUMBERS: who moves first, by Speed at its stage, a quarter while paralysed.)
+                    if (own.species)
+                    {
+                        const int order = CompanionBattle::TurnOrder(own, foe);
+                        if (order != -2)
+                        {
+                            const std::string who = order == 1 ? UiLang::Tr("You") : order == -1 ? f.name : UiLang::Tr("Speed tie");
+                            add(M_NOTHING, "MOVES FIRST", who, true);
+                            menu.items.back().desc = "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.";
+                            menu.items.back().tip = staticTip;
+                        }
+                    }
                     // (Your Pokemon in battle, and its moves.)
                     if (own.species)
                     {
                         cv.mine = title(species(own.species));
                         section(UiLang::F("{0}'S MOVES", { CompanionBattle::Upper(species(own.species)) }).c_str(), Glass::I_GAUGE);
+                        const int bestSlot = CompanionBattle::BestMove(companionMetadata, own, foe);
                         for (int slot = 0; slot < 4; slot++)
                         {
                             if (!own.moves[slot]) continue;
@@ -9011,8 +9033,12 @@ int main(int argc, char** argv)
                             if (!m.note.empty()) mv.note = CleanFont::Title(m.note) + ".";
                             cv.moves.push_back(mv);
                             std::string value = mv.category == 2 ? std::string("Status") : mv.pp == 0 ? std::string("No PP") : MatchText(mv.percent);
-                            const std::string dmg = mv.category == 2 ? "" : CompanionBattle::DamageText(CompanionBattle::DamageOf(own.moves[slot], companionMetadata, own, foe));
+                            const auto damage = CompanionBattle::DamageOf(own.moves[slot], companionMetadata, own, foe);
+                            const std::string dmg = mv.category == 2 ? "" : CompanionBattle::DamageText(damage);
                             if (!dmg.empty() && mv.pp != 0) value += "  \xC2\xB7  " + dmg;
+                            const std::string hits = mv.category == 2 || mv.pp == 0 ? "" : HitsText(CompanionBattle::HitsToFaint(damage, foe.hp));
+                            if (!hits.empty()) value += "  \xC2\xB7  " + hits;
+                            if (slot == bestSlot) value = UiLang::Tr("BEST") + "  \xC2\xB7  " + value;
                             add(M_NOTHING, mv.name.c_str(), value, true);
                             MenuItem& it = menu.items.back();
                             it.kind = Menu::K_LINK;
@@ -9035,11 +9061,46 @@ int main(int argc, char** argv)
                             {
                                 const auto m = CompanionBattle::Evaluate(foe.moves[slot], companionMetadata, foe, own);
                                 value = MatchText(m.known ? m.percent : -1);
-                                const std::string dmg = CompanionBattle::DamageText(CompanionBattle::DamageOf(foe.moves[slot], companionMetadata, foe, own));
+                                const auto damage = CompanionBattle::DamageOf(foe.moves[slot], companionMetadata, foe, own);
+                                const std::string dmg = CompanionBattle::DamageText(damage);
                                 if (!dmg.empty()) value += "  \xC2\xB7  " + dmg;
+                                const std::string hits = HitsText(CompanionBattle::HitsToFaint(damage, own.hp));
+                                if (!hits.empty()) value += "  \xC2\xB7  " + hits;
                             }
                             add(M_NOTHING, title(companionMetadata.Move(foe.moves[slot])).c_str(), value, true);
                             menu.items.back().tip = staticTip;
+                        }
+                    }
+                    // (CATCH CHANCE: a wild foe, each ball in the bag and its chance to catch it now.)
+                    {
+                        // (Test runs: SSR_TEST_CATCH=1 logs what the list is made from; =balls also lists a set of
+                        // balls as if they were in the bag, for pictures of the rows.)
+                        const char* testCatch = getenv("SSR_TEST_CATCH");
+                        Companion::Snapshot withBalls;
+                        if (testCatch && std::string(testCatch) == "balls")
+                        {
+                            withBalls = snap;
+                            for (int id : { 4, 3, 2, 6, 8, 9, 10, 1, 492, 493 }) withBalls.items.push_back({ id, 5, 6 });
+                        }
+                        const auto balls = CompanionCatch::Balls(companionMetadata, withBalls.battlers.empty() ? snap : withBalls);
+                        if (testCatch)
+                        {
+                            const auto st = companionMetadata.Stats(foe.species);
+                            fprintf(stderr, "[test] catch: %zu items, trainer %d, species %d, stats %d rate %d, %zu balls\n", snap.items.size(), (int)snap.trainerBattle, foe.species, (int)st.ok, st.catchRate, balls.size());
+                            for (size_t i = 0; i < snap.items.size() && i < 12; i++) fprintf(stderr, "[test]   item %d x%d pocket %d\n", snap.items[i].id, snap.items[i].quantity, snap.items[i].pocket);
+                        }
+                        if (!balls.empty())
+                        {
+                            section("CATCH CHANCE", Glass::I_GAUGE);
+                            for (const auto& b : balls)
+                            {
+                                const int pct = (int)std::lround(b.chance * 100.0);
+                                std::string value = b.chance >= 1.0 ? std::string("100%") : pct == 0 && b.chance > 0 ? std::string("<1%") : std::to_string(std::min(pct, 99)) + "%";
+                                const std::string label = title(companionMetadata.ItemName(b.item)) + "  x" + std::to_string(b.count);
+                                add(M_NOTHING, label.c_str(), value, true);
+                                menu.items.back().desc = "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.";
+                                menu.items.back().tip = staticTip;
+                            }
                         }
                     }
                     // (Your party: the best of each one's moves against the foe, the worst of the foe's

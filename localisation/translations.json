@@ -1776,7 +1776,17 @@
       "THAT GBA GAME COULDN'T BE READ": "NO SE PUDO LEER ESE JUEGO DE GBA",
       "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "EN COLA: SE PREPARA CUANDO TERMINE EL ANTERIOR",
       "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "LOS JUEGOS DE 3DS QUE ELEGISTE ESTÁN LISTOS",
-      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "SÍ: PULSAR EL STICK DERECHO (C EN UN TECLADO, ZOOM EN LOS CONTROLES TÁCTILES) ALEJA LA VISTA POR PASOS PARA MOSTRAR MÁS DEL MAPA, Y EL STICK DERECHO (I, J, K, L) MIRA ALREDEDOR. LOS MENÚS Y LOS COMBATES VUELVEN A ACERCARSE SOLOS. RUBÍ, ZAFIRO, ESMERALDA, ROJO FUEGO, VERDE HOJA, ULTRA VIOLET Y MONOMYTH."
+      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "SÍ: PULSAR EL STICK DERECHO (C EN UN TECLADO, ZOOM EN LOS CONTROLES TÁCTILES) ALEJA LA VISTA POR PASOS PARA MOSTRAR MÁS DEL MAPA, Y EL STICK DERECHO (I, J, K, L) MIRA ALREDEDOR. LOS MENÚS Y LOS COMBATES VUELVEN A ACERCARSE SOLOS. RUBÍ, ZAFIRO, ESMERALDA, ROJO FUEGO, VERDE HOJA, ULTRA VIOLET Y MONOMYTH.",
+      "MOVES FIRST": "ATACA PRIMERO",
+      "You": "Tú",
+      "Speed tie": "Empate de velocidad",
+      "KO": "KO",
+      "{0} hits": "{0} golpes",
+      "{0}-{1} hits": "{0}-{1} golpes",
+      "BEST": "MEJOR",
+      "CATCH CHANCE": "PROBABILIDAD DE CAPTURA",
+      "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Quién ataca primero cuando ambos movimientos tienen la misma prioridad (un movimiento rápido va antes). Según la Velocidad de cada uno y sus cambios de características; la parálisis la reduce a una cuarta parte. No se cuentan los objetos ni las habilidades que cambian la Velocidad.",
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La probabilidad de que esta Ball capture ahora al rival, según sus PS, su estado y su ratio de captura, con la fórmula del propio juego. No se listan las Balls cuya bonificación depende del turno, la hora o el lugar."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3554,7 +3564,17 @@
       "THAT GBA GAME COULDN'T BE READ": "IMPOSSIBILE LEGGERE QUEL GIOCO GBA",
       "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "IN CODA: SI PREPARA QUANDO HA FINITO QUELLO PRIMA",
       "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "I GIOCHI 3DS CHE HAI SCELTO SONO PRONTI",
-      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "SÌ: PREMERE LA LEVETTA DESTRA (C SULLA TASTIERA, ZOOM SUI COMANDI TOUCH) ALLONTANA LA VISTA A PASSI PER MOSTRARE PIÙ MAPPA, E LA LEVETTA DESTRA (I, J, K, L) GUARDA INTORNO. MENU E LOTTE SI RIAVVICINANO DA SOLI. RUBINO, ZAFFIRO, SMERALDO, ROSSOFUOCO, VERDEFOGLIA, ULTRA VIOLET E MONOMYTH."
+      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "SÌ: PREMERE LA LEVETTA DESTRA (C SULLA TASTIERA, ZOOM SUI COMANDI TOUCH) ALLONTANA LA VISTA A PASSI PER MOSTRARE PIÙ MAPPA, E LA LEVETTA DESTRA (I, J, K, L) GUARDA INTORNO. MENU E LOTTE SI RIAVVICINANO DA SOLI. RUBINO, ZAFFIRO, SMERALDO, ROSSOFUOCO, VERDEFOGLIA, ULTRA VIOLET E MONOMYTH.",
+      "MOVES FIRST": "ATTACCA PER PRIMO",
+      "You": "Tu",
+      "Speed tie": "Parità di velocità",
+      "KO": "KO",
+      "{0} hits": "{0} colpi",
+      "{0}-{1} hits": "{0}-{1} colpi",
+      "BEST": "MIGLIORE",
+      "CATCH CHANCE": "PROBABILITÀ DI CATTURA",
+      "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Chi attacca per primo quando le due mosse hanno la stessa priorità (una mossa rapida va prima). In base alla Velocità di ciascuno e alle sue modifiche; la paralisi la riduce a un quarto. Strumenti e abilità che cambiano la Velocità non sono contati.",
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La probabilità che questa Ball catturi ora l'avversario, in base ai PS, alla condizione e al tasso di cattura, con la formula del gioco stesso. Le Ball il cui bonus dipende dal turno, dall'ora o dal luogo non sono elencate."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5332,7 +5352,17 @@
       "THAT GBA GAME COULDN'T BE READ": "CE JEU GBA N'A PAS PU ÊTRE LU",
       "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "EN ATTENTE : IL SERA PRÉPARÉ QUAND LE PRÉCÉDENT AURA FINI",
       "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "LES JEUX 3DS CHOISIS SONT PRÊTS",
-      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "ON : UN CLIC DU STICK DROIT (C SUR UN CLAVIER, ZOOM SUR LES COMMANDES TACTILES) ÉLOIGNE LA VUE PAR ÉTAPES POUR MONTRER PLUS DE LA CARTE, ET LE STICK DROIT (I, J, K, L) PERMET DE REGARDER AUTOUR. LES MENUS ET LES COMBATS SE RAPPROCHENT D'EUX-MÊMES. RUBIS, SAPHIR, ÉMERAUDE, ROUGE FEU, VERT FEUILLE, ULTRA VIOLET ET MONOMYTH."
+      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "ON : UN CLIC DU STICK DROIT (C SUR UN CLAVIER, ZOOM SUR LES COMMANDES TACTILES) ÉLOIGNE LA VUE PAR ÉTAPES POUR MONTRER PLUS DE LA CARTE, ET LE STICK DROIT (I, J, K, L) PERMET DE REGARDER AUTOUR. LES MENUS ET LES COMBATS SE RAPPROCHENT D'EUX-MÊMES. RUBIS, SAPHIR, ÉMERAUDE, ROUGE FEU, VERT FEUILLE, ULTRA VIOLET ET MONOMYTH.",
+      "MOVES FIRST": "AGIT EN PREMIER",
+      "You": "Vous",
+      "Speed tie": "Égalité de vitesse",
+      "KO": "K.O.",
+      "{0} hits": "{0} coups",
+      "{0}-{1} hits": "{0}-{1} coups",
+      "BEST": "MEILLEURE",
+      "CATCH CHANCE": "CHANCES DE CAPTURE",
+      "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Qui agit en premier quand les deux capacités ont la même priorité (une capacité rapide passe avant). D'après la Vitesse de chacun et ses changements de stats ; la paralysie la divise par quatre. Les objets et talents qui changent la Vitesse ne sont pas comptés.",
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La chance que cette Ball capture l'adversaire maintenant, d'après ses PV, son statut et son taux de capture, avec la formule du jeu. Les Balls dont le bonus dépend du tour, de l'heure ou du lieu ne sont pas listées."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7110,7 +7140,17 @@
       "THAT GBA GAME COULDN'T BE READ": "DIESES GBA-SPIEL KONNTE NICHT GELESEN WERDEN",
       "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "IN DER WARTESCHLANGE: ES WIRD VORBEREITET, WENN DAS VORHERIGE FERTIG IST",
       "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "DIE GEWÄHLTEN 3DS-SPIELE SIND BEREIT",
-      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "EIN: EIN KLICK DES RECHTEN STICKS (C AUF DER TASTATUR, ZOOM BEI DER TOUCH-STEUERUNG) ZOOMT STUFENWEISE HERAUS UND ZEIGT MEHR VON DER KARTE, DER RECHTE STICK (I, J, K, L) SIEHT SICH UM. MENÜS UND KÄMPFE ZOOMEN VON SELBST WIEDER HERAN. RUBIN, SAPHIR, SMARAGD, FEUERROT, BLATTGRÜN, ULTRA VIOLET UND MONOMYTH."
+      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "EIN: EIN KLICK DES RECHTEN STICKS (C AUF DER TASTATUR, ZOOM BEI DER TOUCH-STEUERUNG) ZOOMT STUFENWEISE HERAUS UND ZEIGT MEHR VON DER KARTE, DER RECHTE STICK (I, J, K, L) SIEHT SICH UM. MENÜS UND KÄMPFE ZOOMEN VON SELBST WIEDER HERAN. RUBIN, SAPHIR, SMARAGD, FEUERROT, BLATTGRÜN, ULTRA VIOLET UND MONOMYTH.",
+      "MOVES FIRST": "GREIFT ZUERST AN",
+      "You": "Du",
+      "Speed tie": "Gleichstand bei Init.",
+      "KO": "K.O.",
+      "{0} hits": "{0} Treffer",
+      "{0}-{1} hits": "{0}-{1} Treffer",
+      "BEST": "BESTE",
+      "CATCH CHANCE": "FANGCHANCE",
+      "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Wer zuerst angreift, wenn beide Attacken dieselbe Priorität haben (eine schnelle Attacke kommt vorher). Nach der Initiative beider und ihren Statusänderungen; Paralyse viertelt sie. Items und Fähigkeiten, die die Initiative ändern, zählen nicht.",
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "Die Chance, dass dieser Ball den Gegner jetzt fängt, nach seinen KP, seinem Zustand und seiner Fangrate, mit der Formel des Spiels. Bälle, deren Bonus von der Runde, der Uhrzeit oder dem Ort abhängt, werden nicht aufgeführt."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8888,7 +8928,17 @@
       "THAT GBA GAME COULDN'T BE READ": "そのGBAソフトを読み込めませんでした",
       "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "順番待ち：前のソフトが終わると準備を始めます",
       "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "選んだ3DSソフトの準備ができました",
-      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "オン: 右スティックを押す（キーボードはC、タッチ操作はZOOM）と段階的にズームアウトしてマップを広く表示し、右スティック（I、J、K、L）で見回せます。メニューとバトルでは自動で元に戻ります。ルビー、サファイア、エメラルド、ファイアレッド、リーフグリーン、ウルトラバイオレット、モノミス対応。"
+      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "オン: 右スティックを押す（キーボードはC、タッチ操作はZOOM）と段階的にズームアウトしてマップを広く表示し、右スティック（I、J、K、L）で見回せます。メニューとバトルでは自動で元に戻ります。ルビー、サファイア、エメラルド、ファイアレッド、リーフグリーン、ウルトラバイオレット、モノミス対応。",
+      "MOVES FIRST": "先に動く",
+      "You": "あなた",
+      "Speed tie": "素早さが同じ",
+      "KO": "一撃",
+      "{0} hits": "{0}発",
+      "{0}-{1} hits": "{0}-{1}発",
+      "BEST": "最適",
+      "CATCH CHANCE": "捕獲率",
+      "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "両方の技の優先度が同じときに先に動く方(先制技はその前)。それぞれの素早さと能力変化から。まひは4分の1にする。素早さを変える道具と特性は数えない。",
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "このボールで今相手を捕まえられる確率。相手のHP、状態、捕獲率から、ゲーム自身の式で計算。ターン、時間、場所でボーナスが変わるボールは表示しない。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10666,7 +10716,17 @@
       "THAT GBA GAME COULDN'T BE READ": "그 GBA 게임을 읽을 수 없습니다",
       "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "대기 중: 앞의 게임이 끝나면 준비합니다",
       "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "고른 3DS 게임이 준비되었습니다",
-      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "켜짐: 오른쪽 스틱을 누르면(키보드는 C, 터치 조작은 ZOOM) 단계별로 줌아웃해 맵을 더 넓게 보여 주고, 오른쪽 스틱(I, J, K, L)으로 둘러볼 수 있습니다. 메뉴와 배틀에서는 자동으로 다시 가까워집니다. 루비, 사파이어, 에메랄드, 파이어레드, 리프그린, 울트라 바이올렛, 모노미스 지원."
+      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "켜짐: 오른쪽 스틱을 누르면(키보드는 C, 터치 조작은 ZOOM) 단계별로 줌아웃해 맵을 더 넓게 보여 주고, 오른쪽 스틱(I, J, K, L)으로 둘러볼 수 있습니다. 메뉴와 배틀에서는 자동으로 다시 가까워집니다. 루비, 사파이어, 에메랄드, 파이어레드, 리프그린, 울트라 바이올렛, 모노미스 지원.",
+      "MOVES FIRST": "먼저 행동",
+      "You": "나",
+      "Speed tie": "스피드 동률",
+      "KO": "한 방",
+      "{0} hits": "{0}번",
+      "{0}-{1} hits": "{0}-{1}번",
+      "BEST": "최선",
+      "CATCH CHANCE": "포획 확률",
+      "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "두 기술의 우선도가 같을 때 먼저 행동하는 쪽(선공기는 그보다 먼저). 각자의 스피드와 능력 변화로 계산하며, 마비는 4분의 1로 줄입니다. 스피드를 바꾸는 도구와 특성은 계산하지 않습니다.",
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "이 볼로 지금 상대를 잡을 확률. 상대의 HP, 상태, 포획률로 게임 자체의 공식에 따라 계산합니다. 턴, 시간, 장소에 따라 보너스가 달라지는 볼은 표시하지 않습니다."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12444,7 +12504,17 @@
       "THAT GBA GAME COULDN'T BE READ": "NÃO FOI POSSÍVEL LER ESSE JOGO DE GBA",
       "QUEUED: IT BUILDS WHEN THE ONE BEFORE IS DONE": "EM FILA: É PREPARADO QUANDO O ANTERIOR TERMINAR",
       "THE 3DS GAMES YOU CHOSE ARE READY TO PLAY": "OS JOGOS DE 3DS QUE ESCOLHESTE ESTÃO PRONTOS",
-      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "LIGADO: UM CLIQUE NO STICK DIREITO (C NO TECLADO, ZOOM NOS CONTROLES DE TOQUE) AFASTA O ZOOM EM ETAPAS PARA MOSTRAR MAIS DO MAPA, E O STICK DIREITO (I, J, K, L) OLHA EM VOLTA. MENUS E BATALHAS VOLTAM A SE APROXIMAR SOZINHOS. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET E MONOMYTH."
+      "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK (I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH.": "LIGADO: UM CLIQUE NO STICK DIREITO (C NO TECLADO, ZOOM NOS CONTROLES DE TOQUE) AFASTA O ZOOM EM ETAPAS PARA MOSTRAR MAIS DO MAPA, E O STICK DIREITO (I, J, K, L) OLHA EM VOLTA. MENUS E BATALHAS VOLTAM A SE APROXIMAR SOZINHOS. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET E MONOMYTH.",
+      "MOVES FIRST": "ATACA PRIMEIRO",
+      "You": "Você",
+      "Speed tie": "Empate de velocidade",
+      "KO": "Nocaute",
+      "{0} hits": "{0} golpes",
+      "{0}-{1} hits": "{0}-{1} golpes",
+      "BEST": "MELHOR",
+      "CATCH CHANCE": "CHANCE DE CAPTURA",
+      "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Quem ataca primeiro quando os dois golpes têm a mesma prioridade (um golpe rápido vai antes). Pela Velocidade de cada um e suas mudanças de atributos; a paralisia a reduz a um quarto. Itens e habilidades que mudam a Velocidade não são contados.",
+      "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "A chance de esta Ball capturar o oponente agora, pelo PS, pela condição e pela taxa de captura, com a fórmula do próprio jogo. Balls cujo bônus depende do turno, da hora ou do lugar não são listadas."
     }
   }
 }
