@@ -1788,7 +1788,14 @@
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Quién ataca primero cuando ambos movimientos tienen la misma prioridad (un movimiento rápido va antes). Según la Velocidad de cada uno y sus cambios de características; la parálisis la reduce a una cuarta parte. No se cuentan los objetos ni las habilidades que cambian la Velocidad.",
       "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La probabilidad de que esta Ball capture ahora al rival, según sus PS, su estado y su ratio de captura, con la fórmula del propio juego. No se listan las Balls cuya bonificación depende del turno, la hora o el lugar.",
       "UNDO TURN": "DESHACER TURNO",
-      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Vuelve al inicio del último turno de este combate para elegir de nuevo. Tu partida guardada en el juego no cambia."
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Vuelve al inicio del último turno de este combate para elegir de nuevo. Tu partida guardada en el juego no cambia.",
+      "QUICK HATCH": "ECLOSIÓN RÁPIDA",
+      "AN EGG'S PAGE IN THE PARTY GETS HATCH: IT HATCHES ON YOUR NEXT STEP, WITH THE GAME'S OWN HATCH SCENE. RUBY, SAPPHIRE, EMERALD, FIRERED AND LEAFGREEN.": "LA PÁGINA DE UN HUEVO DEL EQUIPO MUESTRA ECLOSIONAR: ECLOSIONA EN TU SIGUIENTE PASO, CON LA ESCENA DEL PROPIO JUEGO. RUBÍ, ZAFIRO, ESMERALDA, ROJO FUEGO Y VERDE HOJA.",
+      "Hatch on your next step": "Eclosiona en tu siguiente paso",
+      "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "La eclosión del propio juego, en el campo: \"¿Eh?\", la escena y su mote.",
+      "IT HATCHES ON YOUR NEXT STEP": "ECLOSIONA EN TU SIGUIENTE PASO",
+      "THAT ISN'T AN EGG THAT CAN HATCH": "ESO NO ES UN HUEVO QUE PUEDA ECLOSIONAR",
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UN HUEVO MÁS ARRIBA EN EL EQUIPO ECLOSIONA ANTES"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3578,7 +3585,14 @@
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Chi attacca per primo quando le due mosse hanno la stessa priorità (una mossa rapida va prima). In base alla Velocità di ciascuno e alle sue modifiche; la paralisi la riduce a un quarto. Strumenti e abilità che cambiano la Velocità non sono contati.",
       "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La probabilità che questa Ball catturi ora l'avversario, in base ai PS, alla condizione e al tasso di cattura, con la formula del gioco stesso. Le Ball il cui bonus dipende dal turno, dall'ora o dal luogo non sono elencate.",
       "UNDO TURN": "ANNULLA TURNO",
-      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Torna all'inizio dell'ultimo turno di questa lotta per scegliere di nuovo. Il salvataggio nel gioco resta com'è."
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Torna all'inizio dell'ultimo turno di questa lotta per scegliere di nuovo. Il salvataggio nel gioco resta com'è.",
+      "QUICK HATCH": "SCHIUSA RAPIDA",
+      "AN EGG'S PAGE IN THE PARTY GETS HATCH: IT HATCHES ON YOUR NEXT STEP, WITH THE GAME'S OWN HATCH SCENE. RUBY, SAPPHIRE, EMERALD, FIRERED AND LEAFGREEN.": "LA PAGINA DI UN UOVO NELLA SQUADRA MOSTRA SCHIUDI: SI SCHIUDE AL TUO PROSSIMO PASSO, CON LA SCENA DEL GIOCO. RUBINO, ZAFFIRO, SMERALDO, ROSSOFUOCO E VERDEFOGLIA.",
+      "Hatch on your next step": "Si schiude al prossimo passo",
+      "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "La schiusa del gioco, sul campo: \"Eh?\", la scena e il suo nome.",
+      "IT HATCHES ON YOUR NEXT STEP": "SI SCHIUDE AL TUO PROSSIMO PASSO",
+      "THAT ISN'T AN EGG THAT CAN HATCH": "NON È UN UOVO CHE PUÒ SCHIUDERSI",
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UN UOVO PIÙ IN ALTO NELLA SQUADRA SI SCHIUDE PRIMA"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5368,7 +5382,14 @@
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Qui agit en premier quand les deux capacités ont la même priorité (une capacité rapide passe avant). D'après la Vitesse de chacun et ses changements de stats ; la paralysie la divise par quatre. Les objets et talents qui changent la Vitesse ne sont pas comptés.",
       "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "La chance que cette Ball capture l'adversaire maintenant, d'après ses PV, son statut et son taux de capture, avec la formule du jeu. Les Balls dont le bonus dépend du tour, de l'heure ou du lieu ne sont pas listées.",
       "UNDO TURN": "ANNULER LE TOUR",
-      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Revient au début du dernier tour de ce combat pour choisir à nouveau. Ta sauvegarde dans le jeu reste telle quelle."
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Revient au début du dernier tour de ce combat pour choisir à nouveau. Ta sauvegarde dans le jeu reste telle quelle.",
+      "QUICK HATCH": "ÉCLOSION RAPIDE",
+      "AN EGG'S PAGE IN THE PARTY GETS HATCH: IT HATCHES ON YOUR NEXT STEP, WITH THE GAME'S OWN HATCH SCENE. RUBY, SAPPHIRE, EMERALD, FIRERED AND LEAFGREEN.": "LA PAGE D'UN ŒUF DE L'ÉQUIPE AFFICHE ÉCLORE : IL ÉCLÔT À TON PROCHAIN PAS, AVEC LA SCÈNE DU JEU. RUBIS, SAPHIR, ÉMERAUDE, ROUGE FEU ET VERT FEUILLE.",
+      "Hatch on your next step": "Éclôt à ton prochain pas",
+      "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "L'éclosion du jeu, sur le terrain : « Hein ? », la scène et son nom.",
+      "IT HATCHES ON YOUR NEXT STEP": "IL ÉCLÔT À TON PROCHAIN PAS",
+      "THAT ISN'T AN EGG THAT CAN HATCH": "CE N'EST PAS UN ŒUF QUI PEUT ÉCLORE",
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UN ŒUF PLUS HAUT DANS L'ÉQUIPE ÉCLÔT D'ABORD"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7158,7 +7179,14 @@
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Wer zuerst angreift, wenn beide Attacken dieselbe Priorität haben (eine schnelle Attacke kommt vorher). Nach der Initiative beider und ihren Statusänderungen; Paralyse viertelt sie. Items und Fähigkeiten, die die Initiative ändern, zählen nicht.",
       "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "Die Chance, dass dieser Ball den Gegner jetzt fängt, nach seinen KP, seinem Zustand und seiner Fangrate, mit der Formel des Spiels. Bälle, deren Bonus von der Runde, der Uhrzeit oder dem Ort abhängt, werden nicht aufgeführt.",
       "UNDO TURN": "RUNDE ZURÜCK",
-      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Zurück zum Anfang der letzten Runde dieses Kampfes, um neu zu wählen. Dein Spielstand im Spiel bleibt, wie er ist."
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Zurück zum Anfang der letzten Runde dieses Kampfes, um neu zu wählen. Dein Spielstand im Spiel bleibt, wie er ist.",
+      "QUICK HATCH": "SCHNELL SCHLÜPFEN",
+      "AN EGG'S PAGE IN THE PARTY GETS HATCH: IT HATCHES ON YOUR NEXT STEP, WITH THE GAME'S OWN HATCH SCENE. RUBY, SAPPHIRE, EMERALD, FIRERED AND LEAFGREEN.": "DIE SEITE EINES EIS IM TEAM ZEIGT SCHLÜPFEN: ES SCHLÜPFT BEIM NÄCHSTEN SCHRITT, MIT DER SZENE DES SPIELS. RUBIN, SAPHIR, SMARAGD, FEUERROT UND BLATTGRÜN.",
+      "Hatch on your next step": "Schlüpft beim nächsten Schritt",
+      "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "Das Schlüpfen des Spiels, im Feld: „Hm?“, die Szene und sein Name.",
+      "IT HATCHES ON YOUR NEXT STEP": "ES SCHLÜPFT BEIM NÄCHSTEN SCHRITT",
+      "THAT ISN'T AN EGG THAT CAN HATCH": "DAS IST KEIN EI, DAS SCHLÜPFEN KANN",
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "EIN EI WEITER OBEN IM TEAM SCHLÜPFT ZUERST"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8948,7 +8976,14 @@
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "両方の技の優先度が同じときに先に動く方(先制技はその前)。それぞれの素早さと能力変化から。まひは4分の1にする。素早さを変える道具と特性は数えない。",
       "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "このボールで今相手を捕まえられる確率。相手のHP、状態、捕獲率から、ゲーム自身の式で計算。ターン、時間、場所でボーナスが変わるボールは表示しない。",
       "UNDO TURN": "ターンを戻す",
-      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "このバトルの最後のターンの始めに戻って選び直します。ゲーム内のセーブはそのままです。"
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "このバトルの最後のターンの始めに戻って選び直します。ゲーム内のセーブはそのままです。",
+      "QUICK HATCH": "すぐにかえす",
+      "AN EGG'S PAGE IN THE PARTY GETS HATCH: IT HATCHES ON YOUR NEXT STEP, WITH THE GAME'S OWN HATCH SCENE. RUBY, SAPPHIRE, EMERALD, FIRERED AND LEAFGREEN.": "手持ちのタマゴのページに「かえす」が出ます。次の一歩でゲーム自身の演出でかえります。ルビー、サファイア、エメラルド、ファイアレッド、リーフグリーン。",
+      "Hatch on your next step": "次の一歩でかえす",
+      "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "フィールドでのゲーム自身のかえる演出:「おや?」、演出、ニックネーム。",
+      "IT HATCHES ON YOUR NEXT STEP": "次の一歩でかえります",
+      "THAT ISN'T AN EGG THAT CAN HATCH": "かえせるタマゴではありません",
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "手持ちの上にあるタマゴが先にかえります"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10738,7 +10773,14 @@
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "두 기술의 우선도가 같을 때 먼저 행동하는 쪽(선공기는 그보다 먼저). 각자의 스피드와 능력 변화로 계산하며, 마비는 4분의 1로 줄입니다. 스피드를 바꾸는 도구와 특성은 계산하지 않습니다.",
       "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "이 볼로 지금 상대를 잡을 확률. 상대의 HP, 상태, 포획률로 게임 자체의 공식에 따라 계산합니다. 턴, 시간, 장소에 따라 보너스가 달라지는 볼은 표시하지 않습니다.",
       "UNDO TURN": "턴 되돌리기",
-      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "이 배틀의 마지막 턴 시작으로 돌아가 다시 고릅니다. 게임 안의 세이브는 그대로입니다."
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "이 배틀의 마지막 턴 시작으로 돌아가 다시 고릅니다. 게임 안의 세이브는 그대로입니다.",
+      "QUICK HATCH": "빠른 부화",
+      "AN EGG'S PAGE IN THE PARTY GETS HATCH: IT HATCHES ON YOUR NEXT STEP, WITH THE GAME'S OWN HATCH SCENE. RUBY, SAPPHIRE, EMERALD, FIRERED AND LEAFGREEN.": "파티에 있는 알의 페이지에 부화가 나옵니다. 다음 걸음에 게임 자체의 연출로 부화합니다. 루비, 사파이어, 에메랄드, 파이어레드, 리프그린.",
+      "Hatch on your next step": "다음 걸음에 부화",
+      "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "필드에서 게임 자체의 부화: \"어라?\", 부화 장면, 이름 짓기.",
+      "IT HATCHES ON YOUR NEXT STEP": "다음 걸음에 부화합니다",
+      "THAT ISN'T AN EGG THAT CAN HATCH": "부화할 수 있는 알이 아닙니다",
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "파티 위쪽의 알이 먼저 부화합니다"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12528,7 +12570,14 @@
       "Who moves first when both moves have the same priority (a quick move goes before). From each one's Speed and its stat changes; paralysis quarters it. Items and abilities that change Speed are not counted.": "Quem ataca primeiro quando os dois golpes têm a mesma prioridade (um golpe rápido vai antes). Pela Velocidade de cada um e suas mudanças de atributos; a paralisia a reduz a um quarto. Itens e habilidades que mudam a Velocidade não são contados.",
       "The chance this ball catches the foe now, from its HP, its condition and its catch rate, by the game's own formula. Balls whose bonus depends on the turn, the time or the place are not listed.": "A chance de esta Ball capturar o oponente agora, pelo PS, pela condição e pela taxa de captura, com a fórmula do próprio jogo. Balls cujo bônus depende do turno, da hora ou do lugar não são listadas.",
       "UNDO TURN": "DESFAZER TURNO",
-      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Volta ao início do último turno desta batalha para escolher de novo. Seu save no jogo fica como está."
+      "Back to the start of the last turn in this battle, to choose again. Your in-game save stays as it is.": "Volta ao início do último turno desta batalha para escolher de novo. Seu save no jogo fica como está.",
+      "QUICK HATCH": "CHOCAR RÁPIDO",
+      "AN EGG'S PAGE IN THE PARTY GETS HATCH: IT HATCHES ON YOUR NEXT STEP, WITH THE GAME'S OWN HATCH SCENE. RUBY, SAPPHIRE, EMERALD, FIRERED AND LEAFGREEN.": "A PÁGINA DE UM OVO NA EQUIPE GANHA CHOCAR: ELE CHOCA NO SEU PRÓXIMO PASSO, COM A CENA DO PRÓPRIO JOGO. RUBY, SAPPHIRE, EMERALD, FIRERED E LEAFGREEN.",
+      "Hatch on your next step": "Choca no seu próximo passo",
+      "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "O choque do próprio jogo, no campo: \"Hã?\", a cena e o apelido.",
+      "IT HATCHES ON YOUR NEXT STEP": "ELE CHOCA NO SEU PRÓXIMO PASSO",
+      "THAT ISN'T AN EGG THAT CAN HATCH": "ISSO NÃO É UM OVO QUE POSSA CHOCAR",
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UM OVO MAIS ACIMA NA EQUIPE CHOCA PRIMEIRO"
     }
   }
 }
