@@ -1708,15 +1708,33 @@ inline HandBox HandGeometry(const Canvas& c)
     b.btnD = (int)(56 * u); b.btnGap = (int)(30 * u);
     b.lineY = c.h - (int)(72 * u);
     b.btnY = b.lineY - (int)(26 * u) - b.btnD;
+    if (c.h > c.w)
+    {
+        // (Upright: three across, scrolling; the round buttons in a row over the foot. All Games under the tabs and their tools.)
+        b.btnD = (int)(48 * u); b.btnGap = (int)(14 * u);
+        b.lineY = c.h - (int)(28 * u); b.btnY = b.lineY - (int)(14 * u) - b.btnD;
+        b.gap = (int)(7 * u);
+        b.ts = (c.w - (int)(24 * u) - 2 * b.gap) / 3;
+        b.gx = (int)(12 * u);
+        b.top = HandAll() ? (int)(104 * u) : (int)(86 * u);
+        b.bottom = HandAll() ? c.h - (int)(16 * u) : b.btnY - (int)(30 * u);
+        return b;
+    }
+    if (PhoneLook())
+    {
+        // (A phone sideways: no hints along the foot, so the line and the buttons lower, the games larger.)
+        b.btnD = (int)(48 * u); b.btnGap = (int)(24 * u);
+        b.lineY = c.h - (int)(30 * u); b.btnY = b.lineY - (int)(14 * u) - b.btnD;
+    }
     if (HandAll())
     {
-        b.gap = (int)(6 * u); b.top = (int)(96 * u); b.bottom = b.lineY - (int)(8 * u);
+        b.gap = (int)(6 * u); b.top = (int)((PhoneLook() ? 70 : 96) * u); b.bottom = b.lineY - (int)(8 * u);
         b.ts = std::min((int)(130 * u), (c.w - (int)(50 * u) - 5 * b.gap) / 6);
         b.gx = (int)(25 * u);
     }
     else
     {
-        b.gap = (int)(7 * u); b.top = (int)(135 * u);
+        b.gap = (int)(7 * u); b.top = (int)((PhoneLook() ? 74 : 135) * u);
         b.ts = std::min((int)(184 * u), (c.w - (int)(80 * u) - 5 * b.gap) / 6);
         b.ts = std::min(b.ts, (b.btnY - (int)(36 * u) - b.top - b.gap) / 2);
         b.gx = (c.w - (6 * b.ts + 5 * b.gap)) / 2;
@@ -1764,6 +1782,20 @@ inline TilesBox TilesGeometry(const Canvas& c)
         b.btnY = tight ? b.nameY + (int)(30 * u) : b.factY + (int)(32 * u);
         b.heroY = rb + (int)(20 * u); b.heroS = std::max((int)(100 * u), std::min((int)(300 * u), b.tileY - (int)(26 * u) - b.heroY));
     }
+    else if (SpotOn())
+    {
+        // (Spotlight upright: the row under the tabs and their tools, the cover in the middle, the details and
+        // Play under it, the sections' cards two rows of three at the foot. Worked up from the foot, so a
+        // shorter phone gets a smaller cover, or none.)
+        b.coverY = (int)(112 * u); b.cover = (int)(84 * u); b.small = (int)(56 * u);
+        b.cols = 3; b.rows = 2; b.gapT = (int)(8 * u); b.tileH = (int)(72 * u);
+        b.tileY = c.h - (int)(16 * u) - 2 * b.tileH - b.gapT;
+        b.btnY = b.tileY - (int)(20 * u) - (int)(50 * u);
+        b.factY = b.btnY - (int)(24 * u); b.nameY = b.factY - (int)(36 * u); b.metaY = b.nameY - (int)(44 * u);
+        b.heroY = b.coverY + b.cover + (int)(16 * u);
+        b.heroS = std::min((int)(260 * u), b.metaY - (int)(26 * u) - b.heroY);
+        if (b.heroS < (int)(80 * u)) b.heroS = 0;
+    }
     return b;
 }
 inline bool Glassy(const Canvas& c) { Orient(c); return GlassOn() && Menu::Clean; } // (Menu::Clean, not UseClean: Japanese and Korean are drawn smooth here too, with the launcher's CJK font)
@@ -1787,6 +1819,24 @@ inline Grid Layout(const Canvas& c)
         g.tabsY = (int)(28 * u); g.tabsH = (int)(44 * u);
         g.panelX = (int)(204 * u); g.panelW = c.w - g.panelX - (int)(28 * u);
         g.top = (int)(304 * u); g.bottom = c.h - (int)(82 * u);
+        if (HandOn())
+        {
+            // The Handheld home: two rows of six square games with no names (All Games: six across, scrolling down).
+            const HandBox hb = HandGeometry(c);
+            g.top = hb.top; g.bottom = hb.bottom; g.gap = hb.gap;
+            const int cols = c.h > c.w ? 3 : 6; // (upright: three across)
+            g.cw = g.ch = g.tile = hb.ts; g.cols = cols; g.gx = hb.gx; g.panelX = hb.gx; g.panelW = cols * hb.ts + (cols - 1) * hb.gap;
+            g.colStep = g.rowStep = hb.ts + hb.gap;
+            return g;
+        }
+        if (SpotOn() && PhoneLook())
+        {
+            // (Spotlight on a phone: its row is drawn by itself; the grid only places the chosen game, as Tiles'.)
+            const TilesBox tb = TilesGeometry(c);
+            g.top = tb.coverY; g.ch = tb.cover; g.bottom = g.top + g.ch; g.cw = tb.cover; g.tile = tb.cover; g.gap = (int)(20 * u);
+            g.panelX = 0; g.panelW = c.w; g.cols = 1; g.gx = (c.w - g.cw) / 2; g.colStep = g.cw; g.rowStep = g.ch + g.gap;
+            return g;
+        }
         if (PhoneLook())
         {
             // A phone. Upright: two columns of cards under the banner; sideways: rows of smaller cards under it. Both scroll down.
@@ -1818,15 +1868,6 @@ inline Grid Layout(const Canvas& c)
             g.cw = pb.listW; g.ch = (int)(54 * u); g.tile = (int)(40 * u);
             g.panelX = pb.x; g.panelW = pb.w;
             g.cols = 1; g.gx = pb.listX; g.colStep = g.cw; g.rowStep = g.ch + g.gap;
-            return g;
-        }
-        if (HandOn())
-        {
-            // The Handheld home: two rows of six square games with no names (All Games: six across, scrolling down).
-            const HandBox hb = HandGeometry(c);
-            g.top = hb.top; g.bottom = hb.bottom; g.gap = hb.gap;
-            g.cw = g.ch = g.tile = hb.ts; g.cols = 6; g.gx = hb.gx; g.panelX = hb.gx; g.panelW = 6 * hb.ts + 5 * hb.gap;
-            g.colStep = g.rowStep = hb.ts + hb.gap;
             return g;
         }
         if (TilesOn())
@@ -2167,7 +2208,7 @@ inline GlassSpots Spots(const Canvas& c)
         // A phone: held upright no sidebar (a bar of sections along the foot); sideways a slim sidebar of icons.
         s.rowH = (int)(50 * u); s.rowGap = (int)(6 * u); s.firstRow = (int)(10 * u);
         if (phPort) { s.sideW = 0; s.tabsX = (int)(12 * u); s.tabsY = (int)(10 * u); s.tabsH = (int)(40 * u); }
-        else { s.sideW = (int)(60 * u); s.tabsX = s.sideW + (int)(14 * u); s.tabsY = (int)(8 * u); s.tabsH = (int)(44 * u); }
+        else { s.sideW = tls ? 0 : (int)(60 * u); s.tabsX = s.sideW + (int)(14 * u); s.tabsY = (int)(8 * u); s.tabsH = (int)(44 * u); } // (Spotlight and Handheld sideways: no sidebar, their sections are on the home)
     }
     // (The tabs smaller as they grow in number, to leave room for + after them and Search and Sort.)
     const int room = pnl ? pb.x + pb.w - pb.pad - (int)(280 * u) - s.tabsX : c.h > c.w ? c.w - (int)(12 * u) - s.tabsX : c.w - (int)(28 * u) - (int)((phn ? 300 : 470) * u) - s.tabsX;
@@ -2232,7 +2273,7 @@ inline GlassSpots Spots(const Canvas& c)
         s.contH = (int)(44 * u); s.contW = (int)(150 * u);
         const int ow = GW("Game Options", 18 * u, true) + (int)(36 * u);
         s.contX = (c.w - (s.contW + (int)(10 * u) + ow)) / 2; s.contY = tb.btnY;
-        if (SpotOn()) { s.contX = (int)(40 * u); s.contH = (int)(50 * u); s.contW = (int)(170 * u); } // (Spotlight: Play under the chosen game's name, on the left)
+        if (SpotOn()) { s.contX = (int)((c.h > c.w ? 16 : 40) * u); s.contH = (int)(50 * u); s.contW = (int)((c.h > c.w ? 150 : 170) * u); } // (Spotlight: Play under the chosen game's name, on the left)
         if (HandOn())
         {
             // (Handheld: a round button for each section, in a row along the foot; none on All Games.)
@@ -2257,7 +2298,7 @@ inline bool Glassy(const Canvas& c);
 inline int SideAt(const Canvas& c, int x, int y)
 {
     if (!Glassy(c)) return -1;
-    if (HandOn() && Focus().page < 0 && !HandAll())
+    if (HandOn() && Focus().page < 0 && !HandAll() && c.w > c.h)
     {
         // (Handheld: the All Games tab on the screen's right edge, beside the games.)
         const float u = GU(c);
@@ -2295,7 +2336,7 @@ inline bool ContinueAt(const Canvas& c, int x, int y)
 }
 inline bool GameOptionsAt(const Canvas& c, int x, int y)
 {
-    if (!Glassy(c) || PhoneLook() || GridOnly() || HandOn()) return false; // (a phone: the banner has Continue only)
+    if (!Glassy(c) || (PhoneLook() && !SpotOn()) || GridOnly() || HandOn()) return false; // (a phone: the banner has Continue only; Spotlight has Game Options too)
     const GlassSpots s = Spots(c);
     const float u = GU(c);
     const int ox = s.contX + s.contW + (int)(10 * u), ow = GW("Game Options", 18 * u, true) + (int)(36 * u);
@@ -2668,7 +2709,16 @@ inline void LookLoad()
 inline bool PanelOn() { LookLoad(); return Look().layout == "panel" && !PhoneLook(); }
 inline bool GridOnly() { LookLoad(); return Look().layout == "grid"; }
 inline bool PanelHome() { return PanelOn() && Focus().page < 0; }
-inline bool TilesOn() { LookLoad(); return (Look().layout == "tiles" || Look().layout == "spotlight" || Look().layout == "handheld") && !PhoneLook(); } // (Spotlight and Handheld: Tiles' ways, their own look)
+// (Spotlight and Handheld: Tiles' ways, their own look. On a phone too, upright or sideways; its pages there
+// the phone's own, full screen, as on its other layouts.)
+inline bool TilesOn()
+{
+    LookLoad();
+    const std::string& l = Look().layout;
+    if (l == "tiles") return !PhoneLook();
+    if (l == "spotlight" || l == "handheld") return !PhoneLook() || Focus().page < 0;
+    return false;
+}
 inline bool SpotOn() { return TilesOn() && Look().layout == "spotlight"; }
 inline bool HandOn() { return TilesOn() && Look().layout == "handheld"; }
 inline bool TilesHome() { return TilesOn() && Focus().page < 0; }
@@ -7927,8 +7977,9 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         SpotRects().clear();
         const int k = v.SpotOf(selected);
         if (k < 0) return;
-        const int big = tb.cover, small = tb.small, y0 = tb.coverY, gap = (int)(14 * u);
-        int x = (int)(40 * u);
+        const bool up = c.h > c.w; // (upright: narrower margins, the chosen game's name only under the cover)
+        const int big = tb.cover, small = tb.small, y0 = tb.coverY, gap = (int)((up ? 10 : 14) * u);
+        int x = (int)((up ? 16 : 40) * u);
         for (int j = std::max(0, k - 1); j < (int)v.spots.size() && x < c.w; j++)
         {
             const Game& g = games[v.spots[j].game];
@@ -7944,7 +7995,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             if (const int cl = Look().badges ? HubCloudOf(g) : 0) DrawCloud(c, x + 16 * u, y0 + sz - 14 * u, 7 * u, cl == 2 ? 0xFFF2C46Bu : 0xFFFFFFFFu);
             SpotRects().push_back({ x, y0, sz, sz, v.spots[j].game });
             x += sz + gap;
-            if (on)
+            if (on && !up)
             {
                 const std::string nm = ShortName(g);
                 const std::string st = g.comingSoon ? std::string(g.addRom ? "Add ROM" : "Coming Soon") : !g.known ? std::string("Not Playable") : std::string("Ready To Play");
@@ -7956,7 +8007,8 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         }
         // The chosen game's details.
         const Game& g = games[v.spots[k].game];
-        const int lx = (int)(40 * u), heroX = c.w - (int)(40 * u) - tb.heroS;
+        const int lx = (int)((up ? 16 : 40) * u), heroX = up ? (c.w - tb.heroS) / 2 : c.w - (int)(40 * u) - tb.heroS;
+        const int textR = up ? c.w - (int)(16 * u) : heroX - (int)(20 * u); // (where the details must stop)
         {
             // (Its console, its save and when it was played last, as small pills.)
             const std::string saveS = g.needsSetup ? std::string("Needs A One-Time Setup") : HubCloudOf(g) == 2 ? "Cloud Save: Changed On Both" : HubCloudOf(g) ? "Cloud Save" : g.hasSave ? "Save Found" : "New Game";
@@ -7971,7 +8023,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             int px = lx;
             auto pill = [&](const std::string& t, uint32_t dot) {
                 const int tw = GW(t, 13 * u, true), pw = tw + (int)((dot ? 40 : 28) * u);
-                if (px + pw > heroX - (int)(20 * u)) return;
+                if (px + pw > textR) return;
                 Glass::Round(c, px, py, pw, ph, ph * 0.5f, SettingsArt::Row, 0x3DFFFFFF, 1.0f * u);
                 int tx = px + (int)(14 * u);
                 if (dot) { Glass::Round(c, tx, py + ph / 2 - (int)(4 * u), (int)(8 * u), (int)(8 * u), 4 * u, dot); tx += (int)(14 * u); }
@@ -7988,7 +8040,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
                 {
                     // (Last Played and its day, each in the player's language.)
                     const int tw = GW("Last Played", 13 * u, false) + (int)(8 * u) + GW(last, 13 * u, true), pw = tw + (int)(28 * u);
-                    if (px + pw <= heroX - (int)(20 * u))
+                    if (px + pw <= textR)
                     {
                         Glass::Round(c, px, py, pw, ph, ph * 0.5f, SettingsArt::Row, 0x3DFFFFFF, 1.0f * u);
                         GT(c, px + (int)(14 * u), py + ph * 0.5f, "Last Played", 13 * u, hint, false);
@@ -7997,7 +8049,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
                 }
             }
         }
-        GTFit(c, lx - (int)(2 * u), (float)tb.nameY, ShortName(g), (tb.factY < 0 ? 38 : 52) * u, heroX - lx - (int)(30 * u), text, true);
+        GTFit(c, lx - (int)(2 * u), (float)tb.nameY, ShortName(g), (tb.factY < 0 || up ? 38 : 52) * u, textR - lx - (int)(10 * u), text, true);
         if (tb.factY >= 0)
         {
             // (Its trainer, how many it has caught and how long it has been played: each only when known.)
@@ -8013,12 +8065,13 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             {
                 if (i) { GT(c, fx + (int)(10 * u), (float)tb.factY, "\xC2\xB7", 17 * u, hint, true); fx += (int)(30 * u); }
                 const int w = GW(parts[i], 17 * u, false);
-                if (fx + w > heroX - (int)(20 * u)) break;
+                if (fx + w > textR) break;
                 GT(c, fx, (float)tb.factY, parts[i], 17 * u, hint, false);
                 fx += w;
             }
         }
-        // Its cover, large, on the right.
+        // Its cover, large, on the right (upright: in the middle; none when there is no room for it).
+        if (tb.heroS <= 0) return;
         Glass::Shadow(c, heroX, tb.heroY, tb.heroS, tb.heroS, 18 * u, 26 * u, 0x80);
         DrawCover(c, g, heroX, tb.heroY, tb.heroS, tb.heroS, 18 * u);
         Glass::Round(c, heroX, tb.heroY, tb.heroS, tb.heroS, 18 * u, 0, 0x3DFFFFFF, 1.0f * u);
@@ -8035,7 +8088,16 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             if (foc) { Glass::Glow(c, x, y, w, h, r, u); Glass::Round(c, x, y, w, h, r, Menu::FrostChosen, Glass::ChosenEdge(), 1.5f * u); }
             else if (cur) Glass::Surface(c, 3, x, y, w, h, r, Glass::Button());
             const uint32_t ink = cur && !foc ? Glass::ButtonInk() : text, sub = cur && !foc ? Glass::ButtonInk() : hint;
-            const int is = (int)(40 * u), ix = x + (int)(16 * u), iy = y + (int)(16 * u);
+            if (w < (int)(150 * u))
+            {
+                // (Narrow, upright: the icon over the name, as Tiles' tiles.)
+                Glass::DrawIcon(c, SideIcon(i), x + w * 0.5f, y + h * 0.36f, 12 * u, ink);
+                const std::string nm = i == SIDE_HOME ? "Library" : SideName(i);
+                GTFit(c, x + std::max((int)(6 * u), (w - GW(nm, 14 * u, true)) / 2), y + h * 0.74f, nm, 14 * u, w - (int)(12 * u), ink, true);
+                continue;
+            }
+            const bool low = h < (int)(90 * u); // (a short card, as on a phone sideways: all of it smaller)
+            const int is = low ? (int)(30 * u) : (int)(40 * u), ix = x + (int)((low ? 12 : 16) * u), iy = y + (int)((low ? 10 : 16) * u);
             Glass::Round(c, ix, iy, is, is, 10 * u, 0x1AFFFFFFu, 0x30FFFFFFu, std::max(1.0f, u));
             Glass::DrawIcon(c, SideIcon(i), ix + is * 0.5f, iy + is * 0.5f, 10 * u, ink);
             GTFit(c, ix + is + (int)(12 * u), iy + is * 0.5f, i == SIDE_HOME ? "Library" : SideName(i), 17 * u, w - is - (int)(44 * u), ink, true);
@@ -8045,7 +8107,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
 #ifdef SSR_POKEMON_HUB
             if (i == SIDE_HUB) { const CombinedDex& dex = DexNow(); int seen = 0, caught = 0; if (!dex.games.empty()) { DexCount(dex, DexRows()[0], seen, caught); line = std::to_string(caught) + " Caught In All Games"; } }
 #endif
-            GTFit(c, x + (int)(16 * u), y + h - (int)(20 * u), line, 13 * u, w - (int)(32 * u), sub, false);
+            GTFit(c, ix, y + h - (int)((low ? 13 : 20) * u), line, (low ? 11 : 13) * u, w - (ix - x) - (int)(12 * u), sub, false);
         }
     };
     // Handheld: the round buttons along the foot (the chosen one's name under it), the line under them,
@@ -8068,18 +8130,27 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
                 GT(c, x + (d - GW(nm, 15 * u, true)) / 2, y + d + 18 * u, nm, 15 * u, text, true);
             }
         }
-        // (The All Games tab: half a circle on the right edge, beside the games.)
-        const int ey = (hb.top + hb.bottom) / 2, er = (int)(40 * u);
-        Glass::Surface(c, 1, c.w - er, ey - er, 2 * er, 2 * er, (float)er, Look().col[2] == "clear" ? 0xC8464A52u : Glass::Tint(1));
-        Glass::DrawIcon(c, Glass::I_GRID, c.w - er * 0.5f, (float)ey, 9 * u, text);
-        // (The time, top right.)
+        // (The All Games tab: half a circle on the right edge, beside the games. Upright: its round button only.)
+        if (c.w > c.h)
+        {
+            const int ey = (hb.top + hb.bottom) / 2, er = (int)(40 * u);
+            Glass::Surface(c, 1, c.w - er, ey - er, 2 * er, 2 * er, (float)er, Look().col[2] == "clear" ? 0xC8464A52u : Glass::Tint(1));
+            Glass::DrawIcon(c, Glass::I_GRID, c.w - er * 0.5f, (float)ey, 9 * u, text);
+        }
+        // (The time, top right; the Poke Ball top left; on a phone the music's buttons between them.)
+        const float topY = std::min(52 * u, hb.top * 0.46f), m0 = (c.h > c.w ? 16 : 40) * u;
         {
             const std::time_t now = std::time(nullptr);
             char b[16] = "";
             if (const std::tm* tm = std::localtime(&now)) strftime(b, sizeof b, "%H:%M", tm);
-            GT(c, c.w - (int)(40 * u) - GW(b, 24 * u, true), 52 * u, b, 24 * u, text, true);
+            GT(c, c.w - (int)m0 - GW(b, 24 * u, true), topY, b, 24 * u, text, true);
         }
-        Glass::DrawIcon(c, Glass::I_POKEBALL, 64 * u, 52 * u, 16 * u, text);
+        Glass::DrawIcon(c, Glass::I_POKEBALL, m0 + 24 * u, topY, 16 * u, text);
+        if (PhoneLook() && Music().shown && !Music().idle && Look().music != "off")
+        {
+            const int bh2 = (int)(38 * u), mw2 = 3 * (int)(bh2 * 0.9f);
+            DrawMusicButtons(c, (c.w - mw2) / 2, (int)(topY - bh2 * 0.5f), mw2, bh2, u);
+        }
     };
     // Handheld: the chosen game's name in a pill over the top of its tile (the Buttons' colour or picture).
     auto drawHandName = [&](const Game& g, int x, int y) {
@@ -8175,7 +8246,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         Glass::Surface(c, 3, sp.contX, sp.contY, sp.contW, sp.contH, 12 * u, Glass::Button()); // (the Buttons: a colour or a picture)
         Glass::DrawIcon(c, Glass::I_PLAY, sp.contX + 30 * u, sp.contY + sp.contH * 0.5f, 8 * u, Glass::ButtonInk());
         GT(c, sp.contX + (int)(48 * u), sp.contY + sp.contH * 0.5f, played ? "Continue" : "Play", 18 * u, Glass::ButtonInk(), true);
-        if (PhoneLook()) return; // (a phone: Continue only; a game's menu is on its card)
+        if (PhoneLook() && !SpotOn()) return; // (a phone: Continue only; a game's menu is on its card. Spotlight has its Game Options there too.)
         const int ox = sp.contX + sp.contW + (int)(10 * u), ow = GW("Game Options", 18 * u, true) + (int)(36 * u);
         if (Focus().banner == 2)
         {
@@ -8207,7 +8278,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         const PanelBox pb = PanelGeometry(c);
         Menu::FrostBox(c, solid, pb.x, pb.y, pb.w, pb.h, 22 * u);
     }
-    else if (PhoneLook() && c.h > c.w)
+    else if (PhoneLook() && c.h > c.w && !TilesOn())
     {
         // A phone upright: one frosted bar along the foot holds the sections.
         Menu::FrostBox(c, solid, sp.navX, sp.navY, sp.navW, sp.navH, 26 * u); // (on every page: the way to the others)
@@ -8431,7 +8502,8 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         {
             drawCarousel(true); drawTiles(); drawBannerButtons();
             // NOW PLAYING: centred above the tile row, under the buttons (Handheld: on the left of the line along the foot).
-            if (HandOn() && Music().shown && !Music().idle && Look().music != "off")
+            if (PhoneLook()) { /* (a phone: Spotlight's player is in its top bar sideways; Handheld's at the top of its home) */ }
+            else if (HandOn() && Music().shown && !Music().idle && Look().music != "off")
             {
                 const HandBox hb = HandGeometry(c);
                 const int bh2 = (int)(40 * u), by2 = hb.lineY + (int)(16 * u);
@@ -8595,7 +8667,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     {
         const int k = v.SpotOf(mg);
         // (from the Game Options button the menu sits under it, so the game need not be in the list shown)
-        if (k >= 0 || ((Focus().banner == 2 || SpotOn()) && !PhoneLook()))
+        if (k >= 0 || ((Focus().banner == 2 || SpotOn()) && (!PhoneLook() || SpotOn())))
         {
             static const int icons[] = { Glass::I_PLAY, Glass::I_POKEBALL, Glass::I_SPARKLE, Glass::I_WINDOW, Glass::I_SAVE, Glass::I_LAYERS, Glass::I_BACK, Glass::I_GLOBE, Glass::I_PAD, Glass::I_SCREENS, Glass::I_SCREENS };
             const Game& g = games[mg];
@@ -8606,7 +8678,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             const int n = PopupCount(), rowH = (int)(44 * u), rg = (int)(4 * u), pad = (int)(8 * u), pw = (int)(250 * u);
             const int ph = n * rowH + (n - 1) * rg + 2 * pad;
             int px, py;
-            if ((Focus().banner == 2 || SpotOn()) && !PhoneLook())
+            if ((Focus().banner == 2 || SpotOn()) && (!PhoneLook() || SpotOn()))
             {
                 // (The Game Options button opened it: the menu sits under that button, not the card.)
                 const int ox = sp.contX + sp.contW + (int)(10 * u);
