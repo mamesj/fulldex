@@ -3213,6 +3213,41 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                         }
                     }
                 }
+                // Spotlight: a finger slid sideways along the row of games goes along them, one game for
+                // each small cover's width it passes (left: the next game), so the row follows the finger.
+                if (Launcher::Glassy(canvas) && !guide && Launcher::SpotOn() && Launcher::Focus().page < 0 && Launcher::Focus().dialog == 0 && Launcher::Focus().popup < 0)
+                {
+                    static bool spOn = false, spMoved = false;
+                    static int spX = 0, spY = 0, spLast = 0;
+                    const Launcher::TilesBox tb = Launcher::TilesGeometry(canvas);
+                    const float su = Launcher::GU(canvas);
+                    const int one = std::max(1, tb.small + (int)((canvas.h > canvas.w ? 10 : 14) * su));
+                    if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT) { spOn = my >= tb.coverY - (int)(10 * su) && my < tb.coverY + tb.cover + (int)(10 * su); spX = spLast = mx; spY = my; spMoved = false; }
+                    else if (e.type == SDL_MOUSEMOTION && spOn)
+                    {
+                        const int dx = mx - spX, dy = my - spY;
+                        if (!spMoved && std::abs(dx) > (int)(10 * su) && std::abs(dx) > std::abs(dy)) { spMoved = true; dragging = true; Launcher::Focus() = Launcher::GlassFocus{}; onSettings = onTabs = false; }
+                        if (spMoved)
+                        {
+                            while (mx - spLast <= -one) { move(2); spLast -= one; }
+                            while (mx - spLast >= one) { move(1); spLast += one; }
+                            follow = true;
+                            break;
+                        }
+                    }
+                    else if (e.type == SDL_MOUSEBUTTONUP && spOn)
+                    {
+                        spOn = false;
+                        if (spMoved)
+                        {
+                            // (A quick flick shorter than one cover still goes one game.)
+                            const int dx = mx - spX;
+                            if (std::abs(dx) < one && std::abs(dx) > (int)(32 * su)) move(dx < 0 ? 2 : 1);
+                            spMoved = false; tapPlay = -1; pressed = dragging = false;
+                            break;
+                        }
+                    }
+                }
                 // A page's detail panel upright (a phone): a finger dragged up or down scrolls what is in it.
                 if (Launcher::Glassy(canvas) && !guide && canvas.h > canvas.w && Launcher::Focus().page >= 0 && Launcher::Focus().pdY > 0 && Launcher::Focus().dMax > 0
                     && !(Launcher::Focus().page == Launcher::SIDE_LAUNCHER && Launcher::LauncherMode() == 1 && Launcher::Look().edit >= 0))
