@@ -17,10 +17,10 @@
 // HeartGold and SoulSilver (US) use it too: the decompiled game (Pokemon-PC's pokeheartgold-pc, downloaded at its
 // pin and patched) on libntr, compiled with clang and linked with ld.lld (ds\builder\tools\hgss, kit in switch-kit\hgss).
 // Platinum (US) the same way: cybervisi0n's pokeplatinum at its pin (ds\builder\tools\plat, kit in switch-kit\plat).
-// English Pokemon Black's Put On My Switch (kind 4) uses the same dialog: the native Switch program (eidos,
+// Pokemon Black's and White's Put On My Switch (kind 4) uses the same dialog: the native Switch program (eidos,
 // Project-Holon, on aletheia's decompiled code) built from the player's own ROM by the FullDex Native Builder
 // (ds\builder\tools: Python, CMake, Ninja, wasm2c, eidos and the Switch kit), with the 3DS Builder's clang, lld
-// and elf2nro, into /switch/fulldex-native-black where FullDex on the Switch finds it. The game's decompiled
+// and elf2nro, into /switch/fulldex-native-black (White: fulldex-native-white) where FullDex on the Switch finds it. The game's decompiled
 // source and the compiler packs are downloaded by the build itself (ds\builder\work\cache keeps them).
 #pragma once
 #include <shellapi.h>
@@ -36,17 +36,17 @@ inline std::string NativeFolder(const std::string& code)
 {
     // (one program per game, whatever the ROM's language: it reads its files from the ROM)
     const std::string c = code.substr(0, 3);
-    return c == "IPK" ? "fulldex-native-heartgold" : c == "IPG" ? "fulldex-native-soulsilver" : c == "CPU" ? "fulldex-native-platinum" : "fulldex-native-black";
+    return c == "IPK" ? "fulldex-native-heartgold" : c == "IPG" ? "fulldex-native-soulsilver" : c == "CPU" ? "fulldex-native-platinum" : c == "IRA" ? "fulldex-native-white" : "fulldex-native-black";
 }
 // (HeartGold / SoulSilver: the decompiled game (Pokemon-PC's pokeheartgold-pc, downloaded at its pin) on libntr,
-// built by hgss\hgss_build.py; Black: eidos on aletheia, by eidos\fulldex\native_build.py)
+// built by hgss\hgss_build.py; Black and White: eidos on aletheia, by eidos\fulldex\native_build.py)
 inline bool NativeIsHgss(const std::string& code) { return !code.compare(0, 3, "IPK") || !code.compare(0, 3, "IPG"); }
 // (Platinum: cybervisi0n's pokeplatinum on libntr, built by plat\plat_build.py)
 inline bool NativeIsPlat(const std::string& code) { return !code.compare(0, 3, "CPU"); }
 
 inline const char* kNativeSwitchBat =
     "@echo off\r\n"
-    "rem Written by FullDex (Put On My Switch): the native Switch program of Pokemon Black, from the player's ROM.\r\n"
+    "rem Written by FullDex (Put On My Switch): the native Switch program of Pokemon Black or White, from the player's ROM.\r\n"
     "setlocal\r\n"
     "cd /d \"%FD_NTOOLS%\" || (echo error: tools & exit /b 1)\r\n"
     "if not exist \"%FD_TOOLS%\\bin\\clang.exe\" (echo error: tools & exit /b 1)\r\n"
@@ -463,7 +463,7 @@ struct SetupJob
     std::atomic<bool> running { false };
     bool open = false;   // the dialog shown (Keep Using FullDex hides it while it works)
     bool told = true;    // the one note at its end given
-    int kind = 0;        // 1 Switch, 2 phone, 3 iPhone, 4 Switch (the native program: English Black, HeartGold, SoulSilver)
+    int kind = 0;        // 1 Switch, 2 phone, 3 iPhone, 4 Switch (the native program: Black, White, HeartGold, SoulSilver, Platinum)
     int screen = 0;      // 0 where it goes, 1 working, 2 done, 3 failed, 4 the Switch's how-to (no PC here)
     int step = 0;        // 0 tools, 1 build, 2 shaders (kind 4: the Switch program), 3 copy
     bool needTools = false, toFolder = false, dumpCopied = false;
@@ -782,7 +782,7 @@ inline void SetupStart(const std::string& drive, bool toFolder)
                 else if (l.rfind("error: ", 0) == 0)
                 {
                     const std::string e = l.substr(7);
-                    fail(e.rfind("this ROM", 0) == 0 || e.rfind("no ROM", 0) == 0 ? (kind == 4 && (NativeIsHgss(code) || NativeIsPlat(code))
+                    fail(e.rfind("this ROM", 0) == 0 || e.rfind("no ROM", 0) == 0 ? (kind == 4
                              ? "This ROM can't be used: it needs a clean, unmodified dump of " + name + "."
                              : "This ROM can't be used: it needs a clean dump of " + name + " in English.")
                          : e == "noipa" ? "Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again."

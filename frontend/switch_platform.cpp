@@ -1621,8 +1621,11 @@ static std::string NativeDsProgram(const Launcher::Game& g)
         { "IPGE", "sdmc:/switch/fulldex-native-soulsilver/fulldex-native-soulsilver.nro", { 0x91f66e58cc459dfaull }, true },
         // Black: eidos (Project-Holon, MIT) on aletheia's decompiled code, with FullDex's hand-off.
         // Black (English, IRBO): the native program is English Black's code (eidos on aletheia); eidos plays the
-        // French, German, Italian and Spanish cartridges laid out as English Black's. White keeps the DS core.
+        // French, German, Italian and Spanish cartridges laid out as English Black's.
         { "IRBO", "sdmc:/switch/fulldex-native-black/fulldex-native-black.nro", { 0x4277fdeb1e4b5b4bull }, true },
+        // White (English, IRAO): the same program, built from the player's White in its own folder; eidos plays it
+        // as White by its game code (sdk/langmap.c), its other languages through aletheia's white maps.
+        { "IRAO", "sdmc:/switch/fulldex-native-white/fulldex-native-white.nro", { 0x9c42252467ff2ec7ull }, true },
     };
     for (const Native& n : natives)
     {
