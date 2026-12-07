@@ -2716,8 +2716,10 @@ inline void Menu::DrawSlotGrid(Canvas& c, int x0, int w0, int top, int bottom, f
             Glass::Round(c, ix, iy, iw, ih, 8 * k, empty ? 0x08FFFFFF : 0x400A111C);
             Glass::DrawIcon(c, empty ? Glass::I_SAVE : Glass::I_PLAY, ix + iw * 0.5f, iy + ih * 0.5f, 13 * k, empty ? GlassHint : GlassText);
         }
-        T(c, cx + K(14), cy + imgH + K(26), it.label, K(17), empty && !sel ? GlassHint : GlassText, true);
-        T(c, cx + K(14), cy + imgH + K(48), empty ? std::string("Empty") : it.value, K(14), GlassHint);
+        // (Japanese, Korean and Chinese letters stand taller: the two lines further apart, or they overlap.)
+        const bool tallText = UiLang::IsTall(UiLang::lang);
+        T(c, cx + K(14), cy + imgH + K(tallText ? 22 : 26), it.label, K(17), empty && !sel ? GlassHint : GlassText, true);
+        T(c, cx + K(14), cy + imgH + K(tallText ? 53 : 48), empty ? std::string("Empty") : it.value, K(14), GlassHint);
         slotRects.push_back({ cx, cy, cw, ch, i });
         if (!sel && !nearSel && kx1 > kx0 && ky1 > ky0)
         {
