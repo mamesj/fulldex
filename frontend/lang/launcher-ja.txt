@@ -421,6 +421,7 @@ Favourite	お気に入り
 Rename	名前を変更
 Manage Saves	セーブを管理
 Add To Home	ホームに追加
+Remove From Home	ホームから削除
 Add To Phone Home Screen	スマホのホーム画面に追加
 Remove Game	ゲームを外す
 Choose a theme	テーマを選ぶ

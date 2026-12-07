@@ -418,6 +418,7 @@ Favourite	Favorito
 Rename	Renomear
 Manage Saves	Gerenciar saves
 Add To Home	Adicionar ao Início
+Remove From Home	Remover do Início
 Add To Phone Home Screen	Adicionar à tela inicial do celular
 Remove Game	Remover jogo
 Choose a theme	Escolha um tema

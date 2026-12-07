@@ -421,6 +421,7 @@ Favourite	Favorito
 Rename	Renombrar
 Manage Saves	Gestionar partidas
 Add To Home	Añadir al inicio
+Remove From Home	Quitar del inicio
 Add To Phone Home Screen	Añadir a la pantalla de inicio del teléfono
 Remove Game	Quitar juego
 Choose a theme	Elige un tema

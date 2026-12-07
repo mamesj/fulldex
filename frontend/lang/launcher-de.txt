@@ -421,6 +421,7 @@ Favourite	Favorit
 Rename	Umbenennen
 Manage Saves	Spielstände verwalten
 Add To Home	Zu Start hinzufügen
+Remove From Home	Von Start entfernen
 Add To Phone Home Screen	Zum Startbildschirm des Handys hinzufügen
 Remove Game	Spiel entfernen
 Choose a theme	Design wählen

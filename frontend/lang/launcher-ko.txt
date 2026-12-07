@@ -421,6 +421,7 @@ Favourite	즐겨찾기
 Rename	이름 변경
 Manage Saves	세이브 관리
 Add To Home	홈에 추가
+Remove From Home	홈에서 제거
 Add To Phone Home Screen	휴대폰 홈 화면에 추가
 Remove Game	게임 제거
 Choose a theme	테마를 고르세요

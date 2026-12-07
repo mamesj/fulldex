@@ -421,6 +421,7 @@ Favourite	Preferito
 Rename	Rinomina
 Manage Saves	Gestisci salvataggi
 Add To Home	Aggiungi alla Home
+Remove From Home	Rimuovi dalla Home
 Add To Phone Home Screen	Aggiungi alla schermata Home del telefono
 Remove Game	Rimuovi gioco
 Choose a theme	Scegli un tema
