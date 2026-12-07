@@ -1082,8 +1082,9 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                     }
                 }
                 if (down & HidNpadButton_Plus) quitList = true;
-                else if (bDown && F.side < 0 && !F.banner && !onTabs) Launcher::OpenQuitAsk(); // (B: asked first)
-                if (bDown && (F.side >= 0 || F.banner || onTabs)) { F.side = -1; F.banner = 0; onTabs = false; intoGames(); }
+                else if (bDown && F.side < 0 && !F.banner && !onTabs) { if (!Launcher::PageBack()) Launcher::OpenQuitAsk(); } // (B: Handheld's All Games back to the twelve; else asked first)
+                if (bDown && onTabs && Launcher::HandOn() && Launcher::HandAll()) { Launcher::PageBack(); onTabs = false; F.onSort = false; } // (Handheld: B on All Games' tabs, back to the twelve)
+                else if (bDown && (F.side >= 0 || F.banner || onTabs)) { F.side = -1; F.banner = 0; onTabs = false; intoGames(); }
                 }
             }
             {
@@ -1258,12 +1259,18 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                 if (!want.empty() && want != Launcher::BackdropRom() && (Launcher::BackdropRom().empty() || armTicksToNs(now - bgSince) > 400000000ULL))
                     Launcher::BackdropRom() = want;
             }
+            // (Handheld: All Games just opened shows the All tab; its twelve have no tabs to be on.)
+            if (Launcher::HandOn() && Launcher::Focus().page < 0)
+            {
+                if (Launcher::HandOpened()) { Launcher::HandOpened() = false; tab = Launcher::TAB_ALL; scroll = 0; onTabs = false; const Launcher::View hv = view(); if (hv.SpotOf(selected) < 0) selected = Launcher::FirstIn(hv); }
+                if (!Launcher::HandAll() && onTabs) { onTabs = false; Launcher::Focus().onSort = false; const Launcher::View hv = view(); if (hv.SpotOf(selected) < 0 && Launcher::FirstIn(hv) >= 0) selected = Launcher::FirstIn(hv); }
+            }
             auto keyNow = [&]() { const Launcher::GlassFocus& F = Launcher::Focus();
                                   return std::to_string(F.side) + "," + std::to_string(F.banner) + "," + std::to_string(F.popup) + "," + std::to_string(F.dialog) + ","
                                          + std::to_string(F.drow) + "," + std::to_string(F.page) + "," + std::to_string(F.prow) + "," + std::to_string(F.upState) + F.upText + "," + std::to_string(F.nScroll) + "," + std::to_string(F.onSort) + std::to_string(F.tool) + Launcher::SortKey() + Launcher::SearchText() + Launcher::TabsSig() + "," + std::to_string(F.pact) + "," + Launcher::HubSig() + "," + std::to_string(Launcher::RomList().size()) + ","
                                          + std::to_string(std::count_if(Launcher::RomList().begin(), Launcher::RomList().end(), [](const Launcher::Game& g) { return g.hidden; })) + "," + F.text + "," + std::to_string(kb.selected) + std::to_string(kbLayer) + "," + std::to_string(games.size()) + "/"
                                          + Launcher::BackdropRom() + "/" + std::to_string(tab) + "/" + std::to_string(selected) + "/" + std::to_string(scroll) + "/" + note + "/"
-                                         + std::to_string(onTabs) + std::to_string(onSettings); };
+                                         + std::to_string(onTabs) + std::to_string(onSettings) + "/h" + std::to_string(Launcher::HandAll()); };
             bool overlay = false;
 #ifdef SSR_UPDATER
             overlay = updateMenu.open;

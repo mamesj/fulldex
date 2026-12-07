@@ -1701,6 +1701,7 @@ struct TilesBox { int coverY, cover, nameY, metaY, btnY, tileY, tileH; int cols 
 // Handheld: two rows of six square games (All Games: six across, scrolling), round buttons over a line along the foot.
 struct HandBox { int ts, gap, gx, top, bottom, btnY, btnD, btnGap, lineY; };
 inline bool& HandAll() { static bool a = false; return a; } // (Handheld: All Games shown in place of the twelve played last)
+inline bool& HandOpened() { static bool o = false; return o; } // (All Games just opened: the platform's own code shows the All tab)
 inline HandBox HandGeometry(const Canvas& c)
 {
     const float u = GU(c);
@@ -1728,14 +1729,16 @@ inline HandBox HandGeometry(const Canvas& c)
     }
     if (HandAll())
     {
-        b.gap = (int)(6 * u); b.top = (int)((PhoneLook() ? 70 : 96) * u); b.bottom = b.lineY - (int)(8 * u);
-        b.ts = std::min((int)(130 * u), (c.w - (int)(50 * u) - 5 * b.gap) / 6);
+        // (A phone sideways and the Switch: the units larger, so the tiles smaller in them, leaving the right of the
+        // screen clear as the Switch's own library does; the top row low enough for its name over it.)
+        b.gap = (int)(6 * u); b.top = (int)((PhoneLook() ? 92 : 96) * u); b.bottom = b.lineY - (int)(8 * u);
+        b.ts = std::min((int)((PhoneLook() ? 100 : 130) * u), (c.w - (int)(50 * u) - 5 * b.gap) / 6);
         b.gx = (int)(25 * u);
     }
     else
     {
         b.gap = (int)(7 * u); b.top = (int)((PhoneLook() ? 74 : 135) * u);
-        b.ts = std::min((int)(184 * u), (c.w - (int)(80 * u) - 5 * b.gap) / 6);
+        b.ts = std::min((int)(184 * u), (c.w - (int)(130 * u) - 5 * b.gap) / 6); // (clear of the All Games tab on the right edge)
         b.ts = std::min(b.ts, (b.btnY - (int)(36 * u) - b.top - b.gap) / 2);
         b.gx = (c.w - (6 * b.ts + 5 * b.gap)) / 2;
         b.bottom = b.top + 2 * b.ts + b.gap;
@@ -2084,7 +2087,7 @@ inline int HandStep(const View& v, int& selected, int dir)
     const int to = v.spots.empty() ? -1 : Step(v, selected, dir);
     if (dir == 3 && to < 0) return HandAll() ? 1 : 0;
     if (dir == 4 && (to < 0 || to == selected)) return HandAll() ? 0 : 2;
-    if (dir == 2 && to == selected && !HandAll()) { HandAll() = true; return 0; }
+    if (dir == 2 && to == selected && !HandAll()) { HandAll() = true; HandOpened() = true; return 0; }
     if (to >= 0) selected = to;
     return 0;
 }
@@ -5562,7 +5565,7 @@ inline bool PageBack()
 inline bool OpenSide(int side)
 {
     GlassFocus& F = Focus();
-    if (side == SIDE_HOME) { if (HandOn() && F.page < 0) HandAll() = !HandAll(); F.page = -1; F.side = -1; return true; } // (Handheld: All Games, or back to the twelve)
+    if (side == SIDE_HOME) { if (HandOn() && F.page < 0) { HandAll() = !HandAll(); HandOpened() = HandAll(); } F.page = -1; F.side = -1; return true; } // (Handheld: All Games, or back to the twelve)
     if (side == SIDE_HUB) { HubMode() = 0; Mover().open = false; Hub().version++; }
     if (side == SIDE_LAUNCHER) { LauncherMode() = 0; Look().edit = -1; ThemesRefresh(); Themes().msg.clear(); Hub().version++; }
     if (PageRows(side) > 0) { F.page = side; F.prow = 0; F.side = -1; F.nScroll = 0; F.pact = -1; F.rScroll = 0; return true; }
