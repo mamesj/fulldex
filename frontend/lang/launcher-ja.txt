@@ -865,3 +865,27 @@ Finding a cover on SteamGridDB	SteamGridDBでカバーを検索中
 Loading the Theme Gallery	テーマギャラリーを読み込み中
 Today, {}	今日 {}
 Yesterday, {}	昨日 {}
+To add an HD texture pack, drag its folder or zip file onto this window.	HDテクスチャパックを追加するには、そのフォルダーかzipファイルをこのウィンドウにドラッグしてください。
+Remove The Texture Packs	テクスチャパックを外す
+HD texture pack {}: checking it	HDテクスチャパック {}：確認中
+HD texture pack {}: no pictures in it	HDテクスチャパック {}：画像がありません
+HD texture pack {}: {#} pictures	HDテクスチャパック {}：画像{}枚
+Adding the HD texture packs	HDテクスチャパックを追加中
+Also added the HD texture packs: {#} pictures.	HDテクスチャパックも追加しました：画像{}枚。
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	フォルダー {}-hd-textures も横にコピーしてください：ゲームはそこでHDテクスチャを見つけます。
+Couldn't add the HD texture pack. Is there room for it?	HDテクスチャパックを追加できませんでした。空き容量は足りていますか？
+Preparing {}	{}を準備中
+Couldn't Prepare {}	{}を準備できませんでした
+{} Is Ready	{}の準備ができました
+The one-time setup is done. The game is starting.	一度だけの準備が終わりました。ゲームを起動しています。
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	ゲームを最高速度で動かすための一度だけの準備です。終わると自動で始まります。
+Copying the dump	ダンプをコピー中
+Unpacking the compiler	コンパイラーを展開中
+Getting ready	準備中
+Translating the game's code	ゲームのコードを変換中
+Building the game's code	ゲームのコードをビルド中
+Finishing	仕上げ中
+Working out the time left	残り時間を計算中
+About {#} hours left	残り約{}時間
+{#} of {#} files	{}/{}ファイル
+Elapsed {}	経過時間：{}

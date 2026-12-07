@@ -865,3 +865,27 @@ Finding a cover on SteamGridDB	正在 SteamGridDB 上查找封面
 Loading the Theme Gallery	正在加载主题画廊
 Today, {}	今天 {}
 Yesterday, {}	昨天 {}
+To add an HD texture pack, drag its folder or zip file onto this window.	要添加高清材质包，请把它的文件夹或 zip 文件拖到这个窗口上。
+Remove The Texture Packs	移除材质包
+HD texture pack {}: checking it	高清材质包 {}：正在检查
+HD texture pack {}: no pictures in it	高清材质包 {}：里面没有图片
+HD texture pack {}: {#} pictures	高清材质包 {}：{} 张图片
+Adding the HD texture packs	正在添加高清材质包
+Also added the HD texture packs: {#} pictures.	还添加了高清材质包：{} 张图片。
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	把文件夹 {}-hd-textures 复制到它旁边：游戏会在那里找到它的高清材质。
+Couldn't add the HD texture pack. Is there room for it?	无法添加高清材质包。空间够吗？
+Preparing {}	正在准备 {}
+Couldn't Prepare {}	无法准备 {}
+{} Is Ready	{} 已就绪
+The one-time setup is done. The game is starting.	一次性设置已完成。游戏正在启动。
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	一次性设置，让游戏全速运行。完成后会自动启动。
+Copying the dump	正在复制游戏数据
+Unpacking the compiler	正在解压编译器
+Getting ready	正在做准备
+Translating the game's code	正在转换游戏代码
+Building the game's code	正在编译游戏代码
+Finishing	即将完成
+Working out the time left	正在计算剩余时间
+About {#} hours left	大约还剩 {} 小时
+{#} of {#} files	{} / {} 个文件
+Elapsed {}	已用时间 {}

@@ -865,3 +865,27 @@ Finding a cover on SteamGridDB	Ricerca di una copertina su SteamGridDB
 Loading the Theme Gallery	Caricamento della galleria dei temi
 Today, {}	Oggi, {}
 Yesterday, {}	Ieri, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Per aggiungere un pacchetto di texture HD, trascina la sua cartella o il suo file zip su questa finestra.
+Remove The Texture Packs	Rimuovi i pacchetti di texture
+HD texture pack {}: checking it	Pacchetto di texture HD {}: controllo in corso
+HD texture pack {}: no pictures in it	Pacchetto di texture HD {}: nessuna immagine
+HD texture pack {}: {#} pictures	Pacchetto di texture HD {}: {} immagini
+Adding the HD texture packs	Aggiunta dei pacchetti di texture HD
+Also added the HD texture packs: {#} pictures.	Aggiunti anche i pacchetti di texture HD: {} immagini.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Copia anche la cartella {}-hd-textures accanto: il gioco ci trova le sue texture HD.
+Couldn't add the HD texture pack. Is there room for it?	Impossibile aggiungere il pacchetto di texture HD. C'è abbastanza spazio?
+Preparing {}	Preparazione di {}
+Couldn't Prepare {}	Impossibile preparare {}
+{} Is Ready	{} è pronto
+The one-time setup is done. The game is starting.	La preparazione una tantum è finita. Il gioco si sta avviando.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Una preparazione una tantum perché il gioco giri a piena velocità. Parte da solo quando è finita.
+Copying the dump	Copia del dump
+Unpacking the compiler	Estrazione del compilatore
+Getting ready	Preparazione
+Translating the game's code	Traduzione del codice del gioco
+Building the game's code	Compilazione del codice del gioco
+Finishing	Completamento
+Working out the time left	Calcolo del tempo rimanente
+About {#} hours left	Circa {} ore rimanenti
+{#} of {#} files	{} di {} file
+Elapsed {}	Tempo trascorso: {}

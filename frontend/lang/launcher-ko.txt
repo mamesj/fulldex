@@ -865,3 +865,27 @@ Finding a cover on SteamGridDB	SteamGridDB에서 표지를 찾는 중
 Loading the Theme Gallery	테마 갤러리를 불러오는 중
 Today, {}	오늘 {}
 Yesterday, {}	어제 {}
+To add an HD texture pack, drag its folder or zip file onto this window.	HD 텍스처 팩을 추가하려면 그 폴더나 zip 파일을 이 창으로 끌어다 놓으세요.
+Remove The Texture Packs	텍스처 팩 제거
+HD texture pack {}: checking it	HD 텍스처 팩 {}: 확인 중
+HD texture pack {}: no pictures in it	HD 텍스처 팩 {}: 그림이 없음
+HD texture pack {}: {#} pictures	HD 텍스처 팩 {}: 그림 {}개
+Adding the HD texture packs	HD 텍스처 팩 추가 중
+Also added the HD texture packs: {#} pictures.	HD 텍스처 팩도 추가했습니다: 그림 {}개.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	{}-hd-textures 폴더도 옆에 복사하세요: 게임이 거기서 HD 텍스처를 찾습니다.
+Couldn't add the HD texture pack. Is there room for it?	HD 텍스처 팩을 추가하지 못했습니다. 공간이 충분한가요?
+Preparing {}	{} 준비 중
+Couldn't Prepare {}	{}을(를) 준비하지 못했습니다
+{} Is Ready	{} 준비 완료
+The one-time setup is done. The game is starting.	한 번만 하는 준비가 끝났습니다. 게임을 시작합니다.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	게임이 최고 속도로 실행되도록 한 번만 하는 준비입니다. 끝나면 저절로 시작됩니다.
+Copying the dump	덤프 복사 중
+Unpacking the compiler	컴파일러 압축 해제 중
+Getting ready	준비 중
+Translating the game's code	게임 코드 변환 중
+Building the game's code	게임 코드 빌드 중
+Finishing	마무리 중
+Working out the time left	남은 시간 계산 중
+About {#} hours left	약 {}시간 남음
+{#} of {#} files	파일 {}/{}개
+Elapsed {}	경과 시간: {}

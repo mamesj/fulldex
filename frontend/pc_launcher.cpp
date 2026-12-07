@@ -3011,6 +3011,11 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 // or the Finder (Mac). Copied in, then the list looks again.
                 if (e.drop.file)
                 {
+#if defined(SSR_N3DS_PC) && defined(_WIN32)
+                    // (an HD texture pack, a folder or a zip, for the 3DS game being put on a Switch or a
+                    // phone: Put On My Switch's dialog takes it, n3ds_texpacks.h)
+                    if (Launcher::Focus().dialog == 21 && N3ds::SetupDrop(e.drop.file)) { SDL_free(e.drop.file); break; }
+#endif
                     if (!ImportFile(fo, e.drop.file)) note = "FILE NOT IMPORTED";
                     SDL_free(e.drop.file);
                     lastScan = 0;
@@ -3991,6 +3996,22 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
 #endif
 #ifdef SSR_N3DS_PC
             n3dsPrep = N3ds::Peek();
+            // (Test: SSR_PREP_PREVIEW=name|step|done|total|elapsed|counting|run, ready or failed[|error]: the preparing card
+            // as it would be then, for pictures of it.)
+            if (const char* pv = getenv("SSR_PREP_PREVIEW"))
+            {
+                std::vector<std::string> f;
+                for (std::string all = pv, part; ; ) { const size_t b = all.find('|'); f.push_back(all.substr(0, b)); if (b == std::string::npos) break; all = all.substr(b + 1); }
+                if (f.size() >= 7)
+                {
+                    n3dsPrep = N3ds::StatusInfo();
+                    n3dsPrep.active = true; n3dsPrep.name = f[0]; n3dsPrep.step = f[1];
+                    n3dsPrep.done = atoi(f[2].c_str()); n3dsPrep.total = atoi(f[3].c_str());
+                    n3dsPrep.elapsed = atoll(f[4].c_str()); n3dsPrep.counting = atoll(f[5].c_str());
+                    n3dsPrep.finished = f[6] != "run"; n3dsPrep.failed = f[6] == "failed"; n3dsPrep.running = f[6] == "run";
+                    if (f.size() > 7) n3dsPrep.error = f[7];
+                }
+            }
             if (n3dsPrep.active)
                 for (Launcher::Game& g : games) if (g.platform == Launcher::N3DS && !g.built) g.built = N3ds::Prepared(g);
 #elif defined(__ANDROID__)
@@ -4126,83 +4147,113 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             }
         }
 #ifdef SSR_N3DS_PC
-        // (The 3DS first-launch preparation: a card with the step, a bar, the time and the end.
-        // The list stays behind it; the game starts by itself once the setup is ready.)
+        // (The 3DS first-launch preparation: a glass card like the 3DS setup's dialog, sized in design pixels (GU) so
+        // it looks the same in any window: the steps, what it is doing, a bar with how many files and the time left
+        // (from how fast it has gone so far, not a fixed guess). The list stays behind it; the game starts by itself.)
         if (n3dsPrep.active)
         {
-            const int s = std::max(1, std::min(canvas.w, canvas.h) / 240);
-            std::string name = Launcher::TitleCase(n3dsPrep.name);
-            for (char& ch : name) ch = (char)toupper((unsigned char)ch);
-            const int cw = std::min(canvas.w - 80, 900), ch = std::min(canvas.h - 80, 360);
-            const int cx = (canvas.w - cw) / 2, cy = (canvas.h - ch) / 2, pad = 34;
-            canvas.Fill(0, 0, canvas.w, canvas.h, 0xB4000000);
-            Glass::Round(canvas, cx, cy, cw, ch, 20, 0xE6101418, 0x66FFFFFF, 2);
-            const uint32_t ink = Menu::GlassText, dim = Menu::GlassHint;
-            auto centre = [&](int y, const std::string& text, int scale, uint32_t col) {
-                Launcher::ModernText(canvas, cx + (cw - Canvas::TextWidth(text.c_str(), scale)) / 2, y, text, scale, col);
+            using Launcher::GT; using Launcher::GW;
+            const float u = Launcher::GU(canvas);
+            const uint32_t text = 0xFFF2F5F9u, hint = 0xB3DCE3EDu, green = 0xE69BE8BBu, red = 0xFFF2A08Au;
+            const std::string name = Launcher::TitleCase(n3dsPrep.name);
+            const int pw = std::min((int)(560 * u), canvas.w - (int)(24 * u)), pad = (int)(24 * u);
+            const int x0 = (canvas.w - pw) / 2 + pad, w0 = pw - 2 * pad;
+            auto wrap = [&](const std::string& msg0) {
+                const std::string msg = LauncherText::Tr(msg0);
+                std::vector<std::string> out;
+                std::string line, word;
+                auto flush = [&]() {
+                    if (word.empty()) return;
+                    const std::string t = line.empty() ? word : line + " " + word;
+                    if (!line.empty() && GW(t, 15 * u, false) > w0) { out.push_back(line); line = word; } else line = t;
+                    word.clear();
+                };
+                for (char ch : msg) { if (ch == ' ') flush(); else word += ch; }
+                flush();
+                if (!line.empty()) out.push_back(line);
+                return out;
             };
-            auto fit = [&](const std::string& text, int want) {
-                int scale = want;
-                while (scale > 1 && Canvas::TextWidth(text.c_str(), scale) > cw - 2 * pad) scale--;
-                return scale;
+            auto clock = [](long long sec) {
+                char t[32];
+                if (sec >= 3600) snprintf(t, sizeof t, "%lld:%02lld:%02lld", sec / 3600, sec / 60 % 60, sec % 60);
+                else snprintf(t, sizeof t, "%lld:%02lld", sec / 60, sec % 60);
+                return std::string(t);
             };
-            int y = cy + 40;
-            if (n3dsPrep.failed)
+            std::string title, msg;
+            uint32_t titleInk = text;
+            if (n3dsPrep.failed) { title = "Couldn't Prepare " + name; msg = n3dsPrep.error; titleInk = red; }
+            else if (n3dsPrep.finished) { title = name + " Is Ready"; msg = "The one-time setup is done. The game is starting."; }
+            else { title = "Preparing " + name; msg = "A one-time setup so the game runs at full speed. It starts by itself when it is done."; }
+            const std::vector<std::string> lines = wrap(msg);
+            // (the steps, the one under way from the preparation's own step)
+            const std::string& st = n3dsPrep.step;
+            const int now = st == "TRANSLATING THE GAME'S CODE" ? 1 : st == "BUILDING THE GAME'S CODE" ? 2
+                          : st == "FINDING THE SHADERS" || st == "PREPARING THE SHADERS" ? 3 : st == "FINISHING" ? 4 : 0;
+            const std::vector<std::string> steps = { st == "COPYING THE DUMP" ? "Copying the dump" : st == "UNPACKING THE COMPILER" ? "Unpacking the compiler" : "Getting ready",
+                                                     "Translating the game's code", "Building the game's code", "Making the shaders", "Finishing" };
+            const bool working = !n3dsPrep.failed && !n3dsPrep.finished;
+            const int listH = working ? (int)steps.size() * (int)(32 * u) + (int)(54 * u) : 0, rowH = (int)(48 * u);
+            const int ph = pad + (int)(36 * u) + (int)lines.size() * (int)(22 * u) + (int)(16 * u) + listH + (n3dsPrep.failed ? rowH : (int)(22 * u)) + pad;
+            const int px = x0 - pad, py = (canvas.h - ph) / 2;
+            Glass::Round(canvas, 0, 0, canvas.w, canvas.h, 0, 0xB3000000u);
+            Glass::Round(canvas, px, py, pw, ph, 20 * u, 0xFF161B22u, 0x33FFFFFFu, 1.0f * u);
+            int y = py + pad;
+            if (n3dsPrep.finished && !n3dsPrep.failed)
             {
-                { const std::string t = UiLang::F("COULDN'T PREPARE {0}", { name }); centre(y, t, fit(t, s + 2), 0xFFF2A08A); }
-                y += 42;
-                std::vector<std::string> lines;
-                std::string line;
-                for (size_t i = 0; i < n3dsPrep.error.size();)
+                const int d = (int)(18 * u);
+                Glass::Round(canvas, x0, (int)(y + 14 * u - d * 0.5f), d, d, d * 0.5f, green);
+                GT(canvas, x0 + d + (int)(12 * u), y + 14 * u, title, 22 * u, titleInk, true);
+            }
+            else GT(canvas, x0, y + 14 * u, title, 22 * u, titleInk, true);
+            y += (int)(36 * u);
+            for (const std::string& l : lines) { GT(canvas, x0, y + 10 * u, l, 15 * u, hint, false); y += (int)(22 * u); }
+            y += (int)(16 * u);
+            if (working)
+            {
+                for (int i = 0; i < (int)steps.size(); i++)
                 {
-                    size_t j = n3dsPrep.error.find(' ', i);
-                    if (j == std::string::npos) j = n3dsPrep.error.size();
-                    const std::string word = n3dsPrep.error.substr(i, j - i);
-                    const std::string tried = line.empty() ? word : line + " " + word;
-                    if (!line.empty() && Canvas::TextWidth(tried.c_str(), s) > cw - 2 * pad) { lines.push_back(line); line = word; }
-                    else line = tried;
-                    i = j + 1;
+                    const int d = (int)(18 * u), state = i < now ? 2 : i == now ? 1 : 0;
+                    const float cy = y + 15 * u;
+                    if (state == 2) Glass::Round(canvas, x0 + 2, (int)(cy - d * 0.5f), d, d, d * 0.5f, green);
+                    else Glass::Round(canvas, x0 + 2, (int)(cy - d * 0.5f), d, d, d * 0.5f, state == 1 ? 0x33FFFFFFu : 0, state == 1 ? 0xF2FFFFFFu : 0x40FFFFFFu, (state == 1 ? 2.5f : 1.5f) * u);
+                    GT(canvas, x0 + d + (int)(14 * u), cy, steps[i], 15 * u, state == 1 ? text : hint, state == 1);
+                    y += (int)(32 * u);
                 }
-                if (!line.empty()) lines.push_back(line);
-                for (const std::string& l : lines) { centre(y, l, s, ink); y += 26; }
-                centre(cy + ch - 40, "A: CONTINUE", s + 1, ink);
-            }
-            else if (n3dsPrep.finished)
-            {
-                centre(y, "READY", s + 3, 0xFF8BE28B);
-                y += 52;
-                { const std::string t = UiLang::F("{0} IS STARTING", { name }); centre(y, t, fit(t, s + 1), ink); }
-                centre(cy + ch - 40, "THE FIRST-LAUNCH SETUP IS DONE", s, dim);
-            }
-            else
-            {
-                { const std::string t = UiLang::F("PREPARING {0}", { name }); centre(y, t, fit(t, s + 2), ink); }
-                y += 42;
-                centre(y, "FIRST LAUNCH  \xC2\xB7  ONE-TIME SETUP, 5 TO 15 MINUTES", fit("FIRST LAUNCH  \xC2\xB7  ONE-TIME SETUP, 5 TO 15 MINUTES", s), dim);
-                y += 34;
-                centre(y, UiLang::Tr(n3dsPrep.step), fit(UiLang::Tr(n3dsPrep.step), s + 1), ink);
-                y += 30;
-                const int bw = cw - 2 * pad, bh = std::max(6, 3 * s), bx = cx + pad, by = y;
-                canvas.Fill(bx, by, bw, bh, 0x40FFFFFF);
+                // (the bar: the files built so far of all of them; no count yet, a piece moving along it)
+                const int bh = std::max(4, (int)(8 * u));
+                y += (int)(6 * u);
+                Glass::Round(canvas, x0, y, w0, bh, bh * 0.5f, 0x1FFFFFFFu);
                 if (n3dsPrep.total > 0)
-                    canvas.Fill(bx, by, std::clamp(n3dsPrep.done * bw / n3dsPrep.total, 0, bw), bh, 0xFF8AB4F8);
+                    Glass::Round(canvas, x0, y, std::max(bh, (int)((long long)w0 * std::clamp(n3dsPrep.done, 0, n3dsPrep.total) / n3dsPrep.total)), bh, bh * 0.5f, 0xF2F2F5F9u);
                 else
                 {
-                    // (No count yet (unpacking): a segment moving along the bar.)
-                    const int seg = std::max(30, bw / 4), x0 = (int)((SDL_GetTicks() / 8) % (bw + seg)) - seg;
-                    const int a = std::max(0, x0), b = std::min(bw, x0 + seg);
-                    if (b > a) canvas.Fill(bx + a, by, b - a, bh, 0xFF8AB4F8);
+                    const int seg = std::max(bh * 4, w0 / 4), x = (int)((SDL_GetTicks() / 6) % (unsigned)(w0 + seg)) - seg;
+                    const int a = std::max(0, x), b = std::min(w0, x + seg);
+                    if (b - a >= bh) Glass::Round(canvas, x0 + a, y, b - a, bh, bh * 0.5f, 0xF2F2F5F9u);
                 }
-                y += 24;
-                const long long sec = n3dsPrep.elapsed;
-                char line[96];
-                if (n3dsPrep.total > 0)
-                    { char t[24]; snprintf(t, sizeof t, "%lld:%02lld", sec / 60, sec % 60); snprintf(line, sizeof line, "%s", UiLang::F("{0}%   \xC2\xB7   ELAPSED {1}", { std::to_string(n3dsPrep.done * 100 / std::max(1, n3dsPrep.total)), t }).c_str()); }
-                else
-                    { char t[24]; snprintf(t, sizeof t, "%lld:%02lld", sec / 60, sec % 60); snprintf(line, sizeof line, "%s", UiLang::F("ELAPSED {0}", { t }).c_str()); }
-                centre(y, line, s + 1, ink);
-                centre(cy + ch - 40, "THE GAME STARTS WHEN IT IS READY", s, dim);
+                // (the time left from how fast the count has gone since it began)
+                std::string left = "Working out the time left";
+                if (n3dsPrep.total > 0 && n3dsPrep.done > 0 && n3dsPrep.counting >= 20)
+                {
+                    const double rest = (double)n3dsPrep.counting * (n3dsPrep.total - n3dsPrep.done) / n3dsPrep.done + (now == 2 ? 60.0 : 0.0);
+                    const int minutes = (int)std::lround(rest / 60.0);
+                    left = minutes <= 1 ? "About a minute left" : minutes < 90 ? "About " + std::to_string(minutes) + " minutes left"
+                         : "About " + std::to_string((int)std::lround(rest / 3600.0)) + " hours left";
+                }
+                GT(canvas, x0, y + bh + 16 * u, left, 13 * u, hint, false);
+                const std::string count = n3dsPrep.total > 0 && now == 2 ? std::to_string(n3dsPrep.done) + " of " + std::to_string(n3dsPrep.total) + " files"
+                                        : n3dsPrep.total > 0 ? std::to_string(n3dsPrep.done * 100 / std::max(1, n3dsPrep.total)) + "%" : std::string();
+                if (!count.empty()) GT(canvas, x0 + w0 - GW(count, 13 * u, false), y + bh + 16 * u, count, 13 * u, hint, false);
+                y += (int)(48 * u);
+                GT(canvas, x0, y + 8 * u, "Elapsed " + clock(n3dsPrep.elapsed), 13 * u, 0x80DCE3EDu, false);
             }
+            else if (n3dsPrep.failed)
+            {
+                Glass::Glow(canvas, x0, y, w0, rowH, 12 * u, u);
+                Glass::Round(canvas, x0, y, w0, rowH, 12 * u, Menu::FrostChosen, Glass::ChosenEdge(), 1.5f * u);
+                GT(canvas, x0 + (w0 - GW("Continue", 17 * u, true)) / 2, y + rowH * 0.5f, "Continue", 17 * u, text, true);
+            }
+            else GT(canvas, x0, y + 8 * u, "Elapsed " + clock(n3dsPrep.elapsed), 13 * u, 0x80DCE3EDu, false);
         }
         // (The ready card lingers a moment, then the game starts without another click.)
         {
@@ -4388,6 +4439,44 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             if (ls.state == HubLink::State::Linked && ls.mine.any && ls.theirs.any && ls.theyCanTake && !ls.iAccepted && !autoAccepted) { HubLink::Accept(true); autoAccepted = true; }
         }
 #if defined(SSR_N3DS_PC) && defined(_WIN32)
+        // (Tests of the HD texture packs: SSR_SETUP_OPEN=a 3DS title id opens Put On My Switch's dialog for that game
+        // once (SSR_SETUP_KIND=2: Put On My Phone); SSR_SETUP_DROP=path|path drops those on the window once the dialog
+        // is up, as a player drags a pack's folder or zip onto it.)
+        if (const char* so = getenv("SSR_SETUP_OPEN"))
+        {
+            static bool soDone = false;
+            if (!soDone)
+            {
+                soDone = true;
+                const char* sk = getenv("SSR_SETUP_KIND");
+                for (const Launcher::Game& g : games)
+                    if (g.platform == Launcher::N3DS && !g.hack && N3ds::IdOf(g) == so)
+                    {
+                        N3ds::SetupOpenAndGo(fo.dir, g, sk ? atoi(sk) : 1);
+                        Launcher::Focus().dialog = 21; Launcher::Focus().drow = 0; N3ds::SetupFill(Launcher::Focus());
+                        keysAge = 0;
+                        fprintf(stderr, "[launcher] test: the 3DS setup's dialog for %s\n", so);
+                        break;
+                    }
+            }
+        }
+        if (const char* sd = getenv("SSR_SETUP_DROP"))
+        {
+            static bool sdDone = false;
+            if (!sdDone && Launcher::Focus().dialog == 21 && keysAge >= 1)
+            {
+                sdDone = true;
+                const std::string all = sd;
+                for (size_t a = 0; a <= all.size();)
+                {
+                    size_t b = all.find('|', a);
+                    if (b == std::string::npos) b = all.size();
+                    const std::string one = all.substr(a, b - a);
+                    if (!one.empty()) fprintf(stderr, "[launcher] test: %s dropped: %s\n", one.c_str(), N3ds::SetupDrop(one) ? "taken by the dialog" : "not taken");
+                    a = b + 1;
+                }
+            }
+        }
         // (Tests of Put On My Switch: SSR_SETUP_TEST=folder chooses Save To A Folder Instead once its dialog is
         // up; SSR_SETUP_SHOTS=prefix keeps a picture of the dialog every 20 seconds, prefix-0.bmp and on.)
         if (const char* st = getenv("SSR_SETUP_TEST"))

@@ -542,6 +542,11 @@ inline bool CopySave(const std::string& from, const std::vector<unsigned char>& 
 // The game's menu in FullDex's language (omega-nx lang.rs): FULLDEX_LANG. A language omega-nx has no
 // catalogue for (omega_nx: false in localisation/languages.json, pt today) falls back to en here.
 inline const char* MenuLanguage() { return UiLang::lang >= 0 && UiLang::lang < UiLang::CodeCount && UiLang::HasOmegaNx(UiLang::lang) ? UiLang::Codes[UiLang::lang] : "en"; }
+#ifdef __ANDROID__
+// Android: a game's HD texture pack from Put On My Phone, the folder <title id>-hd-textures in the ROM folders,
+// by title id (AddAndroid finds them).
+inline std::map<std::string, std::string>& PhoneTextures() { static std::map<std::string, std::string> m; return m; }
+#endif
 inline void TellSave(const std::string& copy)
 {
 #ifdef _WIN32
@@ -557,6 +562,15 @@ inline void SyncSave(const Launcher::Game& g, const std::string& copy, bool befo
     namespace fs = std::filesystem;
     if (g.platform != Launcher::N3DS || g.comingSoon || copy.empty() || IdOf(g).empty()) return;
     if (beforePlay) TellSave(copy);
+#ifdef __ANDROID__
+    // (the game's HD texture pack from Put On My Phone, when it is beside the ROMs: the engine reads it there)
+    if (beforePlay)
+    {
+        const auto tex = PhoneTextures().find(IdOf(g));
+        if (tex != PhoneTextures().end()) setenv("ZAKURO_HD_TEXTURES", tex->second.c_str(), 1);
+        else unsetenv("ZAKURO_HD_TEXTURES");
+    }
+#endif
     const std::string game = GameSave(g);
     std::vector<unsigned char> a, b;
     const bool hasGame = ReadSave(game, a), hasCopy = ReadSave(copy, b);
@@ -729,12 +743,16 @@ inline void AddAndroid(const std::vector<std::string>& romDirs, const std::strin
 {
     SkipNote().clear(); SkipRank() = 0;
     PhoneCodes().clear();
+    PhoneTextures().clear();
     for (const std::string& dir : romDirs)
         if (DIR* d = opendir(dir.c_str()))
         {
             while (dirent* e = readdir(d))
                 for (const Title& t : kTitles)
+                {
                     if (!strcasecmp(e->d_name, (std::string(t.id) + ".so").c_str())) PhoneCodes()[t.id] = dir + "/" + e->d_name;
+                    if (!strcasecmp(e->d_name, (std::string(t.id) + "-hd-textures").c_str())) PhoneTextures()[t.id] = dir + "/" + e->d_name;
+                }
             closedir(d);
         }
     auto have = [&](const Title& t) {
@@ -1257,7 +1275,7 @@ struct Prep
     std::atomic<bool> running { false };
     bool finished = false, failed = false, told = true;
     int done = 0, total = 0;
-    std::chrono::steady_clock::time_point started{};
+    std::chrono::steady_clock::time_point started{}, counted{}; // (counted: when this step's count began)
     std::string code, name, step, error;
 };
 // A preparation worker may still run during exit. Its mutex and strings must
@@ -1275,6 +1293,7 @@ inline void StartPrepare(const std::string& appDir, const Launcher::Game& g)
         p.finished = p.failed = false;
         p.told = false;
         p.done = p.total = 0;
+        p.counted = {};
         p.code = g.code;
         p.name = g.name;
         p.step = "GETTING READY";
@@ -1293,10 +1312,15 @@ inline void StartPrepare(const std::string& appDir, const Launcher::Game& g)
             fprintf(stderr, "[3ds] prepare: %s\n", l.c_str());
             std::lock_guard<std::mutex> lk(p.m);
             int a = 0, b = 0;
-            if (l.rfind("progress ", 0) == 0 && sscanf(l.c_str() + 9, "%d %d", &a, &b) == 2) { p.done = a; p.total = b; }
+            if (l.rfind("progress ", 0) == 0 && sscanf(l.c_str() + 9, "%d %d", &a, &b) == 2)
+            {
+                if (!p.counted.time_since_epoch().count()) p.counted = std::chrono::steady_clock::now();
+                p.done = a; p.total = b;
+            }
             else if (l.rfind("step ", 0) == 0)
             {
                 const std::string s = l.substr(5);
+                p.counted = {}; // (a new step: its own count)
                 p.step = s == "unpack-compiler" ? "UNPACKING THE COMPILER" : s == "translate" ? "TRANSLATING THE GAME'S CODE"
                        : s == "compile" ? "BUILDING THE GAME'S CODE" : s == "shaders" ? "FINDING THE SHADERS"
                        : s == "compile-shaders" ? "PREPARING THE SHADERS" : s == "finish" ? "FINISHING" : "WORKING";
@@ -1489,6 +1513,7 @@ struct StatusInfo
     bool active = false, running = false, finished = false, failed = false;
     int done = 0, total = 0;
     long long elapsed = 0; // seconds since it started
+    long long counting = -1; // seconds since this step's count began (-1: no count yet)
     std::string name, step, error;
 };
 inline StatusInfo Peek()
@@ -1507,6 +1532,8 @@ inline StatusInfo Peek()
     s.error = p.error;
     if (p.started.time_since_epoch().count())
         s.elapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - p.started).count();
+    if (p.counted.time_since_epoch().count())
+        s.counting = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - p.counted).count();
     return s;
 }
 inline void Ack() { Prep& p = P(); std::lock_guard<std::mutex> l(p.m); p.told = true; }
