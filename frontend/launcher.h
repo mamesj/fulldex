@@ -4101,7 +4101,14 @@ inline int LookDo(int row, int dir)
             // (Panel is kept as a file value only. The carousel is for a desktop; a phone has the two grids.)
             static const char* const layouts[] = { "sidebar", "grid", "tiles", "spotlight", "handheld" };
             int k = 0; for (int i = 0; i < 5; i++) if (l.layout == layouts[i]) k = i;
-            l.layout = PhoneLook() ? (l.layout == "grid" ? "sidebar" : "grid") : layouts[(k + (dir < 0 ? 4 : 1)) % 5];
+            if (PhoneLook())
+            {
+                // (A phone and the Switch: Sidebar, Grid Only, Spotlight, Handheld; Tiles is for a desktop.)
+                static const char* const ph[] = { "sidebar", "grid", "spotlight", "handheld" };
+                int j = 0; for (int i = 0; i < 4; i++) if (l.layout == ph[i]) j = i;
+                l.layout = ph[(j + (dir < 0 ? 3 : 1)) % 4];
+            }
+            else l.layout = layouts[(k + (dir < 0 ? 4 : 1)) % 5];
             Focus().banner = 0;
             LookSave(); Hub().version++; return 0;
         }
@@ -5769,14 +5776,18 @@ inline int DrawLayoutPreviews(Canvas& c, int x, int y, int width, float u, int c
     const bool phone = PhoneLook(), portrait = phone && c.h > c.w;
     static const char* const keys[] = { "sidebar", "grid", "tiles", "spotlight", "handheld" };
     static const char* const labels[] = { "Sidebar", "Grid Only", "Tiles", "Spotlight", "Handheld" };
-    const int count = phone ? 2 : 5, gap = std::max(4, (int)(10 * u)), cols = count > 4 ? 3 : 2; // (five: three to a row, so the words under them keep their room)
+    // (A phone and the Switch: no Tiles, so Sidebar, Grid Only, Spotlight and Handheld; elsewhere all five, three to a row.)
+    static const int phoneKeys[] = { 0, 1, 3, 4 }, allKeys[] = { 0, 1, 2, 3, 4 };
+    const int* order = phone ? phoneKeys : allKeys;
+    const int count = phone ? 4 : 5, gap = std::max(4, (int)(10 * u)), cols = count > 4 ? 3 : phone && !portrait ? 4 : 2; // (a phone sideways: the four in one row)
     const int cellW = (width - (cols - 1) * gap) / cols;
-    const int thumbH = portrait ? (int)(142 * u) : cellW * 9 / 16;
+    const int thumbH = portrait ? (int)(phone ? 104 : 142) * u : cellW * 9 / 16; // (a phone upright: two rows of two, smaller)
     const int thumbW = portrait ? thumbH * 9 / 16 : cellW;
     const int rowH = thumbH + (int)(28 * u);
-    for (int k = 0; k < count; k++)
+    for (int n = 0; n < count; n++)
     {
-        const int cx = x + (k % cols) * (cellW + gap), ty = y + (k / cols) * (rowH + gap);
+        const int k = order[n];
+        const int cx = x + (n % cols) * (cellW + gap), ty = y + (n / cols) * (rowH + gap);
         const int tx = cx + (cellW - thumbW) / 2;
         const bool selected = Look().layout == keys[k];
         Glass::Round(c, tx, ty, thumbW, thumbH, 6 * u, 0xFF142231u,
@@ -6492,7 +6503,7 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
             if (LauncherMode() == 0)
             {
                 const std::string count = std::to_string(ts.list.size()) + (ts.list.size() == 1 ? " Theme" : " Themes");
-                row(0, Glass::I_LAYOUT, "Layout", "Choose a home layout; Grid Only hides Continue Playing and shows more games", GridOnly() ? "Grid Only" : SpotOn() ? "Spotlight" : HandOn() ? "Handheld" : TilesOn() ? "Tiles" : PanelOn() ? "Panel" : "Sidebar");
+                row(0, Glass::I_LAYOUT, "Layout", "Choose a home layout; Grid Only hides Continue Playing and shows more games", GridOnly() ? "Grid Only" : Look().layout == "spotlight" ? "Spotlight" : Look().layout == "handheld" ? "Handheld" : TilesOn() ? "Tiles" : PanelOn() ? "Panel" : "Sidebar");
                 row(1, Glass::I_SPARKLE, "Theme Editor", "Colours, pictures, blur and the rest of the launcher's look", "");
                 row(2, Glass::I_LAYERS, "My Themes", "Save this look, switch between your looks, share them as files", count);
                 row(3, Glass::I_GLOBE, "Theme Gallery", "Themes other players have shared, ready to try", "Online");
@@ -8087,7 +8098,13 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             }
         }
         GTFit(c, lx - (int)(2 * u), (float)tb.nameY, ShortName(g), (tb.factY < 0 || up ? 38 : 52) * u, textR - lx - (int)(10 * u), text, true);
-        if (tb.factY >= 0)
+        if (tb.factY < 0)
+        {
+            // (A short screen: its trainer, caught and hours after its name, on the same line, when they fit.)
+            const int nx = lx + std::min(GW(ShortName(g), 38 * u, true), textR - lx) + (int)(24 * u);
+            if (nx < textR - (int)(80 * u)) DrawParts(c, nx, (float)tb.nameY + 4 * u, FactParts(g), 15 * u, hint, false, 0, textR - nx, u);
+        }
+        else
         {
             // (Its trainer, how many it has caught and how long it has been played: each only when known.)
             const GameFacts f = FactsOf(g);
@@ -8304,6 +8321,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     };
     auto drawBannerButtons = [&]() {
         if (HandOn()) return; // (Handheld: A on a game opens its menu, Play first)
+        if (SpotOn() && v.SpotOf(selected) < 0) return; // (Spotlight, a tab with no games: nothing to play)
         if (cont < 0 || cont >= (int)games.size() || Focus().page >= 0) return;
         const bool played = !ContinueRom().empty() && games[cont].rom == ContinueRom();
         if (Focus().banner == 1) Glass::Glow(c, sp.contX, sp.contY, sp.contW, sp.contH, 12 * u, u);
