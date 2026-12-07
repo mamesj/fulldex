@@ -34,13 +34,15 @@ inline const char* kNativeToolsUrl = "https://github.com/mamesj/fulldex/releases
 // (switch_platform.cpp's natives: /switch/<it>/<it>.nro)
 inline std::string NativeFolder(const std::string& code)
 {
-    return code == "IPKE" ? "fulldex-native-heartgold" : code == "IPGE" ? "fulldex-native-soulsilver" : code == "CPUE" ? "fulldex-native-platinum" : "fulldex-native-black";
+    // (one program per game, whatever the ROM's language: it reads its files from the ROM)
+    const std::string c = code.substr(0, 3);
+    return c == "IPK" ? "fulldex-native-heartgold" : c == "IPG" ? "fulldex-native-soulsilver" : c == "CPU" ? "fulldex-native-platinum" : "fulldex-native-black";
 }
 // (HeartGold / SoulSilver: the decompiled game (Pokemon-PC's pokeheartgold-pc, downloaded at its pin) on libntr,
 // built by hgss\hgss_build.py; Black: eidos on aletheia, by eidos\fulldex\native_build.py)
-inline bool NativeIsHgss(const std::string& code) { return code == "IPKE" || code == "IPGE"; }
+inline bool NativeIsHgss(const std::string& code) { return !code.compare(0, 3, "IPK") || !code.compare(0, 3, "IPG"); }
 // (Platinum: cybervisi0n's pokeplatinum on libntr, built by plat\plat_build.py)
-inline bool NativeIsPlat(const std::string& code) { return code == "CPUE"; }
+inline bool NativeIsPlat(const std::string& code) { return !code.compare(0, 3, "CPU"); }
 
 inline const char* kNativeSwitchBat =
     "@echo off\r\n"
@@ -58,6 +60,7 @@ inline const char* kNativeSwitchBat =
     "echo step: copy\r\n"
     "if not exist \"%FD_OUT%\" mkdir \"%FD_OUT%\"\r\n"
     "copy /y \"%FD_WORK%\\fulldex-black.nro\" \"%FD_OUT%\\%FD_NAME%.nro\" >nul || (echo error: copy & exit /b 1)\r\n"
+    "if exist \"%FD_WORK%\\fulldex-black.roms.txt\" type \"%FD_WORK%\\fulldex-black.roms.txt\" >> \"%FD_OUT%\\roms.txt\"\r\n"
     "rem (the generated game code and its objects go; the downloads in work\\cache stay for next time)\r\n"
     "for %%d in (gen aletheia module host-switch switch) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
     "echo done\r\n";
@@ -78,6 +81,7 @@ inline const char* kNativeHgssSwitchBat =
     "echo step: copy\r\n"
     "if not exist \"%FD_OUT%\" mkdir \"%FD_OUT%\"\r\n"
     "copy /y \"%FD_WORK%\\%FD_NAME%.nro\" \"%FD_OUT%\\%FD_NAME%.nro\" >nul || (echo error: copy & exit /b 1)\r\n"
+    "if exist \"%FD_WORK%\\%FD_NAME%.roms.txt\" type \"%FD_WORK%\\%FD_NAME%.roms.txt\" >> \"%FD_OUT%\\roms.txt\"\r\n"
     "rem (the laid-out game and its objects go; the downloaded source archive stays for next time)\r\n"
     "for %%d in (tree pokeheartgold-pc obj_heartgold obj_soulsilver out) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
     "echo done\r\n";
@@ -98,6 +102,7 @@ inline const char* kNativePlatSwitchBat =
     "echo step: copy\r\n"
     "if not exist \"%FD_OUT%\" mkdir \"%FD_OUT%\"\r\n"
     "copy /y \"%FD_WORK%\\%FD_NAME%.nro\" \"%FD_OUT%\\%FD_NAME%.nro\" >nul || (echo error: copy & exit /b 1)\r\n"
+    "if exist \"%FD_WORK%\\%FD_NAME%.roms.txt\" type \"%FD_WORK%\\%FD_NAME%.roms.txt\" >> \"%FD_OUT%\\roms.txt\"\r\n"
     "rem (the unpacked game and its objects go; the downloaded source archives stay for next time)\r\n"
     "for %%d in (tree obj out) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
     "echo done\r\n";
@@ -777,7 +782,9 @@ inline void SetupStart(const std::string& drive, bool toFolder)
                 else if (l.rfind("error: ", 0) == 0)
                 {
                     const std::string e = l.substr(7);
-                    fail(e.rfind("this ROM", 0) == 0 || e.rfind("no ROM", 0) == 0 ? "This ROM can't be used: it needs a clean dump of " + name + " in English."
+                    fail(e.rfind("this ROM", 0) == 0 || e.rfind("no ROM", 0) == 0 ? (kind == 4 && (NativeIsHgss(code) || NativeIsPlat(code))
+                             ? "This ROM can't be used: it needs a clean, unmodified dump of " + name + "."
+                             : "This ROM can't be used: it needs a clean dump of " + name + " in English.")
                          : e == "noipa" ? "Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again."
                          : e == "noengine" ? "This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC's Downloads folder and try again."
                          : e == "ipa" ? "Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log."

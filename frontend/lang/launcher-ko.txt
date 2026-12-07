@@ -709,6 +709,7 @@ Now, on your Switch: put the SD card back in, open FullDex and play {} as usual:
 Copy the folder {} into /switch/ on your Switch's SD card.	{} 폴더를 Switch SD 카드의 /switch/에 복사하세요.
 Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	그다음 Switch에서 FullDex를 열고 평소처럼 {}을(를) 플레이하세요. 이제 Switch 네이티브 게임으로 실행됩니다.
 This ROM can't be used: it needs a clean dump of {} in English.	이 ROM은 쓸 수 없습니다. 영어판 {}의 깨끗한 덤프가 필요합니다.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	이 ROM은 쓸 수 없습니다. 수정되지 않은 {}의 깨끗한 덤프가 필요합니다.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	{}.so를 휴대폰에 복사하세요(USB 케이블, Google 드라이브 등 무엇이든).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	그다음 휴대폰의 FullDex에서 {}의 게임 옵션을 열고 PC의 게임 코드 사용을 고르세요.
 Couldn't Finish	끝내지 못했습니다

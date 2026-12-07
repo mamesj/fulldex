@@ -712,6 +712,7 @@ Now, on your Switch: put the SD card back in, open FullDex and play {} as usual:
 Copy the folder {} into /switch/ on your Switch's SD card.	Kopiere den Ordner {} nach /switch/ auf der SD-Karte deiner Switch.
 Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Öffne dann FullDex auf deiner Switch und spiel {} wie gewohnt: es läuft jetzt als natives Switch-Spiel.
 This ROM can't be used: it needs a clean dump of {} in English.	Dieses ROM kann nicht verwendet werden: es braucht einen sauberen Dump von {} (englische Version).
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Dieses ROM kann nicht verwendet werden: es braucht einen sauberen, unveränderten Dump von {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Kopiere {}.so auf dein Handy (USB-Kabel, Google Drive, egal wie).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Öffne dann in FullDex auf deinem Handy die Spieloptionen von {} und wähle Spielcode vom PC verwenden.
 Couldn't Finish	Konnte nicht fertig werden
@@ -1543,6 +1544,7 @@ Now, on your Switch: put the SD card back in, open FullDex and play {} as usual:
 Copy the folder {} into /switch/ on your Switch's SD card.	Copia la carpeta {} en /switch/ de la tarjeta SD de tu Switch.
 Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Después abre FullDex en tu Switch y juega a {} como siempre: ahora funciona como un juego nativo de Switch.
 This ROM can't be used: it needs a clean dump of {} in English.	Esta ROM no se puede usar: hace falta un volcado limpio de {} en inglés.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Esta ROM no se puede usar: hace falta un volcado limpio y sin modificar de {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copia {}.so a tu móvil (cable USB, Google Drive, lo que sea).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Después, en FullDex en tu móvil, abre las Opciones del juego de {} y elige Usar código del juego del PC.
 Couldn't Finish	No se pudo terminar
@@ -2374,6 +2376,7 @@ Now, on your Switch: put the SD card back in, open FullDex and play {} as usual:
 Copy the folder {} into /switch/ on your Switch's SD card.	Copie le dossier {} dans /switch/ sur la carte SD de ta Switch.
 Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Ensuite, ouvre FullDex sur ta Switch et joue à {} comme d'habitude : il tourne maintenant comme un jeu Switch natif.
 This ROM can't be used: it needs a clean dump of {} in English.	Cette ROM ne peut pas être utilisée : il faut un dump propre de {} en anglais.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Cette ROM ne peut pas être utilisée : il faut un dump propre et non modifié de {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copie {}.so sur ton téléphone (câble USB, Google Drive, peu importe).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Ensuite, dans FullDex sur ton téléphone, ouvre les Options du jeu de {} et choisis Utiliser le code du jeu du PC.
 Couldn't Finish	Impossible de terminer
@@ -3205,6 +3208,7 @@ Now, on your Switch: put the SD card back in, open FullDex and play {} as usual:
 Copy the folder {} into /switch/ on your Switch's SD card.	Copia la cartella {} in /switch/ sulla scheda SD della tua Switch.
 Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Poi apri FullDex sulla tua Switch e gioca a {} come sempre: ora funziona come un gioco nativo per Switch.
 This ROM can't be used: it needs a clean dump of {} in English.	Questa ROM non si può usare: serve un dump pulito di {} in inglese.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Questa ROM non si può usare: serve un dump pulito e non modificato di {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copia {}.so sul tuo telefono (cavo USB, Google Drive, come vuoi).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Poi in FullDex sul telefono apri le Opzioni gioco di {} e scegli Usa codice di gioco dal PC.
 Couldn't Finish	Impossibile finire
@@ -4036,6 +4040,7 @@ Now, on your Switch: put the SD card back in, open FullDex and play {} as usual:
 Copy the folder {} into /switch/ on your Switch's SD card.	フォルダ{}をSwitchのSDカードの/switch/にコピーしてください。
 Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	それからSwitchでFullDexを開き、いつも通り{}を遊んでください。Switchのネイティブゲームとして動きます。
 This ROM can't be used: it needs a clean dump of {} in English.	このROMは使えません。英語版{}のクリーンなダンプが必要です。
+This ROM can't be used: it needs a clean, unmodified dump of {}.	このROMは使えません。改造されていない{}のクリーンなダンプが必要です。
 Copy {}.so to your phone (USB cable, Google Drive, anything).	{}.soをスマホにコピーしてください（USBケーブル、Googleドライブなど何でも）。
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	それからスマホのFullDexで{}のゲームオプションを開き、PCのゲームコードを使うを選んでください。
 Couldn't Finish	完了できませんでした
@@ -4867,6 +4872,7 @@ Now, on your Switch: put the SD card back in, open FullDex and play {} as usual:
 Copy the folder {} into /switch/ on your Switch's SD card.	{} 폴더를 Switch SD 카드의 /switch/에 복사하세요.
 Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	그다음 Switch에서 FullDex를 열고 평소처럼 {}을(를) 플레이하세요. 이제 Switch 네이티브 게임으로 실행됩니다.
 This ROM can't be used: it needs a clean dump of {} in English.	이 ROM은 쓸 수 없습니다. 영어판 {}의 깨끗한 덤프가 필요합니다.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	이 ROM은 쓸 수 없습니다. 수정되지 않은 {}의 깨끗한 덤프가 필요합니다.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	{}.so를 휴대폰에 복사하세요(USB 케이블, Google 드라이브 등 무엇이든).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	그다음 휴대폰의 FullDex에서 {}의 게임 옵션을 열고 PC의 게임 코드 사용을 고르세요.
 Couldn't Finish	끝내지 못했습니다
@@ -5674,6 +5680,7 @@ Now, on your Switch: put the SD card back in, open FullDex and play {} as usual:
 Copy the folder {} into /switch/ on your Switch's SD card.	Copie a pasta {} para /switch/ no cartão SD do seu Switch.
 Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Depois abra o FullDex no seu Switch e jogue {} como sempre: agora ele roda como um jogo nativo de Switch.
 This ROM can't be used: it needs a clean dump of {} in English.	Esta ROM não pode ser usada: é preciso um dump limpo de {} em inglês.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Esta ROM não pode ser usada: é preciso um dump limpo e sem modificações de {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copie {}.so para o seu celular (cabo USB, Google Drive, qualquer meio).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Depois, no FullDex do seu celular, abra as Opções do jogo de {} e escolha Usar código do jogo do PC.
 Couldn't Finish	Não foi possível concluir

@@ -1593,29 +1593,44 @@ static uint64_t NativeDsFingerprint(const std::string& rom)
 // The native programs: where each is, and the code fingerprints it plays.
 static std::string NativeDsProgram(const Launcher::Game& g)
 {
-    struct Native { const char* code; const char* nro; uint64_t fp[3]; };
+    // (langs: the program is the US code reading the ROM's own files, so the French, German, Italian and Spanish
+    // ROMs of the game play on it too; their code fingerprints are the ones the builder wrote to roms.txt beside
+    // the program, from the player's ROM it checked)
+    struct Native { const char* code; const char* nro; uint64_t fp[3]; bool langs; };
     static const Native natives[] = {
         // Platinum (US code CPUE): the clean game (revision 0, and the later printing), and ROM hacks whose
         // code changes the native program reads from the ROM itself: Renegade Platinum 1.3.0.
-        { "CPUE", "sdmc:/switch/fulldex-native-platinum/fulldex-native-platinum.nro", { 0x6dc8045b90a8107bull, 0x43ded1ef0c4e2011ull, 0xc98477d767ebadb1ull } },
+        { "CPUE", "sdmc:/switch/fulldex-native-platinum/fulldex-native-platinum.nro", { 0x6dc8045b90a8107bull, 0x43ded1ef0c4e2011ull, 0xc98477d767ebadb1ull }, true },
         // HeartGold (US code IPKE): the decompiled game on libntr (nat-hg-*.sh)
-        { "IPKE", "sdmc:/switch/fulldex-native-heartgold/fulldex-native-heartgold.nro", { 0xa5f1e66c24f9bae2ull } },
+        { "IPKE", "sdmc:/switch/fulldex-native-heartgold/fulldex-native-heartgold.nro", { 0xa5f1e66c24f9bae2ull }, true },
         // SoulSilver (US code IPGE): the decompiled game on libntr (nat-hg-*.sh)
-        { "IPGE", "sdmc:/switch/fulldex-native-soulsilver/fulldex-native-soulsilver.nro", { 0x91f66e58cc459dfaull } },
+        { "IPGE", "sdmc:/switch/fulldex-native-soulsilver/fulldex-native-soulsilver.nro", { 0x91f66e58cc459dfaull }, true },
         // Black: eidos (Project-Holon, MIT) on aletheia's decompiled code, with FullDex's hand-off.
-        // Black (English, IRBO): the native program is English Black's code (eidos on aletheia). The other
-        // languages and White keep FullDex's DS core until the native program is built for them.
-        { "IRBO", "sdmc:/switch/fulldex-native-black/fulldex-native-black.nro", { 0x4277fdeb1e4b5b4bull } },
+        // Black (English, IRBO): the native program is English Black's code (eidos on aletheia); eidos plays the
+        // French, German, Italian and Spanish cartridges laid out as English Black's. White keeps the DS core.
+        { "IRBO", "sdmc:/switch/fulldex-native-black/fulldex-native-black.nro", { 0x4277fdeb1e4b5b4bull }, true },
     };
     for (const Native& n : natives)
     {
-        if (g.code != n.code) continue;
+        const bool lang = n.langs && g.code.size() == 4 && !g.code.compare(0, 3, n.code, 3) && strchr("FDIS", g.code[3]);
+        if (g.code != n.code && !lang) continue;
         struct stat st;
         if (stat(n.nro, &st) != 0) return "";
         const uint64_t fp = NativeDsFingerprint(g.rom);
         fprintf(stderr, "[native] %s: code fingerprint %016llx\n", g.rom.c_str(), (unsigned long long)fp);
+        if (!fp) return "";
         for (uint64_t ok : n.fp)
-            if (fp && fp == ok) return n.nro;
+            if (fp == ok) return n.nro;
+        std::string list(n.nro);
+        list = list.substr(0, list.rfind('/')) + "/roms.txt";
+        if (FILE* rf = fopen(list.c_str(), "r"))
+        {
+            char line[128], c[16];
+            unsigned long long v = 0;
+            while (fgets(line, sizeof line, rf))
+                if (sscanf(line, "%15s %llx", c, &v) == 2 && v == fp) { fclose(rf); return n.nro; }
+            fclose(rf);
+        }
         return "";
     }
     return "";

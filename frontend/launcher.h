@@ -340,7 +340,10 @@ inline bool& Popup3ds() { static bool b = false; return b; }
 // program from the player's ROM, n3ds_setup.h. Set as the menu is drawn, as Popup3ds is.)
 inline bool& PopupNativeDs() { static bool b = false; return b; }
 // (English Black, and HeartGold and SoulSilver (US): the games the FullDex Native Builder makes)
-inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && (g.code == "IRBO" || g.code == "IPKE" || g.code == "IPGE" || g.code == "CPUE") && !g.comingSoon && !g.hack; }
+// (HeartGold, SoulSilver and Platinum: the US code with the ROM's own files, so English, French, German, Italian
+// and Spanish; Black: eidos plays its French, German, Italian and Spanish cartridges laid out as English Black's)
+inline bool NativeDsDecompCode(const std::string& c) { return c.size() == 4 && (!c.compare(0, 3, "IPK") || !c.compare(0, 3, "IPG") || !c.compare(0, 3, "CPU")) && strchr("EFDIS", c[3]); }
+inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && ((g.code.size() == 4 && !g.code.compare(0, 3, "IRB") && strchr("OFDIS", g.code[3])) || NativeDsDecompCode(g.code)) && !g.comingSoon && !g.hack; }
 inline int PopupExtra() { return Popup3ds() ? 3 : PopupNativeDs() ? 1 : 0; }
 inline int PopupCount() { return PopupBase() + PopupExtra(); }
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
