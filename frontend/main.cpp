@@ -9045,6 +9045,9 @@ int main(int argc, char** argv)
                 const auto& snap = companionSnapshot;
                 auto title = [](const std::string& t) { return CleanFont::Title(t); };
                 const char* staticTip = "Damage: a share of the target's HP, from both Pok\xC3\xA9" "mon's stats and stat changes. Not counted: weather, items, critical hits, most abilities.";
+                // (Between a row's numbers. The tall letters of Japanese, Korean and Chinese are wider: one space
+                // each side, so a move's name keeps its room on a phone.)
+                const char* sep = UiLang::IsTall(UiLang::lang) ? " \xC2\xB7 " : "  \xC2\xB7  ";
                 if (!cv.battleMapped)
                 {
                     section("NOT IN THIS GAME YET", Glass::I_GAUGE);
@@ -9107,10 +9110,10 @@ int main(int argc, char** argv)
                             std::string value = mv.category == 2 ? std::string("Status") : mv.pp == 0 ? std::string("No PP") : MatchText(mv.percent);
                             const auto damage = CompanionBattle::DamageOf(own.moves[slot], companionMetadata, own, foe);
                             const std::string dmg = mv.category == 2 ? "" : CompanionBattle::DamageText(damage);
-                            if (!dmg.empty() && mv.pp != 0) value += "  \xC2\xB7  " + dmg;
+                            if (!dmg.empty() && mv.pp != 0) value += sep + dmg;
                             const std::string hits = mv.category == 2 || mv.pp == 0 ? "" : HitsText(CompanionBattle::HitsToFaint(damage, foe.hp));
-                            if (!hits.empty()) value += "  \xC2\xB7  " + hits;
-                            if (slot == bestSlot) value = UiLang::Tr("BEST") + "  \xC2\xB7  " + value;
+                            if (!hits.empty()) value += sep + hits;
+                            if (slot == bestSlot) value = UiLang::Tr("BEST") + sep + value;
                             add(M_NOTHING, mv.name.c_str(), value, true);
                             MenuItem& it = menu.items.back();
                             it.kind = Menu::K_LINK;
@@ -9135,9 +9138,9 @@ int main(int argc, char** argv)
                                 value = MatchText(m.known ? m.percent : -1);
                                 const auto damage = CompanionBattle::DamageOf(foe.moves[slot], companionMetadata, foe, own);
                                 const std::string dmg = CompanionBattle::DamageText(damage);
-                                if (!dmg.empty()) value += "  \xC2\xB7  " + dmg;
+                                if (!dmg.empty()) value += sep + dmg;
                                 const std::string hits = HitsText(CompanionBattle::HitsToFaint(damage, own.hp));
-                                if (!hits.empty()) value += "  \xC2\xB7  " + hits;
+                                if (!hits.empty()) value += sep + hits;
                             }
                             add(M_NOTHING, title(companionMetadata.Move(foe.moves[slot])).c_str(), value, true);
                             menu.items.back().tip = staticTip;
