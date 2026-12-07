@@ -700,6 +700,16 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	下次把卡插入这台电脑时，"放到我的 Switch 上"会取走新的着色器。
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	把文件夹 {} 复制到 switch SD 卡的 /switch/ 中(里面有游戏和你的转储)。
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	然后在 Switch 上打开 FullDex，在 3DS Beta 标签页中选择 {}。
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	把 SD 卡从 Switch 中取出，插入这台电脑: FullDex 会用你自己的 ROM 把 {} 制作成 Switch 原生游戏并放到卡上。大约需要 10 分钟。
+The first time, FullDex also downloads the tools it needs (about 800 MB).	第一次时，FullDex 还会下载所需的工具(约 800 MB)。
+Building the game from your ROM	正在用你的 ROM 构建游戏
+Making the Switch program	正在制作 Switch 程序
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	现在，在你的 Switch 上: 把 SD 卡插回去，打开 FullDex，像往常一样游玩 {}: 它现在作为 Switch 原生游戏运行。
+Copy the folder {} into /switch/ on your Switch's SD card.	把文件夹 {} 复制到 Switch SD 卡的 /switch/ 中。
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	然后在 Switch 上打开 FullDex，像往常一样游玩 {}: 它现在作为 Switch 原生游戏运行。
+This ROM can't be used: it needs a clean dump of {} in English.	无法使用此 ROM: 需要一份干净的 {} 英文版转储。
+This ROM can't be used: it needs a clean, unmodified dump of {}.	无法使用此 ROM: 需要一份干净、未修改的 {} 转储。
 Copy {}.so to your phone (USB cable, Google Drive, anything).	把 {}.so 复制到你的手机(USB 数据线、Google Drive，任何方式都可以)。
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	然后在手机上的 FullDex 中，打开 {} 的游戏选项，选择"使用电脑上的游戏代码"。
 Couldn't Finish	无法完成
