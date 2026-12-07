@@ -819,3 +819,25 @@ Quick Save	Salvataggio rapido
 Saves Location	Posizione dei salvataggi
 A Word: Turbo, Rebind, Language...	Una parola: turbo, rimappa, lingua...
 Search Settings	Cerca nelle impostazioni
+# Spotlight and Handheld layouts
+Spotlight	In primo piano
+Handheld	Portatile
+Tiles	Riquadri
+Last Played	Ultima partita
+Today	Oggi
+Yesterday	Ieri
+{#} Days Ago	{#} giorni fa
+Trainer {}	Allenatore {}
+{#} Caught	{#} catturati
+1 Hour Played	1 ora di gioco
+{#} Hours Played	{#} ore di gioco
+{#} Minutes Played	{#} minuti di gioco
+{#} Caught In All Games	{#} catturati in tutti i giochi
+Library	Libreria
+Add And Manage ROMs	Aggiungi e gestisci ROM
+Controls, Screens And Sound	Comandi, schermi e audio
+Layout And Themes	Layout e temi
+Help And Credits	Aiuto e riconoscimenti
+Trade And Move Pokémon	Scambia e sposta Pokémon
+All Games	Tutti i giochi
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Come è organizzata la schermata iniziale. Barra laterale mostra Continua a giocare sopra i giochi. Solo griglia nasconde quel banner e usa lo spazio per più righe. Riquadri ha un carosello di giochi. In primo piano mostra i tuoi giochi in una riga in alto, con quello scelto a tutto schermo. Portatile ha due righe di giochi e pulsanti rotondi, con Tutti i giochi per il resto. Sceglilo per cambiare, oppure usa sinistra e destra.

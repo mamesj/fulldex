@@ -1647,6 +1647,8 @@ inline bool PanelHome(); // (the Panel layout, on the home screen: the sidebar's
 inline bool GridOnly();
 inline bool TilesOn(); // (the Tiles layout: Launcher > Layout)
 inline bool TilesHome(); // (the Tiles layout, on the home screen: a game carousel over a row of tiles, one per section)
+inline bool SpotOn(); // (the Spotlight layout: Tiles' ways, its games in a row along the top, the chosen one filling the screen)
+inline bool HandOn(); // (the Handheld layout: Tiles' ways, its games two rows of six, its sections round buttons along the foot)
 // The Panel home: one glass panel with the sections and the tabs along its top, the game list on its left,
 // the chosen game's preview on its right (Draw, the grid, the taps and the buttons all use this).
 struct PanelBox
@@ -1695,7 +1697,36 @@ struct CarouselMotion
     }
 };
 inline CarouselMotion& Carousel() { static CarouselMotion m; return m; }
-struct TilesBox { int coverY, cover, nameY, metaY, btnY, tileY, tileH; int cols = 7, rows = 1, gapT = 14, musicH = 46; };
+struct TilesBox { int coverY, cover, nameY, metaY, btnY, tileY, tileH; int cols = 7, rows = 1, gapT = 14, musicH = 46; int small = 0, factY = 0, heroS = 0, heroY = 0; };
+// Handheld: two rows of six square games (All Games: six across, scrolling), round buttons over a line along the foot.
+struct HandBox { int ts, gap, gx, top, bottom, btnY, btnD, btnGap, lineY; };
+inline bool& HandAll() { static bool a = false; return a; } // (Handheld: All Games shown in place of the twelve played last)
+inline HandBox HandGeometry(const Canvas& c)
+{
+    const float u = GU(c);
+    HandBox b;
+    b.btnD = (int)(56 * u); b.btnGap = (int)(30 * u);
+    b.lineY = c.h - (int)(72 * u);
+    b.btnY = b.lineY - (int)(26 * u) - b.btnD;
+    if (HandAll())
+    {
+        b.gap = (int)(6 * u); b.top = (int)(96 * u); b.bottom = b.lineY - (int)(8 * u);
+        b.ts = std::min((int)(130 * u), (c.w - (int)(50 * u) - 5 * b.gap) / 6);
+        b.gx = (int)(25 * u);
+    }
+    else
+    {
+        b.gap = (int)(7 * u); b.top = (int)(135 * u);
+        b.ts = std::min((int)(184 * u), (c.w - (int)(80 * u) - 5 * b.gap) / 6);
+        b.ts = std::min(b.ts, (b.btnY - (int)(36 * u) - b.top - b.gap) / 2);
+        b.gx = (c.w - (6 * b.ts + 5 * b.gap)) / 2;
+        b.bottom = b.top + 2 * b.ts + b.gap;
+    }
+    return b;
+}
+// Spotlight: where each game of the row was drawn (for a tap or a click on it).
+struct SpotRect { int x, y, w, h, game; };
+inline std::vector<SpotRect>& SpotRects() { static std::vector<SpotRect> r; return r; }
 inline TilesBox TilesGeometry(const Canvas& c)
 {
     const float u = GU(c);
@@ -1719,6 +1750,19 @@ inline TilesBox TilesGeometry(const Canvas& c)
         b.coverY = (int)(84 * u); b.cover = (int)(150 * u);
         b.nameY = (int)(258 * u); b.metaY = (int)(279 * u); b.btnY = (int)(296 * u);
         b.tileH = (int)(74 * u); b.tileY = c.h - (int)(20 * u) - b.tileH; b.musicH = (int)(34 * u);
+    }
+    if (SpotOn() && c.w >= c.h)
+    {
+        // (Spotlight: the row along the top, the chosen game larger; its details on the left, Play under them; its cover on the right; the sections' cards along the foot.)
+        // (A short screen for its unit, as a bigger UI SIZE makes it: smaller covers and cards, the details closer, no line of facts.)
+        const bool tight = c.h / u < 640;
+        b.coverY = (int)(84 * u); b.cover = (int)((tight ? 96 : 124) * u); b.small = (int)((tight ? 64 : 80) * u);
+        if (tight) { b.tileH = (int)(70 * u); b.tileY = c.h - (int)(56 * u) - b.tileH; }
+        const int rb = b.coverY + b.cover;
+        b.metaY = rb + (int)((tight ? 30 : 44) * u); b.nameY = b.metaY + (int)((tight ? 40 : 54) * u);
+        b.factY = tight ? -1 : b.nameY + (int)(44 * u);
+        b.btnY = tight ? b.nameY + (int)(30 * u) : b.factY + (int)(32 * u);
+        b.heroY = rb + (int)(20 * u); b.heroS = std::max((int)(100 * u), std::min((int)(300 * u), b.tileY - (int)(26 * u) - b.heroY));
     }
     return b;
 }
@@ -1774,6 +1818,15 @@ inline Grid Layout(const Canvas& c)
             g.cw = pb.listW; g.ch = (int)(54 * u); g.tile = (int)(40 * u);
             g.panelX = pb.x; g.panelW = pb.w;
             g.cols = 1; g.gx = pb.listX; g.colStep = g.cw; g.rowStep = g.ch + g.gap;
+            return g;
+        }
+        if (HandOn())
+        {
+            // The Handheld home: two rows of six square games with no names (All Games: six across, scrolling down).
+            const HandBox hb = HandGeometry(c);
+            g.top = hb.top; g.bottom = hb.bottom; g.gap = hb.gap;
+            g.cw = g.ch = g.tile = hb.ts; g.cols = 6; g.gx = hb.gx; g.panelX = hb.gx; g.panelW = 6 * hb.ts + 5 * hb.gap;
+            g.colStep = g.rowStep = hb.ts + hb.gap;
             return g;
         }
         if (TilesOn())
@@ -1848,6 +1901,16 @@ inline View MakeView(const Canvas& c, const std::vector<Game>& games, int tab)
             for (size_t i = 0; i < games.size(); i++)
                 if (games[i].platform == p && InTab(games, (int)i, tab)) mine.push_back((int)i);
         }
+        if (HandOn() && !HandAll())
+        {
+            // (The Handheld home: the twelve games played last, from every tab, the last played first.)
+            mine.clear();
+            for (int p = 0; p < PLATFORMS; p++)
+                for (size_t i = 0; i < games.size(); i++)
+                    if (games[i].platform == p && InTab(games, (int)i, TAB_ALL)) mine.push_back((int)i);
+            std::stable_sort(mine.begin(), mine.end(), [&](int a, int b) { return games[a].lastPlayed > games[b].lastPlayed; });
+            if (mine.size() > 12) mine.resize(12);
+        }
         if (mine.empty()) { v.heads.push_back({ 0, 0, true }); return v; }
         if (g.horiz)
         {
@@ -1914,6 +1977,11 @@ inline void FollowSelection(const View& v, int selected, int& scroll, bool follo
 // The game whose tile (with its name below it) is at x, y on the canvas, or -1.
 inline int TileAt(const View& v, int scroll, int x, int y)
 {
+    if (SpotOn() && Focus().page < 0)
+    {
+        for (const SpotRect& r : SpotRects()) if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return r.game;
+        return -1;
+    }
     const Grid& g = v.g;
     if (y < g.top || y >= g.bottom) return -1;
     if (g.horiz && x < g.panelX) return -1;
@@ -1968,6 +2036,17 @@ inline int Step(const View& v, int selected, int dir)
     return best;
 }
 
+// Handheld: an arrow on the games. 0: moved (or nothing that way); 1: up, to the tabs (All Games);
+// 2: down, to the round buttons (the twelve). Right past the twelfth game opens All Games.
+inline int HandStep(const View& v, int& selected, int dir)
+{
+    const int to = v.spots.empty() ? -1 : Step(v, selected, dir);
+    if (dir == 3 && to < 0) return HandAll() ? 1 : 0;
+    if (dir == 4 && (to < 0 || to == selected)) return HandAll() ? 0 : 2;
+    if (dir == 2 && to == selected && !HandAll()) { HandAll() = true; return 0; }
+    if (to >= 0) selected = to;
+    return 0;
+}
 // A tab's own first game (when the one chosen is not in it), or -1 when it has none.
 inline int FirstIn(const View& v) { return v.spots.empty() ? -1 : v.spots[0].game; }
 
@@ -2153,6 +2232,16 @@ inline GlassSpots Spots(const Canvas& c)
         s.contH = (int)(44 * u); s.contW = (int)(150 * u);
         const int ow = GW("Game Options", 18 * u, true) + (int)(36 * u);
         s.contX = (c.w - (s.contW + (int)(10 * u) + ow)) / 2; s.contY = tb.btnY;
+        if (SpotOn()) { s.contX = (int)(40 * u); s.contH = (int)(50 * u); s.contW = (int)(170 * u); } // (Spotlight: Play under the chosen game's name, on the left)
+        if (HandOn())
+        {
+            // (Handheld: a round button for each section, in a row along the foot; none on All Games.)
+            const HandBox hb = HandGeometry(c);
+            const int d = HandAll() ? 0 : hb.btnD, x0 = (c.w - (SIDES * hb.btnD + (SIDES - 1) * hb.btnGap)) / 2;
+            s.secY = hb.btnY; s.secH = d;
+            for (int i = 0; i < SIDES; i++) { s.secX[i] = x0 + i * (hb.btnD + hb.btnGap); s.secW[i] = d; s.secYv[i] = hb.btnY; }
+            s.contW = 0;
+        }
         if (Focus().page >= 0)
         {
             // A page of the Tiles home: a window over the dimmed home, its title and rows inside it.
@@ -2168,6 +2257,14 @@ inline bool Glassy(const Canvas& c);
 inline int SideAt(const Canvas& c, int x, int y)
 {
     if (!Glassy(c)) return -1;
+    if (HandOn() && Focus().page < 0 && !HandAll())
+    {
+        // (Handheld: the All Games tab on the screen's right edge, beside the games.)
+        const float u = GU(c);
+        const HandBox hb = HandGeometry(c);
+        const int ey = (hb.top + hb.bottom) / 2;
+        if (x >= c.w - (int)(44 * u) && y >= ey - (int)(46 * u) && y < ey + (int)(46 * u)) return SIDE_HOME;
+    }
     if (PanelHome() || TilesHome() || (PhoneLook() && c.h > c.w))
     {
         // (The Panel home: the sections along the top of its panel; the Tiles home: its tiles; a phone upright: its bar.)
@@ -2192,13 +2289,13 @@ inline int SideAt(const Canvas& c, int x, int y)
 inline bool GameOptionsAt(const Canvas& c, int x, int y);
 inline bool ContinueAt(const Canvas& c, int x, int y)
 {
-    if (!Glassy(c) || GridOnly()) return false;
+    if (!Glassy(c) || GridOnly() || HandOn()) return false; // (Handheld: no Play button; A on a game)
     const GlassSpots s = Spots(c);
     return x >= s.contX && x < s.contX + s.contW && y >= s.contY && y < s.contY + s.contH;
 }
 inline bool GameOptionsAt(const Canvas& c, int x, int y)
 {
-    if (!Glassy(c) || PhoneLook() || GridOnly()) return false; // (a phone: the banner has Continue only)
+    if (!Glassy(c) || PhoneLook() || GridOnly() || HandOn()) return false; // (a phone: the banner has Continue only)
     const GlassSpots s = Spots(c);
     const float u = GU(c);
     const int ox = s.contX + s.contW + (int)(10 * u), ow = GW("Game Options", 18 * u, true) + (int)(36 * u);
@@ -2208,7 +2305,7 @@ inline bool GameOptionsAt(const Canvas& c, int x, int y)
 // (not the chosen one: the banner would change, and be drawn again, with every press).
 inline int ContinueGame(const std::vector<Game>& games, int selected)
 {
-    if (GridOnly()) return -1; // Hidden buttons must not receive controller focus either.
+    if (GridOnly() || HandOn()) return -1; // Hidden buttons must not receive controller focus either. (Handheld has none.)
     // (The Panel home: its buttons are for the chosen game, if it can be played.)
     if (PanelHome() || TilesHome()) return selected >= 0 && selected < (int)games.size() && games[selected].known && !games[selected].comingSoon ? selected : -1;
     for (size_t i = 0; i < games.size(); i++)
@@ -2548,7 +2645,7 @@ inline void LookFrom(const std::map<std::string, std::string>& p)
     l.font = get("font", "noto-sans");
     l.fontSize = std::max(85, std::min(120, atoi(get("font_size", "100").c_str())));
     l.badges = get("badges", "on") != "off";
-    { const std::string lv = get("layout", l.layout); l.layout = lv == "panel" || lv == "tiles" || lv == "grid" ? lv : "sidebar"; }
+    { const std::string lv = get("layout", l.layout); l.layout = lv == "panel" || lv == "tiles" || lv == "grid" || lv == "spotlight" || lv == "handheld" ? lv : "sidebar"; }
     if (l.layout == "grid") Focus().banner = 0;
     { const std::string mv = get("music", l.music); l.music = mv == "top" || mv == "compact" || mv == "compactb" || mv == "off" ? mv : "corner"; }
 #ifdef __SWITCH__
@@ -2565,13 +2662,15 @@ inline void LookLoad()
     l.loaded = true;
     l.from = HubDir();
     LookFrom(ReadPairs(HubDir() + "/fulldex-look.txt"));
-    if (const char* e = getenv("SSR_LIST_LAYOUT")) l.layout = !strcmp(e, "panel") ? "panel" : !strcmp(e, "tiles") ? "tiles" : !strcmp(e, "grid") ? "grid" : "sidebar"; // (test: shown, not kept)
+    if (const char* e = getenv("SSR_LIST_LAYOUT")) l.layout = !strcmp(e, "panel") ? "panel" : !strcmp(e, "tiles") ? "tiles" : !strcmp(e, "grid") ? "grid" : !strcmp(e, "spotlight") ? "spotlight" : !strcmp(e, "handheld") ? "handheld" : "sidebar"; // (test: shown, not kept)
     if (const char* e = getenv("SSR_LIST_MUSIC")) l.music = !strcmp(e, "top") || !strcmp(e, "compact") || !strcmp(e, "compactb") || !strcmp(e, "off") ? e : "corner"; // (test)
 }
 inline bool PanelOn() { LookLoad(); return Look().layout == "panel" && !PhoneLook(); }
 inline bool GridOnly() { LookLoad(); return Look().layout == "grid"; }
 inline bool PanelHome() { return PanelOn() && Focus().page < 0; }
-inline bool TilesOn() { LookLoad(); return Look().layout == "tiles" && !PhoneLook(); }
+inline bool TilesOn() { LookLoad(); return (Look().layout == "tiles" || Look().layout == "spotlight" || Look().layout == "handheld") && !PhoneLook(); } // (Spotlight and Handheld: Tiles' ways, their own look)
+inline bool SpotOn() { return TilesOn() && Look().layout == "spotlight"; }
+inline bool HandOn() { return TilesOn() && Look().layout == "handheld"; }
 inline bool TilesHome() { return TilesOn() && Focus().page < 0; }
 inline void LookSave()
 {
@@ -3081,6 +3180,37 @@ inline std::string HubSavePath(const Game& g)
 #else
     return HubDir() + "/" + g.saveName;
 #endif
+}
+// A game's own facts for Spotlight: its trainer and how many it has caught, read from its save with the
+// Hub's reader (each save read again only when it changes, looked at every few seconds). -1 caught: not known.
+struct GameFacts { std::string trainer; int caught = -1; };
+inline GameFacts FactsOf(const Game& g)
+{
+    GameFacts f;
+#ifdef SSR_POKEMON_HUB
+    if (IsHack(g) || !g.known || g.comingSoon || !g.hasSave) return f;
+    struct Kept { std::string stamp; GameFacts facts; std::chrono::steady_clock::time_point at; };
+    static std::map<std::string, Kept> kept;
+    const std::string path = HubSavePath(g);
+    const auto now = std::chrono::steady_clock::now();
+    auto it = kept.find(path);
+    if (it != kept.end() && now - it->second.at < std::chrono::seconds(3)) return it->second.facts;
+    std::error_code ec;
+    const auto t = std::filesystem::last_write_time(std::filesystem::u8path(path), ec);
+    if (ec) return f;
+    const std::string stamp = std::to_string((long long)t.time_since_epoch().count());
+    if (it != kept.end() && it->second.stamp == stamp) { it->second.at = now; return it->second.facts; }
+    std::string err;
+    if (std::unique_ptr<PokemonHub::Save> sv = PokemonHub::Save::Open(path, err, false))
+    {
+        f.trainer = sv->Trainer();
+        int n = 0;
+        for (int sp = 1; sp <= sv->MaxSpecies(); sp++) if (sv->DexCaught(sp)) n++;
+        f.caught = n;
+    }
+    kept[path] = { stamp, f, now };
+#endif
+    return f;
 }
 // (The saves this device last synced, from cloud-state.txt: name, a tab, what it was. Lock held.)
 inline void HubReadState(HubState& h)
@@ -3882,9 +4012,9 @@ inline int LookDo(int row, int dir)
         if (row == 0)
         {
             // (Panel is kept as a file value only. The carousel is for a desktop; a phone has the two grids.)
-            static const char* const layouts[] = { "sidebar", "grid", "tiles" };
-            int k = 0; for (int i = 0; i < 3; i++) if (l.layout == layouts[i]) k = i;
-            l.layout = PhoneLook() ? (l.layout == "grid" ? "sidebar" : "grid") : layouts[(k + (dir < 0 ? 2 : 1)) % 3];
+            static const char* const layouts[] = { "sidebar", "grid", "tiles", "spotlight", "handheld" };
+            int k = 0; for (int i = 0; i < 5; i++) if (l.layout == layouts[i]) k = i;
+            l.layout = PhoneLook() ? (l.layout == "grid" ? "sidebar" : "grid") : layouts[(k + (dir < 0 ? 4 : 1)) % 5];
             Focus().banner = 0;
             LookSave(); Hub().version++; return 0;
         }
@@ -5316,6 +5446,7 @@ inline bool BackAt(int mx, int my)
 inline bool PageBack()
 {
     GlassFocus& F = Focus();
+    if (F.page < 0 && HandOn() && HandAll() && F.popup < 0) { HandAll() = false; F.side = -1; return true; } // (Handheld: All Games closed, back to the twelve)
     if (F.page < 0) return false;
     if (F.page == SIDE_LAUNCHER && Look().edit >= 0) { Look().edit = -1; LookSave(); Hub().version++; return true; } // (the colour wheel closed)
     if (F.page == SIDE_LAUNCHER && F.side < 0 && LauncherMode() == 4) { LauncherMode() = 1; F.prow = 8; F.rScroll = 0; Themes().msg.clear(); Hub().version++; return true; } // (the fonts: back to the Theme Editor)
@@ -5337,7 +5468,7 @@ inline bool PageBack()
 inline bool OpenSide(int side)
 {
     GlassFocus& F = Focus();
-    if (side == SIDE_HOME) { F.page = -1; F.side = -1; return true; }
+    if (side == SIDE_HOME) { if (HandOn() && F.page < 0) HandAll() = !HandAll(); F.page = -1; F.side = -1; return true; } // (Handheld: All Games, or back to the twelve)
     if (side == SIDE_HUB) { HubMode() = 0; Mover().open = false; Hub().version++; }
     if (side == SIDE_LAUNCHER) { LauncherMode() = 0; Look().edit = -1; ThemesRefresh(); Themes().msg.clear(); Hub().version++; }
     if (PageRows(side) > 0) { F.page = side; F.prow = 0; F.side = -1; F.nScroll = 0; F.pact = -1; F.rScroll = 0; return true; }
@@ -5549,16 +5680,16 @@ inline int DrawLayoutPreviews(Canvas& c, int x, int y, int width, float u, int c
 {
     LayoutPreviews().clear();
     const bool phone = PhoneLook(), portrait = phone && c.h > c.w;
-    static const char* const keys[] = { "sidebar", "grid", "tiles" };
-    static const char* const labels[] = { "Sidebar", "Grid Only", "Tiles" };
-    const int count = phone ? 2 : 3, gap = std::max(4, (int)(10 * u));
-    const int cellW = (width - gap) / 2;
+    static const char* const keys[] = { "sidebar", "grid", "tiles", "spotlight", "handheld" };
+    static const char* const labels[] = { "Sidebar", "Grid Only", "Tiles", "Spotlight", "Handheld" };
+    const int count = phone ? 2 : 5, gap = std::max(4, (int)(10 * u)), cols = count > 4 ? 3 : 2; // (five: three to a row, so the words under them keep their room)
+    const int cellW = (width - (cols - 1) * gap) / cols;
     const int thumbH = portrait ? (int)(142 * u) : cellW * 9 / 16;
     const int thumbW = portrait ? thumbH * 9 / 16 : cellW;
     const int rowH = thumbH + (int)(28 * u);
     for (int k = 0; k < count; k++)
     {
-        const int cx = x + (k % 2) * (cellW + gap), ty = y + (k / 2) * (rowH + gap);
+        const int cx = x + (k % cols) * (cellW + gap), ty = y + (k / cols) * (rowH + gap);
         const int tx = cx + (cellW - thumbW) / 2;
         const bool selected = Look().layout == keys[k];
         Glass::Round(c, tx, ty, thumbW, thumbH, 6 * u, 0xFF142231u,
@@ -5581,18 +5712,35 @@ inline int DrawLayoutPreviews(Canvas& c, int x, int y, int width, float u, int c
             for (int i = 0; i < cols * rows; i++)
                 box(left + (i % cols) * stepX, top + (i / cols) * stepY, stepX - .02f, stepY - .035f, card);
         }
-        else
+        else if (k == 2)
         {
             box(.05f, .07f, .90f, .08f, bar);
             box(.12f, .30f, .18f, .30f, bar); box(.36f, .23f, .28f, .46f, card); box(.70f, .30f, .18f, .30f, bar);
             for (int i = 0; i < 6; i++) box(.08f + i * .145f, .80f, .12f, .13f, bar);
         }
-        GT(c, cx + (cellW - GW(labels[k], 12 * u, selected)) / 2, ty + thumbH + 13 * u,
-           labels[k], 12 * u, selected ? Menu::GlassText : Menu::GlassHint, selected);
+        else if (k == 3)
+        {
+            // (Spotlight: the games in a row along the top, the chosen one larger; its name and Play on the left, its cover on the right; the sections' cards along the foot.)
+            box(.05f, .04f, .40f, .06f, bar);
+            box(.05f, .14f, .08f, .14f, bar); box(.15f, .13f, .12f, .20f, card);
+            for (int i = 0; i < 5; i++) box(.40f + i * .11f, .14f, .09f, .14f, bar);
+            box(.05f, .44f, .30f, .08f, ink); box(.05f, .56f, .14f, .07f, card);
+            box(.68f, .38f, .27f, .36f, card);
+            for (int i = 0; i < 6; i++) box(.05f + i * .152f, .80f, .14f, .13f, bar);
+        }
+        else
+        {
+            // (Handheld: two rows of six square games, round buttons along the foot.)
+            for (int i = 0; i < 12; i++) box(.05f + (i % 6) * .15f, .20f + (i / 6) * .26f, .145f, .25f, i == 0 ? card : bar);
+            for (int i = 0; i < 6; i++) box(.30f + i * .072f, .80f, .05f, .09f, bar);
+        }
+        GTFit(c, cx + std::max(0, (cellW - GW(labels[k], 12 * u, selected)) / 2), ty + thumbH + 13 * u,
+              labels[k], 12 * u, cellW, selected ? Menu::GlassText : Menu::GlassHint, selected);
         const int hitY = std::max(ty, clipTop), hitEnd = std::min(ty + rowH, clipBottom);
         if (hitEnd > hitY) LayoutPreviews().push_back({cx, hitY, cellW, hitEnd - hitY, keys[k]});
     }
-    return ((count + 1) / 2) * rowH + ((count + 1) / 2 - 1) * gap;
+    const int rows = (count + cols - 1) / cols;
+    return rows * rowH + (rows - 1) * gap;
 }
 
 inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
@@ -6257,7 +6405,7 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
             if (LauncherMode() == 0)
             {
                 const std::string count = std::to_string(ts.list.size()) + (ts.list.size() == 1 ? " Theme" : " Themes");
-                row(0, Glass::I_LAYOUT, "Layout", "Choose a home layout; Grid Only hides Continue Playing and shows more games", GridOnly() ? "Grid Only" : TilesOn() ? "Tiles" : PanelOn() ? "Panel" : "Sidebar");
+                row(0, Glass::I_LAYOUT, "Layout", "Choose a home layout; Grid Only hides Continue Playing and shows more games", GridOnly() ? "Grid Only" : SpotOn() ? "Spotlight" : HandOn() ? "Handheld" : TilesOn() ? "Tiles" : PanelOn() ? "Panel" : "Sidebar");
                 row(1, Glass::I_SPARKLE, "Theme Editor", "Colours, pictures, blur and the rest of the launcher's look", "");
                 row(2, Glass::I_LAYERS, "My Themes", "Save this look, switch between your looks, share them as files", count);
                 row(3, Glass::I_GLOBE, "Theme Gallery", "Themes other players have shared, ready to try", "Online");
@@ -6294,7 +6442,7 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
             {
                 static const char* const titles[6] = { "Layout", "Theme Editor", "My Themes", "Theme Gallery", "Music Player", "Camera Cutout" };
                 static const char* const about[6] = {
-                    "How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Choose it to switch, or use left and right.",
+                    "How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.",
                     "Change the launcher's look: the accent, the panels, the sidebar and the top bar, the buttons, the background, its blur and dim, and the glass's grain. Each can be a colour or a picture.",
                     "Keep the look you have now as a theme, with its pictures, and switch between your themes. Each is one .zip file you can send to a friend.",
                     "Browse themes other players have shared, try one on before you keep it, enter a theme code from a friend, or share one of your own.",
@@ -7640,7 +7788,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     // copied back while nothing on it changes; a press then redraws only the chosen card. The Switch
     // draws in software about 20 times slower than a PC.)
     auto sig = [](const Game& g) { return g.art.empty() ? std::string("-") : std::to_string(g.art[(size_t)Art * Art / 2 + Art / 2]); };
-    std::string key = std::string(TilesOn() ? "T" + std::to_string(selected) : PanelOn() ? "P" + std::to_string(selected) : "S") + std::to_string(c.w) + "x" + std::to_string(c.h) + "/" + std::to_string(tab) + "/" + std::to_string(scroll) + "/"
+    std::string key = std::string(TilesOn() ? Look().layout + std::to_string(selected) : PanelOn() ? "P" + std::to_string(selected) : "S") + std::to_string(c.w) + "x" + std::to_string(c.h) + "/" + std::to_string(tab) + "/" + std::to_string(scroll) + "/"
                     + (bg ? bg->rom + "#" + sig(*bg) : std::string()) + "/"
                     + std::to_string(onTabs) + std::to_string(settingsChosen) + "/" + std::to_string(cont) + "/" + ContinueRom()
                     + "/t" + Focus().pageTitle + "/h" + HubSig() + (Focus().page == SIDE_HUB ? std::to_string(Mover().open) + std::to_string(HubMode()) + "," + std::to_string(Focus().pact) + "," + std::to_string(Focus().rScroll) : std::string()) + "/p" + std::to_string(Focus().page) + "," + std::to_string(Focus().page >= 0 ? Focus().prow : 0) + std::to_string(Focus().page >= 0 && Focus().side < 0) + "/s" + std::to_string(Focus().onSort) + SortKey() + "/q" + SearchText() + "/t" + TabsSig()
@@ -7659,11 +7807,27 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     auto visible = [&](const View::Spot& s) {
         if (grid.horiz) { const int x = s.x - scroll; return x >= grid.panelX - 2 && x + grid.cw <= c.w; }
         const int y = grid.top + s.y - scroll; return y < grid.bottom && y + grid.ch > grid.top; };
+    // Handheld: a game's square tile (no name: it shows over the chosen one).
+    auto drawHandTile = [&](const Game& g, int x, int y, bool sel) {
+        const float r = (HandAll() ? 20 : 4) * u;
+        if (sel) Glass::Glow(c, x, y, grid.cw, grid.ch, r, u);
+        DrawCover(c, g, x, y, grid.cw, grid.ch, r);
+        if (g.comingSoon) { Glass::Round(c, x, y, grid.cw, grid.ch, r, 0x99000000u); DrawComingSoon(c, g, x + grid.cw / 2, y + grid.ch * 0.5f, 13 * u, text); }
+        else if (!g.known) Glass::Round(c, x, y, grid.cw, grid.ch, r, 0x80000000u);
+        if (g.favourite) Glass::DrawIcon(c, Glass::I_SPARKLE, x + grid.cw - 14 * u, y + 14 * u, 7 * u, 0xFFFFFFFFu);
+        if (const int cl = Look().badges ? HubCloudOf(g) : 0) DrawCloud(c, x + 16 * u, y + grid.ch - 14 * u, 7 * u, cl == 2 ? 0xFFF2C46Bu : 0xFFFFFFFFu);
+        if (sel)
+        {
+            const int m = (int)(6 * u);
+            Glass::Round(c, x - m, y - m, grid.cw + 2 * m, grid.ch + 2 * m, r + m, 0, Glass::ChosenEdge(), 4.0f * u);
+        }
+    };
     auto drawCard = [&](const View::Spot& s, bool sel) {
         const int x = grid.horiz ? s.x - scroll : s.x, y = grid.horiz ? grid.top + s.y : grid.top + s.y - scroll;
         const int clipMargin = (int)std::ceil(std::max(8 * u, std::max(6.0f, grid.ch * 0.06f) * 1.35f)) + 2;
         GridCardClip clip(c, grid, x, y, grid.cw, grid.ch, clipMargin);
         const Game& g = games[s.game];
+        if (HandOn()) { drawHandTile(g, x, y, sel); return; } // (Handheld: the cover alone, square)
         if (PanelHome())
         {
             // (The Panel home: a plain row, the picture small on the left, the name and the console right.)
@@ -7755,7 +7919,179 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             GT(c, x + (int)(32 * u), py + ph * 0.5f, i == SIDE_HOME ? "Games" : SideName(i), 14 * u, ink, true);
         }
     };
+    // Spotlight: the games in a row along the top (the chosen one larger, its name beside it); under
+    // them its details on the left (where and how it is saved, when it was played, its name large,
+    // its trainer, Pokedex and hours) over Play and Game Options; its cover large on the right.
+    auto drawSpot = [&]() {
+        const TilesBox tb = TilesGeometry(c);
+        SpotRects().clear();
+        const int k = v.SpotOf(selected);
+        if (k < 0) return;
+        const int big = tb.cover, small = tb.small, y0 = tb.coverY, gap = (int)(14 * u);
+        int x = (int)(40 * u);
+        for (int j = std::max(0, k - 1); j < (int)v.spots.size() && x < c.w; j++)
+        {
+            const Game& g = games[v.spots[j].game];
+            const bool on = j == k;
+            const int sz = on ? big : small;
+            const float r = (on ? 16 : 12) * u;
+            if (on) Glass::Glow(c, x, y0, sz, sz, r, u);
+            DrawCover(c, g, x, y0, sz, sz, r);
+            if (g.comingSoon) Glass::Round(c, x, y0, sz, sz, r, 0x99000000u);
+            else if (!on) Glass::Round(c, x, y0, sz, sz, r, 0x38000000u);
+            if (on) Glass::Round(c, x - (int)(4 * u), y0 - (int)(4 * u), sz + (int)(8 * u), sz + (int)(8 * u), r + 4 * u, 0, Glass::ChosenEdge(), 2.5f * u);
+            if (g.favourite) Glass::DrawIcon(c, Glass::I_SPARKLE, x + sz - 14 * u, y0 + 14 * u, 7 * u, 0xFFFFFFFFu);
+            if (const int cl = Look().badges ? HubCloudOf(g) : 0) DrawCloud(c, x + 16 * u, y0 + sz - 14 * u, 7 * u, cl == 2 ? 0xFFF2C46Bu : 0xFFFFFFFFu);
+            SpotRects().push_back({ x, y0, sz, sz, v.spots[j].game });
+            x += sz + gap;
+            if (on)
+            {
+                const std::string nm = ShortName(g);
+                const std::string st = g.comingSoon ? std::string(g.addRom ? "Add ROM" : "Coming Soon") : !g.known ? std::string("Not Playable") : std::string("Ready To Play");
+                const int nx = x + (int)(10 * u), nw = std::min(GW(nm, 22 * u, true), (int)(260 * u));
+                GTFit(c, nx, y0 + sz * 0.40f, nm, 22 * u, nw, text, true);
+                GT(c, nx, y0 + sz * 0.64f, st, 14 * u, !g.known && !g.comingSoon ? 0xFFF2A08Au : hint, true);
+                x = nx + std::max(nw, GW(st, 14 * u, true)) + (int)(36 * u);
+            }
+        }
+        // The chosen game's details.
+        const Game& g = games[v.spots[k].game];
+        const int lx = (int)(40 * u), heroX = c.w - (int)(40 * u) - tb.heroS;
+        {
+            // (Its console, its save and when it was played last, as small pills.)
+            const std::string saveS = g.needsSetup ? std::string("Needs A One-Time Setup") : HubCloudOf(g) == 2 ? "Cloud Save: Changed On Both" : HubCloudOf(g) ? "Cloud Save" : g.hasSave ? "Save Found" : "New Game";
+            std::string last;
+            if (g.lastPlayed > 0)
+            {
+                const long long days = ((long long)std::time(nullptr) - g.lastPlayed) / 86400;
+                last = days <= 0 ? std::string("Today") : days == 1 ? std::string("Yesterday") : std::to_string(days) + " Days Ago";
+            }
+            const std::string plat = g.platform == N3DS ? std::string(g.built ? "3DS Beta \xC2\xB7 Built" : "3DS Beta") : std::string(PlatformName(g.platform));
+            const int ph = (int)(30 * u), py = tb.metaY - ph / 2;
+            int px = lx;
+            auto pill = [&](const std::string& t, uint32_t dot) {
+                const int tw = GW(t, 13 * u, true), pw = tw + (int)((dot ? 40 : 28) * u);
+                if (px + pw > heroX - (int)(20 * u)) return;
+                Glass::Round(c, px, py, pw, ph, ph * 0.5f, SettingsArt::Row, 0x3DFFFFFF, 1.0f * u);
+                int tx = px + (int)(14 * u);
+                if (dot) { Glass::Round(c, tx, py + ph / 2 - (int)(4 * u), (int)(8 * u), (int)(8 * u), 4 * u, dot); tx += (int)(14 * u); }
+                GT(c, tx, py + ph * 0.5f, t, 13 * u, text, true);
+                px += pw + (int)(10 * u);
+            };
+            if (g.comingSoon) pill(g.addRom ? "Add ROM" : "Coming Soon", 0);
+            else if (!g.known) pill("Not Playable", 0xFFF2A08Au);
+            else
+            {
+                pill(plat, 0);
+                pill(saveS, g.hasSave ? 0xFF8FE3A2u : 0);
+                if (!last.empty())
+                {
+                    // (Last Played and its day, each in the player's language.)
+                    const int tw = GW("Last Played", 13 * u, false) + (int)(8 * u) + GW(last, 13 * u, true), pw = tw + (int)(28 * u);
+                    if (px + pw <= heroX - (int)(20 * u))
+                    {
+                        Glass::Round(c, px, py, pw, ph, ph * 0.5f, SettingsArt::Row, 0x3DFFFFFF, 1.0f * u);
+                        GT(c, px + (int)(14 * u), py + ph * 0.5f, "Last Played", 13 * u, hint, false);
+                        GT(c, px + (int)(14 * u) + GW("Last Played", 13 * u, false) + (int)(8 * u), py + ph * 0.5f, last, 13 * u, text, true);
+                    }
+                }
+            }
+        }
+        GTFit(c, lx - (int)(2 * u), (float)tb.nameY, ShortName(g), (tb.factY < 0 ? 38 : 52) * u, heroX - lx - (int)(30 * u), text, true);
+        if (tb.factY >= 0)
+        {
+            // (Its trainer, how many it has caught and how long it has been played: each only when known.)
+            const GameFacts f = FactsOf(g);
+            const long long secs = PlayTime::GameSeconds(HubDir(), g.rom);
+            std::vector<std::string> parts;
+            if (!f.trainer.empty()) parts.push_back("Trainer " + f.trainer);
+            if (f.caught >= 0) parts.push_back(std::to_string(f.caught) + " Caught");
+            if (secs >= 3600) parts.push_back(secs < 7200 ? std::string("1 Hour Played") : std::to_string(secs / 3600) + " Hours Played");
+            else if (secs >= 60) parts.push_back(std::to_string(secs / 60) + " Minutes Played");
+            int fx = lx;
+            for (size_t i = 0; i < parts.size(); i++)
+            {
+                if (i) { GT(c, fx + (int)(10 * u), (float)tb.factY, "\xC2\xB7", 17 * u, hint, true); fx += (int)(30 * u); }
+                const int w = GW(parts[i], 17 * u, false);
+                if (fx + w > heroX - (int)(20 * u)) break;
+                GT(c, fx, (float)tb.factY, parts[i], 17 * u, hint, false);
+                fx += w;
+            }
+        }
+        // Its cover, large, on the right.
+        Glass::Shadow(c, heroX, tb.heroY, tb.heroS, tb.heroS, 18 * u, 26 * u, 0x80);
+        DrawCover(c, g, heroX, tb.heroY, tb.heroS, tb.heroS, 18 * u);
+        Glass::Round(c, heroX, tb.heroY, tb.heroS, tb.heroS, 18 * u, 0, 0x3DFFFFFF, 1.0f * u);
+        if (g.comingSoon) { Glass::Round(c, heroX, tb.heroY, tb.heroS, tb.heroS, 18 * u, 0x99000000u); DrawComingSoon(c, g, heroX + tb.heroS / 2, tb.heroY + tb.heroS * 0.5f, 18 * u, text); }
+    };
+    // Spotlight: the sections as cards along the foot, each with a line about it.
+    auto drawSpotCards = [&]() {
+        int known = 0;
+        for (const Game& g : games) if (g.known && !g.comingSoon) known++;
+        for (int i = 0; i < SIDES; i++)
+        {
+            const int x = sp.secX[i], y = sp.secYv[i], w = sp.secW[i], h = sp.secH, r = (int)(16 * u);
+            const bool foc = Focus().page < 0 && Focus().side == i, cur = i == (Focus().page >= 0 && !(Focus().page == SIDE_HUB && HubMode() == 3) ? Focus().page : (int)SIDE_HOME);
+            if (foc) { Glass::Glow(c, x, y, w, h, r, u); Glass::Round(c, x, y, w, h, r, Menu::FrostChosen, Glass::ChosenEdge(), 1.5f * u); }
+            else if (cur) Glass::Surface(c, 3, x, y, w, h, r, Glass::Button());
+            const uint32_t ink = cur && !foc ? Glass::ButtonInk() : text, sub = cur && !foc ? Glass::ButtonInk() : hint;
+            const int is = (int)(40 * u), ix = x + (int)(16 * u), iy = y + (int)(16 * u);
+            Glass::Round(c, ix, iy, is, is, 10 * u, 0x1AFFFFFFu, 0x30FFFFFFu, std::max(1.0f, u));
+            Glass::DrawIcon(c, SideIcon(i), ix + is * 0.5f, iy + is * 0.5f, 10 * u, ink);
+            GTFit(c, ix + is + (int)(12 * u), iy + is * 0.5f, i == SIDE_HOME ? "Library" : SideName(i), 17 * u, w - is - (int)(44 * u), ink, true);
+            std::string line = i == SIDE_HOME ? std::to_string(known) + " Games" : i == SIDE_ROMS ? std::string("Add And Manage ROMs")
+                             : i == SIDE_SETTINGS ? std::string("Controls, Screens And Sound") : i == SIDE_LAUNCHER ? std::string("Layout And Themes")
+                             : i == SIDE_ABOUT ? std::string("Help And Credits") : std::string("Trade And Move Pok\xC3\xA9mon");
+#ifdef SSR_POKEMON_HUB
+            if (i == SIDE_HUB) { const CombinedDex& dex = DexNow(); int seen = 0, caught = 0; if (!dex.games.empty()) { DexCount(dex, DexRows()[0], seen, caught); line = std::to_string(caught) + " Caught In All Games"; } }
+#endif
+            GTFit(c, x + (int)(16 * u), y + h - (int)(20 * u), line, 13 * u, w - (int)(32 * u), sub, false);
+        }
+    };
+    // Handheld: the round buttons along the foot (the chosen one's name under it), the line under them,
+    // the All Games tab on the screen's edge, and the time.
+    auto drawHandFoot = [&]() {
+        const HandBox hb = HandGeometry(c);
+        Glass::Round(c, (int)(40 * u), hb.lineY, c.w - (int)(80 * u), std::max(1, (int)u), 0, 0x50FFFFFFu);
+        if (HandAll() || Focus().page >= 0) return;
+        for (int i = 0; i < SIDES; i++)
+        {
+            const int x = sp.secX[i], y = sp.secYv[i], d = sp.secW[i];
+            const bool foc = Focus().side == i;
+            if (foc) Glass::Glow(c, x, y, d, d, d * 0.5f, u);
+            Glass::Surface(c, 1, x, y, d, d, d * 0.5f, Look().col[2] == "clear" ? 0xC8464A52u : Glass::Tint(1)); // (the Sidebar's colour or picture: the sections, as on the other homes)
+            if (foc) Glass::Round(c, x - (int)(3 * u), y - (int)(3 * u), d + (int)(6 * u), d + (int)(6 * u), d * 0.5f + 3 * u, 0, Glass::ChosenEdge(), 2.5f * u);
+            Glass::DrawIcon(c, i == SIDE_HOME ? Glass::I_GRID : SideIcon(i), x + d * 0.5f, y + d * 0.5f, 11 * u, text);
+            if (foc)
+            {
+                const std::string nm = i == SIDE_HOME ? "All Games" : SideName(i);
+                GT(c, x + (d - GW(nm, 15 * u, true)) / 2, y + d + 18 * u, nm, 15 * u, text, true);
+            }
+        }
+        // (The All Games tab: half a circle on the right edge, beside the games.)
+        const int ey = (hb.top + hb.bottom) / 2, er = (int)(40 * u);
+        Glass::Surface(c, 1, c.w - er, ey - er, 2 * er, 2 * er, (float)er, Look().col[2] == "clear" ? 0xC8464A52u : Glass::Tint(1));
+        Glass::DrawIcon(c, Glass::I_GRID, c.w - er * 0.5f, (float)ey, 9 * u, text);
+        // (The time, top right.)
+        {
+            const std::time_t now = std::time(nullptr);
+            char b[16] = "";
+            if (const std::tm* tm = std::localtime(&now)) strftime(b, sizeof b, "%H:%M", tm);
+            GT(c, c.w - (int)(40 * u) - GW(b, 24 * u, true), 52 * u, b, 24 * u, text, true);
+        }
+        Glass::DrawIcon(c, Glass::I_POKEBALL, 64 * u, 52 * u, 16 * u, text);
+    };
+    // Handheld: the chosen game's name in a pill over the top of its tile (the Buttons' colour or picture).
+    auto drawHandName = [&](const Game& g, int x, int y) {
+        const std::string nm = ShortName(g);
+        const int nw = std::min(GW(nm, 17 * u, true), (int)(300 * u)), pw = nw + (int)(28 * u), ph = (int)(32 * u);
+        const int px = std::max((int)(8 * u), std::min(c.w - (int)(8 * u) - pw, x + (grid.cw - pw) / 2)), py = y - ph / 2 - (int)(10 * u);
+        Glass::Surface(c, 3, px, py, pw, ph, ph * 0.5f, Glass::Button());
+        GTFit(c, px + (int)(14 * u), py + ph * 0.5f, nm, 17 * u, nw, Glass::ButtonInk(), true);
+    };
     auto drawCarousel = [&](bool animate) {
+        if (SpotOn()) { drawSpot(); return; } // (Spotlight: its row in place of the carousel)
+        if (HandOn()) return;                // (Handheld: its tiles are drawn as the grid's cards)
         // (The Tiles home: the chosen game's cover large in the middle, the ones either side smaller and dimmer; its name and details under it.)
         const TilesBox tb = TilesGeometry(c);
         const int k = v.SpotOf(selected);
@@ -7802,6 +8138,8 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         GT(c, cx - GW(meta, 16 * u, true) / 2, (float)tb.metaY, meta, 16 * u, hint, true);
     };
     auto drawTiles = [&]() {
+        if (SpotOn()) { drawSpotCards(); return; }
+        if (HandOn()) { drawHandFoot(); return; }
         // (The Tiles home's row of tiles, the chosen one with the arrows framed; its glass is in the kept picture.)
         for (int i = 0; i < SIDES; i++)
         {
@@ -7830,6 +8168,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         }
     };
     auto drawBannerButtons = [&]() {
+        if (HandOn()) return; // (Handheld: A on a game opens its menu, Play first)
         if (cont < 0 || cont >= (int)games.size() || Focus().page >= 0) return;
         const bool played = !ContinueRom().empty() && games[cont].rom == ContinueRom();
         if (Focus().banner == 1) Glass::Glow(c, sp.contX, sp.contY, sp.contW, sp.contH, 12 * u, u);
@@ -7847,7 +8186,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         GT(c, ox + (int)(18 * u), sp.contY + sp.contH * 0.5f, "Game Options", 18 * u, text, true);
     };
     auto moreBelow = [&]() {
-        if (TilesHome() || grid.horiz) return;
+        if ((TilesHome() && !HandOn()) || grid.horiz) return;
         if (scroll + (grid.bottom - grid.top) < v.height - grid.gap)
             Glass::Round(c, (PanelHome() ? grid.gx : sp.tabsX) + grid.cols * grid.colStep / 2 - (int)(16 * u), grid.bottom + (int)(4 * u), (int)(32 * u), (int)(4 * u), 2 * u, 0x80FFFFFFu);
     };
@@ -7876,7 +8215,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     else if (TilesOn())
     {
         // The Tiles home: no sidebar; a frosted tile for each section along the foot.
-        for (int i = 0; i < SIDES; i++) Menu::FrostBox(c, solid, sp.secX[i], sp.secYv[i], sp.secW[i], sp.secH, 16 * u);
+        if (!HandOn()) for (int i = 0; i < SIDES; i++) Menu::FrostBox(c, solid, sp.secX[i], sp.secYv[i], sp.secW[i], sp.secH, 16 * u); // (Handheld: its round buttons are drawn over the kept picture)
     }
     else
     {
@@ -7892,14 +8231,15 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     {
         // (A bar along the top, flush with the screen's top and right edges, meeting the sidebar.)
         const int barX = sp.sideX + sp.sideW, barW = c.w - barX, barH = c.h > c.w && Focus().page >= 0 ? (int)(44 * u) : sp.tabsY * 2 + sp.tabsH + (c.h > c.w ? (int)(44 * u) : 0), line = std::max(1, (int)u);
-        if (!PanelHome())
+        const bool handHome = HandOn() && !HandAll() && Focus().page < 0; // (Handheld's twelve: no bar, no tabs)
+        if (!PanelHome() && !handHome)
         {
         if (solid) Glass::Frost(c, barX, 0, barW, barH, 0);
         else Glass::Round(c, barX, 0, barW, barH, 0, Menu::GlassShade);
         Glass::Surface(c, 2, barX, 0, barW, barH, 0, Glass::Tint(2)); // (the Top Bar: a colour or a picture)
         Glass::Round(c, barX, barH - line, barW, line, 0, 0x3DFFFFFF);
         }
-        if (Focus().page < 0) for (int t = 0; t < TabCount(); t++)
+        if (Focus().page < 0 && !handHome) for (int t = 0; t < TabCount(); t++)
         {
             if (TabIsHidden(t)) continue; // (hidden: not drawn)
             const int px = sp.tabX[t], py = sp.tabsY + (int)(4 * u), pw = sp.tabW[t], ph = sp.tabsH - (int)(8 * u);
@@ -8049,7 +8389,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
                 AddRomsShown(1);
             }
         }
-    if (TilesHome()) { /* (the carousel: over the kept picture, below, as it moves) */ }
+    if (TilesHome() && !HandOn()) { /* (the carousel: over the kept picture, below, as it moves) */ }
     else for (const View::Spot& s : v.spots)
         if (visible(s) && !(PanelHome() && s.game == selected)) drawCard(s, false);
     moreBelow();
@@ -8090,8 +8430,15 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         if (Focus().page < 0)
         {
             drawCarousel(true); drawTiles(); drawBannerButtons();
-            // NOW PLAYING: centred above the tile row, under the buttons.
-            if (Music().shown && !Music().idle && Look().music != "off" && (Look().music != "top" || c.h > c.w))
+            // NOW PLAYING: centred above the tile row, under the buttons (Handheld: on the left of the line along the foot).
+            if (HandOn() && Music().shown && !Music().idle && Look().music != "off")
+            {
+                const HandBox hb = HandGeometry(c);
+                const int bh2 = (int)(40 * u), by2 = hb.lineY + (int)(16 * u);
+                if (Look().music == "compact" || Look().music == "compactb") DrawMusicButtons(c, (int)(40 * u), by2, 3 * (int)(bh2 * 0.9f), bh2, u);
+                else DrawMusicBar(c, (int)(40 * u), by2, std::min((int)(420 * u), c.w / 2 - (int)(60 * u)), bh2, u);
+            }
+            else if (Music().shown && !Music().idle && Look().music != "off" && (Look().music != "top" || c.h > c.w))
             {
                 const TilesBox tb = TilesGeometry(c);
                 const int bh2 = tb.musicH, bw2 = std::min((int)(480 * u), c.w - (int)((c.h > c.w ? 24 : 120) * u));
@@ -8172,7 +8519,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     // The tab bar's tools: + (a tab of your own) after the tabs, Search and Sort at its right end
     // (chosen: right past the last tab, then along them).
     for (int k = 1; k < 4; k++) Focus().toolW[k] = 0;
-    if (Focus().page < 0 && !sp.tabX.empty())
+    if (Focus().page < 0 && !sp.tabX.empty() && !(HandOn() && !HandAll()))
     {
         const bool pnl = PanelHome();
         const PanelBox pb = PanelGeometry(c);
@@ -8225,7 +8572,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     // The chosen card, over the kept picture: the blurred background put back round it first.
     {
         const int k = v.SpotOf(selected);
-        if (k >= 0 && visible(v.spots[k]) && Focus().page < 0 && !TilesOn())
+        if (k >= 0 && visible(v.spots[k]) && Focus().page < 0 && (!TilesOn() || HandOn()))
         {
             const View::Spot& s = v.spots[k];
             const int sx = grid.horiz ? s.x - scroll : s.x;
@@ -8236,6 +8583,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
                 for (int yy = y0; yy < y1; yy++)
                     std::copy(c.backdrop.begin() + (size_t)yy * c.w + x0, c.backdrop.begin() + (size_t)yy * c.w + x1, c.px.begin() + (size_t)yy * c.w + x0);
             drawCard(s, true);
+            if (HandOn()) drawHandName(games[s.game], sx, y);
             moreBelow();
         }
     }
@@ -8247,7 +8595,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     {
         const int k = v.SpotOf(mg);
         // (from the Game Options button the menu sits under it, so the game need not be in the list shown)
-        if (k >= 0 || (Focus().banner == 2 && !PhoneLook()))
+        if (k >= 0 || ((Focus().banner == 2 || SpotOn()) && !PhoneLook()))
         {
             static const int icons[] = { Glass::I_PLAY, Glass::I_POKEBALL, Glass::I_SPARKLE, Glass::I_WINDOW, Glass::I_SAVE, Glass::I_LAYERS, Glass::I_BACK, Glass::I_GLOBE, Glass::I_PAD, Glass::I_SCREENS, Glass::I_SCREENS };
             const Game& g = games[mg];
@@ -8258,7 +8606,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             const int n = PopupCount(), rowH = (int)(44 * u), rg = (int)(4 * u), pad = (int)(8 * u), pw = (int)(250 * u);
             const int ph = n * rowH + (n - 1) * rg + 2 * pad;
             int px, py;
-            if (Focus().banner == 2 && !PhoneLook())
+            if ((Focus().banner == 2 || SpotOn()) && !PhoneLook())
             {
                 // (The Game Options button opened it: the menu sits under that button, not the card.)
                 const int ox = sp.contX + sp.contW + (int)(10 * u);
@@ -8481,8 +8829,10 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
                 std::string part = all.substr(i, j - i);
                 while (!part.empty() && part.front() == ' ') part.erase(0, 1);
                 while (!part.empty() && part.back() == ' ') part.pop_back();
-                // (SETTINGS is not shown: it is in the sidebar, one press of left away. Its button still works.)
-                if (!part.empty() && part.find(": SETTINGS") == std::string::npos)
+                // (SETTINGS is not shown: it is in the sidebar, one press of left away. Its button still works.
+                // Handheld's twelve have no tabs to change: TABS is not shown there.)
+                const bool noTabs = HandOn() && !HandAll() && Focus().page < 0 && part.find(": TABS") != std::string::npos;
+                if (!part.empty() && part.find(": SETTINGS") == std::string::npos && !noTabs)
                 {
                     const size_t k = part.find(": ");
                     if (k == std::string::npos) items.push_back({ "", CleanFont::Title(UiLang::Tr(part)) });

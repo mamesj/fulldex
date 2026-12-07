@@ -819,3 +819,25 @@ Quick Save	빠른 저장
 Saves Location	세이브 위치
 A Word: Turbo, Rebind, Language...	한 단어: 터보, 키 재설정, 언어...
 Search Settings	설정 검색
+# Spotlight and Handheld layouts
+Spotlight	스포트라이트
+Handheld	핸드헬드
+Tiles	타일
+Last Played	마지막 플레이
+Today	오늘
+Yesterday	어제
+{#} Days Ago	{#}일 전
+Trainer {}	트레이너 {}
+{#} Caught	{#}마리 잡음
+1 Hour Played	1시간 플레이
+{#} Hours Played	{#}시간 플레이
+{#} Minutes Played	{#}분 플레이
+{#} Caught In All Games	모든 게임에서 {#}마리 잡음
+Library	라이브러리
+Add And Manage ROMs	ROM 추가 및 관리
+Controls, Screens And Sound	조작, 화면 및 사운드
+Layout And Themes	레이아웃 및 테마
+Help And Credits	도움말 및 크레딧
+Trade And Move Pokémon	포켓몬 교환 및 이동
+All Games	모든 게임
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	홈 화면의 배치 방식입니다. 사이드바는 게임 위에 이어서 하기를 표시합니다. 격자만은 그 배너를 숨기고 그 공간에 더 많은 줄을 보여 줍니다. 타일은 게임 캐러셀입니다. 스포트라이트는 게임을 위쪽 한 줄로 보여 주고 고른 게임이 화면을 채웁니다. 핸드헬드는 게임 두 줄과 둥근 버튼으로, 나머지는 모든 게임에 있습니다. 골라서 바꾸거나 왼쪽과 오른쪽을 사용하세요.

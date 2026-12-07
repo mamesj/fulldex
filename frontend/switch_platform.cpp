@@ -1052,7 +1052,14 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                     {
                         const Launcher::View v = view();
                         const int k = v.SpotOf(selected);
-                        if (tiles)
+                        if (tiles && Launcher::HandOn())
+                        {
+                            // (Handheld: the arrows over its grid; up from the top row to the tabs (All Games), down from the last to the round buttons.)
+                            const int was = selected, r = Launcher::HandStep(v, selected, dir);
+                            if (r == 1) onTabs = true; else if (r == 2) F.side = Launcher::SIDE_HOME;
+                            if (selected != was) note.clear();
+                        }
+                        else if (tiles)
                         {
                             if (dir == 3) onTabs = true;
                             else if (dir == 4) { if (banner) F.banner = 1; else F.side = Launcher::SIDE_HOME; }
@@ -1270,7 +1277,7 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                     Launcher::GlassBackdrop(canvas, selected >= 0 && selected < (int)games.size() ? &games[selected] : nullptr);
                     kb.Draw(canvas, Launcher::KbTitle(), "A: TYPE    X: DELETE    +: SAVE    B: CANCEL");
                 }
-                else Launcher::Draw(canvas, games, tab, !Launcher::TilesOn() && (onSettings || onTabs || Launcher::Focus().side >= 0 || Launcher::Focus().banner) ? -1 : selected,
+                else Launcher::Draw(canvas, games, tab, (!Launcher::TilesOn() || Launcher::HandOn()) && (onSettings || onTabs || Launcher::Focus().side >= 0 || Launcher::Focus().banner) ? -1 : selected,
                                     scroll, note, Launcher::Focus().popup >= 0 || Launcher::Focus().dialog || Launcher::Focus().page >= 0 ? "A: CHOOSE    B: BACK" : "A: PLAY    L / R: TABS    +: QUIT",
                                     theme, true, onTabs, onSettings);
                 glassKey = overlay ? std::string() : keyNow();
@@ -1916,7 +1923,7 @@ bool Start(int& argc, char**& argv)
         CloudAuto::Start(cfgAt.substr(0, cfgAt.find_last_of('/')), Launcher::HubSavePath(game)); // (the save the game reads: its saves folder)
         const u64 gbaStart = armGetSystemTick();
         GbaRa::Play(game.rom, o, SettingsPath(dir));
-        PlayTime::Add(cfgAt.substr(0, cfgAt.find_last_of('/')), (long long)(armTicksToNs(armGetSystemTick() - gbaStart) / 1000000000ULL));
+        PlayTime::Add(cfgAt.substr(0, cfgAt.find_last_of('/')), (long long)(armTicksToNs(armGetSystemTick() - gbaStart) / 1000000000ULL), game.rom);
         CloudAuto::Saved();
         CloudAuto::Finish();
         if (!g_self.empty() && envHasNextLoad())

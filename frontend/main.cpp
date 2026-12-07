@@ -18242,7 +18242,7 @@ int main(int argc, char** argv)
         // (Cloud saves: the save just written goes up a little later; what happened at the start is said.)
         if (cloudDirty && !Host::SaveIsDirty) CloudAuto::Saved();
         CloudAuto::Tick();
-        if (countPlay && frame && frame % 18000 == 0) PlayTime::Add(playDir, 300); // (every five minutes)
+        if (countPlay && frame && frame % 18000 == 0) PlayTime::Add(playDir, 300, opt.rom); // (every five minutes)
         if (frame == 240 && !cloudNote.empty()) { say(cloudNote); cloudNote.clear(); }
         if (!opt.noSave && frame && frame % (60 * 60 * 30) == 0) BackupSave(opt.save); // (about every half hour)
         if (opt.frames && scriptClock >= opt.frames) running = false;
@@ -18273,7 +18273,7 @@ int main(int argc, char** argv)
             "Your latest progress could not be written reliably. Check disk space and save-folder permissions. Keep the save and .tmp files for recovery.", window);
     exitStep("cloud");
     CloudAuto::Finish();
-    if (countPlay) PlayTime::Add(playDir, (long long)((frame % 18000) / 60));
+    if (countPlay) PlayTime::Add(playDir, (long long)((frame % 18000) / 60), opt.rom);
 #ifdef __SWITCH__
     // Closing the sound has now and then never returned on the Switch (the game hung at
     // "[exit] audio", in a test run with nothing else going on), QUIT after a save has frozen

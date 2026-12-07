@@ -2177,6 +2177,13 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             follow = true;
             const Launcher::View v = view();
             const int k = v.SpotOf(selected);
+            if (tiles && Launcher::HandOn())
+            {
+                // (Handheld: the arrows over its grid; up from the top row to the tabs (All Games), down from the last to the round buttons.)
+                const int r = Launcher::HandStep(v, selected, dir);
+                if (r == 1) onTabs = true; else if (r == 2) F.side = Launcher::SIDE_HOME;
+                return;
+            }
             if (tiles)
             {
                 if (dir == 3) { onTabs = true; return; }
@@ -3160,7 +3167,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     break;
                 }
                 // The Tiles home: a finger flicked sideways over the covers goes along the games.
-                if (Launcher::Glassy(canvas) && !guide && Launcher::TilesHome())
+                if (Launcher::Glassy(canvas) && !guide && Launcher::TilesHome() && !Launcher::SpotOn() && !Launcher::HandOn())
                 {
                     static bool swOn = false;
                     static int swX = 0, swY = 0;
@@ -3575,7 +3582,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     break;
                 }
                 if (Launcher::Glassy(canvas) && !guide && Launcher::NotesScroll(e.wheel.y > 0 ? -2 : 2)) break; // (What's New)
-                if (!guide && !setMenu.open && Launcher::Focus().page < 0 && Launcher::Focus().dialog == 0 && Launcher::Focus().popup < 0 && !Launcher::TilesOn())
+                if (!guide && !setMenu.open && Launcher::Focus().page < 0 && Launcher::Focus().dialog == 0 && Launcher::Focus().popup < 0 && (!Launcher::TilesOn() || Launcher::HandOn()))
                 {
                     double steps = e.wheel.y;
 #if SDL_VERSION_ATLEAST(2, 0, 18)
@@ -3988,7 +3995,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 }
             }
 #endif
-            const bool bannerOnly = !Launcher::TilesOn() && (onSettings || onTabs || Launcher::Focus().side >= 0 || Launcher::Focus().banner);
+            const bool bannerOnly = (!Launcher::TilesOn() || Launcher::HandOn()) && (onSettings || onTabs || Launcher::Focus().side >= 0 || Launcher::Focus().banner);
             const int gridSelected = bannerOnly ? -1 : selected;
             const int menuGame = Launcher::Focus().popup >= 0 ? selected : -1;
             Launcher::Draw(canvas, games, tab, gridSelected, scroll, note, (Launcher::Focus().popup >= 0 || Launcher::Focus().dialog || Launcher::Focus().page >= 0) ? (padIn ? btn(Controls::A) + ": CHOOSE    " + btn(Controls::B) + ": BACK" : std::string("ENTER: CHOOSE    ESC: BACK")) : hint, theme, follow, onTabs, onSettings, menuGame);
@@ -5030,7 +5037,7 @@ bool Start(int& argc, char**& argv)
             MobileOrientation::Game(false); // (the 3DS games sideways, as the DS games' wide view)
 #endif
             N3ds::Play(fo.dir, games[chosen]);
-            PlayTime::Add(fo.settings, (long long)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start).count());
+            PlayTime::Add(fo.settings, (long long)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start).count(), games[chosen].rom);
             DiscordPresence::InLauncher();
             if (g_direct) return false;
             directGame = -1;
@@ -5070,7 +5077,7 @@ bool Start(int& argc, char**& argv)
             CloudAuto::Start(fo.settings, games[chosen].folder + "/" + games[chosen].saveName);
             const auto gbaStart = std::chrono::steady_clock::now();
             GbaRa::Play(rom, o, fo.cfg);
-            PlayTime::Add(fo.settings, (long long)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - gbaStart).count());
+            PlayTime::Add(fo.settings, (long long)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - gbaStart).count(), rom);
             CloudAuto::Saved();
             CloudAuto::Finish();
             if (g_direct) return false;

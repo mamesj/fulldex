@@ -819,3 +819,25 @@ Quick Save	Schnellspeicher
 Saves Location	Speicherort
 A Word: Turbo, Rebind, Language...	Ein Wort: Turbo, Belegung, Sprache ...
 Search Settings	Einstellungen durchsuchen
+# Spotlight and Handheld layouts
+Spotlight	Rampenlicht
+Handheld	Handheld
+Tiles	Kacheln
+Last Played	Zuletzt gespielt
+Today	Heute
+Yesterday	Gestern
+{#} Days Ago	Vor {#} Tagen
+Trainer {}	Trainer {}
+{#} Caught	{#} gefangen
+1 Hour Played	1 Stunde gespielt
+{#} Hours Played	{#} Stunden gespielt
+{#} Minutes Played	{#} Minuten gespielt
+{#} Caught In All Games	{#} gefangen in allen Spielen
+Library	Bibliothek
+Add And Manage ROMs	ROMs hinzufügen und verwalten
+Controls, Screens And Sound	Steuerung, Bildschirme und Ton
+Layout And Themes	Layout und Designs
+Help And Credits	Hilfe und Mitwirkende
+Trade And Move Pokémon	Pokémon tauschen und verschieben
+All Games	Alle Spiele
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Wie der Startbildschirm aufgebaut ist. Seitenleiste zeigt Weiterspielen über den Spielen. Nur Raster blendet dieses Banner aus und nutzt den Platz für mehr Reihen. Kacheln hat ein Spielekarussell. Rampenlicht zeigt deine Spiele in einer Reihe oben, das gewählte füllt den Bildschirm. Handheld hat zwei Reihen Spiele und runde Tasten, mit Alle Spiele für den Rest. Wähle es zum Wechseln oder nutze links und rechts.

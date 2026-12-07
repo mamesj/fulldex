@@ -819,3 +819,25 @@ Quick Save	Sauvegarde rapide
 Saves Location	Emplacement des sauvegardes
 A Word: Turbo, Rebind, Language...	Un mot : turbo, réassigner, langue...
 Search Settings	Rechercher dans les réglages
+# Spotlight and Handheld layouts
+Spotlight	À la une
+Handheld	Portable
+Tiles	Tuiles
+Last Played	Dernière partie
+Today	Aujourd'hui
+Yesterday	Hier
+{#} Days Ago	Il y a {#} jours
+Trainer {}	Dresseur {}
+{#} Caught	{#} capturés
+1 Hour Played	1 heure de jeu
+{#} Hours Played	{#} heures de jeu
+{#} Minutes Played	{#} minutes de jeu
+{#} Caught In All Games	{#} capturés dans tous les jeux
+Library	Bibliothèque
+Add And Manage ROMs	Ajouter et gérer les ROM
+Controls, Screens And Sound	Commandes, écrans et son
+Layout And Themes	Disposition et thèmes
+Help And Credits	Aide et crédits
+Trade And Move Pokémon	Échanger et déplacer des Pokémon
+All Games	Tous les jeux
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	La disposition de l'écran d'accueil. Barre latérale affiche Continuer à jouer au-dessus des jeux. Grille seule masque ce bandeau et utilise la place pour plus de rangées. Tuiles propose un carrousel de jeux. À la une montre vos jeux sur une rangée en haut, le jeu choisi occupant l'écran. Portable a deux rangées de jeux et des boutons ronds, avec Tous les jeux pour le reste. Choisissez-le pour changer, ou utilisez gauche et droite.

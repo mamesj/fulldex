@@ -822,6 +822,28 @@ Quick Save	Schnellspeicher
 Saves Location	Speicherort
 A Word: Turbo, Rebind, Language...	Ein Wort: Turbo, Belegung, Sprache ...
 Search Settings	Einstellungen durchsuchen
+# Spotlight and Handheld layouts
+Spotlight	Rampenlicht
+Handheld	Handheld
+Tiles	Kacheln
+Last Played	Zuletzt gespielt
+Today	Heute
+Yesterday	Gestern
+{#} Days Ago	Vor {#} Tagen
+Trainer {}	Trainer {}
+{#} Caught	{#} gefangen
+1 Hour Played	1 Stunde gespielt
+{#} Hours Played	{#} Stunden gespielt
+{#} Minutes Played	{#} Minuten gespielt
+{#} Caught In All Games	{#} gefangen in allen Spielen
+Library	Bibliothek
+Add And Manage ROMs	ROMs hinzufügen und verwalten
+Controls, Screens And Sound	Steuerung, Bildschirme und Ton
+Layout And Themes	Layout und Designs
+Help And Credits	Hilfe und Mitwirkende
+Trade And Move Pokémon	Pokémon tauschen und verschieben
+All Games	Alle Spiele
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Wie der Startbildschirm aufgebaut ist. Seitenleiste zeigt Weiterspielen über den Spielen. Nur Raster blendet dieses Banner aus und nutzt den Platz für mehr Reihen. Kacheln hat ein Spielekarussell. Rampenlicht zeigt deine Spiele in einer Reihe oben, das gewählte füllt den Bildschirm. Handheld hat zwei Reihen Spiele und runde Tasten, mit Alle Spiele für den Rest. Wähle es zum Wechseln oder nutze links und rechts.
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -1644,6 +1666,28 @@ Quick Save	Guardado rápido
 Saves Location	Ubicación de las partidas
 A Word: Turbo, Rebind, Language...	Una palabra: turbo, reasignar, idioma...
 Search Settings	Buscar en los ajustes
+# Spotlight and Handheld layouts
+Spotlight	Destacado
+Handheld	Portátil
+Tiles	Mosaicos
+Last Played	Última partida
+Today	Hoy
+Yesterday	Ayer
+{#} Days Ago	Hace {#} días
+Trainer {}	Entrenador {}
+{#} Caught	{#} capturados
+1 Hour Played	1 hora jugada
+{#} Hours Played	{#} horas jugadas
+{#} Minutes Played	{#} minutos jugados
+{#} Caught In All Games	{#} capturados en todos los juegos
+Library	Biblioteca
+Add And Manage ROMs	Añadir y gestionar ROMs
+Controls, Screens And Sound	Controles, pantallas y sonido
+Layout And Themes	Diseño y temas
+Help And Credits	Ayuda y créditos
+Trade And Move Pokémon	Intercambia y mueve Pokémon
+All Games	Todos los juegos
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Cómo se organiza la pantalla de inicio. Barra lateral muestra Seguir jugando sobre los juegos. Solo cuadrícula oculta ese banner y usa el espacio para más filas. Mosaicos tiene un carrusel de juegos. Destacado muestra tus juegos en una fila arriba, con el elegido ocupando la pantalla. Portátil tiene dos filas de juegos y botones redondos, con Todos los juegos para el resto. Elígelo para cambiar, o usa izquierda y derecha.
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -2466,6 +2510,28 @@ Quick Save	Sauvegarde rapide
 Saves Location	Emplacement des sauvegardes
 A Word: Turbo, Rebind, Language...	Un mot : turbo, réassigner, langue...
 Search Settings	Rechercher dans les réglages
+# Spotlight and Handheld layouts
+Spotlight	À la une
+Handheld	Portable
+Tiles	Tuiles
+Last Played	Dernière partie
+Today	Aujourd'hui
+Yesterday	Hier
+{#} Days Ago	Il y a {#} jours
+Trainer {}	Dresseur {}
+{#} Caught	{#} capturés
+1 Hour Played	1 heure de jeu
+{#} Hours Played	{#} heures de jeu
+{#} Minutes Played	{#} minutes de jeu
+{#} Caught In All Games	{#} capturés dans tous les jeux
+Library	Bibliothèque
+Add And Manage ROMs	Ajouter et gérer les ROM
+Controls, Screens And Sound	Commandes, écrans et son
+Layout And Themes	Disposition et thèmes
+Help And Credits	Aide et crédits
+Trade And Move Pokémon	Échanger et déplacer des Pokémon
+All Games	Tous les jeux
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	La disposition de l'écran d'accueil. Barre latérale affiche Continuer à jouer au-dessus des jeux. Grille seule masque ce bandeau et utilise la place pour plus de rangées. Tuiles propose un carrousel de jeux. À la une montre vos jeux sur une rangée en haut, le jeu choisi occupant l'écran. Portable a deux rangées de jeux et des boutons ronds, avec Tous les jeux pour le reste. Choisissez-le pour changer, ou utilisez gauche et droite.
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -3288,6 +3354,28 @@ Quick Save	Salvataggio rapido
 Saves Location	Posizione dei salvataggi
 A Word: Turbo, Rebind, Language...	Una parola: turbo, rimappa, lingua...
 Search Settings	Cerca nelle impostazioni
+# Spotlight and Handheld layouts
+Spotlight	In primo piano
+Handheld	Portatile
+Tiles	Riquadri
+Last Played	Ultima partita
+Today	Oggi
+Yesterday	Ieri
+{#} Days Ago	{#} giorni fa
+Trainer {}	Allenatore {}
+{#} Caught	{#} catturati
+1 Hour Played	1 ora di gioco
+{#} Hours Played	{#} ore di gioco
+{#} Minutes Played	{#} minuti di gioco
+{#} Caught In All Games	{#} catturati in tutti i giochi
+Library	Libreria
+Add And Manage ROMs	Aggiungi e gestisci ROM
+Controls, Screens And Sound	Comandi, schermi e audio
+Layout And Themes	Layout e temi
+Help And Credits	Aiuto e riconoscimenti
+Trade And Move Pokémon	Scambia e sposta Pokémon
+All Games	Tutti i giochi
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Come è organizzata la schermata iniziale. Barra laterale mostra Continua a giocare sopra i giochi. Solo griglia nasconde quel banner e usa lo spazio per più righe. Riquadri ha un carosello di giochi. In primo piano mostra i tuoi giochi in una riga in alto, con quello scelto a tutto schermo. Portatile ha due righe di giochi e pulsanti rotondi, con Tutti i giochi per il resto. Sceglilo per cambiare, oppure usa sinistra e destra.
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -4110,6 +4198,28 @@ Quick Save	クイックセーブ
 Saves Location	セーブの場所
 A Word: Turbo, Rebind, Language...	ひとこと: ターボ、キー割り当て、言語...
 Search Settings	設定を検索
+# Spotlight and Handheld layouts
+Spotlight	スポットライト
+Handheld	ハンドヘルド
+Tiles	タイル
+Last Played	最後のプレイ
+Today	今日
+Yesterday	昨日
+{#} Days Ago	{#}日前
+Trainer {}	トレーナー {}
+{#} Caught	{#}匹つかまえた
+1 Hour Played	1時間プレイ
+{#} Hours Played	{#}時間プレイ
+{#} Minutes Played	{#}分プレイ
+{#} Caught In All Games	全ゲームで{#}匹つかまえた
+Library	ライブラリ
+Add And Manage ROMs	ROMの追加と管理
+Controls, Screens And Sound	操作・画面・サウンド
+Layout And Themes	レイアウトとテーマ
+Help And Credits	ヘルプとクレジット
+Trade And Move Pokémon	ポケモンの交換と移動
+All Games	すべてのゲーム
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	ホーム画面の並べ方です。サイドバーはゲームの上に「続きから遊ぶ」を表示します。グリッドのみはそのバナーを隠し、その分ゲームを多く並べます。タイルはゲームのカルーセルです。スポットライトはゲームを上部に一列に並べ、選んだゲームが画面いっぱいに表示されます。ハンドヘルドはゲーム2列と丸いボタンで、残りは「すべてのゲーム」にあります。選んで切り替えるか、左右で変更します。
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -4932,6 +5042,28 @@ Quick Save	빠른 저장
 Saves Location	세이브 위치
 A Word: Turbo, Rebind, Language...	한 단어: 터보, 키 재설정, 언어...
 Search Settings	설정 검색
+# Spotlight and Handheld layouts
+Spotlight	스포트라이트
+Handheld	핸드헬드
+Tiles	타일
+Last Played	마지막 플레이
+Today	오늘
+Yesterday	어제
+{#} Days Ago	{#}일 전
+Trainer {}	트레이너 {}
+{#} Caught	{#}마리 잡음
+1 Hour Played	1시간 플레이
+{#} Hours Played	{#}시간 플레이
+{#} Minutes Played	{#}분 플레이
+{#} Caught In All Games	모든 게임에서 {#}마리 잡음
+Library	라이브러리
+Add And Manage ROMs	ROM 추가 및 관리
+Controls, Screens And Sound	조작, 화면 및 사운드
+Layout And Themes	레이아웃 및 테마
+Help And Credits	도움말 및 크레딧
+Trade And Move Pokémon	포켓몬 교환 및 이동
+All Games	모든 게임
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	홈 화면의 배치 방식입니다. 사이드바는 게임 위에 이어서 하기를 표시합니다. 격자만은 그 배너를 숨기고 그 공간에 더 많은 줄을 보여 줍니다. 타일은 게임 캐러셀입니다. 스포트라이트는 게임을 위쪽 한 줄로 보여 주고 고른 게임이 화면을 채웁니다. 핸드헬드는 게임 두 줄과 둥근 버튼으로, 나머지는 모든 게임에 있습니다. 골라서 바꾸거나 왼쪽과 오른쪽을 사용하세요.
 )FDXLANG";
 static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
 Game Options	Opções do jogo
@@ -5739,6 +5871,28 @@ Quick Save	Gravação rápida
 Saves Location	Local dos saves
 A Word: Turbo, Rebind, Language...	Uma palavra: turbo, remapear, idioma...
 Search Settings	Pesquisar definições
+# Spotlight and Handheld layouts
+Spotlight	Destaque
+Handheld	Portátil
+Tiles	Blocos
+Last Played	Última vez jogado
+Today	Hoje
+Yesterday	Ontem
+{#} Days Ago	Há {#} dias
+Trainer {}	Treinador {}
+{#} Caught	{#} capturados
+1 Hour Played	1 hora jogada
+{#} Hours Played	{#} horas jogadas
+{#} Minutes Played	{#} minutos jogados
+{#} Caught In All Games	{#} capturados em todos os jogos
+Library	Biblioteca
+Add And Manage ROMs	Adicionar e gerenciar ROMs
+Controls, Screens And Sound	Controles, telas e som
+Layout And Themes	Layout e temas
+Help And Credits	Ajuda e créditos
+Trade And Move Pokémon	Troque e mova Pokémon
+All Games	Todos os jogos
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Como a tela inicial é organizada. Barra lateral mostra Continuar jogando acima dos jogos. Só a grade esconde esse banner e usa o espaço para mais linhas. Blocos tem um carrossel de jogos. Destaque mostra seus jogos em uma fileira no topo, com o escolhido ocupando a tela. Portátil tem duas fileiras de jogos e botões redondos, com Todos os jogos para o resto. Escolha para trocar, ou use esquerda e direita.
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {

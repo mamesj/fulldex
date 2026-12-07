@@ -804,3 +804,25 @@ Quick Save	Gravação rápida
 Saves Location	Local dos saves
 A Word: Turbo, Rebind, Language...	Uma palavra: turbo, remapear, idioma...
 Search Settings	Pesquisar definições
+# Spotlight and Handheld layouts
+Spotlight	Destaque
+Handheld	Portátil
+Tiles	Blocos
+Last Played	Última vez jogado
+Today	Hoje
+Yesterday	Ontem
+{#} Days Ago	Há {#} dias
+Trainer {}	Treinador {}
+{#} Caught	{#} capturados
+1 Hour Played	1 hora jogada
+{#} Hours Played	{#} horas jogadas
+{#} Minutes Played	{#} minutos jogados
+{#} Caught In All Games	{#} capturados em todos os jogos
+Library	Biblioteca
+Add And Manage ROMs	Adicionar e gerenciar ROMs
+Controls, Screens And Sound	Controles, telas e som
+Layout And Themes	Layout e temas
+Help And Credits	Ajuda e créditos
+Trade And Move Pokémon	Troque e mova Pokémon
+All Games	Todos os jogos
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Como a tela inicial é organizada. Barra lateral mostra Continuar jogando acima dos jogos. Só a grade esconde esse banner e usa o espaço para mais linhas. Blocos tem um carrossel de jogos. Destaque mostra seus jogos em uma fileira no topo, com o escolhido ocupando a tela. Portátil tem duas fileiras de jogos e botões redondos, com Todos os jogos para o resto. Escolha para trocar, ou use esquerda e direita.
