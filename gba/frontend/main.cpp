@@ -4476,6 +4476,7 @@ struct App
         const int ability = m.abilityBit && st.ability2 ? st.ability2 : st.ability1;
         if (ability && dex.Readable(dex.Ability(ability))) c.ability = DexTitle(dex.Ability(ability));
         c.level = m.level; c.hp = m.hp; c.maxHp = m.maxHp; c.egg = m.egg && !preview;
+        c.pokerus = m.egg ? 0 : (m.pokerus & 0x0F) ? 1 : (m.pokerus & 0xF0) ? 2 : 0;
         // (Status as the DS cards take it: sleep turns in the low bits, then poison, burn, freeze,
         // paralysis, bad poison, as Generation 3 keeps it too.)
         c.status = (int)m.status;

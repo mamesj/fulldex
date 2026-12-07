@@ -1247,6 +1247,15 @@ inline void MonSummary(Canvas& c, const Menu::CompanionView::Mon& m, int x0, int
     if (!line.empty()) { T(c, x0, y + K(12), line, K(13), Desc, false, false); y += K(20); }
     T(c, x0, y + K(12), UiLang::F("Holding {0}", { m.item.empty() ? UiLang::Tr("nothing") : m.item }), K(13), Desc, false, false);
     y += K(26);
+    // (POKERUS, from PokeDaisy 1.7.1's party: it has it now (catching, it spreads to the party) or had it (cured: its
+    // EVs still double).)
+    if (!m.egg && m.pokerus)
+    {
+        const std::string pk = UiLang::Tr(m.pokerus == 1 ? "Pok\xC3\xA9rus: has it now, it spreads to the party" : "Pok\xC3\xA9rus: cured, its EVs still grow twice as fast");
+        Glass::Round(c, x0, y + K(2), K(8), K(8), K(4), m.pokerus == 1 ? 0xFFB57EDCu : 0xFF5BD47Au);
+        T(c, x0 + K(14), y + K(12), pk, K(13), Desc, false, false);
+        y += K(22);
+    }
     if (m.egg) return;
     // (Stats: each a bar, the longest the highest of the six; its IV after.)
     static const char* const names[] = { "HP", "Attack", "Defence", "Speed", "Sp. Atk", "Sp. Def" };

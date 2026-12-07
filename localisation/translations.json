@@ -1795,7 +1795,19 @@
       "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "La eclosión del propio juego, en el campo: \"¿Eh?\", la escena y su mote.",
       "IT HATCHES ON YOUR NEXT STEP": "ECLOSIONA EN TU SIGUIENTE PASO",
       "THAT ISN'T AN EGG THAT CAN HATCH": "ESO NO ES UN HUEVO QUE PUEDA ECLOSIONAR",
-      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UN HUEVO MÁS ARRIBA EN EL EQUIPO ECLOSIONA ANTES"
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UN HUEVO MÁS ARRIBA EN EL EQUIPO ECLOSIONA ANTES",
+      "Pokérus: has it now, it spreads to the party": "Pokérus: lo tiene ahora, se contagia al equipo",
+      "Pokérus: cured, its EVs still grow twice as fast": "Pokérus: curado, sus EV siguen creciendo el doble de rápido",
+      "BOXES": "CAJAS",
+      "Every Pokémon in your PC's boxes, as your game has them now.": "Todos los Pokémon de las cajas de tu PC, tal como los tiene ahora tu juego.",
+      "View only: move them through the game's PC.": "Solo para ver: muévelos con el PC del juego.",
+      "YOUR BOXES SHOW HERE ONCE YOUR GAME HAS LOADED ITS SAVE.": "TUS CAJAS APARECEN AQUÍ CUANDO EL JUEGO CARGA TU PARTIDA.",
+      "NOT READ YET": "AÚN NO SE HA LEÍDO",
+      "{0} POKEMON": "{0} POKÉMON",
+      "BOX {0}": "CAJA {0}",
+      "THIS BOX IS EMPTY.": "ESTA CAJA ESTÁ VACÍA.",
+      "EMPTY": "VACÍA",
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "En tu PC. Sácalo en el PC de un Centro Pokémon para usarlo."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3592,7 +3604,19 @@
       "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "La schiusa del gioco, sul campo: \"Eh?\", la scena e il suo nome.",
       "IT HATCHES ON YOUR NEXT STEP": "SI SCHIUDE AL TUO PROSSIMO PASSO",
       "THAT ISN'T AN EGG THAT CAN HATCH": "NON È UN UOVO CHE PUÒ SCHIUDERSI",
-      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UN UOVO PIÙ IN ALTO NELLA SQUADRA SI SCHIUDE PRIMA"
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UN UOVO PIÙ IN ALTO NELLA SQUADRA SI SCHIUDE PRIMA",
+      "Pokérus: has it now, it spreads to the party": "Pokérus: ce l'ha ora, si diffonde alla squadra",
+      "Pokérus: cured, its EVs still grow twice as fast": "Pokérus: guarito, i suoi EV crescono ancora il doppio",
+      "BOXES": "BOX",
+      "Every Pokémon in your PC's boxes, as your game has them now.": "Tutti i Pokémon nei box del tuo PC, come li ha ora il gioco.",
+      "View only: move them through the game's PC.": "Solo da vedere: spostali con il PC del gioco.",
+      "YOUR BOXES SHOW HERE ONCE YOUR GAME HAS LOADED ITS SAVE.": "I TUOI BOX APPAIONO QUI QUANDO IL GIOCO HA CARICATO IL SALVATAGGIO.",
+      "NOT READ YET": "NON ANCORA LETTO",
+      "{0} POKEMON": "{0} POKÉMON",
+      "BOX {0}": "BOX {0}",
+      "THIS BOX IS EMPTY.": "QUESTO BOX È VUOTO.",
+      "EMPTY": "VUOTO",
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "Nel tuo PC. Ritiralo dal PC di un Centro Pokémon per usarlo."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5389,7 +5413,19 @@
       "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "L'éclosion du jeu, sur le terrain : « Hein ? », la scène et son nom.",
       "IT HATCHES ON YOUR NEXT STEP": "IL ÉCLÔT À TON PROCHAIN PAS",
       "THAT ISN'T AN EGG THAT CAN HATCH": "CE N'EST PAS UN ŒUF QUI PEUT ÉCLORE",
-      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UN ŒUF PLUS HAUT DANS L'ÉQUIPE ÉCLÔT D'ABORD"
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UN ŒUF PLUS HAUT DANS L'ÉQUIPE ÉCLÔT D'ABORD",
+      "Pokérus: has it now, it spreads to the party": "Pokérus : il l'a, il se propage à l'équipe",
+      "Pokérus: cured, its EVs still grow twice as fast": "Pokérus : guéri, ses EV montent toujours deux fois plus vite",
+      "BOXES": "BOÎTES",
+      "Every Pokémon in your PC's boxes, as your game has them now.": "Tous les Pokémon des boîtes de ton PC, tels que ton jeu les a maintenant.",
+      "View only: move them through the game's PC.": "Lecture seule : déplace-les avec le PC du jeu.",
+      "YOUR BOXES SHOW HERE ONCE YOUR GAME HAS LOADED ITS SAVE.": "TES BOÎTES S'AFFICHENT ICI UNE FOIS LA SAUVEGARDE CHARGÉE PAR LE JEU.",
+      "NOT READ YET": "PAS ENCORE LU",
+      "{0} POKEMON": "{0} POKÉMON",
+      "BOX {0}": "BOÎTE {0}",
+      "THIS BOX IS EMPTY.": "CETTE BOÎTE EST VIDE.",
+      "EMPTY": "VIDE",
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "Dans ton PC. Retire-le au PC d'un Centre Pokémon pour l'utiliser."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7186,7 +7222,19 @@
       "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "Das Schlüpfen des Spiels, im Feld: „Hm?“, die Szene und sein Name.",
       "IT HATCHES ON YOUR NEXT STEP": "ES SCHLÜPFT BEIM NÄCHSTEN SCHRITT",
       "THAT ISN'T AN EGG THAT CAN HATCH": "DAS IST KEIN EI, DAS SCHLÜPFEN KANN",
-      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "EIN EI WEITER OBEN IM TEAM SCHLÜPFT ZUERST"
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "EIN EI WEITER OBEN IM TEAM SCHLÜPFT ZUERST",
+      "Pokérus: has it now, it spreads to the party": "Pokérus: hat ihn jetzt, er steckt das Team an",
+      "Pokérus: cured, its EVs still grow twice as fast": "Pokérus: geheilt, seine EVs wachsen weiter doppelt so schnell",
+      "BOXES": "BOXEN",
+      "Every Pokémon in your PC's boxes, as your game has them now.": "Alle Pokémon in den Boxen deines PCs, wie dein Spiel sie jetzt hat.",
+      "View only: move them through the game's PC.": "Nur ansehen: verschiebe sie über den PC des Spiels.",
+      "YOUR BOXES SHOW HERE ONCE YOUR GAME HAS LOADED ITS SAVE.": "DEINE BOXEN ERSCHEINEN HIER, SOBALD DAS SPIEL DEINEN SPIELSTAND GELADEN HAT.",
+      "NOT READ YET": "NOCH NICHT GELESEN",
+      "{0} POKEMON": "{0} POKÉMON",
+      "BOX {0}": "BOX {0}",
+      "THIS BOX IS EMPTY.": "DIESE BOX IST LEER.",
+      "EMPTY": "LEER",
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "In deinem PC. Hol es am PC eines Pokémon-Centers ab, um es zu nutzen."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -8983,7 +9031,19 @@
       "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "フィールドでのゲーム自身のかえる演出:「おや?」、演出、ニックネーム。",
       "IT HATCHES ON YOUR NEXT STEP": "次の一歩でかえります",
       "THAT ISN'T AN EGG THAT CAN HATCH": "かえせるタマゴではありません",
-      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "手持ちの上にあるタマゴが先にかえります"
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "手持ちの上にあるタマゴが先にかえります",
+      "Pokérus: has it now, it spreads to the party": "ポケルス:感染中、手持ちにうつります",
+      "Pokérus: cured, its EVs still grow twice as fast": "ポケルス:治った、努力値は今も2倍で増えます",
+      "BOXES": "ボックス",
+      "Every Pokémon in your PC's boxes, as your game has them now.": "パソコンのボックスにいるすべてのポケモン、今のゲームのとおりに。",
+      "View only: move them through the game's PC.": "見るだけです。移動はゲームのパソコンで。",
+      "YOUR BOXES SHOW HERE ONCE YOUR GAME HAS LOADED ITS SAVE.": "ゲームがセーブを読み込むと、ここにボックスが表示されます。",
+      "NOT READ YET": "まだ読み込んでいません",
+      "{0} POKEMON": "{0}匹",
+      "BOX {0}": "ボックス{0}",
+      "THIS BOX IS EMPTY.": "このボックスは空です。",
+      "EMPTY": "空",
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "パソコンの中です。使うにはポケモンセンターのパソコンで引き出してください。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10780,7 +10840,19 @@
       "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "필드에서 게임 자체의 부화: \"어라?\", 부화 장면, 이름 짓기.",
       "IT HATCHES ON YOUR NEXT STEP": "다음 걸음에 부화합니다",
       "THAT ISN'T AN EGG THAT CAN HATCH": "부화할 수 있는 알이 아닙니다",
-      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "파티 위쪽의 알이 먼저 부화합니다"
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "파티 위쪽의 알이 먼저 부화합니다",
+      "Pokérus: has it now, it spreads to the party": "포켓러스: 감염 중, 파티에 옮깁니다",
+      "Pokérus: cured, its EVs still grow twice as fast": "포켓러스: 나았음, 노력치는 여전히 2배로 오릅니다",
+      "BOXES": "박스",
+      "Every Pokémon in your PC's boxes, as your game has them now.": "PC 박스에 있는 모든 포켓몬, 지금 게임에 있는 그대로.",
+      "View only: move them through the game's PC.": "보기 전용: 이동은 게임의 PC에서 하세요.",
+      "YOUR BOXES SHOW HERE ONCE YOUR GAME HAS LOADED ITS SAVE.": "게임이 세이브를 불러오면 여기에 박스가 표시됩니다.",
+      "NOT READ YET": "아직 읽지 않음",
+      "{0} POKEMON": "{0}마리",
+      "BOX {0}": "박스 {0}",
+      "THIS BOX IS EMPTY.": "이 박스는 비어 있습니다.",
+      "EMPTY": "비어 있음",
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "PC 안에 있습니다. 쓰려면 포켓몬센터의 PC에서 꺼내세요."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12577,7 +12649,19 @@
       "The game's own hatch, on the field: \"Huh?\", the hatch scene and its name.": "O choque do próprio jogo, no campo: \"Hã?\", a cena e o apelido.",
       "IT HATCHES ON YOUR NEXT STEP": "ELE CHOCA NO SEU PRÓXIMO PASSO",
       "THAT ISN'T AN EGG THAT CAN HATCH": "ISSO NÃO É UM OVO QUE POSSA CHOCAR",
-      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UM OVO MAIS ACIMA NA EQUIPE CHOCA PRIMEIRO"
+      "AN EGG HIGHER IN THE PARTY HATCHES FIRST": "UM OVO MAIS ACIMA NA EQUIPE CHOCA PRIMEIRO",
+      "Pokérus: has it now, it spreads to the party": "Pokérus: tem agora, passa para a equipe",
+      "Pokérus: cured, its EVs still grow twice as fast": "Pokérus: curado, seus EVs ainda sobem duas vezes mais rápido",
+      "BOXES": "CAIXAS",
+      "Every Pokémon in your PC's boxes, as your game has them now.": "Todos os Pokémon nas caixas do seu PC, como o jogo os tem agora.",
+      "View only: move them through the game's PC.": "Só para ver: mova-os pelo PC do jogo.",
+      "YOUR BOXES SHOW HERE ONCE YOUR GAME HAS LOADED ITS SAVE.": "SUAS CAIXAS APARECEM AQUI QUANDO O JOGO CARREGA SEU SAVE.",
+      "NOT READ YET": "AINDA NÃO LIDO",
+      "{0} POKEMON": "{0} POKÉMON",
+      "BOX {0}": "CAIXA {0}",
+      "THIS BOX IS EMPTY.": "ESTA CAIXA ESTÁ VAZIA.",
+      "EMPTY": "VAZIA",
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "No seu PC. Retire no PC de um Centro Pokémon para usar."
     }
   }
 }
