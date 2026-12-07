@@ -340,7 +340,7 @@ inline bool& Popup3ds() { static bool b = false; return b; }
 // program from the player's ROM, n3ds_setup.h. Set as the menu is drawn, as Popup3ds is.)
 inline bool& PopupNativeDs() { static bool b = false; return b; }
 // (English Black, and HeartGold and SoulSilver (US): the games the FullDex Native Builder makes)
-inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && (g.code == "IRBO" || g.code == "IPKE" || g.code == "IPGE") && !g.comingSoon && !g.hack; }
+inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && (g.code == "IRBO" || g.code == "IPKE" || g.code == "IPGE" || g.code == "CPUE") && !g.comingSoon && !g.hack; }
 inline int PopupExtra() { return Popup3ds() ? 3 : PopupNativeDs() ? 1 : 0; }
 inline int PopupCount() { return PopupBase() + PopupExtra(); }
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
@@ -712,10 +712,12 @@ inline std::string TitleCase(const std::string& name)
         if (j < name.size()) out += ' ';
         i = j + 1;
     }
-    for (const char* word : { "Firered", "Leafgreen" })
+    // (the games' own capitals inside a word: FireRed, LeafGreen, HeartGold, SoulSilver)
+    static const struct { const char* word; size_t cap; } inner[] = { { "Firered", 4 }, { "Leafgreen", 4 }, { "Heartgold", 5 }, { "Soulsilver", 4 } };
+    for (const auto& w : inner)
     {
-        const size_t at = out.find(word);
-        if (at != std::string::npos) out[at + 4] = (char)toupper((unsigned char)out[at + 4]);
+        const size_t at = out.find(w.word);
+        if (at != std::string::npos) out[at + w.cap] = (char)toupper((unsigned char)out[at + w.cap]);
     }
     return out;
 }

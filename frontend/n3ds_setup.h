@@ -16,6 +16,7 @@
 // match it. Included by n3ds.h (Windows), inside namespace N3ds.
 // HeartGold and SoulSilver (US) use it too: the decompiled game (Pokemon-PC's pokeheartgold-pc, downloaded at its
 // pin and patched) on libntr, compiled with clang and linked with ld.lld (ds\builder\tools\hgss, kit in switch-kit\hgss).
+// Platinum (US) the same way: cybervisi0n's pokeplatinum at its pin (ds\builder\tools\plat, kit in switch-kit\plat).
 // English Pokemon Black's Put On My Switch (kind 4) uses the same dialog: the native Switch program (eidos,
 // Project-Holon, on aletheia's decompiled code) built from the player's own ROM by the FullDex Native Builder
 // (ds\builder\tools: Python, CMake, Ninja, wasm2c, eidos and the Switch kit), with the 3DS Builder's clang, lld
@@ -33,11 +34,13 @@ inline const char* kNativeToolsUrl = "https://github.com/mamesj/fulldex/releases
 // (switch_platform.cpp's natives: /switch/<it>/<it>.nro)
 inline std::string NativeFolder(const std::string& code)
 {
-    return code == "IPKE" ? "fulldex-native-heartgold" : code == "IPGE" ? "fulldex-native-soulsilver" : "fulldex-native-black";
+    return code == "IPKE" ? "fulldex-native-heartgold" : code == "IPGE" ? "fulldex-native-soulsilver" : code == "CPUE" ? "fulldex-native-platinum" : "fulldex-native-black";
 }
 // (HeartGold / SoulSilver: the decompiled game (Pokemon-PC's pokeheartgold-pc, downloaded at its pin) on libntr,
 // built by hgss\hgss_build.py; Black: eidos on aletheia, by eidos\fulldex\native_build.py)
 inline bool NativeIsHgss(const std::string& code) { return code == "IPKE" || code == "IPGE"; }
+// (Platinum: cybervisi0n's pokeplatinum on libntr, built by plat\plat_build.py)
+inline bool NativeIsPlat(const std::string& code) { return code == "CPUE"; }
 
 inline const char* kNativeSwitchBat =
     "@echo off\r\n"
@@ -77,6 +80,26 @@ inline const char* kNativeHgssSwitchBat =
     "copy /y \"%FD_WORK%\\%FD_NAME%.nro\" \"%FD_OUT%\\%FD_NAME%.nro\" >nul || (echo error: copy & exit /b 1)\r\n"
     "rem (the laid-out game and its objects go; the downloaded source archive stays for next time)\r\n"
     "for %%d in (tree pokeheartgold-pc obj_heartgold obj_soulsilver out) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
+    "echo done\r\n";
+
+inline const char* kNativePlatSwitchBat =
+    "@echo off\r\n"
+    "rem Written by FullDex (Put On My Switch): the native Switch program of Pokemon Platinum, from the player's ROM.\r\n"
+    "setlocal\r\n"
+    "cd /d \"%FD_NTOOLS%\" || (echo error: tools & exit /b 1)\r\n"
+    "if not exist \"%FD_TOOLS%\\bin\\clang.exe\" (echo error: tools & exit /b 1)\r\n"
+    "if not exist \"plat\\plat_build.py\" (echo error: tools & exit /b 1)\r\n"
+    "if exist \"%FD_WORK%\\%FD_NAME%.nro\" del /q \"%FD_WORK%\\%FD_NAME%.nro\"\r\n"
+    "\"python\\python.exe\" -u -I \"plat\\plat_build.py\" --rom \"%FD_GAME%\" --work \"%FD_WORK%\" --kit \"%FD_NTOOLS%\\switch-kit\" ^\r\n"
+    "  --clang \"%FD_TOOLS%\\bin\\clang.exe\" --lld \"%FD_TOOLS%\\bin\\ld.lld.exe\" --elf2nro \"%FD_TOOLS%\\switch\\elf2nro.exe\" ^\r\n"
+    "  --jobs %NUMBER_OF_PROCESSORS% --out \"%FD_WORK%\\%FD_NAME%.nro\"\r\n"
+    "if errorlevel 1 exit /b 1\r\n"
+    "if not exist \"%FD_WORK%\\%FD_NAME%.nro\" (echo error: build & exit /b 1)\r\n"
+    "echo step: copy\r\n"
+    "if not exist \"%FD_OUT%\" mkdir \"%FD_OUT%\"\r\n"
+    "copy /y \"%FD_WORK%\\%FD_NAME%.nro\" \"%FD_OUT%\\%FD_NAME%.nro\" >nul || (echo error: copy & exit /b 1)\r\n"
+    "rem (the unpacked game and its objects go; the downloaded source archives stay for next time)\r\n"
+    "for %%d in (tree obj out) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
     "echo done\r\n";
 
 inline const char* kSwitchBat =
@@ -548,13 +571,14 @@ inline std::string NativeToolsDir(const std::string& appDir)
     return appDir + "/ds/builder/tools";
 }
 // (each builder its own work folder, its downloads kept there for next time)
-inline std::string NativeWorkDir(const std::string& appDir, const std::string& code = "IRBO") { return appDir + (NativeIsHgss(code) ? "/ds/builder/work-hgss" : "/ds/builder/work"); }
+inline std::string NativeWorkDir(const std::string& appDir, const std::string& code = "IRBO") { return appDir + (NativeIsHgss(code) ? "/ds/builder/work-hgss" : NativeIsPlat(code) ? "/ds/builder/work-plat" : "/ds/builder/work"); }
 inline bool NativeHaveTools(const std::string& appDir)
 {
     std::error_code ec;
     const std::string t = NativeToolsDir(appDir);
     if (!std::filesystem::is_regular_file(W(t + "/eidos/fulldex/native_build.py"), ec) || !std::filesystem::is_regular_file(W(t + "/python/python.exe"), ec)) return false;
     if (!std::filesystem::is_regular_file(W(t + "/hgss/hgss_build.py"), ec)) return false;
+    if (!std::filesystem::is_regular_file(W(t + "/plat/plat_build.py"), ec)) return false;
     if (const char* e = getenv("FULLDEX_NATIVE_TOOLS")) if (*e) return true;
     std::ifstream f(std::filesystem::path(W(t + "/fulldex-tools.txt")));
     std::string got;
@@ -693,7 +717,7 @@ inline void SetupStart(const std::string& drive, bool toFolder)
             if (kind == 4 && j.error.empty() && GetDiskFreeSpaceExW(W(appDir).c_str(), &here, nullptr, nullptr))
             {
                 // (HeartGold / SoulSilver: the source archive, the laid-out game and its objects, about 1 GB)
-                const bool hgss = NativeIsHgss(code);
+                const bool hgss = NativeIsHgss(code) || NativeIsPlat(code);   // (Platinum: about the same)
                 const bool cached = hgss ? fs::is_directory(W(NativeWorkDir(appDir, code)), ec) : fs::is_directory(W(NativeWorkDir(appDir) + "/cache/wasm"), ec);
                 const double needGb = hgss ? (cached ? 1.0 : 1.5) : cached ? 2.0 : 4.5, haveGb = (double)here.QuadPart / (1024.0 * 1024 * 1024);
                 if (haveGb < needGb)
@@ -708,7 +732,7 @@ inline void SetupStart(const std::string& drive, bool toFolder)
         {
             const std::string bat = kind == 4 ? appDir + "/ds/builder/switch.bat" : appDir + "/3ds/builder/" + (kind == 1 ? "switch.bat" : kind == 3 ? "ios.bat" : "android.bat");
             fs::create_directories(W(appDir + (kind == 4 ? "/ds/builder" : "/3ds/builder")), ec);
-            if (FILE* f = _wfopen(W(bat).c_str(), L"wb")) { fputs(kind == 4 ? (NativeIsHgss(code) ? kNativeHgssSwitchBat : kNativeSwitchBat) : kind == 1 ? kSwitchBat : kind == 3 ? kIosBat : kAndroidBat, f); fclose(f); }
+            if (FILE* f = _wfopen(W(bat).c_str(), L"wb")) { fputs(kind == 4 ? (NativeIsHgss(code) ? kNativeHgssSwitchBat : NativeIsPlat(code) ? kNativePlatSwitchBat : kNativeSwitchBat) : kind == 1 ? kSwitchBat : kind == 3 ? kIosBat : kAndroidBat, f); fclose(f); }
             if (kind == 4)
             {
                 SetEnvironmentVariableW(L"FD_NTOOLS", W(Slashes(NativeToolsDir(appDir))).c_str());
@@ -857,7 +881,7 @@ inline void SetupFill(Launcher::GlassFocus& F)
         // (how far: each step's usual minutes, the one under way by its time so far)
         double est[4] = { j.needTools ? 1.0 : 0.0, 3.5, sw ? 1.5 : 0.0, sw && !j.toFolder ? 1.5 : ios ? 0.5 : 0.3 };
         if (nat) { est[0] = j.needTools ? 2.0 : 0.0; est[1] = j.needTools ? 7.0 : 5.0; est[2] = 2.5; est[3] = 0.2; }
-        if (nat && NativeIsHgss(j.code)) { est[1] = 2.5; est[2] = 0.3; } // (HeartGold / SoulSilver: one compile of the game's C, then the link) // (the first build downloads its compilers too)
+        if (nat && (NativeIsHgss(j.code) || NativeIsPlat(j.code))) { est[1] = 2.5; est[2] = 0.3; } // (HeartGold / SoulSilver: one compile of the game's C, then the link) // (the first build downloads its compilers too)
         double total = 0, doneMin = 0;
         for (int s = 0; s < 4; s++) total += est[s];
         for (int s = 0; s < j.step && s < 4; s++) doneMin += est[s];
