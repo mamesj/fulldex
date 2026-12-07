@@ -422,6 +422,7 @@ Favourite	Favorit
 Rename	Umbenennen
 Manage Saves	Spielstände verwalten
 Add To Home	Zu Start hinzufügen
+Add To Phone Home Screen	Zum Startbildschirm des Handys hinzufügen
 Remove Game	Spiel entfernen
 Choose a theme	Design wählen
 # The notes along the bottom.
@@ -1284,6 +1285,7 @@ Favourite	Favorito
 Rename	Renombrar
 Manage Saves	Gestionar partidas
 Add To Home	Añadir al inicio
+Add To Phone Home Screen	Añadir a la pantalla de inicio del teléfono
 Remove Game	Quitar juego
 Choose a theme	Elige un tema
 # The notes along the bottom.
@@ -2146,6 +2148,7 @@ Favourite	Favori
 Rename	Renommer
 Manage Saves	Gérer les sauvegardes
 Add To Home	Ajouter à l'accueil
+Add To Phone Home Screen	Ajouter à l'écran d'accueil du téléphone
 Remove Game	Retirer le jeu
 Choose a theme	Choisissez un thème
 # The notes along the bottom.
@@ -3008,6 +3011,7 @@ Favourite	Preferito
 Rename	Rinomina
 Manage Saves	Gestisci salvataggi
 Add To Home	Aggiungi alla Home
+Add To Phone Home Screen	Aggiungi alla schermata Home del telefono
 Remove Game	Rimuovi gioco
 Choose a theme	Scegli un tema
 # The notes along the bottom.
@@ -3870,6 +3874,7 @@ Favourite	お気に入り
 Rename	名前を変更
 Manage Saves	セーブを管理
 Add To Home	ホームに追加
+Add To Phone Home Screen	スマホのホーム画面に追加
 Remove Game	ゲームを外す
 Choose a theme	テーマを選ぶ
 # The notes along the bottom.
@@ -4732,6 +4737,7 @@ Favourite	즐겨찾기
 Rename	이름 변경
 Manage Saves	세이브 관리
 Add To Home	홈에 추가
+Add To Phone Home Screen	휴대폰 홈 화면에 추가
 Remove Game	게임 제거
 Choose a theme	테마를 고르세요
 # The notes along the bottom.
@@ -5591,6 +5597,7 @@ Favourite	Favorito
 Rename	Renomear
 Manage Saves	Gerenciar saves
 Add To Home	Adicionar ao Início
+Add To Phone Home Screen	Adicionar à tela inicial do celular
 Remove Game	Remover jogo
 Choose a theme	Escolha um tema
 COULD NOT SAVE THE TABS	NÃO FOI POSSÍVEL SALVAR AS ABAS
@@ -6441,6 +6448,7 @@ Favourite	收藏
 Rename	重命名
 Manage Saves	管理存档
 Add To Home	添加到主页
+Add To Phone Home Screen	添加到手机主屏幕
 Remove Game	移除游戏
 Choose a theme	选择主题
 # The notes along the bottom.

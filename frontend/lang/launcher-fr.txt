@@ -419,6 +419,7 @@ Favourite	Favori
 Rename	Renommer
 Manage Saves	Gérer les sauvegardes
 Add To Home	Ajouter à l'accueil
+Add To Phone Home Screen	Ajouter à l'écran d'accueil du téléphone
 Remove Game	Retirer le jeu
 Choose a theme	Choisissez un thème
 # The notes along the bottom.

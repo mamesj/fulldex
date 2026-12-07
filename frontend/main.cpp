@@ -8158,7 +8158,7 @@ int main(int argc, char** argv)
             auto info = [&](const std::string& text, const char* shortLabel = nullptr) {
                 // (On a settings page one row (shortLabel, else the words), the words in the preview;
                 // on an old list, lines.)
-                if (menu.style == 1) { add(M_NOTHING,shortLabel?shortLabel:text.c_str(),"",true); menu.items.back().kind = Menu::K_PLAIN; menu.items.back().desc = text; return; }
+                if (menu.style == 1) { add(M_NOTHING,shortLabel?shortLabel:text.c_str(),"",true); menu.items.back().kind = Menu::K_PLAIN; menu.items.back().desc = UiLang::Tr(text); return; } // (the preview's words in the menu's language too)
                 for (const auto& line : Cheats::Lines(text,38)) add(M_NOTHING,line.c_str(),"",true);
             };
             auto species = [&](int id) { return companionMetadata.Species(id); };

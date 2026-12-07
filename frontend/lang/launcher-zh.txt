@@ -419,6 +419,7 @@ Favourite	收藏
 Rename	重命名
 Manage Saves	管理存档
 Add To Home	添加到主页
+Add To Phone Home Screen	添加到手机主屏幕
 Remove Game	移除游戏
 Choose a theme	选择主题
 # The notes along the bottom.
