@@ -389,6 +389,8 @@ No Games Match "{}"	没有游戏匹配 "{}"
 Add Games To This Tab From A Game's Menu (A On A Game)	在游戏的菜单中把游戏添加到此标签页(在游戏上按 A)
 Add Games To Home From A Game's Menu (A On A Game)	在游戏的菜单中把游戏添加到主页(在游戏上按 A)
 No Romhacks Yet	还没有 ROM Hack
+No {} Games Yet	还没有 {} 游戏
+No Games Yet: Add Your ROMs On The ROMs Page	还没有游戏: 请在 ROM 页面添加你的 ROM
 Sort: {}	排序: {}
 Remove {}	移除 {}
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	"从列表中移除"会在这里隐藏它，ROM 仍保留在你的文件夹中。你的存档永远不会被删除。

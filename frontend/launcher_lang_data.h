@@ -392,6 +392,8 @@ No Games Match "{}"	Keine Spiele passen zu „{}“
 Add Games To This Tab From A Game's Menu (A On A Game)	Füge Spiele über das Spielmenü zu diesem Tab hinzu (A auf einem Spiel)
 Add Games To Home From A Game's Menu (A On A Game)	Füge Spiele über das Spielmenü zu Start hinzu (A auf einem Spiel)
 No Romhacks Yet	Noch keine Romhacks
+No {} Games Yet	Noch keine {}-Spiele
+No Games Yet: Add Your ROMs On The ROMs Page	Noch keine Spiele: Füge deine ROMs auf der ROM-Seite hinzu
 Sort: {}	Sortierung: {}
 Remove {}	{} entfernen
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Aus Liste entfernen blendet es hier aus und lässt die ROM in deinem Ordner. Deine Spielstände werden nie gelöscht.
@@ -1255,6 +1257,8 @@ No Games Match "{}"	Ningún juego coincide con "{}"
 Add Games To This Tab From A Game's Menu (A On A Game)	Añade juegos a esta pestaña desde el menú de un juego (A sobre un juego)
 Add Games To Home From A Game's Menu (A On A Game)	Añade juegos al inicio desde el menú de un juego (A sobre un juego)
 No Romhacks Yet	Aún no hay romhacks
+No {} Games Yet	Aún no hay juegos de {}
+No Games Yet: Add Your ROMs On The ROMs Page	Aún no hay juegos: añade tus ROMs en la página ROMs
 Sort: {}	Orden: {}
 Remove {}	Quitar {}
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Quitar de la lista lo oculta aquí y deja la ROM en tu carpeta. Tus partidas nunca se borran.
@@ -2118,6 +2122,8 @@ No Games Match "{}"	Aucun jeu ne correspond à « {} »
 Add Games To This Tab From A Game's Menu (A On A Game)	Ajoutez des jeux à cet onglet depuis le menu d'un jeu (A sur un jeu)
 Add Games To Home From A Game's Menu (A On A Game)	Ajoutez des jeux à l'accueil depuis le menu d'un jeu (A sur un jeu)
 No Romhacks Yet	Pas encore de romhack
+No {} Games Yet	Pas encore de jeux {}
+No Games Yet: Add Your ROMs On The ROMs Page	Pas encore de jeux : ajoutez vos ROM sur la page ROM
 Sort: {}	Tri : {}
 Remove {}	Retirer {}
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Retirer de la liste le masque ici et laisse la ROM dans votre dossier. Vos sauvegardes ne sont jamais supprimées.
@@ -2981,6 +2987,8 @@ No Games Match "{}"	Nessun gioco corrisponde a "{}"
 Add Games To This Tab From A Game's Menu (A On A Game)	Aggiungi giochi a questa scheda dal menu di un gioco (A su un gioco)
 Add Games To Home From A Game's Menu (A On A Game)	Aggiungi giochi alla Home dal menu di un gioco (A su un gioco)
 No Romhacks Yet	Ancora nessun romhack
+No {} Games Yet	Ancora nessun gioco {}
+No Games Yet: Add Your ROMs On The ROMs Page	Ancora nessun gioco: aggiungi le tue ROM nella pagina ROM
 Sort: {}	Ordine: {}
 Remove {}	Rimuovi {}
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Rimuovere dalla lista lo nasconde qui e lascia la ROM nella tua cartella. I tuoi salvataggi non vengono mai eliminati.
@@ -3844,6 +3852,8 @@ No Games Match "{}"	「{}」に一致するゲームはありません
 Add Games To This Tab From A Game's Menu (A On A Game)	ゲームのメニュー（ゲーム上でA）から、このタブにゲームを追加できます
 Add Games To Home From A Game's Menu (A On A Game)	ゲームのメニュー（ゲーム上でA）から、ホームにゲームを追加できます
 No Romhacks Yet	ROMハックはまだありません
+No {} Games Yet	{}のゲームはまだありません
+No Games Yet: Add Your ROMs On The ROMs Page	ゲームがまだありません: ROMページでROMを追加してください
 Sort: {}	並び順：{}
 Remove {}	{} を外す
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	リストから外すとここでは見えなくなりますが、ROMはフォルダに残ります。セーブは削除されません。
@@ -4707,6 +4717,8 @@ No Games Match "{}"	"{}"에 맞는 게임이 없습니다
 Add Games To This Tab From A Game's Menu (A On A Game)	게임 메뉴(게임에서 A)에서 이 탭에 게임을 추가하세요
 Add Games To Home From A Game's Menu (A On A Game)	게임 메뉴(게임에서 A)에서 홈에 게임을 추가하세요
 No Romhacks Yet	아직 롬핵이 없습니다
+No {} Games Yet	아직 {} 게임이 없습니다
+No Games Yet: Add Your ROMs On The ROMs Page	아직 게임이 없습니다: ROM 페이지에서 ROM을 추가하세요
 Sort: {}	정렬: {}
 Remove {}	{} 제거
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	목록에서 제거하면 여기서는 숨겨지고 ROM은 폴더에 남습니다. 세이브는 절대 삭제되지 않습니다.
@@ -5570,6 +5582,8 @@ No Games Match "{}"	Nenhum jogo corresponde a "{}"
 Add Games To This Tab From A Game's Menu (A On A Game)	Adicione jogos a esta aba pelo menu de um jogo (A em um jogo)
 Add Games To Home From A Game's Menu (A On A Game)	Adicione jogos ao Início pelo menu de um jogo (A em um jogo)
 No Romhacks Yet	Nenhum romhack ainda
+No {} Games Yet	Ainda não há jogos de {}
+No Games Yet: Add Your ROMs On The ROMs Page	Ainda não há jogos: adicione suas ROMs na página ROMs
 Sort: {}	Ordem: {}
 Remove {}	Remover {}
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Remover da lista o oculta aqui e mantém a ROM na sua pasta. Seus saves nunca são excluídos.
@@ -6418,6 +6432,8 @@ No Games Match "{}"	没有游戏匹配 "{}"
 Add Games To This Tab From A Game's Menu (A On A Game)	在游戏的菜单中把游戏添加到此标签页(在游戏上按 A)
 Add Games To Home From A Game's Menu (A On A Game)	在游戏的菜单中把游戏添加到主页(在游戏上按 A)
 No Romhacks Yet	还没有 ROM Hack
+No {} Games Yet	还没有 {} 游戏
+No Games Yet: Add Your ROMs On The ROMs Page	还没有游戏: 请在 ROM 页面添加你的 ROM
 Sort: {}	排序: {}
 Remove {}	移除 {}
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	"从列表中移除"会在这里隐藏它，ROM 仍保留在你的文件夹中。你的存档永远不会被删除。

@@ -389,6 +389,8 @@ No Games Match "{}"	「{}」に一致するゲームはありません
 Add Games To This Tab From A Game's Menu (A On A Game)	ゲームのメニュー（ゲーム上でA）から、このタブにゲームを追加できます
 Add Games To Home From A Game's Menu (A On A Game)	ゲームのメニュー（ゲーム上でA）から、ホームにゲームを追加できます
 No Romhacks Yet	ROMハックはまだありません
+No {} Games Yet	{}のゲームはまだありません
+No Games Yet: Add Your ROMs On The ROMs Page	ゲームがまだありません: ROMページでROMを追加してください
 Sort: {}	並び順：{}
 Remove {}	{} を外す
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	リストから外すとここでは見えなくなりますが、ROMはフォルダに残ります。セーブは削除されません。

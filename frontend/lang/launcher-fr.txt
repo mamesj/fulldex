@@ -389,6 +389,8 @@ No Games Match "{}"	Aucun jeu ne correspond à « {} »
 Add Games To This Tab From A Game's Menu (A On A Game)	Ajoutez des jeux à cet onglet depuis le menu d'un jeu (A sur un jeu)
 Add Games To Home From A Game's Menu (A On A Game)	Ajoutez des jeux à l'accueil depuis le menu d'un jeu (A sur un jeu)
 No Romhacks Yet	Pas encore de romhack
+No {} Games Yet	Pas encore de jeux {}
+No Games Yet: Add Your ROMs On The ROMs Page	Pas encore de jeux : ajoutez vos ROM sur la page ROM
 Sort: {}	Tri : {}
 Remove {}	Retirer {}
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Retirer de la liste le masque ici et laisse la ROM dans votre dossier. Vos sauvegardes ne sont jamais supprimées.

@@ -389,6 +389,8 @@ No Games Match "{}"	"{}"에 맞는 게임이 없습니다
 Add Games To This Tab From A Game's Menu (A On A Game)	게임 메뉴(게임에서 A)에서 이 탭에 게임을 추가하세요
 Add Games To Home From A Game's Menu (A On A Game)	게임 메뉴(게임에서 A)에서 홈에 게임을 추가하세요
 No Romhacks Yet	아직 롬핵이 없습니다
+No {} Games Yet	아직 {} 게임이 없습니다
+No Games Yet: Add Your ROMs On The ROMs Page	아직 게임이 없습니다: ROM 페이지에서 ROM을 추가하세요
 Sort: {}	정렬: {}
 Remove {}	{} 제거
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	목록에서 제거하면 여기서는 숨겨지고 ROM은 폴더에 남습니다. 세이브는 절대 삭제되지 않습니다.
