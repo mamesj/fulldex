@@ -841,3 +841,9 @@ Help And Credits	Hilfe und Mitwirkende
 Trade And Move Pokémon	Pokémon tauschen und verschieben
 All Games	Alle Spiele
 How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Wie der Startbildschirm aufgebaut ist. Seitenleiste zeigt Weiterspielen über den Spielen. Nur Raster blendet dieses Banner aus und nutzt den Platz für mehr Reihen. Kacheln hat ein Spielekarussell. Rampenlicht zeigt deine Spiele in einer Reihe oben, das gewählte füllt den Bildschirm. Handheld hat zwei Reihen Spiele und runde Tasten, mit Alle Spiele für den Rest. Wähle es zum Wechseln oder nutze links und rechts.
+Last Played {}	Zuletzt gespielt: {}
+Time Played	Spielzeit
+{#} Hours	{#} Stunden
+1 Hour	1 Stunde
+{#} Minutes	{#} Minuten
+Pokédex	Pokédex

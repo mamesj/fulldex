@@ -841,3 +841,9 @@ Help And Credits	ヘルプとクレジット
 Trade And Move Pokémon	ポケモンの交換と移動
 All Games	すべてのゲーム
 How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	ホーム画面の並べ方です。サイドバーはゲームの上に「続きから遊ぶ」を表示します。グリッドのみはそのバナーを隠し、その分ゲームを多く並べます。タイルはゲームのカルーセルです。スポットライトはゲームを上部に一列に並べ、選んだゲームが画面いっぱいに表示されます。ハンドヘルドはゲーム2列と丸いボタンで、残りは「すべてのゲーム」にあります。選んで切り替えるか、左右で変更します。
+Last Played {}	最後のプレイ: {}
+Time Played	プレイ時間
+{#} Hours	{#}時間
+1 Hour	1時間
+{#} Minutes	{#}分
+Pokédex	ポケモン図鑑

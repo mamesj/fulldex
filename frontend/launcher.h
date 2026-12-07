@@ -3262,6 +3262,43 @@ inline GameFacts FactsOf(const Game& g)
 #endif
     return f;
 }
+// A game's facts as phrases of their own (each looked up in the player's language): its trainer, how many
+// it has caught and how long it has been played, each only when known.
+inline std::vector<std::string> FactParts(const Game& g)
+{
+    std::vector<std::string> parts;
+    const GameFacts f = FactsOf(g);
+    const long long secs = PlayTime::GameSeconds(HubDir(), g.rom);
+    if (!f.trainer.empty()) parts.push_back("Trainer " + f.trainer);
+    if (f.caught >= 0) parts.push_back(std::to_string(f.caught) + " Caught");
+    if (secs >= 3600) parts.push_back(secs < 7200 ? std::string("1 Hour Played") : std::to_string(secs / 3600) + " Hours Played");
+    else if (secs >= 60) parts.push_back(std::to_string(secs / 60) + " Minutes Played");
+    return parts;
+}
+// When a game was played last, as Today, Yesterday or so many days ago ("" never).
+inline std::string LastPlayedDay(const Game& g)
+{
+    if (g.lastPlayed <= 0) return std::string();
+    const long long days = ((long long)std::time(nullptr) - g.lastPlayed) / 86400;
+    return days <= 0 ? std::string("Today") : days == 1 ? std::string("Yesterday") : std::to_string(days) + " Days Ago";
+}
+// Phrases in one line with a dot between each, each in the player's language: from x (align 0), ending at x
+// (align 1) or centred on x (align 0.5). Those that would not fit in maxW are left off the end. Its width.
+inline int DrawParts(Canvas& c, int x, float cy, std::vector<std::string> parts, float px, uint32_t col, bool bold, float align, int maxW, float u)
+{
+    const int sep = GW("\xC2\xB7", px, true) + (int)(20 * u);
+    auto width = [&]() { int w = 0; for (size_t i = 0; i < parts.size(); i++) w += GW(parts[i], px, bold) + (i ? sep : 0); return w; };
+    while (!parts.empty() && width() > maxW) parts.pop_back();
+    const int w = width();
+    int at = x - (int)(w * align);
+    for (size_t i = 0; i < parts.size(); i++)
+    {
+        if (i) { GT(c, at + (int)(10 * u), cy, "\xC2\xB7", px, col, true); at += sep; }
+        GT(c, at, cy, parts[i], px, col, bold);
+        at += GW(parts[i], px, bold);
+    }
+    return w;
+}
 // (The saves this device last synced, from cloud-state.txt: name, a tab, what it was. Lock held.)
 inline void HubReadState(HubState& h)
 {
@@ -8077,10 +8114,20 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         Glass::Round(c, heroX, tb.heroY, tb.heroS, tb.heroS, 18 * u, 0, 0x3DFFFFFF, 1.0f * u);
         if (g.comingSoon) { Glass::Round(c, heroX, tb.heroY, tb.heroS, tb.heroS, 18 * u, 0x99000000u); DrawComingSoon(c, g, heroX + tb.heroS / 2, tb.heroY + tb.heroS * 0.5f, 18 * u, text); }
     };
-    // Spotlight: the sections as cards along the foot, each with a line about it.
-    auto drawSpotCards = [&]() {
+    // A line about each section (Spotlight's cards, Tiles' tiles): how many games, how many caught, what is in it.
+    auto sectionLine = [&](int i) {
         int known = 0;
         for (const Game& g : games) if (g.known && !g.comingSoon) known++;
+        std::string line = i == SIDE_HOME ? std::to_string(known) + " Games" : i == SIDE_ROMS ? std::string("Add And Manage ROMs")
+                         : i == SIDE_SETTINGS ? std::string("Controls, Screens And Sound") : i == SIDE_LAUNCHER ? std::string("Layout And Themes")
+                         : i == SIDE_ABOUT ? std::string("Help And Credits") : std::string("Trade And Move Pok\xC3\xA9mon");
+#ifdef SSR_POKEMON_HUB
+        if (i == SIDE_HUB) { const CombinedDex& dex = DexNow(); int seen = 0, caught = 0; if (!dex.games.empty()) { DexCount(dex, DexRows()[0], seen, caught); line = std::to_string(caught) + " Caught In All Games"; } }
+#endif
+        return line;
+    };
+    // Spotlight: the sections as cards along the foot, each with a line about it.
+    auto drawSpotCards = [&]() {
         for (int i = 0; i < SIDES; i++)
         {
             const int x = sp.secX[i], y = sp.secYv[i], w = sp.secW[i], h = sp.secH, r = (int)(16 * u);
@@ -8101,12 +8148,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             Glass::Round(c, ix, iy, is, is, 10 * u, 0x1AFFFFFFu, 0x30FFFFFFu, std::max(1.0f, u));
             Glass::DrawIcon(c, SideIcon(i), ix + is * 0.5f, iy + is * 0.5f, 10 * u, ink);
             GTFit(c, ix + is + (int)(12 * u), iy + is * 0.5f, i == SIDE_HOME ? "Library" : SideName(i), 17 * u, w - is - (int)(44 * u), ink, true);
-            std::string line = i == SIDE_HOME ? std::to_string(known) + " Games" : i == SIDE_ROMS ? std::string("Add And Manage ROMs")
-                             : i == SIDE_SETTINGS ? std::string("Controls, Screens And Sound") : i == SIDE_LAUNCHER ? std::string("Layout And Themes")
-                             : i == SIDE_ABOUT ? std::string("Help And Credits") : std::string("Trade And Move Pok\xC3\xA9mon");
-#ifdef SSR_POKEMON_HUB
-            if (i == SIDE_HUB) { const CombinedDex& dex = DexNow(); int seen = 0, caught = 0; if (!dex.games.empty()) { DexCount(dex, DexRows()[0], seen, caught); line = std::to_string(caught) + " Caught In All Games"; } }
-#endif
+            const std::string line = sectionLine(i);
             GTFit(c, ix, y + h - (int)((low ? 13 : 20) * u), line, (low ? 11 : 13) * u, w - (ix - x) - (int)(12 * u), sub, false);
         }
     };
@@ -8205,8 +8247,18 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         const int nw = std::min(GW(nm, 34 * u, true), (int)(c.w * 0.7f));
         GTFit(c, cx - nw / 2, (float)tb.nameY, nm, 34 * u, nw, text, true);
         const std::string saveS = g.needsSetup ? std::string("Needs A One-Time Setup") : HubCloudOf(g) == 2 ? "Cloud Save: Changed On Both" : HubCloudOf(g) ? "Cloud Save" : g.hasSave ? "Save Found" : "New Game";
-        const std::string meta = g.comingSoon ? std::string(g.addRom ? "Add ROM" : "Coming Soon") : !g.known ? std::string("Not Playable") : std::string(PlatformName(g.platform)) + "   \xC2\xB7   " + saveS;
-        GT(c, cx - GW(meta, 16 * u, true) / 2, (float)tb.metaY, meta, 16 * u, hint, true);
+        // (Its console and save, when it was played last, then its trainer, how many caught and the hours played.)
+        std::vector<std::string> meta;
+        if (g.comingSoon) meta.push_back(g.addRom ? "Add ROM" : "Coming Soon");
+        else if (!g.known) meta.push_back("Not Playable");
+        else
+        {
+            meta = { std::string(PlatformName(g.platform)), saveS };
+            const std::string last = LastPlayedDay(g);
+            if (!last.empty()) meta.push_back("Last Played " + last);
+            for (const std::string& f : FactParts(g)) meta.push_back(f);
+        }
+        DrawParts(c, cx, (float)tb.metaY, meta, 16 * u, hint, true, 0.5f, (int)(c.w * 0.86f), u);
     };
     auto drawTiles = [&]() {
         if (SpotOn()) { drawSpotCards(); return; }
@@ -8219,9 +8271,21 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             if (foc) { Glass::Glow(c, x, y, w, h, r, u); Glass::Round(c, x, y, w, h, r, Menu::FrostChosen, Glass::ChosenEdge(), 1.5f * u); }
             else if (cur) Glass::Surface(c, 3, x, y, w, h, r, Glass::Button());
             const uint32_t ink = cur && !foc ? Glass::ButtonInk() : text;
-            Glass::DrawIcon(c, SideIcon(i), x + w * 0.5f, y + h * 0.375f, 13 * u, ink);
             const std::string lbl = i == SIDE_HOME ? "Library" : SideName(i);
-            GT(c, x + (w - GW(lbl, 15 * u, true)) / 2, y + h * 0.73f, lbl, 15 * u, ink, true);
+            if (h >= (int)(90 * u) && w >= (int)(150 * u))
+            {
+                // (Room for a line about it under its name: the icon, the name and the line a little higher.)
+                Glass::DrawIcon(c, SideIcon(i), x + w * 0.5f, y + h * 0.30f, 12 * u, ink);
+                GT(c, x + (w - GW(lbl, 15 * u, true)) / 2, y + h * 0.60f, lbl, 15 * u, ink, true);
+                const std::string ln = sectionLine(i);
+                const int lw = std::min(GW(ln, 12 * u, false), w - (int)(16 * u));
+                GTFit(c, x + (w - lw) / 2, y + h * 0.81f, ln, 12 * u, w - (int)(16 * u), cur && !foc ? Glass::ButtonInk() : hint, false);
+            }
+            else
+            {
+                Glass::DrawIcon(c, SideIcon(i), x + w * 0.5f, y + h * 0.375f, 13 * u, ink);
+                GT(c, x + (w - GW(lbl, 15 * u, true)) / 2, y + h * 0.73f, lbl, 15 * u, ink, true);
+            }
         }
     };
     auto drawNavBar = [&]() {
@@ -8360,11 +8424,17 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         {
             GT(c, tx, sp.bannerY + 36 * u, meta, 14 * u, hint, true);
             GTFit(c, tx, sp.bannerY + 70 * u, ShortName(g), 30 * u, sp.contX - tx - (int)(16 * u), text, true);
+            DrawParts(c, tx, sp.bannerY + 100 * u, FactParts(g), 13 * u, hint, false, 0, sp.contX - tx - (int)(16 * u), u); // (its trainer, caught and hours)
         }
         else
         {
         GT(c, tx, sp.bannerY + 30 * u, meta, 16 * u, hint, true);
         GT(c, tx, sp.bannerY + 66 * u, ShortName(g), 36 * u, text, true);
+        // (On the right of the banner: when it was played last, then its trainer, how many caught and the hours played.)
+        const int rx = sp.bannerX + sp.bannerW - (int)(24 * u), room = rx - std::max(tx + GW(meta, 16 * u, true), tx + GW(ShortName(g), 36 * u, true)) - (int)(40 * u);
+        const std::string last = LastPlayedDay(g);
+        if (!last.empty()) DrawParts(c, rx, sp.bannerY + 30 * u, { "Last Played " + last }, 16 * u, hint, true, 1.0f, room, u);
+        DrawParts(c, rx, sp.bannerY + 66 * u, FactParts(g), 17 * u, text, false, 1.0f, room, u);
         }
         // (Continue and Game Options: drawBannerButtons, over the kept picture.)
     }
@@ -8584,6 +8654,23 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             {
                 GT(c, ix + k * colW, ty, lab[k], 12 * u, hint, true);
                 GTFit(c, ix + k * colW, ty + 24 * u, val[k], 18 * u, colW - (int)(10 * u), text, true);
+            }
+            {
+                // (A second row, when there is room over the buttons: its trainer, how many caught and the time played.)
+                const GameFacts f = FactsOf(g);
+                const long long secs = PlayTime::GameSeconds(HubDir(), g.rom);
+                const std::string lab2[3] = { "Trainer", "Pok\xC3\xA9" "dex", "Time Played" };
+                const std::string val2[3] = { f.trainer, f.caught >= 0 ? std::to_string(f.caught) + " Caught" : std::string(),
+                                              secs >= 3600 ? (secs < 7200 ? std::string("1 Hour") : std::to_string(secs / 3600) + " Hours") : secs >= 60 ? std::to_string(secs / 60) + " Minutes" : std::string() };
+                const float ty2 = ty + 62 * u;
+                if (ty2 + 40 * u < sp.contY - 10 * u && (!val2[0].empty() || !val2[1].empty() || !val2[2].empty()))
+                    for (int k = 0, col = 0; k < 3; k++)
+                    {
+                        if (val2[k].empty()) continue;
+                        GT(c, ix + col * colW, ty2, lab2[k], 12 * u, hint, true);
+                        GTFit(c, ix + col * colW, ty2 + 24 * u, val2[k], 18 * u, colW - (int)(10 * u), text, true);
+                        col++;
+                    }
             }
         }
         drawBannerButtons();

@@ -844,6 +844,12 @@ Help And Credits	Hilfe und Mitwirkende
 Trade And Move Pokémon	Pokémon tauschen und verschieben
 All Games	Alle Spiele
 How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Wie der Startbildschirm aufgebaut ist. Seitenleiste zeigt Weiterspielen über den Spielen. Nur Raster blendet dieses Banner aus und nutzt den Platz für mehr Reihen. Kacheln hat ein Spielekarussell. Rampenlicht zeigt deine Spiele in einer Reihe oben, das gewählte füllt den Bildschirm. Handheld hat zwei Reihen Spiele und runde Tasten, mit Alle Spiele für den Rest. Wähle es zum Wechseln oder nutze links und rechts.
+Last Played {}	Zuletzt gespielt: {}
+Time Played	Spielzeit
+{#} Hours	{#} Stunden
+1 Hour	1 Stunde
+{#} Minutes	{#} Minuten
+Pokédex	Pokédex
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -1688,6 +1694,12 @@ Help And Credits	Ayuda y créditos
 Trade And Move Pokémon	Intercambia y mueve Pokémon
 All Games	Todos los juegos
 How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Cómo se organiza la pantalla de inicio. Barra lateral muestra Seguir jugando sobre los juegos. Solo cuadrícula oculta ese banner y usa el espacio para más filas. Mosaicos tiene un carrusel de juegos. Destacado muestra tus juegos en una fila arriba, con el elegido ocupando la pantalla. Portátil tiene dos filas de juegos y botones redondos, con Todos los juegos para el resto. Elígelo para cambiar, o usa izquierda y derecha.
+Last Played {}	Última partida: {}
+Time Played	Tiempo jugado
+{#} Hours	{#} horas
+1 Hour	1 hora
+{#} Minutes	{#} minutos
+Pokédex	Pokédex
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -2532,6 +2544,12 @@ Help And Credits	Aide et crédits
 Trade And Move Pokémon	Échanger et déplacer des Pokémon
 All Games	Tous les jeux
 How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	La disposition de l'écran d'accueil. Barre latérale affiche Continuer à jouer au-dessus des jeux. Grille seule masque ce bandeau et utilise la place pour plus de rangées. Tuiles propose un carrousel de jeux. À la une montre vos jeux sur une rangée en haut, le jeu choisi occupant l'écran. Portable a deux rangées de jeux et des boutons ronds, avec Tous les jeux pour le reste. Choisissez-le pour changer, ou utilisez gauche et droite.
+Last Played {}	Dernière partie : {}
+Time Played	Temps de jeu
+{#} Hours	{#} heures
+1 Hour	1 heure
+{#} Minutes	{#} minutes
+Pokédex	Pokédex
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -3376,6 +3394,12 @@ Help And Credits	Aiuto e riconoscimenti
 Trade And Move Pokémon	Scambia e sposta Pokémon
 All Games	Tutti i giochi
 How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Come è organizzata la schermata iniziale. Barra laterale mostra Continua a giocare sopra i giochi. Solo griglia nasconde quel banner e usa lo spazio per più righe. Riquadri ha un carosello di giochi. In primo piano mostra i tuoi giochi in una riga in alto, con quello scelto a tutto schermo. Portatile ha due righe di giochi e pulsanti rotondi, con Tutti i giochi per il resto. Sceglilo per cambiare, oppure usa sinistra e destra.
+Last Played {}	Ultima partita: {}
+Time Played	Tempo di gioco
+{#} Hours	{#} ore
+1 Hour	1 ora
+{#} Minutes	{#} minuti
+Pokédex	Pokédex
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -4220,6 +4244,12 @@ Help And Credits	ヘルプとクレジット
 Trade And Move Pokémon	ポケモンの交換と移動
 All Games	すべてのゲーム
 How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	ホーム画面の並べ方です。サイドバーはゲームの上に「続きから遊ぶ」を表示します。グリッドのみはそのバナーを隠し、その分ゲームを多く並べます。タイルはゲームのカルーセルです。スポットライトはゲームを上部に一列に並べ、選んだゲームが画面いっぱいに表示されます。ハンドヘルドはゲーム2列と丸いボタンで、残りは「すべてのゲーム」にあります。選んで切り替えるか、左右で変更します。
+Last Played {}	最後のプレイ: {}
+Time Played	プレイ時間
+{#} Hours	{#}時間
+1 Hour	1時間
+{#} Minutes	{#}分
+Pokédex	ポケモン図鑑
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -5064,6 +5094,12 @@ Help And Credits	도움말 및 크레딧
 Trade And Move Pokémon	포켓몬 교환 및 이동
 All Games	모든 게임
 How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	홈 화면의 배치 방식입니다. 사이드바는 게임 위에 이어서 하기를 표시합니다. 격자만은 그 배너를 숨기고 그 공간에 더 많은 줄을 보여 줍니다. 타일은 게임 캐러셀입니다. 스포트라이트는 게임을 위쪽 한 줄로 보여 주고 고른 게임이 화면을 채웁니다. 핸드헬드는 게임 두 줄과 둥근 버튼으로, 나머지는 모든 게임에 있습니다. 골라서 바꾸거나 왼쪽과 오른쪽을 사용하세요.
+Last Played {}	마지막 플레이: {}
+Time Played	플레이 시간
+{#} Hours	{#}시간
+1 Hour	1시간
+{#} Minutes	{#}분
+Pokédex	포켓몬 도감
 )FDXLANG";
 static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
 Game Options	Opções do jogo
@@ -5893,6 +5929,12 @@ Help And Credits	Ajuda e créditos
 Trade And Move Pokémon	Troque e mova Pokémon
 All Games	Todos os jogos
 How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Como a tela inicial é organizada. Barra lateral mostra Continuar jogando acima dos jogos. Só a grade esconde esse banner e usa o espaço para mais linhas. Blocos tem um carrossel de jogos. Destaque mostra seus jogos em uma fileira no topo, com o escolhido ocupando a tela. Portátil tem duas fileiras de jogos e botões redondos, com Todos os jogos para o resto. Escolha para trocar, ou use esquerda e direita.
+Last Played {}	Última vez: {}
+Time Played	Tempo jogado
+{#} Hours	{#} horas
+1 Hour	1 hora
+{#} Minutes	{#} minutos
+Pokédex	Pokédex
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {
