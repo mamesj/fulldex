@@ -5819,6 +5819,21 @@ inline int DrawLayoutPreviews(Canvas& c, int x, int y, int width, float u, int c
             box(.12f, .30f, .18f, .30f, bar); box(.36f, .23f, .28f, .46f, card); box(.70f, .30f, .18f, .30f, bar);
             for (int i = 0; i < 6; i++) box(.08f + i * .145f, .80f, .12f, .13f, bar);
         }
+        else if (k == 3 && portrait)
+        {
+            // (Spotlight upright: the row under the tabs, the cover in the middle, its name and Play, the cards two rows of three.)
+            box(.06f, .04f, .88f, .05f, bar);
+            box(.06f, .12f, .20f, .09f, card); for (int i = 0; i < 4; i++) box(.30f + i * .17f, .13f, .14f, .07f, bar);
+            box(.22f, .25f, .56f, .27f, card);
+            box(.06f, .57f, .50f, .04f, ink); box(.06f, .64f, .40f, .05f, card);
+            for (int i = 0; i < 6; i++) box(.06f + (i % 3) * .30f, .75f + (i / 3) * .11f, .27f, .09f, bar);
+        }
+        else if (k == 4 && portrait)
+        {
+            // (Handheld upright: three across, scrolling; the round buttons along the foot.)
+            for (int i = 0; i < 12; i++) box(.06f + (i % 3) * .30f, .08f + (i / 3) * .17f, .28f, .15f, i == 0 ? card : bar);
+            for (int i = 0; i < 6; i++) box(.08f + i * .145f, .86f, .10f, .05f, bar);
+        }
         else if (k == 3)
         {
             // (Spotlight: the games in a row along the top, the chosen one larger; its name and Play on the left, its cover on the right; the sections' cards along the foot.)
