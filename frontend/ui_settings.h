@@ -1530,9 +1530,11 @@ inline void BattleFoeSummary(Canvas& c, const Menu::CompanionView::Mon& m, int x
     if (CompanionTypes::Valid(m.type1)) cx += TypeChip(c, m.type1, cx, y + K(44), k * 1.1f) + K(6);
     if (CompanionTypes::Valid(m.type2) && m.type2 != m.type1) TypeChip(c, m.type2, cx, y + K(44), k * 1.1f);
     y += is + K(24);
-    if (!m.ability.empty()) { T(c, x0, y + K(14), UiLang::F("Ability: {0}", { m.ability }), K(17), Desc, false, false); y += K(26); }
+    // (Japanese, Korean and Chinese letters stand taller: these two lines further apart, or they overlap.)
+    const bool tall = UiLang::IsTall(UiLang::lang);
+    if (!m.ability.empty()) { T(c, x0, y + K(14), UiLang::F("Ability: {0}", { m.ability }), K(17), Desc, false, false); y += K(tall ? 34 : 26); }
     T(c, x0, y + K(14), UiLang::F("Holding {0}", { m.item.empty() ? UiLang::Tr("nothing") : m.item }), K(17), Desc, false, false);
-    y += K(36);
+    y += K(tall ? 42 : 36);
     if (!CompanionTypes::Valid(m.type1)) return;
     // (Each group: a heading, then the types as chips with how strong, wrapping while they fit.)
     struct Group { const char* name; bool (*in)(int); };
@@ -2325,7 +2327,7 @@ inline void Menu::DrawSettings(Canvas& c, const std::string& title, const std::s
     if (UiLarge() && !it.tip.empty())
     {
         const int tipLines = (int)Wrap(Sentence(it.tip), K(17), innerW - K(34), 4).size();
-        const int tipTop = pvY + pvH - pad - tipLines * K(23);
+        const int tipTop = pvY + pvH - pad - tipLines * (UiLang::IsTall(UiLang::lang) ? K(30) : K(23));
         const int room = tipTop - K(18) - K(8) - (y - descL + K(6));
         descMax = std::min(descMax, (size_t)std::max(1, room / std::max(1, descL)));
     }
@@ -2337,7 +2339,8 @@ inline void Menu::DrawSettings(Canvas& c, const std::string& title, const std::s
     int regionTop = y + K(10), regionBottom = pvY + pvH - pad;
     if (!it.tip.empty())
     {
-        const int tipPx = K(17), tipLine = K(23);
+        // (Japanese, Korean and Chinese letters stand taller: their lines a little further apart, or they overlap.)
+        const int tipPx = K(17), tipLine = UiLang::IsTall(UiLang::lang) ? K(30) : K(23);
         const auto lines = Wrap(Sentence(it.tip), tipPx, innerW - K(34), 4);
         const int tipTop = pvY + pvH - pad - (int)lines.size() * tipLine;
         Rule(c, pvX + pad, tipTop - K(18), innerW, std::max(1, K(1)), Line);
