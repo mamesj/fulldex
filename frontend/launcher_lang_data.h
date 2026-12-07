@@ -703,6 +703,16 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	Wenn du die Karte das nächste Mal in diesen PC steckst, holt Auf meine Switch neue Shader dazu.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Kopiere den Ordner {} nach /switch/ auf der SD-Karte deiner Switch (darin sind das Spiel und dein Dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Öffne dann FullDex auf deiner Switch und wähle {} im Tab 3DS Beta.
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Nimm die SD-Karte aus deiner Switch und steck sie in diesen PC: FullDex macht {} aus deinem eigenen ROM zu einem nativen Switch-Spiel und legt es auf die Karte. Das dauert etwa 10 Minuten.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	Beim ersten Mal lädt FullDex auch die nötigen Werkzeuge herunter (etwa 800 MB).
+Building the game from your ROM	Das Spiel wird aus deinem ROM erstellt
+Making the Switch program	Das Switch-Programm wird erstellt
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Jetzt auf deiner Switch: steck die SD-Karte wieder rein, öffne FullDex und spiel {} wie gewohnt: es läuft jetzt als natives Switch-Spiel.
+Copy the folder {} into /switch/ on your Switch's SD card.	Kopiere den Ordner {} nach /switch/ auf der SD-Karte deiner Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Öffne dann FullDex auf deiner Switch und spiel {} wie gewohnt: es läuft jetzt als natives Switch-Spiel.
+This ROM can't be used: it needs a clean dump of {} in English.	Dieses ROM kann nicht verwendet werden: es braucht einen sauberen Dump von {} (englische Version).
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Dieses ROM kann nicht verwendet werden: es braucht einen sauberen, unveränderten Dump von {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Kopiere {}.so auf dein Handy (USB-Kabel, Google Drive, egal wie).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Öffne dann in FullDex auf deinem Handy die Spieloptionen von {} und wähle Spielcode vom PC verwenden.
 Couldn't Finish	Konnte nicht fertig werden
@@ -1553,6 +1563,16 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	La próxima vez que pongas la tarjeta en este PC, Poner en mi Switch recoge los shaders nuevos.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Copia la carpeta {} en /switch/ de la tarjeta SD de tu Switch (contiene el juego y tu volcado).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Después abre FullDex en tu Switch y elige {} en la pestaña 3DS Beta.
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Saca la tarjeta SD de tu Switch y ponla en este PC: FullDex convierte {} en un juego nativo de Switch a partir de tu propia ROM y lo pone en la tarjeta. Tarda unos 10 minutos.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	La primera vez, FullDex también descarga las herramientas que necesita (unos 800 MB).
+Building the game from your ROM	Creando el juego a partir de tu ROM
+Making the Switch program	Creando el programa de Switch
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Ahora, en tu Switch: vuelve a poner la tarjeta SD, abre FullDex y juega a {} como siempre: ahora funciona como un juego nativo de Switch.
+Copy the folder {} into /switch/ on your Switch's SD card.	Copia la carpeta {} en /switch/ de la tarjeta SD de tu Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Después abre FullDex en tu Switch y juega a {} como siempre: ahora funciona como un juego nativo de Switch.
+This ROM can't be used: it needs a clean dump of {} in English.	Esta ROM no se puede usar: hace falta un volcado limpio de {} en inglés.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Esta ROM no se puede usar: hace falta un volcado limpio y sin modificar de {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copia {}.so a tu móvil (cable USB, Google Drive, lo que sea).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Después, en FullDex en tu móvil, abre las Opciones del juego de {} y elige Usar código del juego del PC.
 Couldn't Finish	No se pudo terminar
@@ -2403,6 +2423,16 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	La prochaine fois que tu mets la carte dans ce PC, Mettre sur ma Switch récupère les nouveaux shaders.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Copie le dossier {} dans /switch/ sur la carte SD de ta Switch (il contient le jeu et ton dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Ensuite, ouvre FullDex sur ta Switch et choisis {} dans l'onglet 3DS Beta.
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Retire la carte SD de ta Switch et mets-la dans ce PC : FullDex fait de {} un jeu Switch natif à partir de ta propre ROM et le met sur la carte. Ça prend environ 10 minutes.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	La première fois, FullDex télécharge aussi les outils nécessaires (environ 800 Mo).
+Building the game from your ROM	Création du jeu à partir de ta ROM
+Making the Switch program	Création du programme Switch
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Maintenant, sur ta Switch : remets la carte SD, ouvre FullDex et joue à {} comme d'habitude : il tourne maintenant comme un jeu Switch natif.
+Copy the folder {} into /switch/ on your Switch's SD card.	Copie le dossier {} dans /switch/ sur la carte SD de ta Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Ensuite, ouvre FullDex sur ta Switch et joue à {} comme d'habitude : il tourne maintenant comme un jeu Switch natif.
+This ROM can't be used: it needs a clean dump of {} in English.	Cette ROM ne peut pas être utilisée : il faut un dump propre de {} en anglais.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Cette ROM ne peut pas être utilisée : il faut un dump propre et non modifié de {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copie {}.so sur ton téléphone (câble USB, Google Drive, peu importe).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Ensuite, dans FullDex sur ton téléphone, ouvre les Options du jeu de {} et choisis Utiliser le code du jeu du PC.
 Couldn't Finish	Impossible de terminer
@@ -3253,6 +3283,16 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	La prossima volta che inserisci la scheda in questo PC, Metti sulla mia Switch raccoglie gli shader nuovi.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Copia la cartella {} in /switch/ sulla scheda SD della tua Switch (contiene il gioco e il tuo dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Poi apri FullDex sulla tua Switch e scegli {} nella scheda 3DS Beta.
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Togli la scheda SD dalla tua Switch e inseriscila in questo PC: FullDex trasforma {} in un gioco nativo per Switch a partire dalla tua ROM e lo mette sulla scheda. Ci vogliono circa 10 minuti.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	La prima volta FullDex scarica anche gli strumenti necessari (circa 800 MB).
+Building the game from your ROM	Creazione del gioco dalla tua ROM
+Making the Switch program	Creazione del programma per Switch
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Ora, sulla tua Switch: rimetti la scheda SD, apri FullDex e gioca a {} come sempre: ora funziona come un gioco nativo per Switch.
+Copy the folder {} into /switch/ on your Switch's SD card.	Copia la cartella {} in /switch/ sulla scheda SD della tua Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Poi apri FullDex sulla tua Switch e gioca a {} come sempre: ora funziona come un gioco nativo per Switch.
+This ROM can't be used: it needs a clean dump of {} in English.	Questa ROM non si può usare: serve un dump pulito di {} in inglese.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Questa ROM non si può usare: serve un dump pulito e non modificato di {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copia {}.so sul tuo telefono (cavo USB, Google Drive, come vuoi).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Poi in FullDex sul telefono apri le Opzioni gioco di {} e scegli Usa codice di gioco dal PC.
 Couldn't Finish	Impossibile finire
@@ -4103,6 +4143,16 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	次にこのPCにカードを入れた時、Switchに入れるで新しいシェーダーも取り込めます。
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	フォルダ{}をSwitchのSDカードの/switch/にコピーしてください（ゲームとダンプが入っています）。
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	それからSwitchでFullDexを開き、3DS Betaタブの{}を選んでください。
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	SwitchからSDカードを抜いてこのPCに入れてください。FullDexがあなた自身のROMから{}をSwitchのネイティブゲームにして、カードに入れます。約10分かかります。
+The first time, FullDex also downloads the tools it needs (about 800 MB).	初回は必要なツール（約800 MB）もダウンロードします。
+Building the game from your ROM	ROMからゲームを作成中
+Making the Switch program	Switch用プログラムを作成中
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	次はSwitchで：SDカードを戻し、FullDexを開いていつも通り{}を遊んでください。Switchのネイティブゲームとして動きます。
+Copy the folder {} into /switch/ on your Switch's SD card.	フォルダ{}をSwitchのSDカードの/switch/にコピーしてください。
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	それからSwitchでFullDexを開き、いつも通り{}を遊んでください。Switchのネイティブゲームとして動きます。
+This ROM can't be used: it needs a clean dump of {} in English.	このROMは使えません。英語版{}のクリーンなダンプが必要です。
+This ROM can't be used: it needs a clean, unmodified dump of {}.	このROMは使えません。改造されていない{}のクリーンなダンプが必要です。
 Copy {}.so to your phone (USB cable, Google Drive, anything).	{}.soをスマホにコピーしてください（USBケーブル、Googleドライブなど何でも）。
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	それからスマホのFullDexで{}のゲームオプションを開き、PCのゲームコードを使うを選んでください。
 Couldn't Finish	完了できませんでした
@@ -4953,6 +5003,16 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	다음에 이 PC에 카드를 넣으면 내 Switch에 넣기가 새 셰이더도 챙깁니다.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	{} 폴더를 Switch SD 카드의 /switch/에 복사하세요(게임과 내 덤프가 들어 있습니다).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	그다음 Switch에서 FullDex를 열고 3DS Beta 탭에서 {}을(를) 고르세요.
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Switch에서 SD 카드를 빼서 이 PC에 넣으세요. FullDex가 내 ROM으로 {}을(를) Switch 네이티브 게임으로 만들어 카드에 넣습니다. 약 10분 걸립니다.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	처음에는 필요한 도구(약 800 MB)도 내려받습니다.
+Building the game from your ROM	내 ROM으로 게임 만드는 중
+Making the Switch program	Switch 프로그램 만드는 중
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	이제 Switch에서: SD 카드를 다시 넣고 FullDex를 열어 평소처럼 {}을(를) 플레이하세요. 이제 Switch 네이티브 게임으로 실행됩니다.
+Copy the folder {} into /switch/ on your Switch's SD card.	{} 폴더를 Switch SD 카드의 /switch/에 복사하세요.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	그다음 Switch에서 FullDex를 열고 평소처럼 {}을(를) 플레이하세요. 이제 Switch 네이티브 게임으로 실행됩니다.
+This ROM can't be used: it needs a clean dump of {} in English.	이 ROM은 쓸 수 없습니다. 영어판 {}의 깨끗한 덤프가 필요합니다.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	이 ROM은 쓸 수 없습니다. 수정되지 않은 {}의 깨끗한 덤프가 필요합니다.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	{}.so를 휴대폰에 복사하세요(USB 케이블, Google 드라이브 등 무엇이든).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	그다음 휴대폰의 FullDex에서 {}의 게임 옵션을 열고 PC의 게임 코드 사용을 고르세요.
 Couldn't Finish	끝내지 못했습니다
@@ -5779,6 +5839,16 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	Da próxima vez que você colocar o cartão neste PC, Colocar no meu Switch pega os novos shaders.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Copie a pasta {} para /switch/ no cartão SD do seu Switch (ela tem o jogo e o seu dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Depois abra o FullDex no seu Switch e escolha {} na aba 3DS Beta.
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Tire o cartão SD do seu Switch e coloque-o neste PC: o FullDex transforma {} em um jogo nativo de Switch a partir da sua própria ROM e o coloca no cartão. Leva cerca de 10 minutos.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	Na primeira vez, o FullDex também baixa as ferramentas necessárias (cerca de 800 MB).
+Building the game from your ROM	Compilando o jogo a partir da sua ROM
+Making the Switch program	Criando o programa do Switch
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Agora, no seu Switch: coloque o cartão SD de volta, abra o FullDex e jogue {} como sempre: agora ele roda como um jogo nativo de Switch.
+Copy the folder {} into /switch/ on your Switch's SD card.	Copie a pasta {} para /switch/ no cartão SD do seu Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Depois abra o FullDex no seu Switch e jogue {} como sempre: agora ele roda como um jogo nativo de Switch.
+This ROM can't be used: it needs a clean dump of {} in English.	Esta ROM não pode ser usada: é preciso um dump limpo de {} em inglês.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Esta ROM não pode ser usada: é preciso um dump limpo e sem modificações de {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copie {}.so para o seu celular (cabo USB, Google Drive, qualquer meio).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Depois, no FullDex do seu celular, abra as Opções do jogo de {} e escolha Usar código do jogo do PC.
 Couldn't Finish	Não foi possível concluir

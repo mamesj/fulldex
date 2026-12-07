@@ -676,6 +676,16 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	Da próxima vez que você colocar o cartão neste PC, Colocar no meu Switch pega os novos shaders.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Copie a pasta {} para /switch/ no cartão SD do seu Switch (ela tem o jogo e o seu dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Depois abra o FullDex no seu Switch e escolha {} na aba 3DS Beta.
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Tire o cartão SD do seu Switch e coloque-o neste PC: o FullDex transforma {} em um jogo nativo de Switch a partir da sua própria ROM e o coloca no cartão. Leva cerca de 10 minutos.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	Na primeira vez, o FullDex também baixa as ferramentas necessárias (cerca de 800 MB).
+Building the game from your ROM	Compilando o jogo a partir da sua ROM
+Making the Switch program	Criando o programa do Switch
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Agora, no seu Switch: coloque o cartão SD de volta, abra o FullDex e jogue {} como sempre: agora ele roda como um jogo nativo de Switch.
+Copy the folder {} into /switch/ on your Switch's SD card.	Copie a pasta {} para /switch/ no cartão SD do seu Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Depois abra o FullDex no seu Switch e jogue {} como sempre: agora ele roda como um jogo nativo de Switch.
+This ROM can't be used: it needs a clean dump of {} in English.	Esta ROM não pode ser usada: é preciso um dump limpo de {} em inglês.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Esta ROM não pode ser usada: é preciso um dump limpo e sem modificações de {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copie {}.so para o seu celular (cabo USB, Google Drive, qualquer meio).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Depois, no FullDex do seu celular, abra as Opções do jogo de {} e escolha Usar código do jogo do PC.
 Couldn't Finish	Não foi possível concluir
