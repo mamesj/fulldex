@@ -1807,7 +1807,14 @@
       "BOX {0}": "CAJA {0}",
       "THIS BOX IS EMPTY.": "ESTA CAJA ESTÁ VACÍA.",
       "EMPTY": "VACÍA",
-      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "En tu PC. Sácalo en el PC de un Centro Pokémon para usarlo."
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "En tu PC. Sácalo en el PC de un Centro Pokémon para usarlo.",
+      "HUD LAYOUT": "DISEÑO DEL HUD",
+      "COLUMN": "COLUMNA",
+      "CORNERS": "ESQUINAS",
+      "PARTY ONLY": "SOLO EQUIPO",
+      "MAP ONLY": "SOLO MAPA",
+      "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "Dónde va el HUD: el equipo y el minimapa a la izquierda, el minimapa en la esquina superior derecha, o solo uno de ellos.",
+      "As PokeDaisy's HUD layouts.": "Como los diseños de HUD de PokeDaisy."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3616,7 +3623,14 @@
       "BOX {0}": "BOX {0}",
       "THIS BOX IS EMPTY.": "QUESTO BOX È VUOTO.",
       "EMPTY": "VUOTO",
-      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "Nel tuo PC. Ritiralo dal PC di un Centro Pokémon per usarlo."
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "Nel tuo PC. Ritiralo dal PC di un Centro Pokémon per usarlo.",
+      "HUD LAYOUT": "DISPOSIZIONE HUD",
+      "COLUMN": "COLONNA",
+      "CORNERS": "ANGOLI",
+      "PARTY ONLY": "SOLO SQUADRA",
+      "MAP ONLY": "SOLO MAPPA",
+      "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "Dove va l'HUD: squadra e minimappa a sinistra, la minimappa nell'angolo in alto a destra, o solo uno dei due.",
+      "As PokeDaisy's HUD layouts.": "Come le disposizioni HUD di PokeDaisy."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5425,7 +5439,14 @@
       "BOX {0}": "BOÎTE {0}",
       "THIS BOX IS EMPTY.": "CETTE BOÎTE EST VIDE.",
       "EMPTY": "VIDE",
-      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "Dans ton PC. Retire-le au PC d'un Centre Pokémon pour l'utiliser."
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "Dans ton PC. Retire-le au PC d'un Centre Pokémon pour l'utiliser.",
+      "HUD LAYOUT": "DISPOSITION DU HUD",
+      "COLUMN": "COLONNE",
+      "CORNERS": "COINS",
+      "PARTY ONLY": "ÉQUIPE SEULE",
+      "MAP ONLY": "CARTE SEULE",
+      "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "Où va le HUD : l'équipe et la mini-carte à gauche, la mini-carte en haut à droite, ou un seul des deux.",
+      "As PokeDaisy's HUD layouts.": "Comme les dispositions du HUD de PokeDaisy."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7234,7 +7255,14 @@
       "BOX {0}": "BOX {0}",
       "THIS BOX IS EMPTY.": "DIESE BOX IST LEER.",
       "EMPTY": "LEER",
-      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "In deinem PC. Hol es am PC eines Pokémon-Centers ab, um es zu nutzen."
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "In deinem PC. Hol es am PC eines Pokémon-Centers ab, um es zu nutzen.",
+      "HUD LAYOUT": "HUD-LAYOUT",
+      "COLUMN": "SPALTE",
+      "CORNERS": "ECKEN",
+      "PARTY ONLY": "NUR TEAM",
+      "MAP ONLY": "NUR KARTE",
+      "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "Wo das HUD hinkommt: Team und Minikarte links untereinander, die Minikarte oben rechts oder nur eines davon.",
+      "As PokeDaisy's HUD layouts.": "Wie die HUD-Layouts von PokeDaisy."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -9043,7 +9071,14 @@
       "BOX {0}": "ボックス{0}",
       "THIS BOX IS EMPTY.": "このボックスは空です。",
       "EMPTY": "空",
-      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "パソコンの中です。使うにはポケモンセンターのパソコンで引き出してください。"
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "パソコンの中です。使うにはポケモンセンターのパソコンで引き出してください。",
+      "HUD LAYOUT": "HUDの配置",
+      "COLUMN": "縦一列",
+      "CORNERS": "四隅",
+      "PARTY ONLY": "手持ちだけ",
+      "MAP ONLY": "マップだけ",
+      "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "HUDの場所:手持ちとミニマップを左に縦並び、ミニマップを右上、またはどちらか一方だけ。",
+      "As PokeDaisy's HUD layouts.": "PokeDaisyのHUD配置と同じです。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10852,7 +10887,14 @@
       "BOX {0}": "박스 {0}",
       "THIS BOX IS EMPTY.": "이 박스는 비어 있습니다.",
       "EMPTY": "비어 있음",
-      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "PC 안에 있습니다. 쓰려면 포켓몬센터의 PC에서 꺼내세요."
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "PC 안에 있습니다. 쓰려면 포켓몬센터의 PC에서 꺼내세요.",
+      "HUD LAYOUT": "HUD 배치",
+      "COLUMN": "세로줄",
+      "CORNERS": "모서리",
+      "PARTY ONLY": "파티만",
+      "MAP ONLY": "지도만",
+      "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "HUD 위치: 파티와 미니맵을 왼쪽에 세로로, 미니맵을 오른쪽 위에, 또는 둘 중 하나만.",
+      "As PokeDaisy's HUD layouts.": "PokeDaisy의 HUD 배치와 같습니다."
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -12661,7 +12703,14 @@
       "BOX {0}": "CAIXA {0}",
       "THIS BOX IS EMPTY.": "ESTA CAIXA ESTÁ VAZIA.",
       "EMPTY": "VAZIA",
-      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "No seu PC. Retire no PC de um Centro Pokémon para usar."
+      "In your PC. Withdraw it at a Pokémon Center's PC to use it.": "No seu PC. Retire no PC de um Centro Pokémon para usar.",
+      "HUD LAYOUT": "LAYOUT DO HUD",
+      "COLUMN": "COLUNA",
+      "CORNERS": "CANTOS",
+      "PARTY ONLY": "SÓ EQUIPE",
+      "MAP ONLY": "SÓ MAPA",
+      "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "Onde fica o HUD: a equipe e o minimapa à esquerda, o minimapa no canto superior direito, ou só um deles.",
+      "As PokeDaisy's HUD layouts.": "Como os layouts de HUD do PokeDaisy."
     }
   }
 }
