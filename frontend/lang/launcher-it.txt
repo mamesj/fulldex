@@ -857,3 +857,5 @@ Time Played	Tempo di gioco
 1 Hour	1 ora
 {#} Minutes	{#} minuti
 Pokédex	Pokédex
+Finding a cover on SteamGridDB	Ricerca di una copertina su SteamGridDB
+Loading the Theme Gallery	Caricamento della galleria dei temi

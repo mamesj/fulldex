@@ -857,3 +857,5 @@ Time Played	プレイ時間
 1 Hour	1時間
 {#} Minutes	{#}分
 Pokédex	ポケモン図鑑
+Finding a cover on SteamGridDB	SteamGridDBでカバーを検索中
+Loading the Theme Gallery	テーマギャラリーを読み込み中

@@ -857,3 +857,5 @@ Time Played	플레이 시간
 1 Hour	1시간
 {#} Minutes	{#}분
 Pokédex	포켓몬 도감
+Finding a cover on SteamGridDB	SteamGridDB에서 표지를 찾는 중
+Loading the Theme Gallery	테마 갤러리를 불러오는 중

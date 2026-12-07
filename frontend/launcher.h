@@ -1,4 +1,5 @@
 #pragma once
+#include "bg_tasks.h"
 #include "version.h"
 #include <pthread.h>
 #include <functional>
@@ -2132,6 +2133,29 @@ inline void GT(Canvas& c, int x, float cy, const std::string& s, float px, uint3
 {
     TextLow() = std::max(TextLow(), (int)(cy + px));
     CleanFont::Draw(c, x, (int)(cy + CleanFont::CapHeight(GPx(px), bold) * 0.5f), LauncherText::Tr(s), GPx(px), col, bold);
+}
+// BACKGROUND PROGRESS (bg_tasks.h): a slim glass strip at the bottom centre while the launcher fetches something, its
+// words and a bar that sweeps across (how long a download takes isn't known).
+inline void DrawBackgroundTasks(Canvas& c)
+{
+    int others = 0; float seconds = 0;
+    const std::string label = BgTasks::Shown(others, seconds);
+    if (label.empty()) return;
+    const float u = std::max(1.0f, std::min(c.w, c.h) / 720.0f);
+    std::string text = CleanFont::Title(LauncherText::Tr(label));
+    if (others > 0) text += "  +" + std::to_string(others);
+    const float fp = 13 * u;
+    const int tw = GW(text, fp, false), ph = (int)(30 * u), pw = tw + (int)(54 * u);
+    const int x = (c.w - pw) / 2, y = c.h - ph - (int)(56 * u);
+    Glass::Round(c, x, y, pw, ph, ph * 0.5f, 0xE6101418u, 0x3DFFFFFFu, 1.0f * u);
+    // (The sweep: a short bright piece going across the strip's foot, once a second and a half.)
+    const int bw = pw - (int)(30 * u), bx = x + (int)(15 * u), by = y + ph - (int)(6 * u), bh = std::max(2, (int)(2 * u));
+    Glass::Round(c, bx, by, bw, bh, bh * 0.5f, 0x26FFFFFF);
+    const float t = seconds / 1.5f - (int)(seconds / 1.5f), piece = bw * 0.28f;
+    const int px = bx + (int)((bw + piece) * t - piece), pl = std::max(bx, px), pr = std::min(bx + bw, px + (int)piece);
+    if (pr > pl) Glass::Round(c, pl, by, pr - pl, bh, bh * 0.5f, 0xE6FFFFFFu);
+    Glass::DrawIcon(c, Glass::I_LOAD, x + 18 * u, y + ph * 0.45f, 7 * u, 0xFFFFFFFFu);
+    GT(c, x + (int)(32 * u), y + ph * 0.45f, text, fp, 0xFFFFFFFFu, false);
 }
 // Text kept within w: a little smaller first, then cut with "..." (the longer languages' lines).
 // Coming Soon over a picture, centred on cx, cy: with a day, the release date over the countdown.
@@ -4714,7 +4738,7 @@ inline void GalleryBg(std::function<void()> job)
     else { (*p)(); delete p; }
     pthread_attr_destroy(&a);
 #else
-    std::thread(std::move(job)).detach();
+    std::thread([job = std::move(job)]() { BgTasks::Scope task("Loading the Theme Gallery"); job(); }).detach();
 #endif
 }
 inline void GalleryLoad(bool fresh)
@@ -5273,7 +5297,7 @@ inline void HubStart(std::function<void()> job)
 {
     HubState& h = Hub();
     if (h.worker.joinable()) h.worker.join(); // (the last one has finished: busy was 0)
-    h.worker = std::thread(std::move(job));
+    h.worker = std::thread([job = std::move(job)]() { BgTasks::Scope task("Cloud saves"); job(); });
 }
 // A on one of the Hub's actions (row, its action). What to say, if anything ("" for nothing).
 inline std::string HubDo(int row, int act)

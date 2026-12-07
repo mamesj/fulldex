@@ -860,6 +860,8 @@ Time Played	Spielzeit
 1 Hour	1 Stunde
 {#} Minutes	{#} Minuten
 Pokédex	Pokédex
+Finding a cover on SteamGridDB	Suche ein Cover auf SteamGridDB
+Loading the Theme Gallery	Lade die Theme-Galerie
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -1720,6 +1722,8 @@ Time Played	Tiempo jugado
 1 Hour	1 hora
 {#} Minutes	{#} minutos
 Pokédex	Pokédex
+Finding a cover on SteamGridDB	Buscando una portada en SteamGridDB
+Loading the Theme Gallery	Cargando la galería de temas
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -2580,6 +2584,8 @@ Time Played	Temps de jeu
 1 Hour	1 heure
 {#} Minutes	{#} minutes
 Pokédex	Pokédex
+Finding a cover on SteamGridDB	Recherche d'une jaquette sur SteamGridDB
+Loading the Theme Gallery	Chargement de la galerie de thèmes
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -3440,6 +3446,8 @@ Time Played	Tempo di gioco
 1 Hour	1 ora
 {#} Minutes	{#} minuti
 Pokédex	Pokédex
+Finding a cover on SteamGridDB	Ricerca di una copertina su SteamGridDB
+Loading the Theme Gallery	Caricamento della galleria dei temi
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -4300,6 +4308,8 @@ Time Played	プレイ時間
 1 Hour	1時間
 {#} Minutes	{#}分
 Pokédex	ポケモン図鑑
+Finding a cover on SteamGridDB	SteamGridDBでカバーを検索中
+Loading the Theme Gallery	テーマギャラリーを読み込み中
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -5160,6 +5170,8 @@ Time Played	플레이 시간
 1 Hour	1시간
 {#} Minutes	{#}분
 Pokédex	포켓몬 도감
+Finding a cover on SteamGridDB	SteamGridDB에서 표지를 찾는 중
+Loading the Theme Gallery	테마 갤러리를 불러오는 중
 )FDXLANG";
 static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
 Game Options	Opções do jogo
@@ -6005,6 +6017,8 @@ Time Played	Tempo jogado
 1 Hour	1 hora
 {#} Minutes	{#} minutos
 Pokédex	Pokédex
+Finding a cover on SteamGridDB	Procurando uma capa no SteamGridDB
+Loading the Theme Gallery	Carregando a galeria de temas
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {

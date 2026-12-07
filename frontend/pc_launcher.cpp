@@ -4266,6 +4266,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 for (const auto& g : games)
                     if (g.code == tc || Launcher::ShortName(g) == tc) { CoverArt::Start(g.rom, Launcher::ShortName(g), CoverArt::Key(Launcher::ConfigValue(fo.cfg, "sgdb_key"), fo.dir)); testCover = -1; break; }
         }
+        // (Tests: SSR_TEST_BGTASK=words: a background job of that name going from the start, for a picture of the strip.)
+        if (const char* bt = getenv("SSR_TEST_BGTASK")) { static bool begun = false; if (!begun) { begun = true; BgTasks::Begin(bt); } }
+        Launcher::DrawBackgroundTasks(canvas); // (BACKGROUND PROGRESS: a cover, the Theme Gallery, the cloud saves)
         Launcher::DrawSnowFlakes(canvas); // (CHRISTMAS SNOW: falling, behind whatever is drawn)
         SDL_SetRenderDrawColor(renderer, 16, 16, 16, 255);
         if (!texture || SDL_UpdateTexture(texture, nullptr, canvas.px.data(), canvas.w * 4) != 0 ||
