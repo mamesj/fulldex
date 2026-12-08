@@ -20,7 +20,7 @@ cat <<P
 </dict></plist>
 P
 }
-echo "== toolchains"; xcodebuild -version | head -1; "$CLANG" --version | head -1
+echo "== toolchains"; xcodebuild -version | sed -n 1p; "$CLANG" --version | sed -n 1p
 echo "== host (Xcode)"
 xcrun --sdk iphonesimulator clang -target arm64-apple-ios15.0-simulator -O2 "$D/host.c" -o "$APP/ndslinktest"
 strip -x "$APP/ndslinktest"
