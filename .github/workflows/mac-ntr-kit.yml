@@ -3,8 +3,8 @@
 # <src>.tar.xz, made by make_mac_ntr_src.py; no game code), with SDL2 and enet, for Apple silicon and Intel.
 name: Mac libntr kit
 
-# (Started by a push that changes the builder or tools/mac/ntr-kit-src.txt, which names the sources: a workflow not
-# yet on the default branch cannot be started by hand.)
+# (Started by a push that changes the builder or tools/mac/ntr-kit-src.txt: a workflow not yet on the default branch
+# cannot be started by hand.)
 on:
   push:
     paths:
@@ -21,6 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [arm64, x86_64]
+        src: [plat-ntr, hgss-heartgold, hgss-soulsilver]
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +33,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          SRC=$(head -1 tools/mac/ntr-kit-src.txt); echo "SRC=$SRC" >> "$GITHUB_ENV"
+          SRC=${{ matrix.src }}; echo "SRC=$SRC" >> "$GITHUB_ENV"
           gh release download mac-build-inputs -R "${{ github.repository }}" -p "$SRC.tar.xz" -D inputs
           tar -xJf "inputs/$SRC.tar.xz" -C inputs
       - run: python tools/mac/mac_ntr_kit.py "inputs/${{ env.SRC }}" ${{ matrix.arch }} "kit/${{ env.SRC }}-mac-${{ matrix.arch }}"
@@ -46,3 +47,36 @@ jobs:
         with:
           name: ${{ env.SRC }}-mac-${{ matrix.arch }}-log
           path: kit/*-work/compile-*.log
+
+  # The Mac builders checked with these kits: each game compiled and linked from its public source at the pin, no ROM
+  # (tools/mac/mac_decomp_check.py); nothing of the game kept or uploaded, and only the compiler's error lines shown
+  # (never its quotes of the game's code).
+  check:
+    needs: kit
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [platinum, heartgold, soulsilver]
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"   # (the Command Line Tools' Python, which a player's Mac has)
+      - name: The builders
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download mac-build-inputs -R "${{ github.repository }}" -p mac-builders.tar.xz -D inputs
+          mkdir -p b && tar -xJf inputs/mac-builders.tar.xz -C b
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.game == 'platinum' && 'plat-ntr' || format('hgss-{0}', matrix.game) }}-mac-x86_64
+          path: inputs
+      - name: The kit
+        run: |
+          mkdir -p kit
+          for t in inputs/*-mac-x86_64.tar.xz; do tar -xJf "$t" -C kit; done
+          if [ -d kit/plat-ntr-mac-x86_64 ]; then mv kit/plat-ntr-mac-x86_64 kit/plat; else mv kit/hgss-${{ matrix.game }}-mac-x86_64 kit/hgss-${{ matrix.game }}; fi
+          ls kit
+      - run: python tools/mac/mac_decomp_check.py ${{ matrix.game }} b "${{ matrix.game == 'platinum' && 'kit/plat' || 'kit' }}" work
