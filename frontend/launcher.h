@@ -340,13 +340,22 @@ inline bool& Popup3ds() { static bool b = false; return b; }
 // (Windows: English Black's, HeartGold's and SoulSilver's menus have Put On My Switch after Play too, item 8: FullDex builds the native Switch
 // program from the player's ROM, n3ds_setup.h. Set as the menu is drawn, as Popup3ds is.)
 inline bool& PopupNativeDs() { static bool b = false; return b; }
+// (Linux on x86-64, the Steam Deck included: Put On This PC only, the native Linux program built on this PC with the
+// Linux Native Builder, native_pc_linux.h; no Put On My Switch there. PC_NATIVE)
+#if defined(__linux__) && defined(__x86_64__) && !defined(__ANDROID__) && !defined(__SWITCH__)
+#define FULLDEX_NATIVE_PC_LINUX 1
+#endif
 // (English Black, and HeartGold and SoulSilver (US): the games the FullDex Native Builder makes)
 // (HeartGold, SoulSilver and Platinum: the US code with the ROM's own files, so English, French, German, Italian
 // and Spanish; Black: eidos plays its French, German, Italian and Spanish cartridges laid out as English Black's)
 inline bool NativeDsDecompCode(const std::string& c) { return c.size() == 4 && (!c.compare(0, 3, "IPK") || !c.compare(0, 3, "IPG") || !c.compare(0, 3, "CPU")) && strchr("EFDIS", c[3]); }
 inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && ((g.code.size() == 4 && (!g.code.compare(0, 3, "IRB") || !g.code.compare(0, 3, "IRA")) && strchr("OFDIS", g.code[3])) || NativeDsDecompCode(g.code)) && !g.comingSoon && !g.hack; }
 // (and Put On This PC after it, item 9 for these games: the native Windows program, built on this PC; PC_NATIVE)
+#ifdef FULLDEX_NATIVE_PC_LINUX
+inline int PopupExtra() { return PopupNativeDs() ? 1 : 0; } // (Linux: Put On This PC)
+#else
 inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? 2 : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
+#endif
 // (Android: a 3DS game's menu has Launch With OpenGL under Play, item 12, when the kit can start one
 // launch with OpenGL (GameActivity.threeDsCanForceOpenGl, #323); set as the menu opens. Popup3ds and
 // PopupNativeDs are Windows' and never set with it.)
@@ -357,7 +366,7 @@ inline int PopupCount() { return PopupBase() + PopupExtra() + (PopupGl() ? 1 : 0
 inline int PopupItem(int row)
 {
     if (PopupGl()) { if (row == 1) return 12; if (row > 1) row -= 1; }
-    if (const int x = PopupExtra()) { if (row >= 1 && row <= x) return row + 7; if (row > x) row -= x; }
+    if (const int x = PopupExtra()) { if (row >= 1 && row <= x) return row + 7 + (x == 1 ? 1 : 0); if (row > x) row -= x; } // (Linux: its one row is item 9)
     static const int order[] = { 0, 4, 1, 7, 2, 3, 5, 6 };
     return row >= 0 && row < PopupBase() ? (PopupBase() == 8 ? order[row] : order[row < 3 ? row : row + 1]) : row;
 }
@@ -8885,6 +8894,8 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
 #ifdef _WIN32 // (SSR_N3DS_PC is set by n3ds.h, after this)
             // (Not for a ROM hack: the Switch and phone programs play only the games' own title ids.)
             Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack;
+            PopupNativeDs() = NativeDsBuildable(g);
+#elif defined(FULLDEX_NATIVE_PC_LINUX)
             PopupNativeDs() = NativeDsBuildable(g);
 #endif
             const int n = PopupCount(), rowH = (int)(44 * u), rg = (int)(4 * u), pad = (int)(8 * u), pw = (int)(250 * u);
