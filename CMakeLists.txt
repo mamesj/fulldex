@@ -504,6 +504,8 @@ elseif(APPLE)
         # (Put On My iPhone) as a framework of the app.
         set(SSR_IOS_DS_KIT "" CACHE PATH "The unpacked native DS kit (ios-native-ds-kit), empty for none")
         if(SSR_IOS_DS_KIT)
+            # (the kit has Objective-C files; CMake only generates a language enabled in this top folder)
+            enable_language(OBJC)
             set(SSR_IOS_DS_FRONTEND "${CMAKE_CURRENT_SOURCE_DIR}/frontend" CACHE PATH "" FORCE)
             add_subdirectory("${SSR_IOS_DS_KIT}" "${CMAKE_BINARY_DIR}/ios-native-ds")
             target_compile_definitions(ssrecomp PRIVATE SSR_IOS_NATIVE_DS=1)
