@@ -2002,6 +2002,14 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     N3ds::SetupFill(F);
                     return;
                 }
+                // (Put On This PC: the native Windows program built from the player's ROM, the same dialog; PC_NATIVE)
+                if (item == 9 && valid && Launcher::NativeDsBuildable(games[selected]))
+                {
+                    N3ds::SetupOpenAndGo(fo.dir, games[selected], 6);
+                    F.dialog = 21; F.drow = 0;
+                    N3ds::SetupFill(F);
+                    return;
+                }
 #endif
                 if (item == 2 && valid) { F.kbFor = 0; F.dialog = 3; F.drow = 0; F.text = Launcher::ShortName(games[selected]); StartListKeyboard(); return; }
                 if (item == 5 && valid) { Launcher::OpenAddToTab(games[selected].rom); return; }
@@ -3870,7 +3878,17 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         if (testBrowseDialog == 19) { folderBrowse = fo.roms; folderFirst = 0; showRomFolder(); testBrowseDialog = 0; }
         else if (testBrowseDialog == 20) { pictureBrowse = fo.roms; pictureRom = games.empty() ? "" : games[0].rom; pictureFirst = 0; showPictureFolder(); testBrowseDialog = 0; }
         // (SSR_LIST_ITEM: once the canvas has its size, so the glass launcher's menu is there to use.)
-        if (testItem && selected >= 0) { Launcher::Focus().popup = atoi(testItem); testItem = nullptr; choose(); }
+        if (testItem && selected >= 0)
+        {
+#ifdef _WIN32
+            if (selected < (int)games.size()) // (its rows first, as Game Options sets them: ITEM_ROWS)
+            {
+                Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && !games[selected].hack;
+                Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]);
+            }
+#endif
+            Launcher::Focus().popup = atoi(testItem); testItem = nullptr; choose();
+        }
         // A controller's buttons named as it has them (PlayStation's CROSS, TRIANGLE, ...) and as
         // CONTROLS has them, while one is connected.
         const bool padIn = !pads.empty() || !joys.empty();
@@ -5208,6 +5226,38 @@ bool Start(int& argc, char**& argv)
             for (size_t i = 0; i < games.size(); i++)
                 if (games[i].rom == rom) chosen = (int)i;
             continue;
+        }
+#endif
+#if defined(SSR_N3DS_PC) && defined(_WIN32)
+        // A DS game with its native program on this PC (Put On This PC): that program plays it, then the list again.
+        // (A ROM it was not made from, or one it can't start, plays here as before.)
+        if (games[chosen].platform == Launcher::DS)
+        {
+            const std::string exe = N3ds::NativePcProgram(fo.dir, games[chosen]);
+            if (!exe.empty())
+            {
+                const std::string rom = games[chosen].rom;
+                if (FILE* f = fopen(lastPath.c_str(), "w"))
+                {
+                    fprintf(f, "%s\n", rom.c_str());
+                    fclose(f);
+                }
+                DiscordPresence::Playing(Launcher::TitleCase(games[chosen].name));
+                const auto start = std::chrono::steady_clock::now();
+                if (N3ds::NativePcPlay(exe, games[chosen], fo.saves + "/" + games[chosen].saveName, N3ds::MenuLanguage(), Launcher::TitleCase(games[chosen].name)))
+                {
+                    PlayTime::Add(fo.settings, (long long)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start).count(), rom);
+                    DiscordPresence::InLauncher();
+                    if (g_direct) return false;
+                    directGame = -1;
+                    games = FindGames(fo, artCache);
+                    chosen = 0;
+                    for (size_t i = 0; i < games.size(); i++)
+                        if (games[i].rom == rom) chosen = (int)i;
+                    continue;
+                }
+                DiscordPresence::InLauncher();
+            }
         }
 #endif
 #if defined(__ANDROID__) || defined(SSR_IOS)

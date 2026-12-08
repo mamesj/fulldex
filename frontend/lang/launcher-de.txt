@@ -704,6 +704,14 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	Wenn du die Karte das nächste Mal in diesen PC steckst, holt Auf meine Switch neue Shader dazu.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Kopiere den Ordner {} nach /switch/ auf der SD-Karte deiner Switch (darin sind das Spiel und dein Dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Öffne dann FullDex auf deiner Switch und wähle {} im Tab 3DS Beta.
+# DS: Put On This PC, the native Windows programs (Platinum, HeartGold, SoulSilver, Black, White)
+Put On This PC	Auf diesen PC
+Building {} For This PC	{} wird für diesen PC erstellt
+Making the PC program	Das PC-Programm wird erstellt
+{} Is Ready On This PC	{} ist bereit auf diesem PC
+Play {} as usual: it now runs as a native PC game.	Spiel {} wie gewohnt: es läuft jetzt als natives PC-Spiel.
+{} IS READY ON THIS PC	{} IST BEREIT AUF DIESEM PC
+MAKING {} FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING	{} WIRD FÜR DIESEN PC ERSTELLT: DIE SPIELOPTIONEN ZEIGEN, WIE WEIT ES IST
 # DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
 Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Nimm die SD-Karte aus deiner Switch und steck sie in diesen PC: FullDex macht {} aus deinem eigenen ROM zu einem nativen Switch-Spiel und legt es auf die Karte. Das dauert etwa 10 Minuten.
 The first time, FullDex also downloads the tools it needs (about 800 MB).	Beim ersten Mal lädt FullDex auch die nötigen Werkzeuge herunter (etwa 800 MB).

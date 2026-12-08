@@ -345,7 +345,8 @@ inline bool& PopupNativeDs() { static bool b = false; return b; }
 // and Spanish; Black: eidos plays its French, German, Italian and Spanish cartridges laid out as English Black's)
 inline bool NativeDsDecompCode(const std::string& c) { return c.size() == 4 && (!c.compare(0, 3, "IPK") || !c.compare(0, 3, "IPG") || !c.compare(0, 3, "CPU")) && strchr("EFDIS", c[3]); }
 inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && ((g.code.size() == 4 && (!g.code.compare(0, 3, "IRB") || !g.code.compare(0, 3, "IRA")) && strchr("OFDIS", g.code[3])) || NativeDsDecompCode(g.code)) && !g.comingSoon && !g.hack; }
-inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? 1 : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
+// (and Put On This PC after it, item 9 for these games: the native Windows program, built on this PC; PC_NATIVE)
+inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? 2 : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
 inline int PopupCount() { return PopupBase() + PopupExtra(); }
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
 // Tab, Remove Game (row -> what it is, PopupLabel's numbers).
@@ -358,7 +359,7 @@ inline int PopupItem(int row)
 inline std::string PopupLabel(const Game& g, int i)
 {
     if (i == 8) return "Put On My Switch";
-    if (i == 9) return "Put On My Phone";
+    if (i == 9) return g.platform == DS ? "Put On This PC" : "Put On My Phone";
     if (i == 10) return "Put On My iPhone";
     if (i == 11) return "HD Texture Pack"; // (Windows, a 3DS game: its HD texture pack for playing here, n3ds_setup.h kind 5)
     static const char* n[] = { "Play", "", "Rename", "Change Picture", "Manage Saves", "Add To Tab", "Remove Game", "Add To Phone Home Screen" };
@@ -8878,7 +8879,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
                     Glass::Glow(c, rx, ry, rw, rowH, 12 * u, u);
                     Glass::Round(c, rx, ry, rw, rowH, 12 * u, Menu::FrostChosen, Glass::ChosenEdge(), 1.5f * u);
                 }
-                Glass::DrawIcon(c, icons[PopupItem(i)], rx + 22 * u, ry + rowH * 0.5f, 9 * u, ink);
+                Glass::DrawIcon(c, PopupItem(i) == 9 && g.platform == DS ? Glass::I_MONITOR : icons[PopupItem(i)], rx + 22 * u, ry + rowH * 0.5f, 9 * u, ink);
                 GT(c, rx + (int)(44 * u), ry + rowH * 0.5f, PopupLabel(g, PopupItem(i)), 17 * u, ink, true);
             }
         }
