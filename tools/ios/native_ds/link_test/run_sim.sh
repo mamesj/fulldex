@@ -48,8 +48,15 @@ print(c[0])')
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl install "$UDID" "$APP"
-set +e
-perl -e 'alarm shift; exec @ARGV' 120 xcrun simctl launch --console --terminate-running-process "$UDID" io.github.mamesj.ndslinktest 2>&1 | tee "$W/console.log"
-set -e
+DATA=$(xcrun simctl get_app_container "$UDID" io.github.mamesj.ndslinktest data)
+mkdir -p "$DATA/Documents"; rm -f "$DATA/Documents/ndslinktest.txt"
+xcrun simctl launch --terminate-running-process "$UDID" io.github.mamesj.ndslinktest || true
+for i in $(seq 1 60); do
+  grep -q "native-ds-link-test:" "$DATA/Documents/ndslinktest.txt" 2>/dev/null && break
+  sleep 2
+done
+cp "$DATA/Documents/ndslinktest.txt" "$W/console.log" 2>/dev/null || echo "(no result file: it did not get that far)" > "$W/console.log"
+cat "$W/console.log"
+xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "ndslinktest"' 2>/dev/null | tail -40 || true
 xcrun simctl shutdown "$UDID" || true
 grep -q "native-ds-link-test: 0 failed" "$W/console.log"
