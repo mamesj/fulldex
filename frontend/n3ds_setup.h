@@ -352,7 +352,7 @@ inline const char* kIosIpaPs1 =
     "$ErrorActionPreference = 'Stop'\r\n"
     "Add-Type -AssemblyName System.IO.Compression\r\n"
     "Add-Type -AssemblyName System.IO.Compression.FileSystem\r\n"
-    "Add-Type -TypeDefinition @'\r\n"
+    "Add-Type -ReferencedAssemblies System.IO.Compression, System.IO.Compression.FileSystem -TypeDefinition @'\r\n"
     "using System; using System.IO; using System.IO.Compression; using System.Text; using System.Collections.Generic;\r\n"
     "public static class FullDexIpa {\r\n"
     "  static uint[] T = Table();\r\n"
