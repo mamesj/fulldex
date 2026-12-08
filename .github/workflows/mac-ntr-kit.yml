@@ -13,7 +13,7 @@ on:
       - .github/workflows/mac-ntr-kit.yml
 
 permissions:
-  contents: read
+  contents: write   # (the inputs are a draft release, which only a token that may write sees)
 
 jobs:
   kit:
