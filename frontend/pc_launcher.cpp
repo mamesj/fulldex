@@ -593,7 +593,7 @@ std::vector<Launcher::Game> FindGames(const Folders& fo, std::map<std::string, s
                 const std::string zp = e.path().u8string();
                 if (!zipsTried.insert(zp).second) continue;
                 std::string made, why;
-                if (ThemePack::ZipRomUnpack(zp, made, why)) fprintf(stderr, "[launcher] zip %s: the ROM is %s\n", n.c_str(), made.c_str());
+                if (ThemePack::ZipRomUnpack(zp, made, why)) fprintf(stderr, "[launcher] zip %s: %s%s%s\n", n.c_str(), made.c_str(), why.empty() ? "" : "; not all: ", why.c_str());
                 else if (why != "no .nds or .gba in it") fprintf(stderr, "[launcher] zip %s: not unpacked: %s\n", n.c_str(), why.c_str());
             }
     }
