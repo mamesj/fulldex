@@ -253,6 +253,38 @@ inline const char* kNativeNtrIosBat =
     "rem (the laid-out game and its objects go; the downloaded source archives stay for next time)\r\n"
     "for %%d in (tree pokeheartgold-pc obj_ios obj_ios_heartgold obj_ios_soulsilver out-ios ios) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
     "echo done\r\n";
+// Put On My Phone for Platinum, HeartGold and SoulSilver (kind 8): the whole game (libntr with it) built on this PC from
+// the player's ROM and the game's public source, as Put On This PC does, with the Windows kit's clang for Android's
+// arm64 and its android-ntr (the NDK's headers and libraries, the Android libntr kit), as a library that uses FullDex
+// for Android's own SDL2, in a folder fulldex-native-<game> the player copies beside the ROM on their phone.
+inline const char* kNativeNtrAndroidBat =
+    "@echo off\r\n"
+    "rem Written by FullDex (Put On My Phone): Pokemon Platinum, HeartGold or SoulSilver played natively on Android, built from the player's ROM.\r\n"
+    "setlocal\r\n"
+    "cd /d \"%FD_NTOOLS%\" || (echo error: tools & exit /b 1)\r\n"
+    "set \"AK=%FD_NTOOLS%\\windows-kit\\android-ntr\"\r\n"
+    "if not exist \"%AK%\\builders\\plat\\plat_build_android.py\" (echo error: tools & exit /b 1)\r\n"
+    "if not exist \"%AK%\\ndk\\sysroot\\usr\\include\\stdio.h\" (echo error: tools & exit /b 1)\r\n"
+    "set \"LM=%FD_NTOOLS%\\windows-kit\\llvm-mingw\\bin\"\r\n"
+    "set \"LLD=%LM%\\ld.lld.exe\"\r\n"
+    "if not exist \"%LLD%\" set \"LLD=%LM%\\lld.exe\"\r\n"
+    "rem (the builders' shared parts, as Put On This PC's: the ROM check, the game's source and its headers)\r\n"
+    "set \"PYTHONPATH=%FD_NTOOLS%\\plat;%FD_NTOOLS%\\hgss\"\r\n"
+    "if not exist \"%FD_OUT%\" mkdir \"%FD_OUT%\"\r\n"
+    "if exist \"%FD_OUT%\\%FD_NAME%\" rmdir /s /q \"%FD_OUT%\\%FD_NAME%\"\r\n"
+    "if \"%FD_NAME%\"==\"fulldex-native-platinum\" (\r\n"
+    "  \"python\\python.exe\" -u \"%AK%\\builders\\plat\\plat_build_android.py\" --rom \"%FD_GAME%\" --work \"%FD_WORK%\" --kit \"%AK%\\kit\\plat\" ^\r\n"
+    "    --ndk \"%AK%\\ndk\" --clang \"%LM%\\clang.exe\" --lld \"%LLD%\" --jobs %NUMBER_OF_PROCESSORS% --out \"%FD_OUT%\"\r\n"
+    ") else (\r\n"
+    "  \"python\\python.exe\" -u \"%AK%\\builders\\hgss\\hgss_build_android.py\" --rom \"%FD_GAME%\" --work \"%FD_WORK%\" --kit \"%AK%\\kit\" ^\r\n"
+    "    --ndk \"%AK%\\ndk\" --clang \"%LM%\\clang.exe\" --lld \"%LLD%\" --jobs %NUMBER_OF_PROCESSORS% --out \"%FD_OUT%\"\r\n"
+    ")\r\n"
+    "if errorlevel 1 exit /b 1\r\n"
+    "if not exist \"%FD_OUT%\\%FD_NAME%\\%FD_NAME%.so\" (echo error: build & exit /b 1)\r\n"
+    "echo step: copy\r\n"
+    "rem (the laid-out game and its objects go; the downloaded source archives stay for next time)\r\n"
+    "for %%d in (tree pokeheartgold-pc obj_android obj_android_heartgold obj_android_soulsilver out-android) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
+    "echo done\r\n";
 // (ipa.ps1's second half for kind 7: FD_IPA_STEP loader, the program out of the best .ipa; add, the framework in)
 inline const char* kNativeIosIpaTail =
     "$name = $env:FD_NAME\r\n"
@@ -931,12 +963,12 @@ inline void SetupStart(const std::string& drive, bool toFolder)
         j.told = false;
         j.packPictures = 0;
         for (auto& p : j.packs) p->added = false;
-        j.needTools = j.kind == 6 || j.kind == 7 ? !NativeHaveTools(j.appDir) || !NativeHaveWinKit(j.appDir)
+        j.needTools = j.kind == 6 || j.kind == 7 || j.kind == 8 ? !NativeHaveTools(j.appDir) || !NativeHaveWinKit(j.appDir)
                     : !SetupHaveTools(j.appDir) || (j.kind == 4 && !NativeHaveTools(j.appDir));
         j.out = j.kind == 6 ? NativePcDir(j.appDir, j.code)
               : j.kind == 4 ? (toFolder ? j.appDir + "/ds/for-switch/" + NativeFolder(j.code) : drive + "/switch/" + NativeFolder(j.code))
               : j.kind == 3 || j.kind == 7 ? j.appDir + "/3ds/for-iphone"   // (kind 7: the same .ipa, so the games go in together)
-              : j.kind == 2 ? j.appDir + "/3ds/for-phone"
+              : j.kind == 2 || j.kind == 8 ? j.appDir + "/3ds/for-phone"
               : toFolder ? j.appDir + "/3ds/for-switch/" + SetupFolderName(j.code)
               : drive + "/switch/" + SetupFolderName(j.code);
         j.started = j.stepAt = std::chrono::steady_clock::now();
@@ -964,8 +996,8 @@ inline void SetupStart(const std::string& drive, bool toFolder)
         std::error_code ec;
         std::string why;
         if (needTools && kind != 5 && !SetupHaveTools(appDir) && !SetupGetTools(appDir, why)) fail(why);
-        if (needTools && (kind == 4 || kind == 6 || kind == 7) && j.error.empty() && !NativeHaveTools(appDir) && !NativeGetTools(appDir, why)) fail(why);
-        if (needTools && (kind == 6 || kind == 7) && j.error.empty() && !NativeHaveWinKit(appDir) && !NativeGetWinKit(appDir, why)) fail(why);
+        if (needTools && (kind == 4 || kind == 6 || kind == 7 || kind == 8) && j.error.empty() && !NativeHaveTools(appDir) && !NativeGetTools(appDir, why)) fail(why);
+        if (needTools && (kind == 6 || kind == 7 || kind == 8) && j.error.empty() && !NativeHaveWinKit(appDir) && !NativeGetWinKit(appDir, why)) fail(why);
         const std::string tools = SetupToolsDir(appDir);
         if (j.error.empty())
         {
@@ -989,7 +1021,7 @@ inline void SetupStart(const std::string& drive, bool toFolder)
             }
             // (kind 4: the build's own room here: about 4 GB the first time, its downloads kept for the next)
             ULARGE_INTEGER here {};
-            if ((kind == 4 || kind == 6 || kind == 7) && j.error.empty() && GetDiskFreeSpaceExW(W(appDir).c_str(), &here, nullptr, nullptr))
+            if ((kind == 4 || kind == 6 || kind == 7 || kind == 8) && j.error.empty() && GetDiskFreeSpaceExW(W(appDir).c_str(), &here, nullptr, nullptr))
             {
                 // (HeartGold / SoulSilver: the source archive, the laid-out game and its objects, about 1 GB)
                 const bool hgss = NativeIsHgss(code) || NativeIsPlat(code);   // (Platinum: about the same)
@@ -1005,10 +1037,10 @@ inline void SetupStart(const std::string& drive, bool toFolder)
         }
         if (j.error.empty())
         {
-            const std::string bat = kind == 7 ? appDir + "/ds/builder/ios.bat" : kind == 6 ? appDir + "/ds/builder/pc.bat" : kind == 4 ? appDir + "/ds/builder/switch.bat" : appDir + "/3ds/builder/" + (kind == 1 ? "switch.bat" : kind == 3 ? "ios.bat" : "android.bat");
-            fs::create_directories(W(appDir + (kind == 4 || kind == 6 || kind == 7 ? "/ds/builder" : "/3ds/builder")), ec);
-            if (FILE* f = _wfopen(W(bat).c_str(), L"wb")) { fputs(kind == 7 ? (NativeIsHgss(code) || NativeIsPlat(code) ? kNativeNtrIosBat : kNativeBlackIosBat) : kind == 6 ? (NativeIsHgss(code) ? kNativeHgssPcBat : NativeIsPlat(code) ? kNativePlatPcBat : kNativeBlackPcBat) : kind == 4 ? (NativeIsHgss(code) ? kNativeHgssSwitchBat : NativeIsPlat(code) ? kNativePlatSwitchBat : kNativeSwitchBat) : kind == 1 ? kSwitchBat : kind == 3 ? kIosBat : kAndroidBat, f); fclose(f); }
-            if (kind == 4 || kind == 6 || kind == 7)
+            const std::string bat = kind == 8 ? appDir + "/ds/builder/android.bat" : kind == 7 ? appDir + "/ds/builder/ios.bat" : kind == 6 ? appDir + "/ds/builder/pc.bat" : kind == 4 ? appDir + "/ds/builder/switch.bat" : appDir + "/3ds/builder/" + (kind == 1 ? "switch.bat" : kind == 3 ? "ios.bat" : "android.bat");
+            fs::create_directories(W(appDir + (kind == 4 || kind == 6 || kind == 7 || kind == 8 ? "/ds/builder" : "/3ds/builder")), ec);
+            if (FILE* f = _wfopen(W(bat).c_str(), L"wb")) { fputs(kind == 8 ? kNativeNtrAndroidBat : kind == 7 ? (NativeIsHgss(code) || NativeIsPlat(code) ? kNativeNtrIosBat : kNativeBlackIosBat) : kind == 6 ? (NativeIsHgss(code) ? kNativeHgssPcBat : NativeIsPlat(code) ? kNativePlatPcBat : kNativeBlackPcBat) : kind == 4 ? (NativeIsHgss(code) ? kNativeHgssSwitchBat : NativeIsPlat(code) ? kNativePlatSwitchBat : kNativeSwitchBat) : kind == 1 ? kSwitchBat : kind == 3 ? kIosBat : kAndroidBat, f); fclose(f); }
+            if (kind == 4 || kind == 6 || kind == 7 || kind == 8)
             {
                 SetEnvironmentVariableW(L"FD_NTOOLS", W(Slashes(NativeToolsDir(appDir))).c_str());
                 SetEnvironmentVariableW(L"FD_WORK", W(Slashes(NativeWorkDir(appDir, code))).c_str());
@@ -1044,7 +1076,7 @@ inline void SetupStart(const std::string& drive, bool toFolder)
             SetEnvironmentVariableW(L"FD_GAME", W(Slashes(rom)).c_str());
             SetEnvironmentVariableW(L"FD_OUT", W(Slashes(out)).c_str());
             SetEnvironmentVariableW(L"FD_ID", W(id).c_str());
-            SetEnvironmentVariableW(L"FD_NAME", W(kind == 4 || kind == 6 || kind == 7 ? NativeFolder(code) : ProgramName(code)).c_str());
+            SetEnvironmentVariableW(L"FD_NAME", W(kind == 4 || kind == 6 || kind == 7 || kind == 8 ? NativeFolder(code) : ProgramName(code)).c_str());
             SetEnvironmentVariableW(L"FD_TITLES", W(Slashes(ProgramDir(appDir) + "/titles/" + id)).c_str());
             SetEnvironmentVariableW(L"FD_MISSING", W(nMissing ? Slashes(missing) : std::string()).c_str());
             SetEnvironmentVariableW(L"FD_COPY_DUMP", copyDump ? L"1" : L"0");
@@ -1055,13 +1087,13 @@ inline void SetupStart(const std::string& drive, bool toFolder)
                 if ((sscanf(l.c_str(), "compiled %d of %d", &a, &b) == 2 || sscanf(l.c_str(), "built %d of %d", &a, &b) == 2) && b > 0) { std::lock_guard<std::mutex> lk(j.m); j.done = a; j.total = b; }
                 // (kind 4: the native builder's steps; its own count restarts for the Switch program)
                 // (HeartGold / SoulSilver: its link is the Switch program)
-                if ((kind == 4 || kind == 6 || kind == 7) && (l == "step: host" || l == "step: link")) { step(2); std::lock_guard<std::mutex> lk(j.m); j.done = j.total = 0; }
+                if ((kind == 4 || kind == 6 || kind == 7 || kind == 8) && (l == "step: host" || l == "step: link")) { step(2); std::lock_guard<std::mutex> lk(j.m); j.done = j.total = 0; }
                 if (l == "step: shaders") step(2);
                 else if (l == "step: copy") step(3);
                 else if (l.rfind("error: ", 0) == 0)
                 {
                     const std::string e = l.substr(7);
-                    fail(e.rfind("this ROM", 0) == 0 || e.rfind("no ROM", 0) == 0 ? (kind == 4 || kind == 6 || kind == 7
+                    fail(e.rfind("this ROM", 0) == 0 || e.rfind("no ROM", 0) == 0 ? (kind == 4 || kind == 6 || kind == 7 || kind == 8
                              ? "This ROM can't be used: it needs a clean, unmodified dump of " + name + "."
                              : "This ROM can't be used: it needs a clean dump of " + name + " in English.")
                          : e == "noipa" ? "Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again."
@@ -1074,7 +1106,7 @@ inline void SetupStart(const std::string& drive, bool toFolder)
             }, j.job);
             if (rc != 0) fail("Building it didn't work. Try again; if it fails again, please report it with this PC's log.");
             // (then the HD texture packs, one at a time: one dropped while these are copied is taken too)
-            for (bool any = true; any && j.error.empty() && kind != 3 && kind != 4 && kind != 7;)
+            for (bool any = true; any && j.error.empty() && kind != 3 && kind != 4 && kind != 7 && kind != 8;)
             {
                 std::shared_ptr<TexPack> next;
                 int before = 0;
@@ -1262,7 +1294,7 @@ inline bool SetupDrop(const std::string& path)
     std::shared_ptr<TexPack> p;
     {
         std::lock_guard<std::mutex> l(j.m);
-        if (!j.open || j.kind == 3 || j.kind == 4 || j.kind == 6 || j.kind == 7 || j.screen > 1 || (j.kind == 5 && j.screen != 0)) return false;   // (none for the iPhone or a native DS game; kind 5 takes them before it adds)
+        if (!j.open || j.kind == 3 || j.kind == 4 || j.kind == 6 || j.kind == 7 || j.kind == 8 || j.screen > 1 || (j.kind == 5 && j.screen != 0)) return false;   // (none for the iPhone or a native DS game; kind 5 takes them before it adds)
         std::error_code ec;
         if (!std::filesystem::is_directory(W(path), ec) && !IsTexArchive(path)) return false;
         for (const auto& o : j.packs) if (o->path == path) return true; // (dropped again)
@@ -1402,7 +1434,7 @@ inline void SetupFill(Launcher::GlassFocus& F)
     F.dPaths.clear();
     if (j.kind == 5) { SetupTexFill(F, v, j); return; }
     const std::string n = j.name;
-    const bool sw = SetupForSwitch(j.kind), ios = j.kind == 3 || j.kind == 7, pc = j.kind == 6, nat = j.kind == 4 || pc || j.kind == 7;
+    const bool sw = SetupForSwitch(j.kind), ios = j.kind == 3 || j.kind == 7, pc = j.kind == 6, nat = j.kind == 4 || pc || j.kind == 7 || j.kind == 8;
     if (j.screen != 4) v.steps = sw ? std::vector<std::string> { "Pick Where It Goes", "Build", "Done" }
                                : std::vector<std::string> { "Build", ios ? "Copy To Your iPhone" : pc ? "Done" : "Copy To Your Phone" };
     if (j.screen == 4)
@@ -1449,6 +1481,7 @@ inline void SetupFill(Launcher::GlassFocus& F)
         if (ios) row("Adding it to FullDex for iPhone", 3);
         if (pc) row("Making the PC program", 2);
         if (j.kind == 7) row("Making the iPhone program", 2);
+        if (j.kind == 8) row("Making the phone program", 2);
         if (sw)
         {
             row(nat ? "Making the Switch program" : "Making the shaders", 2);
@@ -1465,7 +1498,7 @@ inline void SetupFill(Launcher::GlassFocus& F)
         double est[5] = { j.needTools ? 1.0 : 0.0, 3.5, sw ? 1.5 : 0.0, sw && !j.toFolder ? 1.5 : ios ? 0.5 : 0.3,
                           ios ? 0.0 : packMb / (sw && !j.toFolder ? 40.0 : 150.0) / 60.0 };
         if (nat) { est[0] = j.needTools ? 2.0 : 0.0; est[1] = j.needTools ? 7.0 : 5.0; est[2] = 2.5; est[3] = 0.2; }
-        if (pc || j.kind == 7) { est[0] = j.needTools ? 4.0 : 0.0; est[3] = pc ? 0.1 : 0.5; } // (the first time: the Windows kit as well, about 140 MB)
+        if (pc || j.kind == 7 || j.kind == 8) { est[0] = j.needTools ? 4.0 : 0.0; est[3] = j.kind == 7 ? 0.5 : 0.1; } // (the first time: the Windows kit as well, about 140 MB)
         if (nat && (NativeIsHgss(j.code) || NativeIsPlat(j.code))) { est[1] = 2.5; est[2] = 0.3; } // (HeartGold / SoulSilver: one compile of the game's C, then the link) // (the first build downloads its compilers too)
         double total = 0, doneMin = 0;
         for (int s = 0; s < 5; s++) total += est[s];

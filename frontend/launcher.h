@@ -354,10 +354,23 @@ inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && ((g.co
 // (Windows: the native DS games have Put On My iPhone after those, item 10: the game's code built for FullDex for iPhone,
 // n3ds_setup.h kind 7. Set as PopupNativeDs is.)
 inline bool& PopupNativeIos() { static bool b = false; return b; }
+// (Windows: Platinum, HeartGold and SoulSilver have Put On My Phone after those, item 11: the game built for FullDex
+// for Android, n3ds_setup.h kind 8. Set as PopupNativeDs is.)
+inline bool& PopupNativePhone() { static bool b = false; return b; }
+inline bool NativeDsPhoneBuildable(const Game& g);
 inline bool NativeDsIosBuildable(const Game& g)
 {
 #ifdef _WIN32
     return NativeDsBuildable(g);   // (Black, White, Platinum, HeartGold, SoulSilver)
+#else
+    (void)g;
+    return false;
+#endif
+}
+inline bool NativeDsPhoneBuildable(const Game& g)
+{
+#ifdef _WIN32
+    return NativeDsBuildable(g) && NativeDsDecompCode(g.code);   // (Platinum, HeartGold, SoulSilver)
 #else
     (void)g;
     return false;
@@ -368,7 +381,7 @@ inline bool NativeDsMacBuildable(const Game& g) { return NativeDsBuildable(g); }
 #ifdef FULLDEX_NATIVE_PC_MAC
 inline int PopupExtra() { return PopupNativeDs() ? 1 : 0; } // (a Mac: Put On This Mac)
 #else
-inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? (PopupNativeIos() ? 3 : 2) : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
+inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? (PopupNativeIos() ? (PopupNativePhone() ? 4 : 3) : 2) : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
 #endif
 inline int PopupCount() { return PopupBase() + PopupExtra(); }
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
@@ -387,7 +400,7 @@ inline std::string PopupLabel(const Game& g, int i)
 #endif
     if (i == 9) return g.platform == DS ? "Put On This PC" : "Put On My Phone";
     if (i == 10) return "Put On My iPhone";
-    if (i == 11) return "HD Texture Pack"; // (Windows, a 3DS game: its HD texture pack for playing here, n3ds_setup.h kind 5)
+    if (i == 11) return g.platform == DS ? "Put On My Phone" : "HD Texture Pack"; // (Windows, a 3DS game: its HD texture pack for playing here, n3ds_setup.h kind 5)
     static const char* n[] = { "Play", "", "Rename", "Change Picture", "Manage Saves", "Add To Tab", "Remove Game", "Add To Phone Home Screen" };
 #ifdef __ANDROID__
     // (A 3DS game inside the app: its game code, from a PC's FullDex Builder or built on the phone.)
@@ -8860,7 +8873,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
 #ifdef _WIN32 // (SSR_N3DS_PC is set by n3ds.h, after this)
             // (Not for a ROM hack: the Switch and phone programs play only the games' own title ids.)
             Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack;
-            PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g);
+            PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g); PopupNativePhone() = NativeDsPhoneBuildable(g);
 #elif defined(FULLDEX_NATIVE_PC_MAC)
             PopupNativeDs() = NativeDsMacBuildable(g); // (Black and White)
 #endif
@@ -8907,7 +8920,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
                     Glass::Glow(c, rx, ry, rw, rowH, 12 * u, u);
                     Glass::Round(c, rx, ry, rw, rowH, 12 * u, Menu::FrostChosen, Glass::ChosenEdge(), 1.5f * u);
                 }
-                Glass::DrawIcon(c, PopupItem(i) == 9 && g.platform == DS ? Glass::I_MONITOR : icons[PopupItem(i)], rx + 22 * u, ry + rowH * 0.5f, 9 * u, ink);
+                Glass::DrawIcon(c, PopupItem(i) == 9 && g.platform == DS ? Glass::I_MONITOR : PopupItem(i) == 11 && g.platform == DS ? icons[9] : icons[PopupItem(i)], rx + 22 * u, ry + rowH * 0.5f, 9 * u, ink);
                 GT(c, rx + (int)(44 * u), ry + rowH * 0.5f, PopupLabel(g, PopupItem(i)), 17 * u, ink, true);
             }
         }
