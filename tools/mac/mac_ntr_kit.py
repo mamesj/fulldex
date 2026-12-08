@@ -94,6 +94,16 @@ if IOS:
     for p in ("ntr_gles.py", "ntr_ios.py"):
         run([sys.executable, os.path.join(HERE, p), os.path.join(ntr, "S", "subprojects", "libntr")])
 
+# libntrdwc's own wctype_t (make_mac_ntr_src.py renames it on Apple's systems): the system's typedef read first, so the
+# renaming never reaches it (an iPhone's SDK reads it later than a Mac's)
+p = os.path.join(ntr, "S", "subprojects", "libntrdwc", "include", "decomp", "decomp_defs.h")
+if os.path.exists(p):
+    d = open(p).read()
+    if "#define wctype_t dwc_wctype_t" in d and "__has_include(<wctype.h>)" not in d:
+        d = d.replace("#ifdef __APPLE__\n#define wctype_t dwc_wctype_t",
+                      "#ifdef __APPLE__\n#if __has_include(<wctype.h>)\n#include <wctype.h>\n#endif\n#define wctype_t dwc_wctype_t", 1)
+        open(p, "w").write(d)
+
 # libntr and its libraries
 spec = json.load(open(os.path.join(ntr, "ntr.json")))
 deps = os.path.join(out, "inc", "deps")
@@ -115,8 +125,9 @@ def one(u):
     if os.path.exists(o):
         return u, 0, "", o
     # (C++: libc++'s newest parts without their macOS 13.3 availability marks; the debug window that uses them is off)
-    # (an iPhone's: iOS 14's libc++, its availability marks kept)
-    c = (CLANGXX + ["-std=c++17"] + ([] if IOS else ["-D_LIBCPP_DISABLE_AVAILABILITY"])) if u["lang"] == "c++" else CLANG
+    # (an iPhone's too: the debug window's std::format wants iOS 16.3's libc++; on an older iOS the game's framework
+    # does not load and the emulator plays the game, as it does for a ROM the framework was not made from)
+    c = (CLANGXX + ["-std=c++17", "-D_LIBCPP_DISABLE_AVAILABILITY"]) if u["lang"] == "c++" else CLANG
     r = subprocess.run(c + TGT + flags(u) + ["-c", t("@S/" + u["src"]), "-o", o],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
     return u, r.returncode, r.stdout, o
