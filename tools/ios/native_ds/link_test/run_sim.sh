@@ -4,7 +4,7 @@
 # Frameworks, and runs it in the simulator. Also links the device versions (not run). Exit 0 when both load.
 # usage: run_sim.sh <llvm bin dir>
 set -euo pipefail
-LLVM="$1"; D="$(cd "$(dirname "$0")" && pwd)"; W="$PWD/ndslink"; APP="$W/NdsLinkTest.app"
+LLVM="$1"; CLANG="${LLVM%%:*}/clang"; D="$(cd "$(dirname "$0")" && pwd)"; W="$PWD/ndslink"; APP="$W/NdsLinkTest.app"
 rm -rf "$W"; mkdir -p "$APP/Frameworks" "$W/device"
 export PATH="$LLVM:$PATH"
 plist() { # name id type platform
@@ -20,13 +20,13 @@ cat <<P
 </dict></plist>
 P
 }
-echo "== toolchains"; xcodebuild -version | head -1; "$LLVM/clang" --version | head -1
+echo "== toolchains"; xcodebuild -version | head -1; "$CLANG" --version | head -1
 echo "== host (Xcode)"
 xcrun --sdk iphonesimulator clang -target arm64-apple-ios15.0-simulator -O2 "$D/host.c" -o "$APP/ndslinktest"
 strip -x "$APP/ndslinktest"
 plist ndslinktest io.github.mamesj.ndslinktest APPL iPhoneSimulator > "$APP/Info.plist"
 echo "== games (LLVM, no SDK)"
-bash "$D/build_game.sh" "$LLVM/clang" "$APP/ndslinktest" arm64-apple-ios14.0-simulator "$W/sim"
+bash "$D/build_game.sh" "$CLANG" "$APP/ndslinktest" arm64-apple-ios14.0-simulator "$W/sim"
 for n in game_bundle game_lookup; do
   cp -R "$W/sim/$n.framework" "$APP/Frameworks/"
   plist $n io.github.mamesj.ndslinktest.$n FMWK iPhoneSimulator > "$APP/Frameworks/$n.framework/Info.plist"
@@ -35,7 +35,7 @@ done
 codesign --force --sign - "$APP"
 echo "== device versions (link only)"
 xcrun --sdk iphoneos clang -target arm64-apple-ios15.0 -O2 "$D/host.c" -o "$W/device/ndslinktest"
-bash "$D/build_game.sh" "$LLVM/clang" "$W/device/ndslinktest" arm64-apple-ios14.0 "$W/device"
+bash "$D/build_game.sh" "$CLANG" "$W/device/ndslinktest" arm64-apple-ios14.0 "$W/device"
 for f in "$W"/device/*.framework/* "$APP"/Frameworks/*.framework/game_*; do
   [ -f "$f" ] || continue; echo "-- $f"; otool -hv "$f" | tail -1; otool -l "$f" | grep -A4 -E "LC_BUILD_VERSION" | grep -E "platform|minos" | tr -s ' '
 done

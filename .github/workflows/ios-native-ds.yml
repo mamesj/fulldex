@@ -18,11 +18,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: LLVM 23.1.7 (the PC's clang and lld)
+      - name: LLVM's clang and lld (Homebrew; LLVM has no Mac download of the PC's 23.1.7)
         run: |
-          curl -fsSL -o llvm.tar.xz https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-macOS-ARM64.tar.xz
-          mkdir llvm && tar -xJf llvm.tar.xz -C llvm --strip-components=1
-          echo "LLVM_BIN=$PWD/llvm/bin" >> "$GITHUB_ENV"
+          brew install llvm lld >/dev/null
+          echo "LLVM_BIN=$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin" >> "$GITHUB_ENV"
       - name: Build and run in the simulator
         run: bash tools/ios/native_ds/link_test/run_sim.sh "$LLVM_BIN"
       - uses: actions/upload-artifact@v4
