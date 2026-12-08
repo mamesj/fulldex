@@ -3797,7 +3797,10 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             const std::string current = selected < 0 || selected >= (int)games.size() ? std::string() : games[selected].rom;
             games = FindGames(fo, artCache);
             Launcher::BuildRomList(games, fo.settings);
+            // (KEEP_SCROLL_ON_RESCAN: the list stays where a finger or the wheel put it)
+            const int keepScroll = scroll; const bool keepFollow = follow;
             reorderLibrary();
+            scroll = keepScroll; follow = keepFollow;
             selected = -1;
             for (size_t i = 0; i < games.size(); i++)
                 if (games[i].rom == current) selected = (int)i;
