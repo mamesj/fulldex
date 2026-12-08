@@ -49,7 +49,7 @@ xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl install "$UDID" "$APP"
 set +e
-timeout 120 xcrun simctl launch --console --terminate-running-process "$UDID" io.github.mamesj.ndslinktest 2>&1 | tee "$W/console.log"
+perl -e 'alarm shift; exec @ARGV' 120 xcrun simctl launch --console --terminate-running-process "$UDID" io.github.mamesj.ndslinktest 2>&1 | tee "$W/console.log"
 set -e
 xcrun simctl shutdown "$UDID" || true
 grep -q "native-ds-link-test: 0 failed" "$W/console.log"
