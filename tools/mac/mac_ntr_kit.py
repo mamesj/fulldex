@@ -112,7 +112,8 @@ def t(x):
     for k in sorted(T, key=len, reverse=True):
         x = x.replace(k, T[k])
     return x
-arch_defs = (["-DSDK_AARCH64", "-DSDK_BUILD_IOS", "-DSIM_GLES", "-DFD_TOUCHPAD"] if IOS
+# (an iPhone's: no common symbols, which an archive's index leaves out and LLVM's linker on the PC then never finds)
+arch_defs = (["-DSDK_AARCH64", "-DSDK_BUILD_IOS", "-DSIM_GLES", "-DFD_TOUCHPAD", "-fno-common"] if IOS
              else ["-DSDK_AARCH64"] if a.arch == "arm64" else ["-DSDK_X86", "-DSDK_CODE_X86"])
 def flags(u):
     f = [x for x in u["flags"] if x not in ("cc", "c++", "-DSDK_X86", "-DSDK_CODE_X86", "-fno-sanitize=undefined")]

@@ -167,19 +167,12 @@ def link(work, tree, groups, ai, kit, ios_kit, clang, lld, loader):
         fail("no FullDex for iPhone program to build against: %s" % loader)
     out = os.path.join(work, "out-ios", NAME); os.makedirs(out, exist_ok=True)
     log = os.path.join(work, "link_ios.log")
-    ar = os.path.join(os.path.dirname(clang), "llvm-ar" + EXE)
-    arch = {}
-    for name, objs in groups.items():
-        if name is None: continue
-        a = os.path.join(work, "obj_ios", name + ".a")
-        if os.path.exists(a): os.remove(a)
-        run([ar, "rcs", a] + sorted(objs), log)
-        arch[name] = a
-    libs = []
-    for n in open(os.path.join(kit, "lib", "order.txt")).read().split():
-        libs.append(arch[n[5:]] if n.startswith("GAME:") else os.path.join(kit, "lib", n))
+    # (the game's lib/ parts linked as objects, not archives: an archive's index leaves common symbols out, and
+    # -dead_strip drops what nothing uses anyway)
+    libs = [os.path.join(kit, "lib", n) for n in open(os.path.join(kit, "lib", "order.txt")).read().split() if not n.startswith("GAME:")]
     rsp = os.path.join(work, "obj_ios", "objs.rsp")
-    open(rsp, "w").write("\n".join('"%s"' % o.replace("\\", "/") for o in sorted(groups.get(None, []))) + "\n")
+    allobjs = sorted(o for objs in groups.values() for o in objs)
+    open(rsp, "w").write("\n".join('"%s"' % o.replace("\\", "/") for o in allobjs) + "\n")
     made = os.path.join(out, NAME)
     bindir = ld64(work, lld)
     env = dict(os.environ, PATH=bindir + os.pathsep + os.environ.get("PATH", ""))
