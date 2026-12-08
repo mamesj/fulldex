@@ -509,6 +509,17 @@ elseif(APPLE)
             target_compile_definitions(ssrecomp PRIVATE SSR_IOS_NATIVE_DS=1)
             target_link_libraries(ssrecomp PRIVATE eidos_ios)
         endif()
+    else()
+        # The DS games played natively on a Mac (frontend/native_ios.h): the same kit (SSR_MAC_DS_KIT, the
+        # ios-native-ds-kit unpacked), its host built for the Mac; each game's code a bundle in ds/native,
+        # built from the player's ROM (Put On This Mac).
+        set(SSR_MAC_DS_KIT "" CACHE PATH "The unpacked native DS kit (ios-native-ds-kit), empty for none")
+        if(SSR_MAC_DS_KIT)
+            set(SSR_IOS_DS_FRONTEND "${CMAKE_CURRENT_SOURCE_DIR}/frontend" CACHE PATH "" FORCE)
+            add_subdirectory("${SSR_MAC_DS_KIT}" "${CMAKE_BINARY_DIR}/mac-native-ds")
+            target_compile_definitions(ssrecomp PRIVATE SSR_MAC_NATIVE_DS=1)
+            target_link_libraries(ssrecomp PRIVATE eidos_ios)
+        endif()
     endif()
 elseif(SSR_SWITCH)
     # (devkitPro's libcurl, with its TLS library, from the portlibs.)

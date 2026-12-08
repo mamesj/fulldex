@@ -4,8 +4,10 @@
 // signs with the rest. The host that plays it (eidos's, for Black and White: SSR_IOS_DS_KIT) is part of this
 // program, and an app can start no other: the game plays here, in a window of its own, and the list comes
 // back when it ends. A ROM the framework was not made from plays in the emulator, as before.
+// FullDex for Mac (SSR_MAC_NATIVE_DS) the same way: the game's code is a bundle the Mac built from the player's
+// ROM (Put On This Mac), ds/native/<name>/<name>.bundle with <name>.roms.txt beside it, played in a window.
 #pragma once
-#ifdef SSR_IOS_NATIVE_DS
+#if defined(SSR_IOS_NATIVE_DS) || defined(SSR_MAC_NATIVE_DS)
 
 #include <SDL.h>
 #include <cstdint>
@@ -70,24 +72,31 @@ inline uint64_t Fingerprint(const std::string& rom)
 
 // The game's framework in this app, when it was made from this ROM's code (roms.txt in it, as the PC's
 // <program>.roms.txt). "" otherwise.
-inline std::string Lib(const Launcher::Game& g)
+inline std::string Lib(const std::string& appDir, const Launcher::Game& g)
 {
     // (Black and White for now: eidos's host is the one in this program)
     if (g.platform != Launcher::DS || g.code.size() != 4 || (g.code.compare(0, 3, "IRB") && g.code.compare(0, 3, "IRA"))) return "";
+#ifdef SSR_MAC_NATIVE_DS
+    const std::string name = Folder(g.code), dir = appDir + "/ds/native/" + name;
+    const std::string lib = dir + "/" + name + ".bundle", roms = dir + "/" + name + ".roms.txt";
+#else
+    (void)appDir;
     char* base = SDL_GetBasePath();
     const std::string name = Folder(g.code), fw = std::string(base ? base : "./") + "Frameworks/" + name + ".framework";
     if (base) SDL_free(base);
+    const std::string lib = fw + "/" + name, roms = fw + "/roms.txt";
+#endif
     std::error_code ec;
-    if (!std::filesystem::is_regular_file(fw + "/" + name, ec)) return "";
+    if (!std::filesystem::is_regular_file(lib, ec)) return "";
     const uint64_t fp = Fingerprint(g.rom);
     fprintf(stderr, "[native] %s: code fingerprint %016llx\n", g.rom.c_str(), (unsigned long long)fp);
     if (!fp) return "";
-    if (FILE* rf = fopen((fw + "/roms.txt").c_str(), "r"))
+    if (FILE* rf = fopen(roms.c_str(), "r"))
     {
         char line[128], cc[16];
         unsigned long long v = 0;
         while (fgets(line, sizeof line, rf))
-            if (sscanf(line, "%15s %llx", cc, &v) == 2 && v == fp) { fclose(rf); return fw + "/" + name; }
+            if (sscanf(line, "%15s %llx", cc, &v) == 2 && v == fp) { fclose(rf); return lib; }
         fclose(rf);
     }
     fprintf(stderr, "[native] %s: %s was made from another ROM: the emulator plays it\n", g.name.c_str(), name.c_str());
@@ -102,8 +111,18 @@ inline bool Play(const std::string& appDir, const std::string& lib, const Launch
     const std::string dir = appDir + "/ds/native/" + Folder(g.code);
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
+#ifdef SSR_MAC_NATIVE_DS
+    // (a Mac: a window as the emulator's, which the green button makes full screen; OpenGL 3.3 core, as the game asks)
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
+    SDL_Window* w = SDL_CreateWindow(g.name.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1280, 720,
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN);
+#else
     SDL_Window* w = SDL_CreateWindow(g.name.c_str(), SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 0, 0,
         SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN);
+#endif
     if (!w) { fprintf(stderr, "[native] no window for %s: %s\n", g.name.c_str(), SDL_GetError()); return false; }
     fprintf(stderr, "[native] %s: playing with %s\n", g.name.c_str(), lib.c_str());
     const int code = eidos_fulldex_start(w, lib.c_str(), dir.c_str(), g.rom.c_str(), save.c_str(), lang, (dir + "/native.log").c_str());
