@@ -143,12 +143,17 @@ with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex, open(log, "w") as lg:
 if bad:
     print(open(log).read()[-12000:])
     sys.exit("%d files did not compile (first %s)" % (len(bad), bad[0]))
+# FullDex's own: glibc's fopencookie with Apple's funopen (fd_apple.c), an archive of its own
+fa = os.path.join(objd, "fd_apple.o")
+run(cc + ["-O2", "-c", os.path.join(HERE, "fd_apple.c"), "-o", fa])
 order = []
 for name in spec["order"]:
     if name.startswith("GAME:"):
         order.append(name); continue
     run(["ar", "rcs", os.path.join(out, "lib", name)] + sorted(by.get(name, [])))
     order.append(name)
+run(["ar", "rcs", os.path.join(out, "lib", "libfdapple.a"), fa])
+order.append("libfdapple.a")
 open(os.path.join(out, "lib", "order.txt"), "w").write("\n".join(order) + "\n")
 if IOS:
     # what the archives take from outside them (iOS, its libc++, FullDex's SDL2): names, for the PC's link stubs

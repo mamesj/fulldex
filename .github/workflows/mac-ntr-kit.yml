@@ -12,6 +12,7 @@ on:
       - tools/mac/mac_ntr_kit.py
       - tools/mac/ntr_gles.py
       - tools/mac/ntr_ios.py
+      - tools/mac/fd_apple.c
       - tools/ios/plat_build_ios.py
       - tools/ios/hgss_build_ios.py
       - tools/ios/ios_decomp_check.py
