@@ -863,3 +863,5 @@ Time Played	Tempo di gioco
 Pokédex	Pokédex
 Finding a cover on SteamGridDB	Ricerca di una copertina su SteamGridDB
 Loading the Theme Gallery	Caricamento della galleria dei temi
+Today, {}	Oggi, {}
+Yesterday, {}	Ieri, {}

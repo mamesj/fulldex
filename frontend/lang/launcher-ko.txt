@@ -863,3 +863,5 @@ Time Played	플레이 시간
 Pokédex	포켓몬 도감
 Finding a cover on SteamGridDB	SteamGridDB에서 표지를 찾는 중
 Loading the Theme Gallery	테마 갤러리를 불러오는 중
+Today, {}	오늘 {}
+Yesterday, {}	어제 {}

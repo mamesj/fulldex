@@ -866,6 +866,8 @@ Time Played	Spielzeit
 Pokédex	Pokédex
 Finding a cover on SteamGridDB	Suche ein Cover auf SteamGridDB
 Loading the Theme Gallery	Lade die Theme-Galerie
+Today, {}	Heute, {}
+Yesterday, {}	Gestern, {}
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -1732,6 +1734,8 @@ Time Played	Tiempo jugado
 Pokédex	Pokédex
 Finding a cover on SteamGridDB	Buscando una portada en SteamGridDB
 Loading the Theme Gallery	Cargando la galería de temas
+Today, {}	Hoy, {}
+Yesterday, {}	Ayer, {}
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -2598,6 +2602,8 @@ Time Played	Temps de jeu
 Pokédex	Pokédex
 Finding a cover on SteamGridDB	Recherche d'une jaquette sur SteamGridDB
 Loading the Theme Gallery	Chargement de la galerie de thèmes
+Today, {}	Aujourd'hui, {}
+Yesterday, {}	Hier, {}
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -3464,6 +3470,8 @@ Time Played	Tempo di gioco
 Pokédex	Pokédex
 Finding a cover on SteamGridDB	Ricerca di una copertina su SteamGridDB
 Loading the Theme Gallery	Caricamento della galleria dei temi
+Today, {}	Oggi, {}
+Yesterday, {}	Ieri, {}
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -4330,6 +4338,8 @@ Time Played	プレイ時間
 Pokédex	ポケモン図鑑
 Finding a cover on SteamGridDB	SteamGridDBでカバーを検索中
 Loading the Theme Gallery	テーマギャラリーを読み込み中
+Today, {}	今日 {}
+Yesterday, {}	昨日 {}
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -5196,6 +5206,8 @@ Time Played	플레이 시간
 Pokédex	포켓몬 도감
 Finding a cover on SteamGridDB	SteamGridDB에서 표지를 찾는 중
 Loading the Theme Gallery	테마 갤러리를 불러오는 중
+Today, {}	오늘 {}
+Yesterday, {}	어제 {}
 )FDXLANG";
 static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
 Game Options	Opções do jogo
@@ -6047,6 +6059,8 @@ Time Played	Tempo jogado
 Pokédex	Pokédex
 Finding a cover on SteamGridDB	Procurando uma capa no SteamGridDB
 Loading the Theme Gallery	Carregando a galeria de temas
+Today, {}	Hoje, {}
+Yesterday, {}	Ontem, {}
 )FDXLANG";
 static const char* const kLauncherLang_zh = u8R"FDXLANG(# Fulldex launcher: 简体中文. One line each: the English, a tab, the 简体中文. {} stands for a name or number.
 Game Options	游戏选项
@@ -6913,6 +6927,8 @@ Time Played	游玩时间
 Pokédex	宝可梦图鉴
 Finding a cover on SteamGridDB	正在 SteamGridDB 上查找封面
 Loading the Theme Gallery	正在加载主题画廊
+Today, {}	今天 {}
+Yesterday, {}	昨天 {}
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {

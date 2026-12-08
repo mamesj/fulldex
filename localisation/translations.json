@@ -1814,7 +1814,13 @@
       "PARTY ONLY": "SOLO EQUIPO",
       "MAP ONLY": "SOLO MAPA",
       "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "Dónde va el HUD: el equipo y el minimapa a la izquierda, el minimapa en la esquina superior derecha, o solo uno de ellos.",
-      "As PokeDaisy's HUD layouts.": "Como los diseños de HUD de PokeDaisy."
+      "As PokeDaisy's HUD layouts.": "Como los diseños de HUD de PokeDaisy.",
+      "Today, {0}": "Hoy, {0}",
+      "Yesterday, {0}": "Ayer, {0}",
+      "No music playing": "No suena música",
+      "Your music": "Tu música",
+      "Play something in any music app to control it here": "Reproduce algo en cualquier app de música para controlarlo aquí",
+      "To see the song: Settings, Sound, Show Song Names": "Para ver la canción: Ajustes, Sonido, Mostrar nombres de canciones"
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3630,7 +3636,13 @@
       "PARTY ONLY": "SOLO SQUADRA",
       "MAP ONLY": "SOLO MAPPA",
       "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "Dove va l'HUD: squadra e minimappa a sinistra, la minimappa nell'angolo in alto a destra, o solo uno dei due.",
-      "As PokeDaisy's HUD layouts.": "Come le disposizioni HUD di PokeDaisy."
+      "As PokeDaisy's HUD layouts.": "Come le disposizioni HUD di PokeDaisy.",
+      "Today, {0}": "Oggi, {0}",
+      "Yesterday, {0}": "Ieri, {0}",
+      "No music playing": "Nessuna musica in riproduzione",
+      "Your music": "La tua musica",
+      "Play something in any music app to control it here": "Avvia qualcosa in un'app musicale per controllarlo qui",
+      "To see the song: Settings, Sound, Show Song Names": "Per vedere il brano: Impostazioni, Suono, Mostra nomi dei brani"
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5446,7 +5458,13 @@
       "PARTY ONLY": "ÉQUIPE SEULE",
       "MAP ONLY": "CARTE SEULE",
       "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "Où va le HUD : l'équipe et la mini-carte à gauche, la mini-carte en haut à droite, ou un seul des deux.",
-      "As PokeDaisy's HUD layouts.": "Comme les dispositions du HUD de PokeDaisy."
+      "As PokeDaisy's HUD layouts.": "Comme les dispositions du HUD de PokeDaisy.",
+      "Today, {0}": "Aujourd'hui, {0}",
+      "Yesterday, {0}": "Hier, {0}",
+      "No music playing": "Aucune musique en cours",
+      "Your music": "Ta musique",
+      "Play something in any music app to control it here": "Lance quelque chose dans une app de musique pour le contrôler ici",
+      "To see the song: Settings, Sound, Show Song Names": "Pour voir le morceau : Paramètres, Son, Afficher le nom des morceaux"
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7262,7 +7280,13 @@
       "PARTY ONLY": "NUR TEAM",
       "MAP ONLY": "NUR KARTE",
       "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "Wo das HUD hinkommt: Team und Minikarte links untereinander, die Minikarte oben rechts oder nur eines davon.",
-      "As PokeDaisy's HUD layouts.": "Wie die HUD-Layouts von PokeDaisy."
+      "As PokeDaisy's HUD layouts.": "Wie die HUD-Layouts von PokeDaisy.",
+      "Today, {0}": "Heute, {0}",
+      "Yesterday, {0}": "Gestern, {0}",
+      "No music playing": "Keine Musik läuft",
+      "Your music": "Deine Musik",
+      "Play something in any music app to control it here": "Spiel etwas in einer Musik-App ab, um es hier zu steuern",
+      "To see the song: Settings, Sound, Show Song Names": "Um den Titel zu sehen: Einstellungen, Ton, Titelnamen anzeigen"
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -9078,7 +9102,13 @@
       "PARTY ONLY": "手持ちだけ",
       "MAP ONLY": "マップだけ",
       "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "HUDの場所:手持ちとミニマップを左に縦並び、ミニマップを右上、またはどちらか一方だけ。",
-      "As PokeDaisy's HUD layouts.": "PokeDaisyのHUD配置と同じです。"
+      "As PokeDaisy's HUD layouts.": "PokeDaisyのHUD配置と同じです。",
+      "Today, {0}": "今日 {0}",
+      "Yesterday, {0}": "昨日 {0}",
+      "No music playing": "音楽は再生されていません",
+      "Your music": "あなたの音楽",
+      "Play something in any music app to control it here": "音楽アプリで再生すると、ここで操作できます",
+      "To see the song: Settings, Sound, Show Song Names": "曲名を表示するには: 設定、サウンド、曲名を表示"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10894,7 +10924,13 @@
       "PARTY ONLY": "파티만",
       "MAP ONLY": "지도만",
       "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "HUD 위치: 파티와 미니맵을 왼쪽에 세로로, 미니맵을 오른쪽 위에, 또는 둘 중 하나만.",
-      "As PokeDaisy's HUD layouts.": "PokeDaisy의 HUD 배치와 같습니다."
+      "As PokeDaisy's HUD layouts.": "PokeDaisy의 HUD 배치와 같습니다.",
+      "Today, {0}": "오늘 {0}",
+      "Yesterday, {0}": "어제 {0}",
+      "No music playing": "재생 중인 음악 없음",
+      "Your music": "내 음악",
+      "Play something in any music app to control it here": "음악 앱에서 재생하면 여기서 조작할 수 있습니다",
+      "To see the song: Settings, Sound, Show Song Names": "곡을 보려면: 설정, 사운드, 곡 이름 표시"
     },
     "zh": {
       " (NEXT START)": " (下次启动)",
@@ -12710,7 +12746,13 @@
       "PARTY ONLY": "仅队伍",
       "MAP ONLY": "仅地图",
       "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "HUD 的位置: 队伍和小地图在左侧，小地图在右上角，或只显示其中一个。",
-      "As PokeDaisy's HUD layouts.": "与 POKEDAISY 的 HUD 布局相同。"
+      "As PokeDaisy's HUD layouts.": "与 POKEDAISY 的 HUD 布局相同。",
+      "Today, {0}": "今天 {0}",
+      "Yesterday, {0}": "昨天 {0}",
+      "No music playing": "没有正在播放的音乐",
+      "Your music": "你的音乐",
+      "Play something in any music app to control it here": "在任意音乐应用中播放，即可在这里控制",
+      "To see the song: Settings, Sound, Show Song Names": "要显示歌曲: 设置、声音、显示歌曲名称"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -14526,7 +14568,13 @@
       "PARTY ONLY": "SÓ EQUIPE",
       "MAP ONLY": "SÓ MAPA",
       "Where the HUD goes: the party and the minimap down the left, the minimap in the top right corner, or only one of them.": "Onde fica o HUD: a equipe e o minimapa à esquerda, o minimapa no canto superior direito, ou só um deles.",
-      "As PokeDaisy's HUD layouts.": "Como os layouts de HUD do PokeDaisy."
+      "As PokeDaisy's HUD layouts.": "Como os layouts de HUD do PokeDaisy.",
+      "Today, {0}": "Hoje, {0}",
+      "Yesterday, {0}": "Ontem, {0}",
+      "No music playing": "Nenhuma música tocando",
+      "Your music": "Sua música",
+      "Play something in any music app to control it here": "Toque algo em qualquer app de música para controlar aqui",
+      "To see the song: Settings, Sound, Show Song Names": "Para ver a música: Configurações, Som, Mostrar nomes das músicas"
     }
   }
 }

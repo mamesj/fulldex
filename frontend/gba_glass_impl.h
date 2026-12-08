@@ -3,6 +3,7 @@
 #pragma once
 #include "gba_glass.h"
 #include "state_slots.h"
+#include "state_when.h"
 #include "menu_drag.h"
 
 namespace GbaGlass
@@ -149,7 +150,7 @@ const uint32_t* LiveDraw(const Live& l, int w, int h, int tab, int (*tabRects)[4
     return c.px.data();
 }
 
-std::string SlotWhen(const std::string& statePath) { return StateSlots::Friendly(statePath); }
+std::string SlotWhen(const std::string& statePath) { return StateSlots::Local(StateSlots::Friendly(statePath)); }
 
 bool SaveSlotPicture(const std::string& statePath, const uint32_t* argb, int w, int h)
 {

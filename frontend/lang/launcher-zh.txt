@@ -863,3 +863,5 @@ Time Played	游玩时间
 Pokédex	宝可梦图鉴
 Finding a cover on SteamGridDB	正在 SteamGridDB 上查找封面
 Loading the Theme Gallery	正在加载主题画廊
+Today, {}	今天 {}
+Yesterday, {}	昨天 {}

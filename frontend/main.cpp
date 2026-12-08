@@ -103,6 +103,7 @@
 #include "ds_zoom.h"
 #include <bitset>
 #include "state_slots.h"
+#include "state_when.h"
 #include "auto_state.h"
 #include "CRC32.h"
 #include "rewind_history.h"
@@ -7588,7 +7589,7 @@ int main(int argc, char** argv)
             if (!saving && StateSlots::Exists(battleRetryState))
             {
                 pill(M_RETRY_BATTLE, "RETRY LAST BATTLE", Glass::I_REWIND);
-                menu.items.back().value = StateSlots::Friendly(battleRetryState);
+                menu.items.back().value = StateSlots::Local(StateSlots::Friendly(battleRetryState));
                 menu.items.back().desc = "Back to the start of the last battle, to try it again. Your in-game save stays as it is.";
             }
             // (UNDO TURN: while the battle asks for a command, back to the turn before; during a turn, back to its start.)
@@ -7605,7 +7606,7 @@ int main(int argc, char** argv)
             // (Each card: its label, when it was made and its picture.)
             auto card = [&](int id, const std::string& label, const std::string& path)
             {
-                add(id, label.c_str(), StateSlots::Friendly(path), true);
+                add(id, label.c_str(), StateSlots::Local(StateSlots::Friendly(path)), true);
                 MenuItem& it = menu.items.back();
                 it.kind = Menu::K_SLOT;
                 // (Its picture: the top screen of the two saved beside the state, if it is the
@@ -17937,7 +17938,7 @@ int main(int argc, char** argv)
             if(menuPage == PAGE_SLOT_REPLACE)
             {
                 title = UiLang::F("REPLACE SLOT {0}?", { std::to_string(stateSlot + 1) });
-                note = UiLang::F("The state in it now is saved over ({0}).", { StateSlots::Friendly(StateSlots::Path(quickState, stateSlot)) });
+                note = UiLang::F("The state in it now is saved over ({0}).", { StateSlots::Local(StateSlots::Friendly(StateSlots::Path(quickState, stateSlot))) });
             }
             if(menuPage == PAGE_MATCHUPS)
                 note.clear();
