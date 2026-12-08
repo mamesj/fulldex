@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""The Mac kit for a decompiled DS game on libntr (Platinum, HeartGold / SoulSilver), made on a Mac (GitHub's): libntr
+and its libraries compiled for macOS as FullDex's Linux build compiles them (make_mac_ntr_src.py's ntr.json), SDL2
+and enet built static. No game code: the player's Mac compiles the game itself and links it with this.
+
+    mac_ntr_kit.py NTR_DIR ARCH OUT_DIR [--jobs N]
+
+NTR_DIR: make_mac_ntr_src.py's folder (S/, B/, ntr.json). ARCH: arm64 or x86_64. OUT_DIR: the kit (lib/, obj/, inc/,
+order.txt), as the Linux kit's plat/ folder, with SDL2 and enet in lib/.
+"""
+import argparse, concurrent.futures, json, os, shutil, subprocess, sys, tarfile, urllib.request
+
+SDL2_URL = "https://github.com/libsdl-org/SDL/releases/download/release-2.30.11/SDL2-2.30.11.tar.gz"
+ENET_URL = "https://github.com/lsalzman/enet/archive/refs/tags/v1.3.18.tar.gz"
+MIN = "11.0"
+
+ap = argparse.ArgumentParser()
+ap.add_argument("ntr"); ap.add_argument("arch"); ap.add_argument("out")
+ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
+a = ap.parse_args()
+ntr, out = os.path.abspath(a.ntr), os.path.abspath(a.out)
+work = out + "-work"
+os.makedirs(work, exist_ok=True)
+shutil.rmtree(out, ignore_errors=True)
+for d in ("lib", "obj", "inc"):
+    os.makedirs(os.path.join(out, d))
+cc = ["clang", "-arch", a.arch, "-mmacosx-version-min=" + MIN]
+
+def run(cmd, cwd=None):
+    r = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    if r.returncode:
+        print(r.stdout[-6000:]); sys.exit("failed: %s" % " ".join(cmd[:8]))
+    return r.stdout
+
+def fetch(url, name):
+    p = os.path.join(work, name)
+    if not os.path.exists(p):
+        urllib.request.urlretrieve(url, p)
+    d = os.path.join(work, name.split(".tar")[0])
+    if not os.path.isdir(d):
+        with tarfile.open(p) as t:
+            t.extractall(work)
+    return d
+
+# SDL2, static
+sdl_src = fetch(SDL2_URL, "SDL2-2.30.11.tar.gz")
+sdl = os.path.join(work, "sdl2-" + a.arch)
+if not os.path.exists(os.path.join(sdl, "lib", "libSDL2.a")):
+    b = os.path.join(work, "sdl2-build-" + a.arch)
+    run(["cmake", "-S", sdl_src, "-B", b, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_OSX_ARCHITECTURES=" + a.arch,
+         "-DCMAKE_OSX_DEPLOYMENT_TARGET=" + MIN, "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TEST=OFF",
+         "-DCMAKE_INSTALL_PREFIX=" + sdl])
+    run(["cmake", "--build", b, "--target", "install"])
+# enet, static
+enet_src = [os.path.join(work, d) for d in os.listdir(work) if d.startswith("enet-")]
+enet_src = enet_src[0] if enet_src else None
+if not enet_src:
+    p = os.path.join(work, "enet.tar.gz"); urllib.request.urlretrieve(ENET_URL, p)
+    with tarfile.open(p) as t:
+        t.extractall(work)
+    enet_src = [os.path.join(work, d) for d in os.listdir(work) if d.startswith("enet-")][0]
+eo = []
+for f in ("callbacks", "compress", "host", "list", "packet", "peer", "protocol", "unix"):
+    o = os.path.join(work, "enet-%s-%s.o" % (f, a.arch))
+    run(cc + ["-O2", "-DHAS_SOCKLEN_T=1", "-I" + os.path.join(enet_src, "include"), "-c", os.path.join(enet_src, f + ".c"), "-o", o])
+    eo.append(o)
+run(["ar", "rcs", os.path.join(out, "lib", "libenet.a")] + eo)
+shutil.copytree(os.path.join(enet_src, "include", "enet"), os.path.join(out, "inc", "deps", "enet"))
+shutil.copytree(os.path.join(sdl, "include", "SDL2"), os.path.join(out, "inc", "deps", "SDL2"))
+shutil.copyfile(os.path.join(sdl, "lib", "libSDL2.a"), os.path.join(out, "lib", "libSDL2.a"))
+
+# libntr and its libraries
+spec = json.load(open(os.path.join(ntr, "ntr.json")))
+deps = os.path.join(out, "inc", "deps")
+T = {"@S": os.path.join(ntr, "S"), "@B": os.path.join(ntr, "B"), "@DEPS": deps, "@SDL2": os.path.join(deps, "SDL2")}
+def t(x):
+    for k in sorted(T, key=len, reverse=True):
+        x = x.replace(k, T[k])
+    return x
+arch_defs = ["-DSDK_AARCH64"] if a.arch == "arm64" else ["-DSDK_X86", "-DSDK_CODE_X86"]
+def flags(u):
+    f = [x for x in u["flags"] if x not in ("cc", "c++", "-DSDK_X86", "-DSDK_CODE_X86", "-fno-sanitize=undefined")]
+    return [t(x) for x in f] + arch_defs + ["-DSDK_BUILD_MACOS", "-Wno-everything"]
+objd = os.path.join(work, "obj-" + a.arch)
+os.makedirs(objd, exist_ok=True)
+log = os.path.join(work, "compile-%s.log" % a.arch)
+def one(u):
+    o = os.path.join(objd, u["obj"].replace("/", "_"))
+    if os.path.exists(o):
+        return u, 0, "", o
+    c = ["clang++", "-std=c++17"] if u["lang"] == "c++" else ["clang"]
+    r = subprocess.run(c + ["-arch", a.arch, "-mmacosx-version-min=" + MIN] + flags(u) + ["-c", t("@S/" + u["src"]), "-o", o],
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    return u, r.returncode, r.stdout, o
+bad, by = [], {}
+with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex, open(log, "w") as lg:
+    for n, (u, rc, msg, o) in enumerate(ex.map(one, spec["units"] + spec["extra"]), 1):
+        if msg:
+            lg.write("--- %s\n%s" % (u["src"], msg))
+        if rc:
+            bad.append(u["src"])
+        by.setdefault(u.get("archive"), []).append(o)
+if bad:
+    print(open(log).read()[-12000:])
+    sys.exit("%d files did not compile (first %s)" % (len(bad), bad[0]))
+order = []
+for name in spec["order"]:
+    if name.startswith("GAME:"):
+        order.append(name); continue
+    run(["ar", "rcs", os.path.join(out, "lib", name)] + sorted(by.get(name, [])))
+    order.append(name)
+open(os.path.join(out, "lib", "order.txt"), "w").write("\n".join(order) + "\n")
+for u in spec["extra"]:
+    if "crt0" in u["src"]:
+        shutil.copyfile(os.path.join(objd, u["obj"]), os.path.join(out, "obj", "ntr_crt0.o"))
+# headers at the paths the game's include flags name, as the Linux kit has them
+for s in os.listdir(os.path.join(ntr, "S", "subprojects")):
+    inc = os.path.join(ntr, "S", "subprojects", s, "include")
+    if os.path.isdir(inc):
+        shutil.copytree(inc, os.path.join(out, "inc", "subprojects", s, "include"))
+for g in ("gen",):
+    p = os.path.join(ntr, "S", "subprojects", "libntr", g)
+    if os.path.isdir(p):
+        shutil.copytree(p, os.path.join(out, "inc", "subprojects", "libntr", g), ignore=shutil.ignore_patterns("*.c", "*.cpp", "*.py"))
+shutil.copytree(os.path.join(ntr, "B", "subprojects"), os.path.join(out, "inc", "build", "subprojects"))
+lic = os.path.join(ntr, "S", "subprojects", "libntr", "LICENSE")
+if os.path.exists(lic):
+    shutil.copyfile(lic, os.path.join(out, "LICENSE-libntr.txt"))
+print("kit for %s: %d archives, %d files" % (a.arch, len([o for o in order if not o.startswith("GAME:")]), len(spec["units"])))

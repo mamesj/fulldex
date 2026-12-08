@@ -1,0 +1,48 @@
+# The Mac kit for the native Platinum and HeartGold / SoulSilver (tools/mac/mac_ntr_kit.py): libntr and its libraries
+# compiled for macOS from the sources FullDex's Linux build used (an input of the draft release mac-build-inputs:
+# <src>.tar.xz, made by make_mac_ntr_src.py; no game code), with SDL2 and enet, for Apple silicon and Intel.
+name: Mac libntr kit
+
+# (Started by a push that changes the builder or tools/mac/ntr-kit-src.txt, which names the sources: a workflow not
+# yet on the default branch cannot be started by hand.)
+on:
+  push:
+    paths:
+      - tools/mac/mac_ntr_kit.py
+      - tools/mac/ntr-kit-src.txt
+      - .github/workflows/mac-ntr-kit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64]
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "cmake>=3.21,<4" ninja
+      - name: The sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SRC=$(head -1 tools/mac/ntr-kit-src.txt); echo "SRC=$SRC" >> "$GITHUB_ENV"
+          gh release download mac-build-inputs -R "${{ github.repository }}" -p "$SRC.tar.xz" -D inputs
+          tar -xJf "inputs/$SRC.tar.xz" -C inputs
+      - run: python tools/mac/mac_ntr_kit.py "inputs/${{ env.SRC }}" ${{ matrix.arch }} "kit/${{ env.SRC }}-mac-${{ matrix.arch }}"
+      - run: tar -cJf "${{ env.SRC }}-mac-${{ matrix.arch }}.tar.xz" -C kit "${{ env.SRC }}-mac-${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.SRC }}-mac-${{ matrix.arch }}
+          path: ${{ env.SRC }}-mac-${{ matrix.arch }}.tar.xz
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.SRC }}-mac-${{ matrix.arch }}-log
+          path: kit/*-work/compile-*.log
