@@ -285,6 +285,34 @@ inline const char* kNativeNtrAndroidBat =
     "rem (the laid-out game and its objects go; the downloaded source archives stay for next time)\r\n"
     "for %%d in (tree pokeheartgold-pc obj_android obj_android_heartgold obj_android_soulsilver out-android) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
     "echo done\r\n";
+// Put On My Phone for Black and White (kind 8): eidos's game code built on this PC from the player's ROM with the
+// Windows kit's clang for Android's arm64 (android-ntr's cut-down NDK) as a library that names FullDex for Android's
+// own libmain.so (eidos's host is in it), in the folder fulldex-native-<game> the player copies beside the ROM.
+inline const char* kNativeBlackAndroidBat =
+    "@echo off\r\n"
+    "rem Written by FullDex (Put On My Phone): Pokemon Black or White played natively on Android, its code built from the player's ROM.\r\n"
+    "setlocal\r\n"
+    "cd /d \"%FD_NTOOLS%\" || (echo error: tools & exit /b 1)\r\n"
+    "if not exist \"windows-kit\\eidos\\fulldex\\native_build.py\" (echo error: tools & exit /b 1)\r\n"
+    "set \"NDK=%FD_NTOOLS%\\windows-kit\\android-ntr\\ndk\"\r\n"
+    "if not exist \"%NDK%\\sysroot\\usr\\lib\\aarch64-linux-android\\24\\crtbegin_so.o\" (echo error: tools & exit /b 1)\r\n"
+    "set \"PATH=%FD_NTOOLS%\\cmake\\bin;%FD_NTOOLS%\\ninja;%PATH%\"\r\n"
+    "set \"LM=%FD_NTOOLS%\\windows-kit\\llvm-mingw\\bin\"\r\n"
+    "set \"LLD=%LM%\\ld.lld.exe\"\r\n"
+    "if not exist \"%LLD%\" set \"LLD=%LM%\\lld.exe\"\r\n"
+    "if exist \"%FD_OUT%\\%FD_NAME%\" rmdir /s /q \"%FD_OUT%\\%FD_NAME%\"\r\n"
+    "mkdir \"%FD_OUT%\\%FD_NAME%\"\r\n"
+    "\"python\\python.exe\" -u \"windows-kit\\eidos\\fulldex\\native_build.py\" --rom \"%FD_GAME%\" --work \"%FD_WORK%\" --target android ^\r\n"
+    "  --sdl-prefix \"%FD_NTOOLS%\\windows-kit\\black\" --wasm2c \"%FD_NTOOLS%\\wasm2c.exe\" --ndk \"%NDK%\" ^\r\n"
+    "  --clang \"%LM%\\clang.exe\" --lld \"%LLD%\" --jobs %NUMBER_OF_PROCESSORS% --out \"%FD_OUT%\\%FD_NAME%\\%FD_NAME%.so\"\r\n"
+    "if errorlevel 1 exit /b 1\r\n"
+    "if not exist \"%FD_OUT%\\%FD_NAME%\\%FD_NAME%.so\" (echo error: build & exit /b 1)\r\n"
+    "echo step: copy\r\n"
+    "rem (the ROM's code fingerprint, as FullDex for Android reads it: roms.txt)\r\n"
+    "move /y \"%FD_OUT%\\%FD_NAME%\\%FD_NAME%.roms.txt\" \"%FD_OUT%\\%FD_NAME%\\roms.txt\" >nul || (echo error: copy & exit /b 1)\r\n"
+    "rem (the generated game code and its objects go; the downloads in work\\cache stay for next time)\r\n"
+    "for %%d in (gen aletheia module android) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
+    "echo done\r\n";
 // (ipa.ps1's second half for kind 7: FD_IPA_STEP loader, the program out of the best .ipa; add, the framework in)
 inline const char* kNativeIosIpaTail =
     "$name = $env:FD_NAME\r\n"
@@ -1039,7 +1067,7 @@ inline void SetupStart(const std::string& drive, bool toFolder)
         {
             const std::string bat = kind == 8 ? appDir + "/ds/builder/android.bat" : kind == 7 ? appDir + "/ds/builder/ios.bat" : kind == 6 ? appDir + "/ds/builder/pc.bat" : kind == 4 ? appDir + "/ds/builder/switch.bat" : appDir + "/3ds/builder/" + (kind == 1 ? "switch.bat" : kind == 3 ? "ios.bat" : "android.bat");
             fs::create_directories(W(appDir + (kind == 4 || kind == 6 || kind == 7 || kind == 8 ? "/ds/builder" : "/3ds/builder")), ec);
-            if (FILE* f = _wfopen(W(bat).c_str(), L"wb")) { fputs(kind == 8 ? kNativeNtrAndroidBat : kind == 7 ? (NativeIsHgss(code) || NativeIsPlat(code) ? kNativeNtrIosBat : kNativeBlackIosBat) : kind == 6 ? (NativeIsHgss(code) ? kNativeHgssPcBat : NativeIsPlat(code) ? kNativePlatPcBat : kNativeBlackPcBat) : kind == 4 ? (NativeIsHgss(code) ? kNativeHgssSwitchBat : NativeIsPlat(code) ? kNativePlatSwitchBat : kNativeSwitchBat) : kind == 1 ? kSwitchBat : kind == 3 ? kIosBat : kAndroidBat, f); fclose(f); }
+            if (FILE* f = _wfopen(W(bat).c_str(), L"wb")) { fputs(kind == 8 ? (NativeIsHgss(code) || NativeIsPlat(code) ? kNativeNtrAndroidBat : kNativeBlackAndroidBat) : kind == 7 ? (NativeIsHgss(code) || NativeIsPlat(code) ? kNativeNtrIosBat : kNativeBlackIosBat) : kind == 6 ? (NativeIsHgss(code) ? kNativeHgssPcBat : NativeIsPlat(code) ? kNativePlatPcBat : kNativeBlackPcBat) : kind == 4 ? (NativeIsHgss(code) ? kNativeHgssSwitchBat : NativeIsPlat(code) ? kNativePlatSwitchBat : kNativeSwitchBat) : kind == 1 ? kSwitchBat : kind == 3 ? kIosBat : kAndroidBat, f); fclose(f); }
             if (kind == 4 || kind == 6 || kind == 7 || kind == 8)
             {
                 SetEnvironmentVariableW(L"FD_NTOOLS", W(Slashes(NativeToolsDir(appDir))).c_str());

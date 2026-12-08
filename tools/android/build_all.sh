@@ -149,7 +149,9 @@ for abi in $ABIS; do
     # OpenGL ES 3.2 (SSR_GPU3D: melonDS/src/GPU3D_WideGpu_GL.cpp; a phone that cannot do it
     # draws the world with the processor as before), and on x86_64 SSE rather than the
     # building machine's AVX2.
-    cmake -S . -B "build-android-all-$abi" "${ARGS[@]}" -DSDL2_DIR="$SDL_PREFIX/lib/cmake/SDL2" \
+    # (Black and White played natively: SSR_ANDROID_DS_KIT=the ios-native-ds-kit unpacked)
+    DSKIT=(); [ -n "${SSR_ANDROID_DS_KIT:-}" ] && DSKIT=(-DSSR_ANDROID_DS_KIT="$SSR_ANDROID_DS_KIT")
+    cmake -S . -B "build-android-all-$abi" "${ARGS[@]}" ${DSKIT[@]+"${DSKIT[@]}"} -DSDL2_DIR="$SDL_PREFIX/lib/cmake/SDL2" \
         -DSSR_JIT=ON -DSSR_PC_ALL_GAMES=ON -DSSR_PNG=OFF -DSSR_GPU3D=ON -DSSR_PORTABLE_X86=ON \
         -DSSR_GENERATED_DIR="$HERE/build-gen-tables" -DSSR_PC_ART="$ART" -DSSR_GBA_DIR="${SSR_GBA_DIR:-}" ${ONLINE[@]+"${ONLINE[@]}"} >/dev/null
     ninja -C "build-android-all-$abi" ssrecomp

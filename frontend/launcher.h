@@ -370,7 +370,7 @@ inline bool NativeDsIosBuildable(const Game& g)
 inline bool NativeDsPhoneBuildable(const Game& g)
 {
 #ifdef _WIN32
-    return NativeDsBuildable(g) && NativeDsDecompCode(g.code);   // (Platinum, HeartGold, SoulSilver)
+    return NativeDsBuildable(g);   // (Black, White, Platinum, HeartGold, SoulSilver)
 #else
     (void)g;
     return false;
