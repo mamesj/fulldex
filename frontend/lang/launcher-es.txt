@@ -852,6 +852,7 @@ Yesterday	Ayer
 Trainer {}	Entrenador {}
 {#} Caught	{#} capturados
 1 Hour Played	1 hora jugada
+1 Minute Played	1 minuto jugado
 {#} Hours Played	{#} horas jugadas
 {#} Minutes Played	{#} minutos jugados
 {#} Caught In All Games	{#} capturados en todos los juegos

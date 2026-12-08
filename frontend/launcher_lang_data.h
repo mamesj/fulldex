@@ -855,6 +855,7 @@ Yesterday	Gestern
 Trainer {}	Trainer {}
 {#} Caught	{#} gefangen
 1 Hour Played	1 Stunde gespielt
+1 Minute Played	1 Minute gespielt
 {#} Hours Played	{#} Stunden gespielt
 {#} Minutes Played	{#} Minuten gespielt
 {#} Caught In All Games	{#} gefangen in allen Spielen
@@ -1778,6 +1779,7 @@ Yesterday	Ayer
 Trainer {}	Entrenador {}
 {#} Caught	{#} capturados
 1 Hour Played	1 hora jugada
+1 Minute Played	1 minuto jugado
 {#} Hours Played	{#} horas jugadas
 {#} Minutes Played	{#} minutos jugados
 {#} Caught In All Games	{#} capturados en todos los juegos
@@ -2701,6 +2703,7 @@ Yesterday	Hier
 Trainer {}	Dresseur {}
 {#} Caught	{#} capturés
 1 Hour Played	1 heure de jeu
+1 Minute Played	1 minute de jeu
 {#} Hours Played	{#} heures de jeu
 {#} Minutes Played	{#} minutes de jeu
 {#} Caught In All Games	{#} capturés dans tous les jeux
@@ -3624,6 +3627,7 @@ Yesterday	Ieri
 Trainer {}	Allenatore {}
 {#} Caught	{#} catturati
 1 Hour Played	1 ora di gioco
+1 Minute Played	1 minuto di gioco
 {#} Hours Played	{#} ore di gioco
 {#} Minutes Played	{#} minuti di gioco
 {#} Caught In All Games	{#} catturati in tutti i giochi
@@ -4547,6 +4551,7 @@ Yesterday	昨日
 Trainer {}	トレーナー {}
 {#} Caught	{#}匹つかまえた
 1 Hour Played	1時間プレイ
+1 Minute Played	1分プレイ
 {#} Hours Played	{#}時間プレイ
 {#} Minutes Played	{#}分プレイ
 {#} Caught In All Games	全ゲームで{#}匹つかまえた
@@ -5470,6 +5475,7 @@ Yesterday	어제
 Trainer {}	트레이너 {}
 {#} Caught	{#}마리 잡음
 1 Hour Played	1시간 플레이
+1 Minute Played	1분 플레이
 {#} Hours Played	{#}시간 플레이
 {#} Minutes Played	{#}분 플레이
 {#} Caught In All Games	모든 게임에서 {#}마리 잡음
@@ -6378,6 +6384,7 @@ Yesterday	Ontem
 Trainer {}	Treinador {}
 {#} Caught	{#} capturados
 1 Hour Played	1 hora jogada
+1 Minute Played	1 minuto jogado
 {#} Hours Played	{#} horas jogadas
 {#} Minutes Played	{#} minutos jogados
 {#} Caught In All Games	{#} capturados em todos os jogos
@@ -7301,6 +7308,7 @@ Yesterday	昨天
 Trainer {}	训练家 {}
 {#} Caught	已捕捉 {#} 只
 1 Hour Played	已玩 1 小时
+1 Minute Played	已玩 1 分钟
 {#} Hours Played	已玩 {#} 小时
 {#} Minutes Played	已玩 {#} 分钟
 {#} Caught In All Games	所有游戏共捕捉 {#} 只

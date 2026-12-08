@@ -852,6 +852,7 @@ Yesterday	Gestern
 Trainer {}	Trainer {}
 {#} Caught	{#} gefangen
 1 Hour Played	1 Stunde gespielt
+1 Minute Played	1 Minute gespielt
 {#} Hours Played	{#} Stunden gespielt
 {#} Minutes Played	{#} Minuten gespielt
 {#} Caught In All Games	{#} gefangen in allen Spielen

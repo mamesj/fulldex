@@ -852,6 +852,7 @@ Yesterday	昨日
 Trainer {}	トレーナー {}
 {#} Caught	{#}匹つかまえた
 1 Hour Played	1時間プレイ
+1 Minute Played	1分プレイ
 {#} Hours Played	{#}時間プレイ
 {#} Minutes Played	{#}分プレイ
 {#} Caught In All Games	全ゲームで{#}匹つかまえた

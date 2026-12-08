@@ -3312,7 +3312,7 @@ inline std::vector<std::string> FactParts(const Game& g)
     if (!f.trainer.empty()) parts.push_back("Trainer " + f.trainer);
     if (f.caught >= 0) parts.push_back(std::to_string(f.caught) + " Caught");
     if (secs >= 3600) parts.push_back(secs < 7200 ? std::string("1 Hour Played") : std::to_string(secs / 3600) + " Hours Played");
-    else if (secs >= 60) parts.push_back(std::to_string(secs / 60) + " Minutes Played");
+    else if (secs >= 60) parts.push_back(secs < 120 ? std::string("1 Minute Played") : std::to_string(secs / 60) + " Minutes Played");
     return parts;
 }
 // When a game was played last, as Today, Yesterday or so many days ago ("" never).
@@ -8168,7 +8168,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             if (!f.trainer.empty()) parts.push_back("Trainer " + f.trainer);
             if (f.caught >= 0) parts.push_back(std::to_string(f.caught) + " Caught");
             if (secs >= 3600) parts.push_back(secs < 7200 ? std::string("1 Hour Played") : std::to_string(secs / 3600) + " Hours Played");
-            else if (secs >= 60) parts.push_back(std::to_string(secs / 60) + " Minutes Played");
+            else if (secs >= 60) parts.push_back(secs < 120 ? std::string("1 Minute Played") : std::to_string(secs / 60) + " Minutes Played");
             int fx = lx;
             for (size_t i = 0; i < parts.size(); i++)
             {

@@ -852,6 +852,7 @@ Yesterday	어제
 Trainer {}	트레이너 {}
 {#} Caught	{#}마리 잡음
 1 Hour Played	1시간 플레이
+1 Minute Played	1분 플레이
 {#} Hours Played	{#}시간 플레이
 {#} Minutes Played	{#}분 플레이
 {#} Caught In All Games	모든 게임에서 {#}마리 잡음

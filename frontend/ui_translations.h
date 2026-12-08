@@ -12795,7 +12795,7 @@ inline const std::unordered_map<std::string,std::string>& Table(int language) {
             {" Never misses.", " 必定命中。"},
             {" No Repel on.", " 没有使用喷雾剂。"},
             {" OF ", " / "},
-            {" ON", " 开启"},
+            {" ON", " 开"},
             {" ON THE HOME MENU", " 在主页菜单中"},
             {" Power {0}.", " 威力 {0}。"},
             {" Repel: {0} steps left.", " 喷雾剂: 还剩 {0} 步。"},

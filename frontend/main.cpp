@@ -10276,6 +10276,7 @@ int main(int argc, char** argv)
         }
         if (!keep.empty()) nds->SetNDSSave(keep.data(), (u32)keep.size());
         rewindHistory.Clear();
+        turnStates.Clear(); // (UNDO TURN: the turns kept before the load are another timeline)
         pendingState=quickState;
         say("STATE LOADED");
         Achievements::Reset();
@@ -13537,7 +13538,7 @@ int main(int argc, char** argv)
                 rewindHistory.Limit((size_t)cfg.rewindMb*1024*1024);cfg.Save(opt.config);break;
             case M_REWIND:
             {
-                auto bytes=rewindHistory.Pop();
+                auto bytes=rewindHistory.Pop();turnStates.Clear();
                 g_snapshotLoads++;
                 if(!bytes.empty())
                 {
@@ -18488,6 +18489,7 @@ int main(int argc, char** argv)
             "Your latest progress could not be written reliably. Check disk space and save-folder permissions. Keep the save and .tmp files for recovery.", window);
     exitStep("cloud");
     CloudAuto::Finish();
+    WebCompanion::Stop(); // (its server's thread ended before the program is: left running, the end aborted)
     if (countPlay) PlayTime::Add(playDir, (long long)((frame % 18000) / 60), opt.rom);
 #ifdef __SWITCH__
     // Closing the sound has now and then never returned on the Switch (the game hung at

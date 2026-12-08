@@ -852,6 +852,7 @@ Yesterday	Hier
 Trainer {}	Dresseur {}
 {#} Caught	{#} capturés
 1 Hour Played	1 heure de jeu
+1 Minute Played	1 minute de jeu
 {#} Hours Played	{#} heures de jeu
 {#} Minutes Played	{#} minutes de jeu
 {#} Caught In All Games	{#} capturés dans tous les jeux
