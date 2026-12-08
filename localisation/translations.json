@@ -1820,7 +1820,8 @@
       "No music playing": "No suena música",
       "Your music": "Tu música",
       "Play something in any music app to control it here": "Reproduce algo en cualquier app de música para controlarlo aquí",
-      "To see the song: Settings, Sound, Show Song Names": "Para ver la canción: Ajustes, Sonido, Mostrar nombres de canciones"
+      "To see the song: Settings, Sound, Show Song Names": "Para ver la canción: Ajustes, Sonido, Mostrar nombres de canciones",
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Arrastra las tarjetas del equipo o el minimapa del HUD con el dedo o el ratón para moverlos. Esto los devuelve a su sitio."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3642,7 +3643,8 @@
       "No music playing": "Nessuna musica in riproduzione",
       "Your music": "La tua musica",
       "Play something in any music app to control it here": "Avvia qualcosa in un'app musicale per controllarlo qui",
-      "To see the song: Settings, Sound, Show Song Names": "Per vedere il brano: Impostazioni, Suono, Mostra nomi dei brani"
+      "To see the song: Settings, Sound, Show Song Names": "Per vedere il brano: Impostazioni, Suono, Mostra nomi dei brani",
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Trascina le schede della squadra o la minimappa dell'HUD con un dito o il mouse per spostarle. Questo le rimette al loro posto."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5464,7 +5466,8 @@
       "No music playing": "Aucune musique en cours",
       "Your music": "Ta musique",
       "Play something in any music app to control it here": "Lance quelque chose dans une app de musique pour le contrôler ici",
-      "To see the song: Settings, Sound, Show Song Names": "Pour voir le morceau : Paramètres, Son, Afficher le nom des morceaux"
+      "To see the song: Settings, Sound, Show Song Names": "Pour voir le morceau : Paramètres, Son, Afficher le nom des morceaux",
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Faites glisser les cartes de l'équipe ou la mini-carte du HUD avec le doigt ou la souris pour les déplacer. Ceci les remet à leur place."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7286,7 +7289,8 @@
       "No music playing": "Keine Musik läuft",
       "Your music": "Deine Musik",
       "Play something in any music app to control it here": "Spiel etwas in einer Musik-App ab, um es hier zu steuern",
-      "To see the song: Settings, Sound, Show Song Names": "Um den Titel zu sehen: Einstellungen, Ton, Titelnamen anzeigen"
+      "To see the song: Settings, Sound, Show Song Names": "Um den Titel zu sehen: Einstellungen, Ton, Titelnamen anzeigen",
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Zieh die Teamkarten oder die Minikarte des HUD mit dem Finger oder der Maus, um sie zu verschieben. Dies setzt sie an ihren Platz zurück."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -9108,7 +9112,8 @@
       "No music playing": "音楽は再生されていません",
       "Your music": "あなたの音楽",
       "Play something in any music app to control it here": "音楽アプリで再生すると、ここで操作できます",
-      "To see the song: Settings, Sound, Show Song Names": "曲名を表示するには: 設定、サウンド、曲名を表示"
+      "To see the song: Settings, Sound, Show Song Names": "曲名を表示するには: 設定、サウンド、曲名を表示",
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "HUDの手持ちカードやミニマップは、指やマウスでドラッグして動かせます。これで元の場所に戻します。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10930,7 +10935,8 @@
       "No music playing": "재생 중인 음악 없음",
       "Your music": "내 음악",
       "Play something in any music app to control it here": "음악 앱에서 재생하면 여기서 조작할 수 있습니다",
-      "To see the song: Settings, Sound, Show Song Names": "곡을 보려면: 설정, 사운드, 곡 이름 표시"
+      "To see the song: Settings, Sound, Show Song Names": "곡을 보려면: 설정, 사운드, 곡 이름 표시",
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "HUD의 파티 카드나 미니맵은 손가락이나 마우스로 끌어서 옮길 수 있습니다. 이것은 원래 자리로 되돌립니다."
     },
     "zh": {
       " (NEXT START)": " (下次启动)",
@@ -12752,7 +12758,8 @@
       "No music playing": "没有正在播放的音乐",
       "Your music": "你的音乐",
       "Play something in any music app to control it here": "在任意音乐应用中播放，即可在这里控制",
-      "To see the song: Settings, Sound, Show Song Names": "要显示歌曲: 设置、声音、显示歌曲名称"
+      "To see the song: Settings, Sound, Show Song Names": "要显示歌曲: 设置、声音、显示歌曲名称",
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "用手指或鼠标拖动 HUD 的队伍卡片或小地图即可移动。此项将它们放回原位。"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -14574,7 +14581,8 @@
       "No music playing": "Nenhuma música tocando",
       "Your music": "Sua música",
       "Play something in any music app to control it here": "Toque algo em qualquer app de música para controlar aqui",
-      "To see the song: Settings, Sound, Show Song Names": "Para ver a música: Configurações, Som, Mostrar nomes das músicas"
+      "To see the song: Settings, Sound, Show Song Names": "Para ver a música: Configurações, Som, Mostrar nomes das músicas",
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Arraste os cartões da equipe ou o minimapa do HUD com o dedo ou o mouse para movê-los. Isto os coloca de volta no lugar."
     }
   }
 }
