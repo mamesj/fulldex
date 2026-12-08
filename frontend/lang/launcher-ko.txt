@@ -889,3 +889,26 @@ Working out the time left	남은 시간 계산 중
 About {#} hours left	약 {}시간 남음
 {#} of {#} files	파일 {}/{}개
 Elapsed {}	경과 시간: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	HD 텍스처 팩
+HD Texture Pack For {}	{}용 HD 텍스처 팩
+An HD texture pack swaps the game's textures for sharper ones made by fans.	HD 텍스처 팩은 게임의 텍스처를 팬들이 만든 더 선명한 것으로 바꿔 줍니다.
+It is optional: {} plays as normal without one.	선택 사항입니다: {}은(는) 팩이 없어도 평소처럼 실행됩니다.
+To add one, drag the pack's folder or zip file onto this window.	추가하려면 팩의 폴더나 zip 파일을 이 창으로 끌어다 놓으세요.
+Turn it off at any time in the game's menu: 3DS, HD textures.	게임 메뉴의 3DS, HD 텍스처에서 언제든지 끌 수 있습니다.
+Looking for an installed pack	설치된 팩을 찾는 중
+No HD texture pack installed	설치된 HD 텍스처 팩이 없습니다
+Installed: {#} pictures	설치됨: 그림 {}개
+Add The Pack	팩 추가
+Remove The Installed Pack	설치된 팩 제거
+Clear The Dropped Packs	끌어다 놓은 팩 지우기
+Removing The HD Texture Pack	HD 텍스처 팩을 제거하는 중
+Adding The HD Texture Pack	HD 텍스처 팩을 추가하는 중
+A big pack takes a minute or two.	큰 팩은 1~2분 정도 걸립니다.
+{#} of {#} pictures	그림 {}/{}개
+HD Texture Pack Removed	HD 텍스처 팩을 제거했습니다
+{} plays with its own textures again.	{}은(는) 다시 원래 텍스처를 사용합니다.
+{} Has Its HD Textures	{}에 HD 텍스처가 들어갔습니다
+Added {#} pictures. You see them the next time you play {}.	그림 {}개를 추가했습니다. 다음에 {}을(를) 플레이할 때 보입니다.
+Couldn't remove the HD texture pack. Is the game still open?	HD 텍스처 팩을 제거하지 못했습니다. 게임이 아직 열려 있나요?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	선택 사항: HD 텍스처 팩의 폴더나 zip 파일을 이 창으로 끌어다 놓으면 추가됩니다.

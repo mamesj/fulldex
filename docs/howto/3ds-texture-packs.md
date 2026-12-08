@@ -4,6 +4,10 @@ The 3DS runtime can load PNG texture replacements in Citra's naming layout.
 This is separate from the texture upscaling filter: a pack supplies replacement
 pictures, while the filter enlarges the game's existing textures.
 
+**On a Windows PC, the easy way:** open the game's options in FullDex and choose **HD Texture Pack**, then drag the pack's folder (or its .zip, .7z or .rar) onto FullDex's window and choose **Add The Pack**. FullDex checks it and puts it in the game's `data/hd-textures` for you. **Remove The Installed Pack** takes it out again. A pack is optional: the game plays as normal without one.
+
+By hand (any platform):
+
 1. Quit the game.
 2. Find its runtime data folder: the folder containing that game's `settings.toml`
    and `user` folder. Create a folder called `hd-textures` there.

@@ -868,6 +868,53 @@ Finding a cover on SteamGridDB	Suche ein Cover auf SteamGridDB
 Loading the Theme Gallery	Lade die Theme-Galerie
 Today, {}	Heute, {}
 Yesterday, {}	Gestern, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Um ein HD-Texturpaket hinzuzufügen, zieh seinen Ordner oder seine ZIP-Datei auf dieses Fenster.
+Remove The Texture Packs	Texturpakete entfernen
+HD texture pack {}: checking it	HD-Texturpaket {}: wird geprüft
+HD texture pack {}: no pictures in it	HD-Texturpaket {}: keine Bilder darin
+HD texture pack {}: {#} pictures	HD-Texturpaket {}: {} Bilder
+Adding the HD texture packs	HD-Texturpakete werden hinzugefügt
+Also added the HD texture packs: {#} pictures.	Außerdem wurden die HD-Texturpakete hinzugefügt: {} Bilder.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Kopiere den Ordner {}-hd-textures daneben: dort findet das Spiel seine HD-Texturen.
+Couldn't add the HD texture pack. Is there room for it?	Das HD-Texturpaket konnte nicht hinzugefügt werden. Ist genug Platz dafür?
+Preparing {}	{} wird vorbereitet
+Couldn't Prepare {}	{} konnte nicht vorbereitet werden
+{} Is Ready	{} ist bereit
+The one-time setup is done. The game is starting.	Die einmalige Einrichtung ist fertig. Das Spiel startet.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Eine einmalige Einrichtung, damit das Spiel mit voller Geschwindigkeit läuft. Es startet von selbst, wenn sie fertig ist.
+Copying the dump	Dump wird kopiert
+Unpacking the compiler	Compiler wird entpackt
+Getting ready	Wird vorbereitet
+Translating the game's code	Der Code des Spiels wird übersetzt
+Building the game's code	Der Code des Spiels wird erstellt
+Finishing	Abschluss
+Working out the time left	Restzeit wird berechnet
+About {#} hours left	Noch etwa {} Stunden
+{#} of {#} files	{} von {} Dateien
+Elapsed {}	Vergangen: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	HD-Texturpaket
+HD Texture Pack For {}	HD-Texturpaket für {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Ein HD-Texturpaket ersetzt die Texturen des Spiels durch schärfere, die Fans gemacht haben.
+It is optional: {} plays as normal without one.	Es ist freiwillig: {} läuft auch ohne eins ganz normal.
+To add one, drag the pack's folder or zip file onto this window.	Um eins hinzuzufügen, zieh den Ordner oder die ZIP-Datei des Pakets auf dieses Fenster.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Ausschalten kannst du es jederzeit im Menü des Spiels: 3DS, HD-Texturen.
+Looking for an installed pack	Suche nach einem installierten Paket
+No HD texture pack installed	Kein HD-Texturpaket installiert
+Installed: {#} pictures	Installiert: {} Bilder
+Add The Pack	Paket hinzufügen
+Remove The Installed Pack	Installiertes Paket entfernen
+Clear The Dropped Packs	Abgelegte Pakete verwerfen
+Removing The HD Texture Pack	HD-Texturpaket wird entfernt
+Adding The HD Texture Pack	HD-Texturpaket wird hinzugefügt
+A big pack takes a minute or two.	Ein großes Paket dauert ein, zwei Minuten.
+{#} of {#} pictures	{} von {} Bildern
+HD Texture Pack Removed	HD-Texturpaket entfernt
+{} plays with its own textures again.	{} läuft wieder mit seinen eigenen Texturen.
+{} Has Its HD Textures	{} hat seine HD-Texturen
+Added {#} pictures. You see them the next time you play {}.	{} Bilder hinzugefügt. Du siehst sie, wenn du das nächste Mal {} spielst.
+Couldn't remove the HD texture pack. Is the game still open?	Das HD-Texturpaket konnte nicht entfernt werden. Ist das Spiel noch offen?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Optional: Zieh den Ordner oder die ZIP-Datei eines HD-Texturpakets auf dieses Fenster, um es hinzuzufügen.
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -1736,6 +1783,53 @@ Finding a cover on SteamGridDB	Buscando una portada en SteamGridDB
 Loading the Theme Gallery	Cargando la galería de temas
 Today, {}	Hoy, {}
 Yesterday, {}	Ayer, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Para añadir un paquete de texturas HD, arrastra su carpeta o su archivo zip a esta ventana.
+Remove The Texture Packs	Quitar los paquetes de texturas
+HD texture pack {}: checking it	Paquete de texturas HD {}: comprobándolo
+HD texture pack {}: no pictures in it	Paquete de texturas HD {}: no tiene imágenes
+HD texture pack {}: {#} pictures	Paquete de texturas HD {}: {} imágenes
+Adding the HD texture packs	Añadiendo los paquetes de texturas HD
+Also added the HD texture packs: {#} pictures.	También se añadieron los paquetes de texturas HD: {} imágenes.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Copia también la carpeta {}-hd-textures a su lado: el juego encuentra ahí sus texturas HD.
+Couldn't add the HD texture pack. Is there room for it?	No se pudo añadir el paquete de texturas HD. ¿Hay espacio suficiente?
+Preparing {}	Preparando {}
+Couldn't Prepare {}	No se pudo preparar {}
+{} Is Ready	{} está listo
+The one-time setup is done. The game is starting.	La preparación única ha terminado. El juego se está iniciando.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Una preparación única para que el juego vaya a toda velocidad. Empieza solo cuando termine.
+Copying the dump	Copiando el volcado
+Unpacking the compiler	Desempaquetando el compilador
+Getting ready	Preparándose
+Translating the game's code	Traduciendo el código del juego
+Building the game's code	Compilando el código del juego
+Finishing	Terminando
+Working out the time left	Calculando el tiempo restante
+About {#} hours left	Faltan unas {} horas
+{#} of {#} files	{} de {} archivos
+Elapsed {}	Tiempo transcurrido: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	Paquete de texturas HD
+HD Texture Pack For {}	Paquete de texturas HD para {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Un paquete de texturas HD cambia las texturas del juego por otras más nítidas hechas por fans.
+It is optional: {} plays as normal without one.	Es opcional: {} funciona con normalidad sin él.
+To add one, drag the pack's folder or zip file onto this window.	Para añadir uno, arrastra la carpeta o el archivo zip del paquete a esta ventana.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Puedes desactivarlo cuando quieras en el menú del juego: 3DS, Texturas HD.
+Looking for an installed pack	Buscando un paquete instalado
+No HD texture pack installed	No hay ningún paquete de texturas HD instalado
+Installed: {#} pictures	Instalado: {} imágenes
+Add The Pack	Añadir el paquete
+Remove The Installed Pack	Quitar el paquete instalado
+Clear The Dropped Packs	Descartar los paquetes soltados
+Removing The HD Texture Pack	Quitando el paquete de texturas HD
+Adding The HD Texture Pack	Añadiendo el paquete de texturas HD
+A big pack takes a minute or two.	Un paquete grande tarda un par de minutos.
+{#} of {#} pictures	{} de {} imágenes
+HD Texture Pack Removed	Paquete de texturas HD quitado
+{} plays with its own textures again.	{} vuelve a usar sus propias texturas.
+{} Has Its HD Textures	{} ya tiene sus texturas HD
+Added {#} pictures. You see them the next time you play {}.	Se han añadido {} imágenes. Las verás la próxima vez que juegues a {}.
+Couldn't remove the HD texture pack. Is the game still open?	No se pudo quitar el paquete de texturas HD. ¿Sigue abierto el juego?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Opcional: arrastra la carpeta o el archivo zip de un paquete de texturas HD a esta ventana para añadirlo.
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -2604,6 +2698,53 @@ Finding a cover on SteamGridDB	Recherche d'une jaquette sur SteamGridDB
 Loading the Theme Gallery	Chargement de la galerie de thèmes
 Today, {}	Aujourd'hui, {}
 Yesterday, {}	Hier, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Pour ajouter un pack de textures HD, fais glisser son dossier ou son fichier zip sur cette fenêtre.
+Remove The Texture Packs	Retirer les packs de textures
+HD texture pack {}: checking it	Pack de textures HD {} : vérification
+HD texture pack {}: no pictures in it	Pack de textures HD {} : aucune image dedans
+HD texture pack {}: {#} pictures	Pack de textures HD {} : {} images
+Adding the HD texture packs	Ajout des packs de textures HD
+Also added the HD texture packs: {#} pictures.	Les packs de textures HD ont aussi été ajoutés : {} images.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Copie aussi le dossier {}-hd-textures à côté : le jeu y trouve ses textures HD.
+Couldn't add the HD texture pack. Is there room for it?	Impossible d'ajouter le pack de textures HD. Y a-t-il assez de place ?
+Preparing {}	Préparation de {}
+Couldn't Prepare {}	Impossible de préparer {}
+{} Is Ready	{} est prêt
+The one-time setup is done. The game is starting.	La préparation unique est terminée. Le jeu démarre.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Une préparation unique pour que le jeu tourne à pleine vitesse. Il démarre tout seul quand elle est terminée.
+Copying the dump	Copie du dump
+Unpacking the compiler	Décompression du compilateur
+Getting ready	Préparation
+Translating the game's code	Traduction du code du jeu
+Building the game's code	Compilation du code du jeu
+Finishing	Finalisation
+Working out the time left	Calcul du temps restant
+About {#} hours left	Encore environ {} heures
+{#} of {#} files	{} sur {} fichiers
+Elapsed {}	Temps écoulé : {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	Pack de textures HD
+HD Texture Pack For {}	Pack de textures HD pour {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Un pack de textures HD remplace les textures du jeu par des versions plus nettes faites par des fans.
+It is optional: {} plays as normal without one.	Il est facultatif : {} fonctionne normalement sans.
+To add one, drag the pack's folder or zip file onto this window.	Pour en ajouter un, fais glisser le dossier ou le fichier zip du pack sur cette fenêtre.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Tu peux le désactiver à tout moment dans le menu du jeu : 3DS, Textures HD.
+Looking for an installed pack	Recherche d'un pack installé
+No HD texture pack installed	Aucun pack de textures HD installé
+Installed: {#} pictures	Installé : {} images
+Add The Pack	Ajouter le pack
+Remove The Installed Pack	Retirer le pack installé
+Clear The Dropped Packs	Oublier les packs déposés
+Removing The HD Texture Pack	Retrait du pack de textures HD
+Adding The HD Texture Pack	Ajout du pack de textures HD
+A big pack takes a minute or two.	Un gros pack prend une ou deux minutes.
+{#} of {#} pictures	{} images sur {}
+HD Texture Pack Removed	Pack de textures HD retiré
+{} plays with its own textures again.	{} retrouve ses propres textures.
+{} Has Its HD Textures	{} a ses textures HD
+Added {#} pictures. You see them the next time you play {}.	{} images ajoutées. Tu les verras la prochaine fois que tu joueras à {}.
+Couldn't remove the HD texture pack. Is the game still open?	Impossible de retirer le pack de textures HD. Le jeu est-il encore ouvert ?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Facultatif : fais glisser le dossier ou le fichier zip d'un pack de textures HD sur cette fenêtre pour l'ajouter.
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -3472,6 +3613,53 @@ Finding a cover on SteamGridDB	Ricerca di una copertina su SteamGridDB
 Loading the Theme Gallery	Caricamento della galleria dei temi
 Today, {}	Oggi, {}
 Yesterday, {}	Ieri, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Per aggiungere un pacchetto di texture HD, trascina la sua cartella o il suo file zip su questa finestra.
+Remove The Texture Packs	Rimuovi i pacchetti di texture
+HD texture pack {}: checking it	Pacchetto di texture HD {}: controllo in corso
+HD texture pack {}: no pictures in it	Pacchetto di texture HD {}: nessuna immagine
+HD texture pack {}: {#} pictures	Pacchetto di texture HD {}: {} immagini
+Adding the HD texture packs	Aggiunta dei pacchetti di texture HD
+Also added the HD texture packs: {#} pictures.	Aggiunti anche i pacchetti di texture HD: {} immagini.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Copia anche la cartella {}-hd-textures accanto: il gioco ci trova le sue texture HD.
+Couldn't add the HD texture pack. Is there room for it?	Impossibile aggiungere il pacchetto di texture HD. C'è abbastanza spazio?
+Preparing {}	Preparazione di {}
+Couldn't Prepare {}	Impossibile preparare {}
+{} Is Ready	{} è pronto
+The one-time setup is done. The game is starting.	La preparazione una tantum è finita. Il gioco si sta avviando.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Una preparazione una tantum perché il gioco giri a piena velocità. Parte da solo quando è finita.
+Copying the dump	Copia del dump
+Unpacking the compiler	Estrazione del compilatore
+Getting ready	Preparazione
+Translating the game's code	Traduzione del codice del gioco
+Building the game's code	Compilazione del codice del gioco
+Finishing	Completamento
+Working out the time left	Calcolo del tempo rimanente
+About {#} hours left	Circa {} ore rimanenti
+{#} of {#} files	{} di {} file
+Elapsed {}	Tempo trascorso: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	Pacchetto di texture HD
+HD Texture Pack For {}	Pacchetto di texture HD per {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Un pacchetto di texture HD sostituisce le texture del gioco con altre più nitide fatte dai fan.
+It is optional: {} plays as normal without one.	È facoltativo: {} funziona normalmente anche senza.
+To add one, drag the pack's folder or zip file onto this window.	Per aggiungerne uno, trascina la cartella o il file zip del pacchetto su questa finestra.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Puoi disattivarlo in qualsiasi momento dal menu del gioco: 3DS, Texture HD.
+Looking for an installed pack	Ricerca di un pacchetto installato
+No HD texture pack installed	Nessun pacchetto di texture HD installato
+Installed: {#} pictures	Installato: {} immagini
+Add The Pack	Aggiungi il pacchetto
+Remove The Installed Pack	Rimuovi il pacchetto installato
+Clear The Dropped Packs	Scarta i pacchetti trascinati
+Removing The HD Texture Pack	Rimozione del pacchetto di texture HD
+Adding The HD Texture Pack	Aggiunta del pacchetto di texture HD
+A big pack takes a minute or two.	Un pacchetto grande richiede un paio di minuti.
+{#} of {#} pictures	{} di {} immagini
+HD Texture Pack Removed	Pacchetto di texture HD rimosso
+{} plays with its own textures again.	{} usa di nuovo le sue texture.
+{} Has Its HD Textures	{} ha le sue texture HD
+Added {#} pictures. You see them the next time you play {}.	Aggiunte {} immagini. Le vedrai la prossima volta che giochi a {}.
+Couldn't remove the HD texture pack. Is the game still open?	Impossibile rimuovere il pacchetto di texture HD. Il gioco è ancora aperto?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Facoltativo: trascina la cartella o il file zip di un pacchetto di texture HD su questa finestra per aggiungerlo.
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -4340,6 +4528,53 @@ Finding a cover on SteamGridDB	SteamGridDBでカバーを検索中
 Loading the Theme Gallery	テーマギャラリーを読み込み中
 Today, {}	今日 {}
 Yesterday, {}	昨日 {}
+To add an HD texture pack, drag its folder or zip file onto this window.	HDテクスチャパックを追加するには、そのフォルダーかzipファイルをこのウィンドウにドラッグしてください。
+Remove The Texture Packs	テクスチャパックを外す
+HD texture pack {}: checking it	HDテクスチャパック {}：確認中
+HD texture pack {}: no pictures in it	HDテクスチャパック {}：画像がありません
+HD texture pack {}: {#} pictures	HDテクスチャパック {}：画像{}枚
+Adding the HD texture packs	HDテクスチャパックを追加中
+Also added the HD texture packs: {#} pictures.	HDテクスチャパックも追加しました：画像{}枚。
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	フォルダー {}-hd-textures も横にコピーしてください：ゲームはそこでHDテクスチャを見つけます。
+Couldn't add the HD texture pack. Is there room for it?	HDテクスチャパックを追加できませんでした。空き容量は足りていますか？
+Preparing {}	{}を準備中
+Couldn't Prepare {}	{}を準備できませんでした
+{} Is Ready	{}の準備ができました
+The one-time setup is done. The game is starting.	一度だけの準備が終わりました。ゲームを起動しています。
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	ゲームを最高速度で動かすための一度だけの準備です。終わると自動で始まります。
+Copying the dump	ダンプをコピー中
+Unpacking the compiler	コンパイラーを展開中
+Getting ready	準備中
+Translating the game's code	ゲームのコードを変換中
+Building the game's code	ゲームのコードをビルド中
+Finishing	仕上げ中
+Working out the time left	残り時間を計算中
+About {#} hours left	残り約{}時間
+{#} of {#} files	{}/{}ファイル
+Elapsed {}	経過時間：{}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	HDテクスチャパック
+HD Texture Pack For {}	{} のHDテクスチャパック
+An HD texture pack swaps the game's textures for sharper ones made by fans.	HDテクスチャパックは、ゲームのテクスチャをファンが作ったより鮮明なものに置き換えます。
+It is optional: {} plays as normal without one.	使うかどうかは自由です：{} はパックがなくても普通に遊べます。
+To add one, drag the pack's folder or zip file onto this window.	追加するには、パックのフォルダーかzipファイルをこのウィンドウにドラッグしてください。
+Turn it off at any time in the game's menu: 3DS, HD textures.	ゲームのメニューの 3DS、HDテクスチャ からいつでもオフにできます。
+Looking for an installed pack	入っているパックを確認中
+No HD texture pack installed	HDテクスチャパックは入っていません
+Installed: {#} pictures	入っているパック：画像{}枚
+Add The Pack	パックを追加
+Remove The Installed Pack	入っているパックを外す
+Clear The Dropped Packs	ドロップしたパックを取り消す
+Removing The HD Texture Pack	HDテクスチャパックを外しています
+Adding The HD Texture Pack	HDテクスチャパックを追加しています
+A big pack takes a minute or two.	大きなパックだと1、2分かかります。
+{#} of {#} pictures	画像 {} / {} 枚
+HD Texture Pack Removed	HDテクスチャパックを外しました
+{} plays with its own textures again.	{} は元のテクスチャに戻りました。
+{} Has Its HD Textures	{} にHDテクスチャが入りました
+Added {#} pictures. You see them the next time you play {}.	画像を{}枚追加しました。次に {} を遊ぶときに表示されます。
+Couldn't remove the HD texture pack. Is the game still open?	HDテクスチャパックを外せませんでした。ゲームがまだ開いていませんか？
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	使うかどうかは自由です：HDテクスチャパックのフォルダーかzipファイルをこのウィンドウにドラッグすると追加できます。
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -5208,6 +5443,53 @@ Finding a cover on SteamGridDB	SteamGridDB에서 표지를 찾는 중
 Loading the Theme Gallery	테마 갤러리를 불러오는 중
 Today, {}	오늘 {}
 Yesterday, {}	어제 {}
+To add an HD texture pack, drag its folder or zip file onto this window.	HD 텍스처 팩을 추가하려면 그 폴더나 zip 파일을 이 창으로 끌어다 놓으세요.
+Remove The Texture Packs	텍스처 팩 제거
+HD texture pack {}: checking it	HD 텍스처 팩 {}: 확인 중
+HD texture pack {}: no pictures in it	HD 텍스처 팩 {}: 그림이 없음
+HD texture pack {}: {#} pictures	HD 텍스처 팩 {}: 그림 {}개
+Adding the HD texture packs	HD 텍스처 팩 추가 중
+Also added the HD texture packs: {#} pictures.	HD 텍스처 팩도 추가했습니다: 그림 {}개.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	{}-hd-textures 폴더도 옆에 복사하세요: 게임이 거기서 HD 텍스처를 찾습니다.
+Couldn't add the HD texture pack. Is there room for it?	HD 텍스처 팩을 추가하지 못했습니다. 공간이 충분한가요?
+Preparing {}	{} 준비 중
+Couldn't Prepare {}	{}을(를) 준비하지 못했습니다
+{} Is Ready	{} 준비 완료
+The one-time setup is done. The game is starting.	한 번만 하는 준비가 끝났습니다. 게임을 시작합니다.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	게임이 최고 속도로 실행되도록 한 번만 하는 준비입니다. 끝나면 저절로 시작됩니다.
+Copying the dump	덤프 복사 중
+Unpacking the compiler	컴파일러 압축 해제 중
+Getting ready	준비 중
+Translating the game's code	게임 코드 변환 중
+Building the game's code	게임 코드 빌드 중
+Finishing	마무리 중
+Working out the time left	남은 시간 계산 중
+About {#} hours left	약 {}시간 남음
+{#} of {#} files	파일 {}/{}개
+Elapsed {}	경과 시간: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	HD 텍스처 팩
+HD Texture Pack For {}	{}용 HD 텍스처 팩
+An HD texture pack swaps the game's textures for sharper ones made by fans.	HD 텍스처 팩은 게임의 텍스처를 팬들이 만든 더 선명한 것으로 바꿔 줍니다.
+It is optional: {} plays as normal without one.	선택 사항입니다: {}은(는) 팩이 없어도 평소처럼 실행됩니다.
+To add one, drag the pack's folder or zip file onto this window.	추가하려면 팩의 폴더나 zip 파일을 이 창으로 끌어다 놓으세요.
+Turn it off at any time in the game's menu: 3DS, HD textures.	게임 메뉴의 3DS, HD 텍스처에서 언제든지 끌 수 있습니다.
+Looking for an installed pack	설치된 팩을 찾는 중
+No HD texture pack installed	설치된 HD 텍스처 팩이 없습니다
+Installed: {#} pictures	설치됨: 그림 {}개
+Add The Pack	팩 추가
+Remove The Installed Pack	설치된 팩 제거
+Clear The Dropped Packs	끌어다 놓은 팩 지우기
+Removing The HD Texture Pack	HD 텍스처 팩을 제거하는 중
+Adding The HD Texture Pack	HD 텍스처 팩을 추가하는 중
+A big pack takes a minute or two.	큰 팩은 1~2분 정도 걸립니다.
+{#} of {#} pictures	그림 {}/{}개
+HD Texture Pack Removed	HD 텍스처 팩을 제거했습니다
+{} plays with its own textures again.	{}은(는) 다시 원래 텍스처를 사용합니다.
+{} Has Its HD Textures	{}에 HD 텍스처가 들어갔습니다
+Added {#} pictures. You see them the next time you play {}.	그림 {}개를 추가했습니다. 다음에 {}을(를) 플레이할 때 보입니다.
+Couldn't remove the HD texture pack. Is the game still open?	HD 텍스처 팩을 제거하지 못했습니다. 게임이 아직 열려 있나요?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	선택 사항: HD 텍스처 팩의 폴더나 zip 파일을 이 창으로 끌어다 놓으면 추가됩니다.
 )FDXLANG";
 static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
 Game Options	Opções do jogo
@@ -6061,6 +6343,53 @@ Finding a cover on SteamGridDB	Procurando uma capa no SteamGridDB
 Loading the Theme Gallery	Carregando a galeria de temas
 Today, {}	Hoje, {}
 Yesterday, {}	Ontem, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Para adicionar um pacote de texturas HD, arraste a pasta ou o arquivo zip dele para esta janela.
+Remove The Texture Packs	Remover os pacotes de texturas
+HD texture pack {}: checking it	Pacote de texturas HD {}: verificando
+HD texture pack {}: no pictures in it	Pacote de texturas HD {}: nenhuma imagem nele
+HD texture pack {}: {#} pictures	Pacote de texturas HD {}: {} imagens
+Adding the HD texture packs	Adicionando os pacotes de texturas HD
+Also added the HD texture packs: {#} pictures.	Também foram adicionados os pacotes de texturas HD: {} imagens.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Copie também a pasta {}-hd-textures ao lado: o jogo encontra as texturas HD dele lá.
+Couldn't add the HD texture pack. Is there room for it?	Não foi possível adicionar o pacote de texturas HD. Há espaço suficiente?
+Preparing {}	Preparando {}
+Couldn't Prepare {}	Não foi possível preparar {}
+{} Is Ready	{} está pronto
+The one-time setup is done. The game is starting.	A preparação única terminou. O jogo está começando.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Uma preparação única para o jogo rodar na velocidade máxima. Ele começa sozinho quando terminar.
+Copying the dump	Copiando o dump
+Unpacking the compiler	Descompactando o compilador
+Getting ready	Preparando
+Translating the game's code	Traduzindo o código do jogo
+Building the game's code	Compilando o código do jogo
+Finishing	Finalizando
+Working out the time left	Calculando o tempo restante
+About {#} hours left	Faltam cerca de {} horas
+{#} of {#} files	{} de {} arquivos
+Elapsed {}	Tempo decorrido: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	Pacote de texturas HD
+HD Texture Pack For {}	Pacote de texturas HD para {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Um pacote de texturas HD troca as texturas do jogo por outras mais nítidas feitas por fãs.
+It is optional: {} plays as normal without one.	É opcional: {} funciona normalmente sem ele.
+To add one, drag the pack's folder or zip file onto this window.	Para adicionar um, arraste a pasta ou o arquivo zip do pacote para esta janela.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Você pode desativá-lo quando quiser no menu do jogo: 3DS, Texturas HD.
+Looking for an installed pack	Procurando um pacote instalado
+No HD texture pack installed	Nenhum pacote de texturas HD instalado
+Installed: {#} pictures	Instalado: {} imagens
+Add The Pack	Adicionar o pacote
+Remove The Installed Pack	Remover o pacote instalado
+Clear The Dropped Packs	Descartar os pacotes arrastados
+Removing The HD Texture Pack	Removendo o pacote de texturas HD
+Adding The HD Texture Pack	Adicionando o pacote de texturas HD
+A big pack takes a minute or two.	Um pacote grande leva um ou dois minutos.
+{#} of {#} pictures	{} de {} imagens
+HD Texture Pack Removed	Pacote de texturas HD removido
+{} plays with its own textures again.	{} volta a usar as próprias texturas.
+{} Has Its HD Textures	{} já tem suas texturas HD
+Added {#} pictures. You see them the next time you play {}.	{} imagens adicionadas. Você vai vê-las na próxima vez que jogar {}.
+Couldn't remove the HD texture pack. Is the game still open?	Não foi possível remover o pacote de texturas HD. O jogo ainda está aberto?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Opcional: arraste a pasta ou o arquivo zip de um pacote de texturas HD para esta janela para adicioná-lo.
 )FDXLANG";
 static const char* const kLauncherLang_zh = u8R"FDXLANG(# Fulldex launcher: 简体中文. One line each: the English, a tab, the 简体中文. {} stands for a name or number.
 Game Options	游戏选项
@@ -6929,6 +7258,53 @@ Finding a cover on SteamGridDB	正在 SteamGridDB 上查找封面
 Loading the Theme Gallery	正在加载主题画廊
 Today, {}	今天 {}
 Yesterday, {}	昨天 {}
+To add an HD texture pack, drag its folder or zip file onto this window.	要添加高清材质包，请把它的文件夹或 zip 文件拖到这个窗口上。
+Remove The Texture Packs	移除材质包
+HD texture pack {}: checking it	高清材质包 {}：正在检查
+HD texture pack {}: no pictures in it	高清材质包 {}：里面没有图片
+HD texture pack {}: {#} pictures	高清材质包 {}：{} 张图片
+Adding the HD texture packs	正在添加高清材质包
+Also added the HD texture packs: {#} pictures.	还添加了高清材质包：{} 张图片。
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	把文件夹 {}-hd-textures 复制到它旁边：游戏会在那里找到它的高清材质。
+Couldn't add the HD texture pack. Is there room for it?	无法添加高清材质包。空间够吗？
+Preparing {}	正在准备 {}
+Couldn't Prepare {}	无法准备 {}
+{} Is Ready	{} 已就绪
+The one-time setup is done. The game is starting.	一次性设置已完成。游戏正在启动。
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	一次性设置，让游戏全速运行。完成后会自动启动。
+Copying the dump	正在复制游戏数据
+Unpacking the compiler	正在解压编译器
+Getting ready	正在做准备
+Translating the game's code	正在转换游戏代码
+Building the game's code	正在编译游戏代码
+Finishing	即将完成
+Working out the time left	正在计算剩余时间
+About {#} hours left	大约还剩 {} 小时
+{#} of {#} files	{} / {} 个文件
+Elapsed {}	已用时间 {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	高清材质包
+HD Texture Pack For {}	{} 的高清材质包
+An HD texture pack swaps the game's textures for sharper ones made by fans.	高清材质包会把游戏的材质换成玩家制作的更清晰的版本。
+It is optional: {} plays as normal without one.	这是可选的：没有它，{} 也能正常运行。
+To add one, drag the pack's folder or zip file onto this window.	要添加材质包，请把它的文件夹或 zip 文件拖到这个窗口上。
+Turn it off at any time in the game's menu: 3DS, HD textures.	随时可以在游戏菜单的 3DS、高清材质 中关闭。
+Looking for an installed pack	正在查找已安装的材质包
+No HD texture pack installed	没有安装高清材质包
+Installed: {#} pictures	已安装：{} 张图片
+Add The Pack	添加材质包
+Remove The Installed Pack	移除已安装的材质包
+Clear The Dropped Packs	清除拖入的材质包
+Removing The HD Texture Pack	正在移除高清材质包
+Adding The HD Texture Pack	正在添加高清材质包
+A big pack takes a minute or two.	大的材质包需要一两分钟。
+{#} of {#} pictures	{} / {} 张图片
+HD Texture Pack Removed	已移除高清材质包
+{} plays with its own textures again.	{} 重新使用它自己的材质。
+{} Has Its HD Textures	{} 已有高清材质
+Added {#} pictures. You see them the next time you play {}.	已添加 {} 张图片。下次玩 {} 时就能看到。
+Couldn't remove the HD texture pack. Is the game still open?	无法移除高清材质包。游戏还开着吗？
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	可选：把高清材质包的文件夹或 zip 文件拖到这个窗口上即可添加。
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {

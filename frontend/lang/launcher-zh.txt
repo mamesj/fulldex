@@ -889,3 +889,26 @@ Working out the time left	正在计算剩余时间
 About {#} hours left	大约还剩 {} 小时
 {#} of {#} files	{} / {} 个文件
 Elapsed {}	已用时间 {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	高清材质包
+HD Texture Pack For {}	{} 的高清材质包
+An HD texture pack swaps the game's textures for sharper ones made by fans.	高清材质包会把游戏的材质换成玩家制作的更清晰的版本。
+It is optional: {} plays as normal without one.	这是可选的：没有它，{} 也能正常运行。
+To add one, drag the pack's folder or zip file onto this window.	要添加材质包，请把它的文件夹或 zip 文件拖到这个窗口上。
+Turn it off at any time in the game's menu: 3DS, HD textures.	随时可以在游戏菜单的 3DS、高清材质 中关闭。
+Looking for an installed pack	正在查找已安装的材质包
+No HD texture pack installed	没有安装高清材质包
+Installed: {#} pictures	已安装：{} 张图片
+Add The Pack	添加材质包
+Remove The Installed Pack	移除已安装的材质包
+Clear The Dropped Packs	清除拖入的材质包
+Removing The HD Texture Pack	正在移除高清材质包
+Adding The HD Texture Pack	正在添加高清材质包
+A big pack takes a minute or two.	大的材质包需要一两分钟。
+{#} of {#} pictures	{} / {} 张图片
+HD Texture Pack Removed	已移除高清材质包
+{} plays with its own textures again.	{} 重新使用它自己的材质。
+{} Has Its HD Textures	{} 已有高清材质
+Added {#} pictures. You see them the next time you play {}.	已添加 {} 张图片。下次玩 {} 时就能看到。
+Couldn't remove the HD texture pack. Is the game still open?	无法移除高清材质包。游戏还开着吗？
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	可选：把高清材质包的文件夹或 zip 文件拖到这个窗口上即可添加。

@@ -889,3 +889,26 @@ Working out the time left	Calculando el tiempo restante
 About {#} hours left	Faltan unas {} horas
 {#} of {#} files	{} de {} archivos
 Elapsed {}	Tiempo transcurrido: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	Paquete de texturas HD
+HD Texture Pack For {}	Paquete de texturas HD para {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Un paquete de texturas HD cambia las texturas del juego por otras más nítidas hechas por fans.
+It is optional: {} plays as normal without one.	Es opcional: {} funciona con normalidad sin él.
+To add one, drag the pack's folder or zip file onto this window.	Para añadir uno, arrastra la carpeta o el archivo zip del paquete a esta ventana.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Puedes desactivarlo cuando quieras en el menú del juego: 3DS, Texturas HD.
+Looking for an installed pack	Buscando un paquete instalado
+No HD texture pack installed	No hay ningún paquete de texturas HD instalado
+Installed: {#} pictures	Instalado: {} imágenes
+Add The Pack	Añadir el paquete
+Remove The Installed Pack	Quitar el paquete instalado
+Clear The Dropped Packs	Descartar los paquetes soltados
+Removing The HD Texture Pack	Quitando el paquete de texturas HD
+Adding The HD Texture Pack	Añadiendo el paquete de texturas HD
+A big pack takes a minute or two.	Un paquete grande tarda un par de minutos.
+{#} of {#} pictures	{} de {} imágenes
+HD Texture Pack Removed	Paquete de texturas HD quitado
+{} plays with its own textures again.	{} vuelve a usar sus propias texturas.
+{} Has Its HD Textures	{} ya tiene sus texturas HD
+Added {#} pictures. You see them the next time you play {}.	Se han añadido {} imágenes. Las verás la próxima vez que juegues a {}.
+Couldn't remove the HD texture pack. Is the game still open?	No se pudo quitar el paquete de texturas HD. ¿Sigue abierto el juego?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Opcional: arrastra la carpeta o el archivo zip de un paquete de texturas HD a esta ventana para añadirlo.

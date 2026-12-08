@@ -889,3 +889,26 @@ Working out the time left	残り時間を計算中
 About {#} hours left	残り約{}時間
 {#} of {#} files	{}/{}ファイル
 Elapsed {}	経過時間：{}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	HDテクスチャパック
+HD Texture Pack For {}	{} のHDテクスチャパック
+An HD texture pack swaps the game's textures for sharper ones made by fans.	HDテクスチャパックは、ゲームのテクスチャをファンが作ったより鮮明なものに置き換えます。
+It is optional: {} plays as normal without one.	使うかどうかは自由です：{} はパックがなくても普通に遊べます。
+To add one, drag the pack's folder or zip file onto this window.	追加するには、パックのフォルダーかzipファイルをこのウィンドウにドラッグしてください。
+Turn it off at any time in the game's menu: 3DS, HD textures.	ゲームのメニューの 3DS、HDテクスチャ からいつでもオフにできます。
+Looking for an installed pack	入っているパックを確認中
+No HD texture pack installed	HDテクスチャパックは入っていません
+Installed: {#} pictures	入っているパック：画像{}枚
+Add The Pack	パックを追加
+Remove The Installed Pack	入っているパックを外す
+Clear The Dropped Packs	ドロップしたパックを取り消す
+Removing The HD Texture Pack	HDテクスチャパックを外しています
+Adding The HD Texture Pack	HDテクスチャパックを追加しています
+A big pack takes a minute or two.	大きなパックだと1、2分かかります。
+{#} of {#} pictures	画像 {} / {} 枚
+HD Texture Pack Removed	HDテクスチャパックを外しました
+{} plays with its own textures again.	{} は元のテクスチャに戻りました。
+{} Has Its HD Textures	{} にHDテクスチャが入りました
+Added {#} pictures. You see them the next time you play {}.	画像を{}枚追加しました。次に {} を遊ぶときに表示されます。
+Couldn't remove the HD texture pack. Is the game still open?	HDテクスチャパックを外せませんでした。ゲームがまだ開いていませんか？
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	使うかどうかは自由です：HDテクスチャパックのフォルダーかzipファイルをこのウィンドウにドラッグすると追加できます。

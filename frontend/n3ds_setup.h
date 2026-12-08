@@ -464,7 +464,7 @@ struct SetupJob
     std::atomic<bool> running { false };
     bool open = false;   // the dialog shown (Keep Using FullDex hides it while it works)
     bool told = true;    // the one note at its end given
-    int kind = 0;        // 1 Switch, 2 phone, 3 iPhone, 4 Switch (the native program: Black, White, HeartGold, SoulSilver, Platinum)
+    int kind = 0;        // 1 Switch, 2 phone, 3 iPhone, 4 Switch (the native program: Black, White, HeartGold, SoulSilver, Platinum), 5 an HD texture pack for playing here
     int screen = 0;      // 0 where it goes, 1 working, 2 done, 3 failed, 4 the Switch's how-to (no PC here)
     int step = 0;        // 0 tools, 1 build, 2 shaders (kind 4: the Switch program), 3 copy, 4 the HD texture packs
     bool needTools = false, toFolder = false, dumpCopied = false;
@@ -476,6 +476,8 @@ struct SetupJob
     HANDLE job = nullptr; // (the build's processes, all ended together by Stop)
     TexPacks packs;      // (HD texture packs dropped on the dialog: n3ds_texpacks.h)
     int packPictures = 0; // (the packs' pictures put in so far, this build)
+    std::atomic<int> installed { -1 }; // (kind 5: the pictures of the pack the game has now, -1 while counted)
+    bool removing = false; // (kind 5: taking the pack out, not adding)
 };
 inline SetupJob& SJ() { static SetupJob j; return j; }
 
@@ -635,7 +637,7 @@ inline void SetupOpen(const std::string& appDir, const Launcher::Game& g, int ki
     j.open = true;
     if (j.running) return; // (working on one already: shown as it goes)
     j.kind = kind;
-    j.screen = SetupForSwitch(kind) ? 0 : 1;
+    j.screen = SetupForSwitch(kind) || kind == 5 ? 0 : 1;
     j.appDir = appDir;
     j.id = IdOf(g);
     j.code = g.code;
@@ -645,12 +647,20 @@ inline void SetupOpen(const std::string& appDir, const Launcher::Game& g, int ki
     j.packs.clear();
     j.cards = FindSdCards();
     j.lastScan = std::chrono::steady_clock::now();
+    if (kind == 5)
+    {
+        // (kind 5: the game's own data folder here, where the engine reads its pack, hd.rs; what is in it counted on a thread)
+        j.out = g.folder + "/data/hd-textures";
+        j.installed = -1;
+        const std::string dir = j.out;
+        std::thread([dir]() { int n = 0; unsigned long long b = 0; TexFolderScan(dir, n, b, nullptr); SJ().installed = n; }).detach();
+    }
 }
 inline void SetupStart(const std::string& drive, bool toFolder);
 inline void SetupOpenAndGo(const std::string& appDir, const Launcher::Game& g, int kind)
 {
     SetupOpen(appDir, g, kind);
-    if (!SetupForSwitch(kind) && !SJ().running) SetupStart("", false);
+    if (!SetupForSwitch(kind) && kind != 5 && !SJ().running) SetupStart("", false);
 }
 inline bool SetupOpenNow() { return SJ().open; }
 
@@ -841,7 +851,7 @@ inline std::string SetupNote()
 {
     SetupJob& j = SJ();
     std::lock_guard<std::mutex> l(j.m);
-    if (j.told || j.running || j.open) return "";
+    if (j.told || j.running || j.open || j.kind == 5) return "";
     j.told = true;
     std::string n = j.name;
     for (char& ch : n) ch = (char)toupper((unsigned char)ch);
@@ -852,7 +862,7 @@ inline std::string SetupBusyNote()
 {
     SetupJob& j = SJ();
     std::lock_guard<std::mutex> l(j.m);
-    if (!j.running || j.open) return "";
+    if (!j.running || j.open || j.kind == 5) return "";
     std::string n = j.name;
     for (char& ch : n) ch = (char)toupper((unsigned char)ch);
     if (j.kind == 3) return "MAKING " + n + " FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING";
@@ -883,7 +893,7 @@ inline bool SetupDrop(const std::string& path)
     std::shared_ptr<TexPack> p;
     {
         std::lock_guard<std::mutex> l(j.m);
-        if (!j.open || j.kind == 3 || j.kind == 4 || j.screen > 1) return false;   // (none for the iPhone or a native DS game)
+        if (!j.open || j.kind == 3 || j.kind == 4 || j.screen > 1 || (j.kind == 5 && j.screen != 0)) return false;   // (none for the iPhone or a native DS game; kind 5 takes them before it adds)
         std::error_code ec;
         if (!std::filesystem::is_directory(W(path), ec) && !IsTexArchive(path)) return false;
         for (const auto& o : j.packs) if (o->path == path) return true; // (dropped again)
@@ -897,6 +907,120 @@ inline bool SetupDrop(const std::string& path)
     return true;
 }
 
+// Kind 5: the packs dropped on the dialog put in the game's data folder here (or the pack it has taken out), on a thread.
+inline void SetupTexStart(bool remove)
+{
+    SetupJob& j = SJ();
+    if (j.running) return;
+    if (j.th.joinable()) j.th.join();
+    {
+        std::lock_guard<std::mutex> l(j.m);
+        j.screen = 1;
+        j.removing = remove;
+        j.error.clear();
+        j.packPictures = 0;
+        j.told = true; // (no note at its end: its dialog shows how it went)
+        for (auto& p : j.packs) p->added = false;
+        j.started = j.stepAt = std::chrono::steady_clock::now();
+    }
+    j.running = true;
+    j.th = std::thread([remove]() {
+        SetupJob& j = SJ();
+        std::string dest;
+        { std::lock_guard<std::mutex> l(j.m); dest = j.out; }
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        if (remove)
+        {
+            fs::remove_all(W(dest), ec);
+            fprintf(stderr, "[3ds setup] HD texture pack taken out of %s: %s\n", dest.c_str(), ec ? ec.message().c_str() : "done");
+            if (ec) { std::lock_guard<std::mutex> l(j.m); j.error = "Couldn't remove the HD texture pack. Is the game still open?"; }
+        }
+        else
+        {
+            // (one at a time, as Put On My Switch does: one dropped while these are copied is taken too)
+            for (;;)
+            {
+                std::shared_ptr<TexPack> next;
+                int before = 0;
+                {
+                    std::lock_guard<std::mutex> l(j.m);
+                    for (auto& p : j.packs) if (!p->added && p->pictures != 0) { next = p; break; }
+                    before = j.packPictures;
+                }
+                if (!next) break;
+                while (next->pictures < 0) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                if (next->pictures == 0) { std::lock_guard<std::mutex> l(j.m); next->added = true; continue; }
+                const auto t0 = std::chrono::steady_clock::now();
+                const bool ok = TexCopy(*next, dest, [&](int n) { std::lock_guard<std::mutex> l(j.m); j.packPictures = before + n; }, j.job);
+                fprintf(stderr, "[3ds setup] texture pack %s for playing here: %s in %.1f s\n", next->name.c_str(), ok ? "added" : "FAILED",
+                        std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+                std::lock_guard<std::mutex> l(j.m);
+                next->added = true;
+                if (!ok) { j.error = "Couldn't add the HD texture pack. Is there room for it?"; break; }
+            }
+        }
+        int n = 0; unsigned long long b = 0;
+        TexFolderScan(dest, n, b, nullptr);
+        j.installed = n;
+        {
+            std::lock_guard<std::mutex> l(j.m);
+            if (!remove) j.packs.erase(std::remove_if(j.packs.begin(), j.packs.end(), [](const std::shared_ptr<TexPack>& p) { return p->added; }), j.packs.end());
+            j.screen = j.error.empty() ? 2 : 3;
+        }
+        j.running = false;
+    });
+}
+
+// Kind 5's dialog (j.m held): what an HD texture pack is, that it is optional, the pack the game has and the ones dropped.
+inline void SetupTexFill(Launcher::GlassFocus& F, Launcher::SetupView& v, const SetupJob& j)
+{
+    const std::string n = j.name;
+    const int have = j.installed;
+    const std::string off = "  Turn it off at any time in the game's menu: 3DS, HD textures.";
+    if (j.screen == 0)
+    {
+        bool dropped = !j.packs.empty(), ready = false;
+        for (const auto& p : j.packs) ready |= p->pictures > 0;
+        F.dTitle = "HD Texture Pack For " + n;
+        F.dMsg = "An HD texture pack swaps the game's textures for sharper ones made by fans.  It is optional: " + n + " plays as normal without one."
+                 "  To add one, drag the pack's folder or zip file onto this window." + (have > 0 ? off : std::string());
+        v.list.push_back({ have < 0 ? std::string("Looking for an installed pack") : have == 0 ? std::string("No HD texture pack installed") : "Installed: " + std::to_string(have) + " pictures", have < 0 ? 1 : have == 0 ? 0 : 2 });
+        SetupPackRows(v, j);
+        if (ready) { F.dItems.push_back("Add The Pack"); F.dPaths.push_back("#texadd"); }
+        if (have > 0) { F.dItems.push_back("Remove The Installed Pack"); F.dPaths.push_back("#texremove"); }
+        if (dropped) { F.dItems.push_back("Clear The Dropped Packs"); F.dPaths.push_back("#nopacks"); }
+        F.dItems.push_back("Close"); F.dPaths.push_back("#close");
+        return;
+    }
+    if (j.screen == 1)
+    {
+        F.dTitle = j.removing ? "Removing The HD Texture Pack" : "Adding The HD Texture Pack";
+        F.dMsg = "A big pack takes a minute or two.";
+        if (!j.removing)
+        {
+            int all = 0;
+            for (const auto& p : j.packs) if (p->pictures > 0) all += p->pictures;
+            SetupPackRows(v, j);
+            v.progress = all > 0 ? std::min(0.99f, (float)j.packPictures / all) : 0.f;
+            v.under = std::to_string(j.packPictures) + " of " + std::to_string(all) + " pictures";
+        }
+        F.dItems = { "Keep Using FullDex" }; F.dPaths = { "#hide" };
+        return;
+    }
+    if (j.screen == 2)
+    {
+        if (j.removing) { F.dTitle = "HD Texture Pack Removed"; F.dMsg = n + " plays with its own textures again."; }
+        else { F.dTitle = n + " Has Its HD Textures"; F.dMsg = "Added " + std::to_string(j.packPictures) + " pictures. You see them the next time you play " + n + "." + off; }
+        F.dItems = { "Done" }; F.dPaths = { "#close" };
+        return;
+    }
+    F.dTitle = "Couldn't Finish";
+    F.dMsg = j.error;
+    F.dItems = { "Try Again", "Close" };
+    F.dPaths = { "#again", "#close" };
+}
+
 // What the dialog shows now (each frame while it is open): its title, words and rows, and the extras.
 inline void SetupFill(Launcher::GlassFocus& F)
 {
@@ -907,6 +1031,7 @@ inline void SetupFill(Launcher::GlassFocus& F)
     v = Launcher::SetupView();
     F.dItems.clear();
     F.dPaths.clear();
+    if (j.kind == 5) { SetupTexFill(F, v, j); return; }
     const std::string n = j.name;
     const bool sw = SetupForSwitch(j.kind), ios = j.kind == 3, nat = j.kind == 4;
     if (j.screen != 4) v.steps = sw ? std::vector<std::string> { "Pick Where It Goes", "Build", "Done" }
@@ -928,7 +1053,7 @@ inline void SetupFill(Launcher::GlassFocus& F)
                      : "Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes."
                  + std::string(SetupHaveTools(j.appDir) ? "" : "  The first time, FullDex also downloads the Switch tools (about 90 MB).")
                  + (j.cards.empty() ? "  No SD card found yet: put it in and it shows up here." : "")
-                 + "  To add an HD texture pack, drag its folder or zip file onto this window.";
+                 + "  Optional: drag an HD texture pack's folder or zip file onto this window to add it.";
         SetupPackRows(v, j);
         for (const SdCard& c : j.cards)
         {
@@ -948,7 +1073,7 @@ inline void SetupFill(Launcher::GlassFocus& F)
         F.dTitle = sw ? "Building " + n + " For Your Switch" : ios ? "Building " + n + " For Your iPhone" : "Building " + n + " For Your Phone";
         F.dMsg = sw && !j.toFolder ? "Leave the SD card in. You can keep using FullDex: the game's options show how it is going."
                                    : "You can keep using FullDex: the game's options show how it is going.";
-        if (!ios && !nat) F.dMsg += "  To add an HD texture pack, drag its folder or zip file onto this window.";
+        if (!ios && !nat) F.dMsg += "  Optional: drag an HD texture pack's folder or zip file onto this window to add it.";
         auto row = [&](const std::string& t, int s) { v.list.push_back({ t, j.step > s ? 2 : j.step == s ? 1 : 0 }); };
         if (j.needTools) row(sw ? "Getting the Switch tools (once)" : "Getting the tools (once)", 0);
         row(nat ? "Building the game from your ROM" : "Building the game from your dump", 1);
@@ -1039,6 +1164,8 @@ inline bool SetupPick(const std::string& pick)
     SetupJob& j = SJ();
     if (pick.rfind("#card:", 0) == 0) { SetupStart(pick.substr(6), false); return true; }
     if (pick == "#folder") { SetupStart("", true); return true; }
+    if (pick == "#texadd") { SetupTexStart(false); return true; }
+    if (pick == "#texremove") { SetupTexStart(true); return true; }
     if (pick == "#nopacks") { std::lock_guard<std::mutex> l(j.m); if (!j.running) j.packs.clear(); return true; }
     if (pick == "#hide") { std::lock_guard<std::mutex> l(j.m); j.open = false; return false; }
     if (pick == "#stop")
@@ -1061,11 +1188,11 @@ inline bool SetupPick(const std::string& pick)
         int kind;
         {
             std::lock_guard<std::mutex> l(j.m);
-            j.screen = SetupForSwitch(j.kind) ? 0 : 1;
+            j.screen = SetupForSwitch(j.kind) || j.kind == 5 ? 0 : 1;
             j.error.clear();
             kind = j.kind;
         }
-        if (!SetupForSwitch(kind)) SetupStart("", false);
+        if (!SetupForSwitch(kind) && kind != 5) SetupStart("", false);
         return true;
     }
     std::lock_guard<std::mutex> l(j.m);

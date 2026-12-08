@@ -889,3 +889,26 @@ Working out the time left	Calcul du temps restant
 About {#} hours left	Encore environ {} heures
 {#} of {#} files	{} sur {} fichiers
 Elapsed {}	Temps écoulé : {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	Pack de textures HD
+HD Texture Pack For {}	Pack de textures HD pour {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Un pack de textures HD remplace les textures du jeu par des versions plus nettes faites par des fans.
+It is optional: {} plays as normal without one.	Il est facultatif : {} fonctionne normalement sans.
+To add one, drag the pack's folder or zip file onto this window.	Pour en ajouter un, fais glisser le dossier ou le fichier zip du pack sur cette fenêtre.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Tu peux le désactiver à tout moment dans le menu du jeu : 3DS, Textures HD.
+Looking for an installed pack	Recherche d'un pack installé
+No HD texture pack installed	Aucun pack de textures HD installé
+Installed: {#} pictures	Installé : {} images
+Add The Pack	Ajouter le pack
+Remove The Installed Pack	Retirer le pack installé
+Clear The Dropped Packs	Oublier les packs déposés
+Removing The HD Texture Pack	Retrait du pack de textures HD
+Adding The HD Texture Pack	Ajout du pack de textures HD
+A big pack takes a minute or two.	Un gros pack prend une ou deux minutes.
+{#} of {#} pictures	{} images sur {}
+HD Texture Pack Removed	Pack de textures HD retiré
+{} plays with its own textures again.	{} retrouve ses propres textures.
+{} Has Its HD Textures	{} a ses textures HD
+Added {#} pictures. You see them the next time you play {}.	{} images ajoutées. Tu les verras la prochaine fois que tu joueras à {}.
+Couldn't remove the HD texture pack. Is the game still open?	Impossible de retirer le pack de textures HD. Le jeu est-il encore ouvert ?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Facultatif : fais glisser le dossier ou le fichier zip d'un pack de textures HD sur cette fenêtre pour l'ajouter.

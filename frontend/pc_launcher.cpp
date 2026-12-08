@@ -1986,6 +1986,14 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     N3ds::SetupFill(F);
                     return;
                 }
+                // (A 3DS game: HD Texture Pack, the same dialog: a pack for playing it here, kind 5.)
+                if (item == 11 && valid && games[selected].platform == Launcher::N3DS && !games[selected].hack)
+                {
+                    N3ds::SetupOpen(fo.dir, games[selected], 5);
+                    F.dialog = 21; F.drow = 0;
+                    N3ds::SetupFill(F);
+                    return;
+                }
                 // (English Black: Put On My Switch builds the native Switch program from the player's ROM, the same dialog.)
                 if (item == 8 && valid && Launcher::NativeDsBuildable(games[selected]))
                 {
@@ -4449,8 +4457,17 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             {
                 soDone = true;
                 const char* sk = getenv("SSR_SETUP_KIND");
-                for (const Launcher::Game& g : games)
-                    if (g.platform == Launcher::N3DS && !g.hack && N3ds::IdOf(g) == so)
+                for (int gi = 0; gi < (int)games.size(); gi++)
+                    if (const Launcher::Game& g = games[gi]; g.platform == Launcher::N3DS && !g.hack && N3ds::IdOf(g) == so && sk && !strcmp(sk, "menu"))
+                    {
+                        // (SSR_SETUP_KIND=menu: the game's options, as Game Options opens them, for a picture of its rows)
+                        selected = gi; Launcher::Focus().banner = 2; Launcher::Focus().popup = 0;
+                        Launcher::Popup3ds() = true; Launcher::PopupNativeDs() = false;
+                        keysAge = 0;
+                        fprintf(stderr, "[launcher] test: the game options for %s\n", so);
+                        break;
+                    }
+                    else if (g.platform == Launcher::N3DS && !g.hack && N3ds::IdOf(g) == so)
                     {
                         N3ds::SetupOpenAndGo(fo.dir, g, sk ? atoi(sk) : 1);
                         Launcher::Focus().dialog = 21; Launcher::Focus().drow = 0; N3ds::SetupFill(Launcher::Focus());
@@ -4482,13 +4499,13 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         if (const char* st = getenv("SSR_SETUP_TEST"))
         {
             static bool stDone = false;
-            if (!stDone && Launcher::Focus().dialog == 21 && keysAge >= 3) { stDone = true; if (!strcmp(st, "folder")) { N3ds::SetupPick("#folder"); Launcher::Focus().drow = 0; } else if (!strcmp(st, "card")) { const auto paths = Launcher::Focus().dPaths; for (const std::string& dp : paths) if (dp.rfind("#card:", 0) == 0) { N3ds::SetupPick(dp); Launcher::Focus().drow = 0; break; } } }
+            if (!stDone && Launcher::Focus().dialog == 21 && keysAge >= 3) { stDone = true; if (!strcmp(st, "folder")) { N3ds::SetupPick("#folder"); Launcher::Focus().drow = 0; } else if (!strcmp(st, "texadd") || !strcmp(st, "texremove")) { N3ds::SetupPick(std::string("#") + st); Launcher::Focus().drow = 0; } else if (!strcmp(st, "card")) { const auto paths = Launcher::Focus().dPaths; for (const std::string& dp : paths) if (dp.rfind("#card:", 0) == 0) { N3ds::SetupPick(dp); Launcher::Focus().drow = 0; break; } } }
         }
         if (const char* sp = getenv("SSR_SETUP_SHOTS"))
         {
             static auto lastShot = std::chrono::steady_clock::now() - std::chrono::seconds(60);
             static int shotN = 0;
-            if (Launcher::Focus().dialog == 21 && keysAge >= 3 && std::chrono::steady_clock::now() - lastShot >= std::chrono::seconds(20))
+            if ((Launcher::Focus().dialog == 21 || Launcher::Focus().popup >= 0) && keysAge >= 3 && std::chrono::steady_clock::now() - lastShot >= std::chrono::seconds(20))
             {
                 lastShot = std::chrono::steady_clock::now();
                 const std::string file = std::string(sp) + "-" + std::to_string(shotN++) + ".bmp";
