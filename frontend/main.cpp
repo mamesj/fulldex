@@ -14830,7 +14830,12 @@ int main(int argc, char** argv)
                     return;
                 }
             }
-            else
+            // (Not in Platinum while its battle goes on under the Bag or the party ("battle-submenu"),
+            // nor on the blank frames of the fades to and from them ("one-screen"): coming back, the
+            // foe stood in the middle of the screen for 300 frames and then glided out to its place
+            // again, as if the battle had just opened. The overworld after a battle resets it.)
+            else if (!(pt.on && scene.name && (!strcmp(scene.name, "battle-submenu") || !strcmp(scene.name, "one-screen") ||
+                                                (funcWatchOn && funcWatch.Ran(pt.battle, 2)))))
                 battleWide.Reset();
             // (Not while the screen shows no 3D at all: its display off, or the 3D layer not
             // shown. Black 2 has that for a frame between CONTINUE and the season's screen, with
