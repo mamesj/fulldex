@@ -69,6 +69,7 @@ public class GameActivity extends SDLActivity {
     private SecondScreen secondScreen;
     // True from chooseFolder() until the picker (and the access question before it) is done.
     private static volatile boolean picking;
+    private static volatile boolean importing; // (a chosen folder's ROMs being copied in)
     // FOLDERS (Settings): the kind a folder is being chosen for ("saves", "states", "cheats",
     // "settings"), null when the picker is for the ROM folder.
     private static volatile String pickPurpose;
@@ -346,9 +347,12 @@ public class GameActivity extends SDLActivity {
     // used, "-" none chosen) once picking() is false.
     public static void chooseFolderFor(String purpose) {
         if (self == null) return;
-        // (Still "picking" from a choice that never came back: the All files access page did not open,
-        // or was left without an answer. Back in the app, the next choice carries on to the picker.)
-        if (picking) { if (self.resumed && self.waitingForAccess) self.runOnUiThread(() -> self.nextStep()); return; }
+        // (Still "picking" while the app itself is in front: that choice never came back (the All files
+        // access page did not open, was left by Home, or the app was started again meanwhile). Nothing
+        // is in front of the app to answer it, so this choice starts again; only a folder still being
+        // imported waits.)
+        if (picking && (!self.resumed || importing)) return;
+        self.waitingForAccess = false;
         pickPurpose = purpose;
         picking = true;
         self.runOnUiThread(() -> self.nextStep());
@@ -362,9 +366,12 @@ public class GameActivity extends SDLActivity {
 
     public static void chooseFolder() {
         if (self == null) return;
-        // (Still "picking" from a choice that never came back: the All files access page did not open,
-        // or was left without an answer. Back in the app, the next choice carries on to the picker.)
-        if (picking) { if (self.resumed && self.waitingForAccess) self.runOnUiThread(() -> self.nextStep()); return; }
+        // (Still "picking" while the app itself is in front: that choice never came back (the All files
+        // access page did not open, was left by Home, or the app was started again meanwhile). Nothing
+        // is in front of the app to answer it, so this choice starts again; only a folder still being
+        // imported waits.)
+        if (picking && (!self.resumed || importing)) return;
+        self.waitingForAccess = false;
         picking = true;
         self.runOnUiThread(() -> self.nextStep());
     }
@@ -518,6 +525,7 @@ public class GameActivity extends SDLActivity {
     }
 
     private void importTree(final Uri tree) {
+        importing = true;
         romMessage("Importing ROM copies into FullDex. Existing saves stay in place.");
         new Thread(() -> {
             try {
@@ -549,7 +557,7 @@ public class GameActivity extends SDLActivity {
                     romMessage("Imported " + result.count + " ROMs. Source files and saves were not changed.");
                 }
             } catch (Exception error) { romMessage("ROM folder import failed: " + error.getMessage()); }
-            finally { picking = false; }
+            finally { importing = false; picking = false; }
         }, "FullDex-import-folder").start();
     }
 
