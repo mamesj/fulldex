@@ -1,30 +1,45 @@
 #!/usr/bin/env python3
-"""The Mac kit for a decompiled DS game on libntr (Platinum, HeartGold / SoulSilver), made on a Mac (GitHub's): libntr
-and its libraries compiled for macOS as FullDex's Linux build compiles them (make_mac_ntr_src.py's ntr.json), SDL2
-and enet built static. No game code: the player's Mac compiles the game itself and links it with this.
+"""The Mac kit, or the iPhone's, for a decompiled DS game on libntr (Platinum, HeartGold / SoulSilver), made on a Mac
+(GitHub's): libntr and its libraries compiled as FullDex's Linux build compiles them (make_mac_ntr_src.py's ntr.json),
+with enet, and for the Mac SDL2, built static. No game code: the player's Mac (or, for the iPhone, their PC) compiles
+the game itself and links it with this.
 
     mac_ntr_kit.py NTR_DIR ARCH OUT_DIR [--jobs N]
 
-NTR_DIR: make_mac_ntr_src.py's folder (S/, B/, ntr.json). ARCH: arm64 or x86_64. OUT_DIR: the kit (lib/, obj/, inc/,
-order.txt), as the Linux kit's plat/ folder, with SDL2 and enet in lib/.
+NTR_DIR: make_mac_ntr_src.py's folder (S/, B/, ntr.json). ARCH: arm64 or x86_64 (a Mac), or ios (iPhones and iPads,
+arm64: libntr on OpenGL ES 3.0, ntr_gles.py, with the on-screen buttons and ntr_main, ntr_ios.py; SDL2's headers
+only, as the game uses FullDex for iPhone's own SDL2). OUT_DIR: the kit (lib/, obj/, inc/, order.txt), as the Linux
+kit's plat/ folder, with SDL2 (a Mac's) and enet in lib/; for ios also lib/undefined.txt, what the archives take
+from iOS (names only).
 """
 import argparse, concurrent.futures, json, os, shutil, subprocess, sys, tarfile, urllib.request
 
 SDL2_URL = "https://github.com/libsdl-org/SDL/releases/download/release-2.30.11/SDL2-2.30.11.tar.gz"
+SDL2_IOS_URL = "https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz"  # (FullDex for iPhone's)
 ENET_URL = "https://github.com/lsalzman/enet/archive/refs/tags/v1.3.18.tar.gz"
-MIN = "11.0"
+IOS = None
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 ap = argparse.ArgumentParser()
 ap.add_argument("ntr"); ap.add_argument("arch"); ap.add_argument("out")
 ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
 a = ap.parse_args()
+IOS = a.arch == "ios"
+MIN = "14.0" if IOS else "11.0"
+if IOS:
+    sdk = subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], universal_newlines=True).strip()
+    TGT = ["-arch", "arm64", "-isysroot", sdk, "-miphoneos-version-min=" + MIN]
+    CLANG = ["xcrun", "--sdk", "iphoneos", "clang"]; CLANGXX = ["xcrun", "--sdk", "iphoneos", "clang++"]
+else:
+    TGT = ["-arch", a.arch, "-mmacosx-version-min=" + MIN]
+    CLANG = ["clang"]; CLANGXX = ["clang++"]
 ntr, out = os.path.abspath(a.ntr), os.path.abspath(a.out)
 work = out + "-work"
 os.makedirs(work, exist_ok=True)
 shutil.rmtree(out, ignore_errors=True)
 for d in ("lib", "obj", "inc"):
     os.makedirs(os.path.join(out, d))
-cc = ["clang", "-arch", a.arch, "-mmacosx-version-min=" + MIN]
+cc = CLANG + TGT
 
 def run(cmd, cwd=None):
     r = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
@@ -42,10 +57,13 @@ def fetch(url, name):
             t.extractall(work)
     return d
 
-# SDL2, static
-sdl_src = fetch(SDL2_URL, "SDL2-2.30.11.tar.gz")
+# SDL2, static (an iPhone's: FullDex for iPhone's own, only its headers here)
+if IOS:
+    sdl_src = fetch(SDL2_IOS_URL, "SDL2-2.32.10.tar.gz")
+else:
+    sdl_src = fetch(SDL2_URL, "SDL2-2.30.11.tar.gz")
 sdl = os.path.join(work, "sdl2-" + a.arch)
-if not os.path.exists(os.path.join(sdl, "lib", "libSDL2.a")):
+if not IOS and not os.path.exists(os.path.join(sdl, "lib", "libSDL2.a")):
     b = os.path.join(work, "sdl2-build-" + a.arch)
     run(["cmake", "-S", sdl_src, "-B", b, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_OSX_ARCHITECTURES=" + a.arch,
          "-DCMAKE_OSX_DEPLOYMENT_TARGET=" + MIN, "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TEST=OFF",
@@ -66,8 +84,15 @@ for f in ("callbacks", "compress", "host", "list", "packet", "peer", "protocol",
     eo.append(o)
 run(["ar", "rcs", os.path.join(out, "lib", "libenet.a")] + eo)
 shutil.copytree(os.path.join(enet_src, "include", "enet"), os.path.join(out, "inc", "deps", "enet"))
-shutil.copytree(os.path.join(sdl, "include", "SDL2"), os.path.join(out, "inc", "deps", "SDL2"))
-shutil.copyfile(os.path.join(sdl, "lib", "libSDL2.a"), os.path.join(out, "lib", "libSDL2.a"))
+if IOS:
+    shutil.copytree(os.path.join(sdl_src, "include"), os.path.join(out, "inc", "deps", "SDL2"))
+else:
+    shutil.copytree(os.path.join(sdl, "include", "SDL2"), os.path.join(out, "inc", "deps", "SDL2"))
+    shutil.copyfile(os.path.join(sdl, "lib", "libSDL2.a"), os.path.join(out, "lib", "libSDL2.a"))
+if IOS:
+    # libntr on OpenGL ES 3.0, its on-screen buttons and ntr_main (only where SIM_GLES, FD_TOUCHPAD, SDK_BUILD_IOS)
+    for p in ("ntr_gles.py", "ntr_ios.py"):
+        run([sys.executable, os.path.join(HERE, p), os.path.join(ntr, "S", "subprojects", "libntr")])
 
 # libntr and its libraries
 spec = json.load(open(os.path.join(ntr, "ntr.json")))
@@ -77,7 +102,8 @@ def t(x):
     for k in sorted(T, key=len, reverse=True):
         x = x.replace(k, T[k])
     return x
-arch_defs = ["-DSDK_AARCH64"] if a.arch == "arm64" else ["-DSDK_X86", "-DSDK_CODE_X86"]
+arch_defs = (["-DSDK_AARCH64", "-DSDK_BUILD_IOS", "-DSIM_GLES", "-DFD_TOUCHPAD"] if IOS
+             else ["-DSDK_AARCH64"] if a.arch == "arm64" else ["-DSDK_X86", "-DSDK_CODE_X86"])
 def flags(u):
     f = [x for x in u["flags"] if x not in ("cc", "c++", "-DSDK_X86", "-DSDK_CODE_X86", "-fno-sanitize=undefined")]
     return [t(x) for x in f] + arch_defs + ["-DSDK_BUILD_MACOS", "-Wno-everything"]
@@ -89,8 +115,9 @@ def one(u):
     if os.path.exists(o):
         return u, 0, "", o
     # (C++: libc++'s newest parts without their macOS 13.3 availability marks; the debug window that uses them is off)
-    c = ["clang++", "-std=c++17", "-D_LIBCPP_DISABLE_AVAILABILITY"] if u["lang"] == "c++" else ["clang"]
-    r = subprocess.run(c + ["-arch", a.arch, "-mmacosx-version-min=" + MIN] + flags(u) + ["-c", t("@S/" + u["src"]), "-o", o],
+    # (an iPhone's: iOS 14's libc++, its availability marks kept)
+    c = (CLANGXX + ["-std=c++17"] + ([] if IOS else ["-D_LIBCPP_DISABLE_AVAILABILITY"])) if u["lang"] == "c++" else CLANG
+    r = subprocess.run(c + TGT + flags(u) + ["-c", t("@S/" + u["src"]), "-o", o],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
     return u, r.returncode, r.stdout, o
 bad, by = [], {}
@@ -111,6 +138,15 @@ for name in spec["order"]:
     run(["ar", "rcs", os.path.join(out, "lib", name)] + sorted(by.get(name, [])))
     order.append(name)
 open(os.path.join(out, "lib", "order.txt"), "w").write("\n".join(order) + "\n")
+if IOS:
+    # what the archives take from outside them (iOS, its libc++, FullDex's SDL2): names, for the PC's link stubs
+    libs = [os.path.join(out, "lib", n) for n in order if not n.startswith("GAME:")] + [os.path.join(out, "lib", "libenet.a")]
+    und, dfn = set(), set()
+    for l in run(["xcrun", "nm", "-g"] + libs).split("\n"):
+        f = l.split()
+        if len(f) == 2 and f[0] == "U": und.add(f[1])
+        elif len(f) == 3 and f[1] in "TDBSC": dfn.add(f[2])
+    open(os.path.join(out, "lib", "undefined.txt"), "w").write("\n".join(sorted(und - dfn)) + "\n")
 for u in spec["extra"]:
     if "crt0" in u["src"]:
         shutil.copyfile(os.path.join(objd, u["obj"]), os.path.join(out, "obj", "ntr_crt0.o"))

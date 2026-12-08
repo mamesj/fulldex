@@ -508,6 +508,11 @@ elseif(APPLE)
             add_subdirectory("${SSR_IOS_DS_KIT}" "${CMAKE_BINARY_DIR}/ios-native-ds")
             target_compile_definitions(ssrecomp PRIVATE SSR_IOS_NATIVE_DS=1)
             target_link_libraries(ssrecomp PRIVATE eidos_ios)
+            # (Platinum, HeartGold and SoulSilver's frameworks use this program's SDL2: all of it linked in and seen by them)
+            if(TARGET SDL2-static)
+                target_link_libraries(ssrecomp PRIVATE "-Wl,-force_load,$<TARGET_FILE:SDL2-static>"
+                    "-Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/tools/ios/ntr_exports.txt")
+            endif()
         endif()
     else()
         # The DS games played natively on a Mac (frontend/native_ios.h): the same kit (SSR_MAC_DS_KIT, the

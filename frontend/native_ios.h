@@ -4,6 +4,8 @@
 // signs with the rest. The host that plays it (eidos's, for Black and White: SSR_IOS_DS_KIT) is part of this
 // program, and an app can start no other: the game plays here, in a window of its own, and the list comes
 // back when it ends. A ROM the framework was not made from plays in the emulator, as before.
+// Platinum, HeartGold and SoulSilver (an iPhone's): the framework is the whole game, libntr with it (built on the
+// player's PC with the iPhone kit); this program calls its ntr_main, and quitting it from its pause menu ends the app.
 // FullDex for Mac (SSR_MAC_NATIVE_DS) the same way: the game's code is a bundle the Mac built from the player's
 // ROM (Put On This Mac), ds/native/<name>/<name>.bundle with <name>.roms.txt beside it, played in a window.
 #pragma once
@@ -15,6 +17,11 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+#ifdef SSR_IOS_NATIVE_DS
+#include <cstdlib>
+#include <dlfcn.h>
+#include <unistd.h>
+#endif
 
 #include "launcher.h"
 
@@ -29,6 +36,13 @@ inline std::string Folder(const std::string& code)
     const std::string c = code.substr(0, 3);
     return c == "IPK" ? "fulldex-native-heartgold" : c == "IPG" ? "fulldex-native-soulsilver" : c == "CPU" ? "fulldex-native-platinum"
          : c == "IRA" ? "fulldex-native-white" : "fulldex-native-black";
+}
+
+// Platinum, HeartGold, SoulSilver: libntr's games, played through ntr_main (an iPhone's)
+inline bool Ntr(const std::string& code)
+{
+    const std::string c = code.substr(0, 3);
+    return c == "CPU" || c == "IPK" || c == "IPG";
 }
 
 // The ROM's code, as the PC's NativePcFingerprint and the Switch's NativeDsFingerprint: FNV-1a over ARM9, ARM7,
@@ -74,8 +88,14 @@ inline uint64_t Fingerprint(const std::string& rom)
 // <program>.roms.txt). "" otherwise.
 inline std::string Lib(const std::string& appDir, const Launcher::Game& g)
 {
-    // (Black and White for now: eidos's host is the one in this program)
-    if (g.platform != Launcher::DS || g.code.size() != 4 || (g.code.compare(0, 3, "IRB") && g.code.compare(0, 3, "IRA"))) return "";
+    // (Black and White: eidos's host is the one in this program; an iPhone's Platinum, HeartGold and SoulSilver too:
+    // their frameworks hold all of the game. A Mac's run as programs of their own, native_pc_mac.h)
+    if (g.platform != Launcher::DS || g.code.size() != 4) return "";
+#ifdef SSR_IOS_NATIVE_DS
+    if (g.code.compare(0, 3, "IRB") && g.code.compare(0, 3, "IRA") && !Ntr(g.code)) return "";
+#else
+    if (g.code.compare(0, 3, "IRB") && g.code.compare(0, 3, "IRA")) return "";
+#endif
 #ifdef SSR_MAC_NATIVE_DS
     const std::string name = Folder(g.code), dir = appDir + "/ds/native/" + name;
     const std::string lib = dir + "/" + name + ".bundle", roms = dir + "/" + name + ".roms.txt";
@@ -103,6 +123,40 @@ inline std::string Lib(const std::string& appDir, const Launcher::Game& g)
     return "";
 }
 
+#ifdef SSR_IOS_NATIVE_DS
+// An iPhone's Platinum, HeartGold or SoulSilver: the framework loaded into this program and its ntr_main called, in
+// the game's folder (dir: the files beside the framework copied in, its log native.log) with FullDex's ROM, save and
+// language, as the PC's FullDex starts the game's program. The game makes its own full-screen window; quitting it
+// from its pause menu ends the app (as the Switch's ends the program). false when the framework can't be loaded.
+inline bool PlayNtr(const std::string& dir, const std::string& lib, const Launcher::Game& g, const std::string& save, const char* lang)
+{
+    std::error_code ec;
+    const std::filesystem::path fw = std::filesystem::path(lib).parent_path();
+    for (const char* f : { "header.bin", "language.csv" })   // (the game's own: new with each framework)
+        if (std::filesystem::exists(fw / f, ec))
+            std::filesystem::copy_file(fw / f, std::filesystem::path(dir) / f, std::filesystem::copy_options::overwrite_existing, ec);
+    if (!std::filesystem::exists(std::filesystem::path(dir) / "firmware.bin", ec) && std::filesystem::exists(fw / "firmware.bin", ec))
+        std::filesystem::copy_file(fw / "firmware.bin", std::filesystem::path(dir) / "firmware.bin", ec);   // (then the game's, kept)
+    void* h = dlopen(lib.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!h) { fprintf(stderr, "[native] %s: could not load %s: %s\n", g.name.c_str(), lib.c_str(), dlerror()); return false; }
+    auto ntrMain = (int (*)(int, char**))dlsym(h, "ntr_main");
+    if (!ntrMain) { fprintf(stderr, "[native] %s: no ntr_main in %s\n", g.name.c_str(), lib.c_str()); dlclose(h); return false; }
+    setenv("FULLDEX_ROM", g.rom.c_str(), 1);
+    setenv("FULLDEX_SAVE", save.c_str(), 1);
+    setenv("FULLDEX_LANG", lang, 1);
+    setenv("FULLDEX_TITLE", g.name.c_str(), 1);
+    if (chdir(dir.c_str()) != 0) { fprintf(stderr, "[native] %s: no folder %s\n", g.name.c_str(), dir.c_str()); return false; }
+    fprintf(stderr, "[native] %s: playing with %s\n", g.name.c_str(), lib.c_str());
+    fflush(stderr);
+    freopen((dir + "/native.log").c_str(), "w", stderr);
+    static char a0[] = "fulldex-native";
+    char* argv[] = { a0, nullptr };
+    const int code = ntrMain(1, argv);   // (only when the game returns: its pause menu's Quit ends the app)
+    fprintf(stderr, "[native] %s ended (%d)\n", g.name.c_str(), code);
+    exit(code);
+}
+#endif
+
 // Plays it in a full-screen window of its own (the list's is closed by then), its folder ds/native/<name> in
 // FullDex's (the game data, its profile, native.log), with FullDex's ROM, save and language. false when the
 // window can't be made (the emulator plays it then).
@@ -111,6 +165,9 @@ inline bool Play(const std::string& appDir, const std::string& lib, const Launch
     const std::string dir = appDir + "/ds/native/" + Folder(g.code);
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
+#ifdef SSR_IOS_NATIVE_DS
+    if (Ntr(g.code)) return PlayNtr(dir, lib, g, save, lang);
+#endif
 #ifdef SSR_MAC_NATIVE_DS
     // (a Mac: a window as the emulator's, which the green button makes full screen; OpenGL 3.3 core, as the game asks)
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
