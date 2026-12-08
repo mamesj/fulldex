@@ -133,5 +133,20 @@ a = "  glEnable(GL_DEBUG_OUTPUT);\n  glDebugMessageCallback(MessageCallback, 0);
 if t.count(a) != 1: sys.exit("sim_main.cpp: no debug messages")
 t = t.replace(a, "  if (glDebugMessageCallback) {\n    glEnable(GL_DEBUG_OUTPUT);\n    glDebugMessageCallback(MessageCallback, 0);\n  }\n")
 open(p, "w").write(t)
+# a Mac: libntrdwc's own wctype_t is not the system's; libntrwifi's sockets made non-blocking as Linux's SOCK_NONBLOCK does
+p = os.path.join(out, "S", "subprojects", "libntrdwc", "include", "decomp", "decomp_defs.h")
+if os.path.exists(p):
+    t = open(p).read()
+    if "typedef ushort wctype_t;" in t and "dwc_wctype_t" not in t:
+        t = t.replace("typedef ushort wctype_t;", "#ifdef __APPLE__\n#define wctype_t dwc_wctype_t\n#endif\ntypedef ushort wctype_t;")
+        open(p, "w").write(t)
+p = os.path.join(out, "S", "subprojects", "libntrwifi", "libraries", "cps", "src", "network.c")
+if os.path.exists(p):
+    t = open(p).read()
+    if "SOCK_NONBLOCK" in t and "fd_socket_nb" not in t:
+        t = ("#if defined(__APPLE__)\n#include <sys/socket.h>\n#include <fcntl.h>\n"
+             "static int fd_socket_nb(int d, int t, int p) { int s = socket(d, t, p); if (s >= 0) fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) | O_NONBLOCK); return s; }\n"
+             "#define SOCK_NONBLOCK 0x40000000\n#define socket(d, t, p) ((t) & SOCK_NONBLOCK ? fd_socket_nb(d, (t) & ~SOCK_NONBLOCK, p) : socket(d, t, p))\n#endif\n") + t
+        open(p, "w").write(t)
 json.dump({"order": order, "units": units, "extra": extra}, open(os.path.join(out, "ntr.json"), "w"), indent=0)
 print("%s: %d files in %d archives, %d objects of its own" % (name, len(units), len([o for o in order if not o.startswith("GAME:")]), len(extra)))

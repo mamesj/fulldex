@@ -88,7 +88,8 @@ def one(u):
     o = os.path.join(objd, u["obj"].replace("/", "_"))
     if os.path.exists(o):
         return u, 0, "", o
-    c = ["clang++", "-std=c++17"] if u["lang"] == "c++" else ["clang"]
+    # (C++: libc++'s newest parts without their macOS 13.3 availability marks; the debug window that uses them is off)
+    c = ["clang++", "-std=c++17", "-D_LIBCPP_DISABLE_AVAILABILITY"] if u["lang"] == "c++" else ["clang"]
     r = subprocess.run(c + ["-arch", a.arch, "-mmacosx-version-min=" + MIN] + flags(u) + ["-c", t("@S/" + u["src"]), "-o", o],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
     return u, r.returncode, r.stdout, o
