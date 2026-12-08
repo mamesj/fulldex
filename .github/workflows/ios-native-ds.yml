@@ -14,7 +14,9 @@ permissions:
 
 jobs:
   link-test:
-    runs-on: xcode-27   # (the Apple-silicon label this repo gets runners for; macos-15 waits and is cancelled)
+    # (an Intel Mac and the x86_64 simulator: Apple-silicon runners are scarce, and a job that waits
+    # 15 minutes for one is cancelled; the device versions are still linked for arm64)
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +25,7 @@ jobs:
           brew install llvm lld >/dev/null
           echo "LLVM_BIN=$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin" >> "$GITHUB_ENV"
       - name: Build and run in the simulator
-        run: bash tools/ios/native_ds/link_test/run_sim.sh "$LLVM_BIN"
+        run: bash tools/ios/native_ds/link_test/run_sim.sh "$LLVM_BIN" x86_64
       - uses: actions/upload-artifact@v4
         if: always()
         with:

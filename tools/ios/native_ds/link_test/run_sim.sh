@@ -2,9 +2,9 @@
 # Native DS on iOS, linking test (GitHub's Mac): builds the stand-in FullDex (host.c) with Xcode, the test game
 # libraries with plain LLVM and no Apple SDK as a player's PC would (build_game.sh), puts them in the app's
 # Frameworks, and runs it in the simulator. Also links the device versions (not run). Exit 0 when both load.
-# usage: run_sim.sh <llvm bin dir>
+# usage: run_sim.sh <llvm bin dir(s)> [arm64|x86_64]   (the simulator's; the device versions are arm64)
 set -euo pipefail
-LLVM="$1"; CLANG="${LLVM%%:*}/clang"; D="$(cd "$(dirname "$0")" && pwd)"; W="$PWD/ndslink"; APP="$W/NdsLinkTest.app"
+LLVM="$1"; ARCH="${2:-arm64}"; CLANG="${LLVM%%:*}/clang"; D="$(cd "$(dirname "$0")" && pwd)"; W="$PWD/ndslink"; APP="$W/NdsLinkTest.app"
 rm -rf "$W"; mkdir -p "$APP/Frameworks" "$W/device"
 export PATH="$LLVM:$PATH"
 plist() { # name id type platform
@@ -22,11 +22,11 @@ P
 }
 echo "== toolchains"; xcodebuild -version | sed -n 1p; "$CLANG" --version | sed -n 1p
 echo "== host (Xcode)"
-xcrun --sdk iphonesimulator clang -target arm64-apple-ios15.0-simulator -O2 "$D/host.c" -o "$APP/ndslinktest"
+xcrun --sdk iphonesimulator clang -target $ARCH-apple-ios15.0-simulator -O2 "$D/host.c" -o "$APP/ndslinktest"
 strip -x "$APP/ndslinktest"
 plist ndslinktest io.github.mamesj.ndslinktest APPL iPhoneSimulator > "$APP/Info.plist"
 echo "== games (LLVM, no SDK)"
-bash "$D/build_game.sh" "$CLANG" "$APP/ndslinktest" arm64-apple-ios14.0-simulator "$W/sim"
+bash "$D/build_game.sh" "$CLANG" "$APP/ndslinktest" $ARCH-apple-ios14.0-simulator "$W/sim"
 for n in game_bundle game_lookup; do
   cp -R "$W/sim/$n.framework" "$APP/Frameworks/"
   plist $n io.github.mamesj.ndslinktest.$n FMWK iPhoneSimulator > "$APP/Frameworks/$n.framework/Info.plist"
