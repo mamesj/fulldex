@@ -1020,8 +1020,19 @@ inline bool NativePcPlay(const std::string& exe, const Launcher::Game& g, const 
     std::wstring cmd = L"\"" + wexe + L"\"";
     STARTUPINFOW si {};
     si.cb = sizeof si;
+    // (NATIVE_LOG: what the program prints, in native.log beside it)
+    SECURITY_ATTRIBUTES sa { sizeof sa, nullptr, TRUE };
+    HANDLE logFile = CreateFileW((dir + L"\\native.log").c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (logFile != INVALID_HANDLE_VALUE)
+    {
+        si.dwFlags |= STARTF_USESTDHANDLES;
+        si.hStdInput = nullptr;
+        si.hStdOutput = logFile;
+        si.hStdError = logFile;
+    }
     PROCESS_INFORMATION pi {};
-    const BOOL ok = CreateProcessW(wexe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si, &pi);
+    const BOOL ok = CreateProcessW(wexe.c_str(), cmd.data(), nullptr, nullptr, logFile != INVALID_HANDLE_VALUE, 0, nullptr, dir.c_str(), &si, &pi);
+    if (logFile != INVALID_HANDLE_VALUE) CloseHandle(logFile);
     for (const wchar_t* v : { L"FULLDEX_ROM", L"FULLDEX_SAVE", L"FULLDEX_LANG", L"FULLDEX_TITLE" }) SetEnvironmentVariableW(v, nullptr);
     if (!ok) { fprintf(stderr, "[native] %s: could not start %s (%lu)\n", g.name.c_str(), exe.c_str(), GetLastError()); return false; }
     fprintf(stderr, "[native] %s: playing with %s\n", g.name.c_str(), exe.c_str());
