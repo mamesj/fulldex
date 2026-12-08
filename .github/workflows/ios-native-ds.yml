@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   link-test:
-    runs-on: macos-15
+    runs-on: xcode-27   # (the Apple-silicon label this repo gets runners for; macos-15 waits and is cancelled)
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
