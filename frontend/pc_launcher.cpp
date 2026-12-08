@@ -1958,7 +1958,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     F.popup = 0;
 #ifdef _WIN32
                     Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && !games[selected].hack; // (its rows before it is drawn)
-                    Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]);
+                    Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]); Launcher::PopupNativeIos() = Launcher::NativeDsIosBuildable(games[selected]);
 #endif
                     follow = true;
                 }
@@ -2007,6 +2007,14 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 if (item == 9 && valid && Launcher::NativeDsBuildable(games[selected]))
                 {
                     N3ds::SetupOpenAndGo(fo.dir, games[selected], 6);
+                    F.dialog = 21; F.drow = 0;
+                    N3ds::SetupFill(F);
+                    return;
+                }
+                // (Black and White: Put On My iPhone builds the game's code for FullDex for iPhone, the same dialog, kind 7)
+                if (item == 10 && valid && Launcher::NativeDsIosBuildable(games[selected]))
+                {
+                    N3ds::SetupOpenAndGo(fo.dir, games[selected], 7);
                     F.dialog = 21; F.drow = 0;
                     N3ds::SetupFill(F);
                     return;
@@ -2087,7 +2095,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 F.popup = 0; // (A on a game: its menu, Play first)
 #ifdef _WIN32
                 Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && !games[selected].hack; // (its rows before it is drawn)
-                    Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]);
+                    Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]); Launcher::PopupNativeIos() = Launcher::NativeDsIosBuildable(games[selected]);
 #endif
                 note.clear();
                 return;
@@ -3888,7 +3896,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             if (selected < (int)games.size()) // (its rows first, as Game Options sets them: ITEM_ROWS)
             {
                 Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && !games[selected].hack;
-                Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]);
+                Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]); Launcher::PopupNativeIos() = Launcher::NativeDsIosBuildable(games[selected]);
             }
 #endif
             Launcher::Focus().popup = atoi(testItem); testItem = nullptr; choose();
@@ -4484,7 +4492,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     {
                         // (SSR_SETUP_KIND=menu: the game's options, as Game Options opens them, for a picture of its rows)
                         selected = gi; Launcher::Focus().banner = 2; Launcher::Focus().popup = 0;
-                        Launcher::Popup3ds() = true; Launcher::PopupNativeDs() = false;
+                        Launcher::Popup3ds() = true; Launcher::PopupNativeDs() = false; Launcher::PopupNativeIos() = false;
                         keysAge = 0;
                         fprintf(stderr, "[launcher] test: the game options for %s\n", so);
                         break;

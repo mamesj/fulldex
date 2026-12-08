@@ -156,6 +156,11 @@ if [ -n "$KIT3DS" ]; then
     say "3DS games too: $(tr '\n' ' ' < "$KIT3DS/VERSIONS.txt")"
 fi
 [ -n "$KITDS" ] && say "Native DS host too: $(head -2 "$KITDS/VERSIONS.txt" | tail -1)"
+# (the native DS host is in the program: the PC's Put On My iPhone looks for ds/VERSIONS.txt)
+if [ -n "$KITDS" ]; then
+    mkdir -p "$APP/ds"
+    cp "$KITDS/VERSIONS.txt" "$APP/ds/VERSIONS.txt"
+fi
 cp LICENSE-Noto.txt "$APP/LICENSE-Noto.txt"
 cp frontend/fonts/FONT-LICENSES.txt "$APP/FONT-LICENSES.txt"
 GBA_DOCS=""
@@ -241,7 +246,7 @@ rm -rf "$DIST/Payload"
 SSR_SRC="$HERE" python3 - "$IPA" <<'PY'
 import re, sys, zipfile
 regional_codes = '|'.join(p['code'] for p in __import__('json').loads(__import__('pathlib').Path(__import__('os').environ['SSR_SRC'], 'tools/regions/profiles.json').read_text())['profiles'] if p['kind']=='functions')
-ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|Frameworks/|Frameworks/MoltenVK\.framework/.*|3ds/|3ds/VERSIONS\.txt|3ds/titles/.*|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
+ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|Frameworks/|Frameworks/MoltenVK\.framework/.*|3ds/|3ds/VERSIONS\.txt|3ds/titles/.*|ds/|ds/VERSIONS\.txt|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
 names = zipfile.ZipFile(sys.argv[1]).namelist()
 bad = [n for n in names if not ok.match(n)]
 # (the 3DS titles' settings and MoltenVK only: never a dump, a save or game code)

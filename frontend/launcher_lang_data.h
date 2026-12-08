@@ -711,6 +711,8 @@ Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Öffne dann Fu
 Put On This PC	Auf diesen PC
 Building {} For This PC	{} wird für diesen PC erstellt
 Making the PC program	Das PC-Programm wird erstellt
+This FullDex for iPhone can't play DS games natively yet. Download the newer one to this PC's Downloads folder and try again.	Dieses FullDex für iPhone kann DS-Spiele noch nicht nativ spielen. Lade die neuere Version in den Downloads-Ordner dieses PCs und versuch es erneut.
+Making the iPhone program	Das iPhone-Programm wird erstellt
 {} Is Ready On This PC	{} ist bereit auf diesem PC
 Play {} as usual: it now runs as a native PC game.	Spiel {} wie gewohnt: es läuft jetzt als natives PC-Spiel.
 {} IS READY ON THIS PC	{} IST BEREIT AUF DIESEM PC
@@ -1635,6 +1637,8 @@ Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Después abre 
 Put On This PC	Poner en este PC
 Building {} For This PC	Creando {} para este PC
 Making the PC program	Creando el programa de PC
+This FullDex for iPhone can't play DS games natively yet. Download the newer one to this PC's Downloads folder and try again.	Este FullDex para iPhone aún no puede ejecutar juegos de DS de forma nativa. Descarga el más reciente en la carpeta Descargas de este PC y vuelve a intentarlo.
+Making the iPhone program	Creando el programa de iPhone
 {} Is Ready On This PC	{} está listo en este PC
 Play {} as usual: it now runs as a native PC game.	Juega a {} como siempre: ahora funciona como un juego nativo de PC.
 {} IS READY ON THIS PC	{} ESTÁ LISTO EN ESTE PC
@@ -2559,6 +2563,8 @@ Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Ensuite, ouvre
 Put On This PC	Mettre sur ce PC
 Building {} For This PC	Création de {} pour ce PC
 Making the PC program	Création du programme PC
+This FullDex for iPhone can't play DS games natively yet. Download the newer one to this PC's Downloads folder and try again.	Ce FullDex pour iPhone ne peut pas encore lancer les jeux DS en natif. Télécharge le plus récent dans le dossier Téléchargements de ce PC et réessaie.
+Making the iPhone program	Création du programme iPhone
 {} Is Ready On This PC	{} est prêt sur ce PC
 Play {} as usual: it now runs as a native PC game.	Joue à {} comme d'habitude : il tourne maintenant comme un jeu PC natif.
 {} IS READY ON THIS PC	{} EST PRÊT SUR CE PC
@@ -3483,6 +3489,8 @@ Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Poi apri FullD
 Put On This PC	Metti su questo PC
 Building {} For This PC	Creazione di {} per questo PC
 Making the PC program	Creazione del programma per PC
+This FullDex for iPhone can't play DS games natively yet. Download the newer one to this PC's Downloads folder and try again.	Questo FullDex per iPhone non può ancora eseguire i giochi DS in modo nativo. Scarica quello più recente nella cartella Download di questo PC e riprova.
+Making the iPhone program	Creazione del programma per iPhone
 {} Is Ready On This PC	{} è pronto su questo PC
 Play {} as usual: it now runs as a native PC game.	Gioca a {} come sempre: ora funziona come un gioco nativo per PC.
 {} IS READY ON THIS PC	{} È PRONTO SU QUESTO PC
@@ -4407,6 +4415,8 @@ Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	それからSw
 Put On This PC	このPCに入れる
 Building {} For This PC	このPC用の{}を作成中
 Making the PC program	PC用プログラムを作成中
+This FullDex for iPhone can't play DS games natively yet. Download the newer one to this PC's Downloads folder and try again.	このiPhone版FullDexはまだDSのゲームをネイティブで遊べません。新しい版をこのPCのダウンロードフォルダに保存して、もう一度試してください。
+Making the iPhone program	iPhone用プログラムを作成中
 {} Is Ready On This PC	このPC用の{}ができました
 Play {} as usual: it now runs as a native PC game.	いつも通り{}を遊んでください。PCのネイティブゲームとして動きます。
 {} IS READY ON THIS PC	このPC用の{}ができました
@@ -5331,6 +5341,8 @@ Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	그다음 Swit
 Put On This PC	이 PC에 넣기
 Building {} For This PC	이 PC용 {} 만드는 중
 Making the PC program	PC 프로그램 만드는 중
+This FullDex for iPhone can't play DS games natively yet. Download the newer one to this PC's Downloads folder and try again.	이 iPhone용 FullDex는 아직 DS 게임을 네이티브로 실행할 수 없습니다. 최신 버전을 이 PC의 다운로드 폴더에 받은 뒤 다시 시도하세요.
+Making the iPhone program	iPhone 프로그램 만드는 중
 {} Is Ready On This PC	이 PC용 {} 준비 완료
 Play {} as usual: it now runs as a native PC game.	평소처럼 {}을(를) 플레이하세요. 이제 PC 네이티브 게임으로 실행됩니다.
 {} IS READY ON THIS PC	이 PC용 {} 준비 완료
@@ -6231,6 +6243,8 @@ Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Depois abra o 
 Put On This PC	Colocar neste PC
 Building {} For This PC	Compilando {} para este PC
 Making the PC program	Criando o programa do PC
+This FullDex for iPhone can't play DS games natively yet. Download the newer one to this PC's Downloads folder and try again.	Este FullDex para iPhone ainda não roda jogos de DS de forma nativa. Baixe o mais recente na pasta Downloads deste PC e tente de novo.
+Making the iPhone program	Criando o programa do iPhone
 {} Is Ready On This PC	{} está pronto neste PC
 Play {} as usual: it now runs as a native PC game.	Jogue {} como sempre: agora ele roda como um jogo nativo de PC.
 {} IS READY ON THIS PC	{} ESTÁ PRONTO NESTE PC
@@ -7164,6 +7178,8 @@ Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	然后在 Swit
 Put On This PC	放到这台电脑上
 Building {} For This PC	正在为这台电脑构建 {}
 Making the PC program	正在制作电脑程序
+This FullDex for iPhone can't play DS games natively yet. Download the newer one to this PC's Downloads folder and try again.	这个 iPhone 版 FullDex 还不能原生运行 DS 游戏。请把较新的版本下载到这台电脑的"下载"文件夹，然后重试。
+Making the iPhone program	正在制作 iPhone 程序
 {} Is Ready On This PC	{} 已可在这台电脑上使用
 Play {} as usual: it now runs as a native PC game.	像往常一样游玩 {}: 它现在作为电脑原生游戏运行。
 {} IS READY ON THIS PC	{} 已可在这台电脑上使用

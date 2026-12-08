@@ -346,7 +346,19 @@ inline bool& PopupNativeDs() { static bool b = false; return b; }
 inline bool NativeDsDecompCode(const std::string& c) { return c.size() == 4 && (!c.compare(0, 3, "IPK") || !c.compare(0, 3, "IPG") || !c.compare(0, 3, "CPU")) && strchr("EFDIS", c[3]); }
 inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && ((g.code.size() == 4 && (!g.code.compare(0, 3, "IRB") || !g.code.compare(0, 3, "IRA")) && strchr("OFDIS", g.code[3])) || NativeDsDecompCode(g.code)) && !g.comingSoon && !g.hack; }
 // (and Put On This PC after it, item 9 for these games: the native Windows program, built on this PC; PC_NATIVE)
-inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? 2 : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
+// (Windows: Black and White have Put On My iPhone after those, item 10: the game's code built for FullDex for iPhone,
+// n3ds_setup.h kind 7. Set as PopupNativeDs is.)
+inline bool& PopupNativeIos() { static bool b = false; return b; }
+inline bool NativeDsIosBuildable(const Game& g)
+{
+#ifdef _WIN32
+    return NativeDsBuildable(g) && (!g.code.compare(0, 3, "IRB") || !g.code.compare(0, 3, "IRA"));
+#else
+    (void)g;
+    return false;
+#endif
+}
+inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? (PopupNativeIos() ? 3 : 2) : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
 inline int PopupCount() { return PopupBase() + PopupExtra(); }
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
 // Tab, Remove Game (row -> what it is, PopupLabel's numbers).
@@ -8834,7 +8846,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
 #ifdef _WIN32 // (SSR_N3DS_PC is set by n3ds.h, after this)
             // (Not for a ROM hack: the Switch and phone programs play only the games' own title ids.)
             Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack;
-            PopupNativeDs() = NativeDsBuildable(g);
+            PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g);
 #endif
             const int n = PopupCount(), rowH = (int)(44 * u), rg = (int)(4 * u), pad = (int)(8 * u), pw = (int)(250 * u);
             const int ph = n * rowH + (n - 1) * rg + 2 * pad;
