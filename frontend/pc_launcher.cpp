@@ -50,6 +50,7 @@
 #include "diagnostics.h" // (REPORT A BUG: the version, the device and the end of game.log)
 #include "crash_note.h" // (crash.txt beside game.log when FullDex stops unexpectedly)
 #include "n3ds.h" // (Omega Ruby and Alpha Sapphire: listed and started)
+#include "native_ios.h" // (FullDex for iPhone: the DS games the player's PC made native, Put On My iPhone)
 #include "now_playing.h" // (the music bar on the home screen)
 #include "discord_presence.h" // (Discord shows "In the launcher" or the game being played; needs an Application ID)
 #include "cloud_autosync.h"
@@ -5260,6 +5261,37 @@ bool Start(int& argc, char**& argv)
                     continue;
                 }
                 DiscordPresence::InLauncher();
+            }
+        }
+#endif
+#if defined(SSR_IOS_NATIVE_DS)
+        // A DS game whose native code the player's PC made (Put On My iPhone): it plays in FullDex's own process
+        // (native_ios.h), then the list again. (A ROM it was not made from plays in the emulator, as before.)
+        if (games[chosen].platform == Launcher::DS)
+        {
+            const std::string lib = NativeIos::Lib(games[chosen]);
+            if (!lib.empty())
+            {
+                const std::string rom = games[chosen].rom;
+                if (FILE* f = fopen(lastPath.c_str(), "w"))
+                {
+                    fprintf(f, "%s\n", rom.c_str());
+                    fclose(f);
+                }
+                const auto start = std::chrono::steady_clock::now();
+                MobileOrientation::Game(false); // (sideways, as the 3DS games and the DS games' wide view)
+                const char* lang = UiLang::lang >= 0 && UiLang::lang < UiLang::CodeCount ? UiLang::Codes[UiLang::lang] : "en";
+                if (NativeIos::Play(fo.dir, lib, games[chosen], fo.saves + "/" + games[chosen].saveName, lang))
+                {
+                    PlayTime::Add(fo.settings, (long long)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start).count(), rom);
+                    if (g_direct) return false;
+                    directGame = -1;
+                    games = FindGames(fo, artCache);
+                    chosen = 0;
+                    for (size_t i = 0; i < games.size(); i++)
+                        if (games[i].rom == rom) chosen = (int)i;
+                    continue;
+                }
             }
         }
 #endif

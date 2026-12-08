@@ -40,6 +40,15 @@ if [ -n "${SSR_IOS_3DS_KIT:-}" ] && [ "$TARGET" = device ]; then
     rm -rf "$KIT3DS"; mkdir -p "$KIT3DS"
     tar -xJf "$SSR_IOS_3DS_KIT" -C "$KIT3DS"
 fi
+# The DS games played natively: SSR_IOS_DS_KIT names ios-native-ds-kit.tar.xz (eidos's host for Black and White;
+# each game's own code comes from the player's PC: Put On My iPhone). Simulator builds too.
+KITDS=""
+if [ -n "${SSR_IOS_DS_KIT:-}" ]; then
+    [ -f "$SSR_IOS_DS_KIT" ] || { printf '\n== FAILED: SSR_IOS_DS_KIT: no %s\n' "$SSR_IOS_DS_KIT" >&2; exit 1; }
+    rm -rf "$HERE/build-ios-ds-kit"; mkdir -p "$HERE/build-ios-ds-kit"
+    tar -xJf "$SSR_IOS_DS_KIT" -C "$HERE/build-ios-ds-kit"
+    KITDS="$HERE/build-ios-ds-kit/ios-native-ds-kit"
+fi
 BW2_DECOMP=https://github.com/fuddlesworth/pokebw2.git
 BW2_COMMIT=753b3fd97683fc619bb98b52e7276afac3d5e32f
 W2_COMMIT=be2c125a700c23702ba1c5a4ef63e0e970bcc87a
@@ -109,6 +118,7 @@ ONLINE=()
 OPTS+=(${ONLINE[@]+"${ONLINE[@]}"})
 [ -n "$ART" ] && OPTS+=(-DSSR_PC_ART="$ART")
 [ -n "$KIT3DS" ] && OPTS+=(-DSSR_IOS_3DS_KIT="$KIT3DS")
+[ -n "$KITDS" ] && OPTS+=(-DSSR_IOS_DS_KIT="$KITDS")
 if [ -n "${SSR_GBA_DIR:-}" ]; then
     [ -f "$SSR_GBA_DIR/frontend/embed.h" ] || fail "SSR_GBA_DIR: not Pokemon GBA Widescreen: $SSR_GBA_DIR"
     OPTS+=(-DSSR_GBA_DIR="$SSR_GBA_DIR")
@@ -145,6 +155,7 @@ if [ -n "$KIT3DS" ]; then
     codesign --force --sign - --timestamp=none "$APP/Frameworks/MoltenVK.framework"
     say "3DS games too: $(tr '\n' ' ' < "$KIT3DS/VERSIONS.txt")"
 fi
+[ -n "$KITDS" ] && say "Native DS host too: $(head -2 "$KITDS/VERSIONS.txt" | tail -1)"
 cp LICENSE-Noto.txt "$APP/LICENSE-Noto.txt"
 cp frontend/fonts/FONT-LICENSES.txt "$APP/FONT-LICENSES.txt"
 GBA_DOCS=""
