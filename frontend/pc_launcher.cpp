@@ -5256,7 +5256,7 @@ bool Start(int& argc, char**& argv)
             continue;
         }
 #endif
-#if defined(SSR_N3DS_PC) && defined(_WIN32)
+#if defined(SSR_N3DS_PC) && (defined(_WIN32) || defined(FULLDEX_NATIVE_PC_MAC))
         // A DS game with its native program on this PC (Put On This PC): that program plays it, then the list again.
         // (A ROM it was not made from, or one it can't start, plays here as before.)
         if (games[chosen].platform == Launcher::DS)

@@ -363,8 +363,8 @@ inline bool NativeDsIosBuildable(const Game& g)
     return false;
 #endif
 }
-// (Black and White, the games a Mac builds)
-inline bool NativeDsMacBuildable(const Game& g) { return NativeDsBuildable(g) && (!g.code.compare(0, 3, "IRB") || !g.code.compare(0, 3, "IRA")); }
+// (the games a Mac builds: all the native ones)
+inline bool NativeDsMacBuildable(const Game& g) { return NativeDsBuildable(g); }
 #ifdef FULLDEX_NATIVE_PC_MAC
 inline int PopupExtra() { return PopupNativeDs() ? 1 : 0; } // (a Mac: Put On This Mac)
 #else

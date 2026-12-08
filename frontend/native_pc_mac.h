@@ -1,10 +1,14 @@
-// Put On This Mac: Pokemon Black's or White's code built on this Mac from the player's ROM, as Put On This PC does it
-// on Windows (n3ds_setup.h kind 6) and Linux, with the same dialog (the launcher's dialog 21). The game then plays
-// inside FullDex, whose program holds eidos's host (the native DS kit: SSR_MAC_NATIVE_DS, frontend/native_ios.h):
-// the build makes ds/native/<fulldex-native-game>/<it>.bundle, linked against FullDex's own program, with
-// <it>.roms.txt beside it (the ROMs it was made from). The Mac Native Builder (FullDex-Native-Builder-<v>-mac.tar.xz:
-// eidos, CMake and Ninja) is downloaded once into ds/builder/tools-mac; the rest of what the build needs (the
-// WebAssembly compilers, wasm2c, SDL3's headers) eidos's own scripts download into the work folder. The C compiler,
+// Put On This Mac: a native DS game built on this Mac from the player's ROM, as Put On This PC does it on Windows
+// (n3ds_setup.h kind 6) and Linux (native_pc_linux.h), with the same dialog (the launcher's dialog 21).
+// Black and White: the game's code plays inside FullDex, whose program holds eidos's host (the native DS kit:
+// SSR_MAC_NATIVE_DS, frontend/native_ios.h): the build makes ds/native/<fulldex-native-game>/<it>.bundle, linked
+// against FullDex's own program, with <it>.roms.txt beside it (the ROMs it was made from).
+// Platinum, HeartGold and SoulSilver: a program of their own, as on Linux (plat/plat_build_mac.py,
+// hgss/hgss_build_mac.py, with the Mac kit's libntr: tools/mac/mac_ntr_kit.py), in ds/native/<it>/, which FullDex
+// starts in that folder with FULLDEX_ROM, FULLDEX_SAVE and FULLDEX_LANG and waits for.
+// The Mac Native Builder (FullDex-Native-Builder-<v>-mac.tar.xz: eidos, the builders, the Mac kit, CMake and Ninja) is
+// downloaded once into ds/builder/tools-mac; the rest of what the build needs (the games' source at their pins,
+// the WebAssembly compilers, wasm2c, SDL3's headers) the builders download into the work folder. The C compiler,
 // Python and git are Apple's Command Line Tools, which macOS offers to install the first time (xcode-select).
 // Included by n3ds.h (a Mac with the kit), inside namespace N3ds.
 #pragma once
@@ -26,13 +30,15 @@ inline std::string NativeToolsDir(const std::string& appDir)
     if (const char* t = getenv("FULLDEX_NATIVE_TOOLS")) if (*t) return t;
     return appDir + "/ds/builder/tools-mac";
 }
-inline std::string NativeWorkDir(const std::string& appDir, const std::string&) { return appDir + "/ds/builder/work"; }
+inline bool NativeIsHgss(const std::string& code) { return !code.compare(0, 3, "IPK") || !code.compare(0, 3, "IPG"); }
+inline bool NativeIsPlat(const std::string& code) { return !code.compare(0, 3, "CPU"); }
+inline std::string NativeWorkDir(const std::string& appDir, const std::string& code) { return appDir + (NativeIsHgss(code) ? "/ds/builder/work-hgss" : NativeIsPlat(code) ? "/ds/builder/work-plat" : "/ds/builder/work"); }
 inline std::string NativePcDir(const std::string& appDir, const std::string& code) { return appDir + "/ds/native/" + NativeFolder(code); }
 inline bool NativeHaveTools(const std::string& appDir)
 {
     std::error_code ec;
     const std::string t = NativeToolsDir(appDir);
-    for (const char* f : { "/eidos/fulldex/native_build.py", "/bin/cmake", "/bin/ninja" })
+    for (const char* f : { "/eidos/fulldex/native_build.py", "/plat/plat_build_mac.py", "/hgss/hgss_build_mac.py", "/mac-kit", "/bin/cmake", "/bin/ninja" })
         if (!std::filesystem::exists(t + f, ec)) return false;
     if (const char* e = getenv("FULLDEX_NATIVE_TOOLS")) if (*e) return true;
     std::ifstream f(t + "/fulldex-tools.txt");
@@ -180,6 +186,28 @@ inline const char* kNativeBlackMacSh =
     "for d in gen aletheia module mac; do rm -rf \"$FD_WORK/$d\"; done\n"
     "echo done\n";
 
+// Platinum, HeartGold and SoulSilver: the program built with this Mac's processor's kit (mac-kit/<arm64|x86_64>).
+inline const char* kNativePlatMacSh =
+    "cd \"$FD_NTOOLS\" && [ -f plat/plat_build_mac.py ] || { echo 'error: tools'; exit 1; }\n"
+    "export PATH=\"$FD_NTOOLS/bin:/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH\"\n"
+    "A=$(/usr/bin/python3 -c 'import platform; print(\"arm64\" if platform.machine() == \"arm64\" else \"x86_64\")')\n"
+    "rm -f \"$FD_OUT/$FD_NAME\"\n"
+    "/usr/bin/python3 -u plat/plat_build_mac.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --kit \"$FD_NTOOLS/mac-kit/$A/plat\" --jobs \"$FD_JOBS\" --out \"$FD_OUT/..\" || exit 1\n"
+    "[ -x \"$FD_OUT/$FD_NAME\" ] || { echo 'error: build'; exit 1; }\n"
+    "echo 'step: copy'\n"
+    "for d in tree obj_mac out-mac; do rm -rf \"$FD_WORK/$d\"; done\n"
+    "echo done\n";
+inline const char* kNativeHgssMacSh =
+    "cd \"$FD_NTOOLS\" && [ -f hgss/hgss_build_mac.py ] || { echo 'error: tools'; exit 1; }\n"
+    "export PATH=\"$FD_NTOOLS/bin:/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH\"\n"
+    "A=$(/usr/bin/python3 -c 'import platform; print(\"arm64\" if platform.machine() == \"arm64\" else \"x86_64\")')\n"
+    "rm -f \"$FD_OUT/$FD_NAME\"\n"
+    "/usr/bin/python3 -u hgss/hgss_build_mac.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --kit \"$FD_NTOOLS/mac-kit/$A\" --jobs \"$FD_JOBS\" --out \"$FD_OUT/..\" || exit 1\n"
+    "[ -x \"$FD_OUT/$FD_NAME\" ] || { echo 'error: build'; exit 1; }\n"
+    "echo 'step: copy'\n"
+    "for d in tree pokeheartgold-pc obj_mac_heartgold obj_mac_soulsilver out-mac; do rm -rf \"$FD_WORK/$d\"; done\n"
+    "echo done\n";
+
 struct SetupJob
 {
     std::mutex m;
@@ -261,13 +289,14 @@ inline void SetupStart(const std::string&, bool)
         if (j.error.empty() && loader.empty()) fail("Building it didn't work. Try again; if it fails again, please report it with this Mac's log.");
         if (j.error.empty())
         {
-            // (room for the build here: about 4 GB the first time, 2 GB after)
+            // (room for the build here: HeartGold, SoulSilver and Platinum about 1 GB, Black and White about 4 GB the first time)
             struct statvfs sv {};
             fs::create_directories(out, ec);
             if (statvfs(appDir.c_str(), &sv) == 0)
             {
-                const bool cached = fs::is_directory(NativeWorkDir(appDir, code) + "/cache/wasm", ec);
-                const double needGb = cached ? 2.0 : 4.5;
+                const bool decomp = NativeIsHgss(code) || NativeIsPlat(code);
+                const bool cached = decomp ? fs::is_directory(NativeWorkDir(appDir, code), ec) : fs::is_directory(NativeWorkDir(appDir, code) + "/cache/wasm", ec);
+                const double needGb = decomp ? (cached ? 1.0 : 1.5) : cached ? 2.0 : 4.5;
                 const double haveGb = (double)sv.f_bavail * (double)sv.f_frsize / (1024.0 * 1024 * 1024);
                 if (haveGb < needGb)
                 {
@@ -285,7 +314,7 @@ inline void SetupStart(const std::string&, bool)
                 { "FD_OUT", out }, { "FD_NAME", NativeFolder(code) }, { "FD_LOADER", loader }, { "FD_JOBS", std::to_string(cpus > 0 ? cpus : 2) } };
             fs::create_directories(NativeWorkDir(appDir, code), ec);
             step(1);
-            const int rc = NativeRun(kNativeBlackMacSh, env, appDir,
+            const int rc = NativeRun(NativeIsHgss(code) ? kNativeHgssMacSh : NativeIsPlat(code) ? kNativePlatMacSh : kNativeBlackMacSh, env, appDir,
                 [&](const std::string& l) {
                     fprintf(stderr, "[ds setup] %s\n", l.c_str());
                     int a = 0, b = 0;
@@ -309,6 +338,120 @@ inline void SetupStart(const std::string&, bool)
         }
         j.running = false;
     });
+}
+
+// Platinum, HeartGold and SoulSilver once built: the game's Mac program, when the player's ROM holds the code it was made
+// from (FNV-1a over ARM9, ARM7, the overlay tables and every overlay, as on Windows, Linux and the Switch), from the
+// clean games or the ROMs the builder checked (<program>.roms.txt beside it). "" otherwise (Black and White play inside
+// FullDex: native_ios.h): the emulator plays it.
+inline uint64_t NativePcFingerprint(const std::string& rom)
+{
+    FILE* f = fopen(rom.c_str(), "rb");
+    if (!f) return 0;
+    uint64_t h = 0xcbf29ce484222325ull;
+    std::vector<uint8_t> buf;
+    auto part = [&](uint32_t off, uint32_t size) {
+        if (size > 64u * 1024 * 1024) return false;
+        buf.resize(size);
+        if (fseeko(f, (off_t)off, SEEK_SET) != 0 || fread(buf.data(), 1, size, f) != size) return false;
+        for (uint8_t b : buf) { h ^= b; h *= 0x100000001b3ull; }
+        return true;
+    };
+    uint8_t hd[0x60];
+    bool ok = fread(hd, 1, sizeof hd, f) == sizeof hd;
+    auto u32 = [&](int o) { return (uint32_t)hd[o] | (uint32_t)hd[o + 1] << 8 | (uint32_t)hd[o + 2] << 16 | (uint32_t)hd[o + 3] << 24; };
+    ok = ok && part(u32(0x20), u32(0x2C)) && part(u32(0x30), u32(0x3C));
+    const uint32_t fat = ok ? u32(0x48) : 0;
+    for (int tab = 0x50; ok && tab <= 0x58; tab += 8)
+    {
+        const uint32_t o = u32(tab), sz = u32(tab + 4);
+        if (!part(o, sz)) { ok = false; break; }
+        std::vector<uint8_t> table(buf);
+        for (uint32_t i = 0; ok && i + 32 <= sz; i += 32)
+        {
+            const uint32_t id = table[i + 0x18] | table[i + 0x19] << 8 | table[i + 0x1A] << 16 | (uint32_t)table[i + 0x1B] << 24;
+            uint8_t e[8];
+            ok = fseeko(f, (off_t)fat + (off_t)id * 8, SEEK_SET) == 0 && fread(e, 1, 8, f) == 8;
+            if (!ok) break;
+            const uint32_t fs = e[0] | e[1] << 8 | e[2] << 16 | (uint32_t)e[3] << 24, fe = e[4] | e[5] << 8 | e[6] << 16 | (uint32_t)e[7] << 24;
+            ok = fe >= fs && part(fs, fe - fs);
+        }
+    }
+    fclose(f);
+    return ok ? h : 0;
+}
+inline std::string NativePcProgram(const std::string& appDir, const Launcher::Game& g)
+{
+    if (!Launcher::NativeDsBuildable(g) || !(NativeIsHgss(g.code) || NativeIsPlat(g.code))) return "";
+    const std::string dir = NativePcDir(appDir, g.code), name = NativeFolder(g.code), exe = dir + "/" + name;
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(exe, ec) || access(exe.c_str(), X_OK) != 0) return "";
+    const uint64_t fp = NativePcFingerprint(g.rom);
+    fprintf(stderr, "[native] %s: code fingerprint %016llx\n", g.rom.c_str(), (unsigned long long)fp);
+    if (!fp) return "";
+    // (the clean games, as the Switch's and Windows' lists: Platinum's two printings and Renegade Platinum 1.3.0,
+    // HeartGold, SoulSilver)
+    static const uint64_t known[] = { 0x6dc8045b90a8107bull, 0x43ded1ef0c4e2011ull, 0xc98477d767ebadb1ull, 0xa5f1e66c24f9bae2ull,
+                                      0x91f66e58cc459dfaull };
+    const std::string c = g.code.substr(0, 3);
+    const int first = c == "CPU" ? 0 : c == "IPK" ? 3 : 4, count = c == "CPU" ? 3 : 1;
+    for (int i = first; i < first + count; i++)
+        if (fp == known[i]) return exe;
+    if (FILE* rf = fopen((dir + "/" + name + ".roms.txt").c_str(), "r"))
+    {
+        char line[128], cc[16];
+        unsigned long long v = 0;
+        while (fgets(line, sizeof line, rf))
+            if (sscanf(line, "%15s %llx", cc, &v) == 2 && v == fp) { fclose(rf); return exe; }
+        fclose(rf);
+    }
+    return "";
+}
+// Plays it: the program started in its own folder (its settings there) with FullDex's ROM, save and language, what it
+// prints in native.log beside it, FullDex waiting until it ends. false when it could not be started (the emulator
+// plays it then).
+inline bool NativePcPlay(const std::string& exe, const Launcher::Game& g, const std::string& save, const char* lang, const std::string& title)
+{
+    const std::string dir = std::filesystem::path(exe).parent_path().string(), logPath = dir + "/native.log";
+    const std::vector<std::string> env = NativeEnv({ { "FULLDEX_ROM", g.rom }, { "FULLDEX_SAVE", save }, { "FULLDEX_LANG", lang }, { "FULLDEX_TITLE", title } });
+    std::vector<char*> envp;
+    for (const std::string& e : env) envp.push_back(const_cast<char*>(e.c_str()));
+    envp.push_back(nullptr);
+    int ex[2]; // (exec's errno back to here when it fails; closed by a successful exec)
+    if (pipe(ex) != 0) return false;
+    fcntl(ex[0], F_SETFD, FD_CLOEXEC);
+    fcntl(ex[1], F_SETFD, FD_CLOEXEC);
+    const pid_t pid = fork();
+    if (pid == 0)
+    {
+        close(ex[0]);
+        const int logFd = open(logPath.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (logFd >= 0) { dup2(logFd, 1); dup2(logFd, 2); close(logFd); }
+        const int nul = open("/dev/null", O_RDONLY);
+        if (nul >= 0) { dup2(nul, 0); close(nul); }
+        int err = 0;
+        if (chdir(dir.c_str()) == 0) execle(exe.c_str(), exe.c_str(), (char*)nullptr, envp.data());
+        err = errno;
+        (void)!write(ex[1], &err, sizeof err);
+        _exit(127);
+    }
+    close(ex[1]);
+    if (pid < 0) { close(ex[0]); fprintf(stderr, "[native] %s: could not start %s\n", g.name.c_str(), exe.c_str()); return false; }
+    int err = 0;
+    ssize_t got;
+    while ((got = read(ex[0], &err, sizeof err)) < 0 && errno == EINTR) {}
+    close(ex[0]);
+    int st = 0;
+    if (got > 0)
+    {
+        while (waitpid(pid, &st, 0) < 0 && errno == EINTR) {}
+        fprintf(stderr, "[native] %s: could not start %s (%s)\n", g.name.c_str(), exe.c_str(), strerror(err));
+        return false;
+    }
+    fprintf(stderr, "[native] %s: playing with %s\n", g.name.c_str(), exe.c_str());
+    while (waitpid(pid, &st, 0) < 0 && errno == EINTR) {}
+    fprintf(stderr, "[native] %s ended (%d)\n", g.name.c_str(), WIFEXITED(st) ? WEXITSTATUS(st) : -1);
+    return true;
 }
 
 // The note once, when it ends with the dialog hidden (Keep Using FullDex). "" otherwise.
@@ -356,7 +499,8 @@ inline void SetupFill(Launcher::GlassFocus& F)
         row("Making the Mac program", 2);
         // (how far: each step's usual minutes, the one under way by its time so far; the first build also makes
         // wasm2c and downloads the WebAssembly compilers)
-        double est[4] = { j.needTools ? 1.0 : 0.0, j.needTools ? 9.0 : 5.0, 1.5, 0.1 };
+        const bool decomp = NativeIsHgss(j.code) || NativeIsPlat(j.code);
+        double est[4] = { j.needTools ? 1.0 : 0.0, decomp ? 3.0 : (j.needTools ? 9.0 : 5.0), decomp ? 0.3 : 1.5, 0.1 };
         double total = 0, doneMin = 0;
         for (int s = 0; s < 4; s++) total += est[s];
         for (int s = 0; s < j.step && s < 4; s++) doneMin += est[s];
