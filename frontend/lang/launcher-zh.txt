@@ -921,3 +921,9 @@ HD Texture Pack Removed	已移除高清材质包
 Added {#} pictures. You see them the next time you play {}.	已添加 {} 张图片。下次玩 {} 时就能看到。
 Couldn't remove the HD texture pack. Is the game still open?	无法移除高清材质包。游戏还开着吗？
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	可选：把高清材质包的文件夹或 zip 文件拖到这个窗口上即可添加。
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	用 OpenGL 启动
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	此版本的 3DS 游戏无法用 OpenGL 启动
+STARTING WITH OPENGL	正在用 OpenGL 启动
+WAIT FOR THE GAME TO FINISH	请等待游戏完成
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	请先选择一次游戏: 这样会把它加入 FULLDEX

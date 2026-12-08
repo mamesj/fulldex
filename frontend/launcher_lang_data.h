@@ -924,6 +924,12 @@ HD Texture Pack Removed	HD-Texturpaket entfernt
 Added {#} pictures. You see them the next time you play {}.	{} Bilder hinzugefügt. Du siehst sie, wenn du das nächste Mal {} spielst.
 Couldn't remove the HD texture pack. Is the game still open?	Das HD-Texturpaket konnte nicht entfernt werden. Ist das Spiel noch offen?
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Optional: Zieh den Ordner oder die ZIP-Datei eines HD-Texturpakets auf dieses Fenster, um es hinzuzufügen.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Mit OpenGL starten
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	DIESE VERSION DER 3DS-SPIELE KANN NICHT MIT OPENGL STARTEN
+STARTING WITH OPENGL	STARTET MIT OPENGL
+WAIT FOR THE GAME TO FINISH	WARTE, BIS DAS SPIEL FERTIG IST
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	WÄHLE DAS SPIEL ZUERST EINMAL AUS: DAMIT KOMMT ES IN FULLDEX
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -1848,6 +1854,12 @@ HD Texture Pack Removed	Paquete de texturas HD quitado
 Added {#} pictures. You see them the next time you play {}.	Se han añadido {} imágenes. Las verás la próxima vez que juegues a {}.
 Couldn't remove the HD texture pack. Is the game still open?	No se pudo quitar el paquete de texturas HD. ¿Sigue abierto el juego?
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Opcional: arrastra la carpeta o el archivo zip de un paquete de texturas HD a esta ventana para añadirlo.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Iniciar con OpenGL
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	ESTA VERSIÓN DE LOS JUEGOS DE 3DS NO PUEDE INICIARSE CON OPENGL
+STARTING WITH OPENGL	INICIANDO CON OPENGL
+WAIT FOR THE GAME TO FINISH	ESPERA A QUE EL JUEGO TERMINE
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	ELIGE EL JUEGO UNA VEZ PRIMERO: ASÍ SE AÑADE A FULLDEX
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -2772,6 +2784,12 @@ HD Texture Pack Removed	Pack de textures HD retiré
 Added {#} pictures. You see them the next time you play {}.	{} images ajoutées. Tu les verras la prochaine fois que tu joueras à {}.
 Couldn't remove the HD texture pack. Is the game still open?	Impossible de retirer le pack de textures HD. Le jeu est-il encore ouvert ?
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Facultatif : fais glisser le dossier ou le fichier zip d'un pack de textures HD sur cette fenêtre pour l'ajouter.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Lancer avec OpenGL
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	CETTE VERSION DES JEUX 3DS NE PEUT PAS SE LANCER AVEC OPENGL
+STARTING WITH OPENGL	LANCEMENT AVEC OPENGL
+WAIT FOR THE GAME TO FINISH	ATTENDS QUE LE JEU AIT FINI
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	CHOISIS D'ABORD LE JEU UNE FOIS : CELA L'AJOUTE À FULLDEX
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -3696,6 +3714,12 @@ HD Texture Pack Removed	Pacchetto di texture HD rimosso
 Added {#} pictures. You see them the next time you play {}.	Aggiunte {} immagini. Le vedrai la prossima volta che giochi a {}.
 Couldn't remove the HD texture pack. Is the game still open?	Impossibile rimuovere il pacchetto di texture HD. Il gioco è ancora aperto?
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Facoltativo: trascina la cartella o il file zip di un pacchetto di texture HD su questa finestra per aggiungerlo.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Avvia con OpenGL
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	QUESTA VERSIONE DEI GIOCHI 3DS NON PUÒ AVVIARSI CON OPENGL
+STARTING WITH OPENGL	AVVIO CON OPENGL
+WAIT FOR THE GAME TO FINISH	ASPETTA CHE IL GIOCO FINISCA
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	SCEGLI PRIMA IL GIOCO UNA VOLTA: COSÌ VIENE AGGIUNTO A FULLDEX
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -4620,6 +4644,12 @@ HD Texture Pack Removed	HDテクスチャパックを外しました
 Added {#} pictures. You see them the next time you play {}.	画像を{}枚追加しました。次に {} を遊ぶときに表示されます。
 Couldn't remove the HD texture pack. Is the game still open?	HDテクスチャパックを外せませんでした。ゲームがまだ開いていませんか？
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	使うかどうかは自由です：HDテクスチャパックのフォルダーかzipファイルをこのウィンドウにドラッグすると追加できます。
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	OpenGLで起動
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	このバージョンの3DSゲームはOpenGLで起動できません
+STARTING WITH OPENGL	OpenGLで起動中
+WAIT FOR THE GAME TO FINISH	ゲームが終わるまで待ってください
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	まず一度ゲームを選んでください: それでFULLDEXに追加されます
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -5544,6 +5574,12 @@ HD Texture Pack Removed	HD 텍스처 팩을 제거했습니다
 Added {#} pictures. You see them the next time you play {}.	그림 {}개를 추가했습니다. 다음에 {}을(를) 플레이할 때 보입니다.
 Couldn't remove the HD texture pack. Is the game still open?	HD 텍스처 팩을 제거하지 못했습니다. 게임이 아직 열려 있나요?
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	선택 사항: HD 텍스처 팩의 폴더나 zip 파일을 이 창으로 끌어다 놓으면 추가됩니다.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	OpenGL로 실행
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	이 버전의 3DS 게임은 OpenGL로 실행할 수 없습니다
+STARTING WITH OPENGL	OpenGL로 실행 중
+WAIT FOR THE GAME TO FINISH	게임이 끝날 때까지 기다리세요
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	먼저 게임을 한 번 선택하세요: 그러면 FULLDEX에 추가됩니다
 )FDXLANG";
 static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
 Game Options	Opções do jogo
@@ -6453,6 +6489,12 @@ HD Texture Pack Removed	Pacote de texturas HD removido
 Added {#} pictures. You see them the next time you play {}.	{} imagens adicionadas. Você vai vê-las na próxima vez que jogar {}.
 Couldn't remove the HD texture pack. Is the game still open?	Não foi possível remover o pacote de texturas HD. O jogo ainda está aberto?
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Opcional: arraste a pasta ou o arquivo zip de um pacote de texturas HD para esta janela para adicioná-lo.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Iniciar com OpenGL
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	ESTA VERSÃO DOS JOGOS DE 3DS NÃO PODE INICIAR COM OPENGL
+STARTING WITH OPENGL	INICIANDO COM OPENGL
+WAIT FOR THE GAME TO FINISH	ESPERE O JOGO TERMINAR
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	ESCOLHA O JOGO UMA VEZ PRIMEIRO: ISSO O ADICIONA AO FULLDEX
 )FDXLANG";
 static const char* const kLauncherLang_zh = u8R"FDXLANG(# Fulldex launcher: 简体中文. One line each: the English, a tab, the 简体中文. {} stands for a name or number.
 Game Options	游戏选项
@@ -7377,6 +7419,12 @@ HD Texture Pack Removed	已移除高清材质包
 Added {#} pictures. You see them the next time you play {}.	已添加 {} 张图片。下次玩 {} 时就能看到。
 Couldn't remove the HD texture pack. Is the game still open?	无法移除高清材质包。游戏还开着吗？
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	可选：把高清材质包的文件夹或 zip 文件拖到这个窗口上即可添加。
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	用 OpenGL 启动
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	此版本的 3DS 游戏无法用 OpenGL 启动
+STARTING WITH OPENGL	正在用 OpenGL 启动
+WAIT FOR THE GAME TO FINISH	请等待游戏完成
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	请先选择一次游戏: 这样会把它加入 FULLDEX
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {

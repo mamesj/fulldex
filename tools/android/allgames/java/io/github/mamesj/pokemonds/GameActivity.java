@@ -37,6 +37,9 @@ public class GameActivity extends SDLActivity {
     private static final int ASK_FILES = 4202;
     private static final int PICK_3DS_CODE = 4203, PLAY_3DS = 4204;
     private static volatile String codeFor = "", playing3ds = "";
+    // (Launch With OpenGL, #323: the game playing was started with OpenGL, so a Restart game keeps
+    // it. Memory only, never saved: the next ordinary Play follows the game's Graphics setting.)
+    private static volatile boolean playing3dsOpenGl;
     private static volatile GameActivity self;
     private boolean resumed;
     private final Handler fullscreenHandler = new Handler(Looper.getMainLooper());
@@ -497,7 +500,10 @@ public class GameActivity extends SDLActivity {
         if (request == PLAY_3DS) {
             // (Restart game: the game asks to be started again.)
             Object restart = call3ds("restartCode", new Class<?>[0]);
-            if (restart != null && result == (Integer) restart) threeDsPlay(playing3ds);
+            if (restart != null && result == (Integer) restart) {
+                if (playing3dsOpenGl) threeDsPlayOpenGl(playing3ds);
+                else threeDsPlay(playing3ds);
+            } else playing3dsOpenGl = false;
             return;
         }
         if (request == PICK_FOLDER && pickPurpose != null) {
@@ -660,7 +666,19 @@ public class GameActivity extends SDLActivity {
     public static void threeDsPlay(String id) {
         if (self == null) return;
         playing3ds = id;
+        playing3dsOpenGl = false;
         call3ds("play", new Class<?>[] { android.app.Activity.class, String.class, int.class }, self, id, PLAY_3DS);
+    }
+    // Launch With OpenGL (#323): the kit can start one launch with OpenGL ES (an older kit, or an
+    // older FullDex3ds, has no such method: call3ds gives null, so the menu has no such row).
+    public static boolean threeDsCanForceOpenGl() {
+        return Boolean.TRUE.equals(call3ds("canForceOpenGl", new Class<?>[0]));
+    }
+    public static void threeDsPlayOpenGl(String id) {
+        if (self == null || !threeDsCanForceOpenGl()) return;
+        playing3ds = id;
+        playing3dsOpenGl = true;
+        call3ds("play", new Class<?>[] { android.app.Activity.class, String.class, int.class, boolean.class }, self, id, PLAY_3DS, true);
     }
 
     public static void restart() {

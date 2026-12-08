@@ -921,3 +921,9 @@ HD Texture Pack Removed	Paquete de texturas HD quitado
 Added {#} pictures. You see them the next time you play {}.	Se han añadido {} imágenes. Las verás la próxima vez que juegues a {}.
 Couldn't remove the HD texture pack. Is the game still open?	No se pudo quitar el paquete de texturas HD. ¿Sigue abierto el juego?
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Opcional: arrastra la carpeta o el archivo zip de un paquete de texturas HD a esta ventana para añadirlo.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Iniciar con OpenGL
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	ESTA VERSIÓN DE LOS JUEGOS DE 3DS NO PUEDE INICIARSE CON OPENGL
+STARTING WITH OPENGL	INICIANDO CON OPENGL
+WAIT FOR THE GAME TO FINISH	ESPERA A QUE EL JUEGO TERMINE
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	ELIGE EL JUEGO UNA VEZ PRIMERO: ASÍ SE AÑADE A FULLDEX

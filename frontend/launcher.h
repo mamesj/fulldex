@@ -347,11 +347,16 @@ inline bool NativeDsDecompCode(const std::string& c) { return c.size() == 4 && (
 inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && ((g.code.size() == 4 && (!g.code.compare(0, 3, "IRB") || !g.code.compare(0, 3, "IRA")) && strchr("OFDIS", g.code[3])) || NativeDsDecompCode(g.code)) && !g.comingSoon && !g.hack; }
 // (and Put On This PC after it, item 9 for these games: the native Windows program, built on this PC; PC_NATIVE)
 inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? 2 : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
-inline int PopupCount() { return PopupBase() + PopupExtra(); }
+// (Android: a 3DS game's menu has Launch With OpenGL under Play, item 12, when the kit can start one
+// launch with OpenGL (GameActivity.threeDsCanForceOpenGl, #323); set as the menu opens. Popup3ds and
+// PopupNativeDs are Windows' and never set with it.)
+inline bool& PopupGl() { static bool b = false; return b; }
+inline int PopupCount() { return PopupBase() + PopupExtra() + (PopupGl() ? 1 : 0); }
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
 // Tab, Remove Game (row -> what it is, PopupLabel's numbers).
 inline int PopupItem(int row)
 {
+    if (PopupGl()) { if (row == 1) return 12; if (row > 1) row -= 1; }
     if (const int x = PopupExtra()) { if (row >= 1 && row <= x) return row + 7; if (row > x) row -= x; }
     static const int order[] = { 0, 4, 1, 7, 2, 3, 5, 6 };
     return row >= 0 && row < PopupBase() ? (PopupBase() == 8 ? order[row] : order[row < 3 ? row : row + 1]) : row;
@@ -362,6 +367,7 @@ inline std::string PopupLabel(const Game& g, int i)
     if (i == 9) return g.platform == DS ? "Put On This PC" : "Put On My Phone";
     if (i == 10) return "Put On My iPhone";
     if (i == 11) return "HD Texture Pack"; // (Windows, a 3DS game: its HD texture pack for playing here, n3ds_setup.h kind 5)
+    if (i == 12) return "Launch With OpenGL"; // (Android, a 3DS game: this launch with OpenGL ES, #323)
     static const char* n[] = { "Play", "", "Rename", "Change Picture", "Manage Saves", "Add To Tab", "Remove Game", "Add To Phone Home Screen" };
 #ifdef __ANDROID__
     // (A 3DS game inside the app: its game code, from a PC's FullDex Builder or built on the phone.)
@@ -8829,7 +8835,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         // (from the Game Options button the menu sits under it, so the game need not be in the list shown)
         if (k >= 0 || ((Focus().banner == 2 || SpotOn()) && (!PhoneLook() || SpotOn())))
         {
-            static const int icons[] = { Glass::I_PLAY, Glass::I_POKEBALL, Glass::I_SPARKLE, Glass::I_WINDOW, Glass::I_SAVE, Glass::I_LAYERS, Glass::I_BACK, Glass::I_GLOBE, Glass::I_PAD, Glass::I_SCREENS, Glass::I_SCREENS, Glass::I_SPARKLE };
+            static const int icons[] = { Glass::I_PLAY, Glass::I_POKEBALL, Glass::I_SPARKLE, Glass::I_WINDOW, Glass::I_SAVE, Glass::I_LAYERS, Glass::I_BACK, Glass::I_GLOBE, Glass::I_PAD, Glass::I_SCREENS, Glass::I_SCREENS, Glass::I_SPARKLE, Glass::I_PLAY };
             const Game& g = games[mg];
 #ifdef _WIN32 // (SSR_N3DS_PC is set by n3ds.h, after this)
             // (Not for a ROM hack: the Switch and phone programs play only the games' own title ids.)

@@ -1959,6 +1959,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && !games[selected].hack; // (its rows before it is drawn)
                     Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]);
 #endif
+#ifdef __ANDROID__
+                    Launcher::PopupGl() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && JavaBool("threeDsCanForceOpenGl");
+#endif
                     follow = true;
                 }
                 return;
@@ -2015,6 +2018,22 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 if (item == 5 && valid) { Launcher::OpenAddToTab(games[selected].rom); return; }
                 if (item == 6 && valid) { F.dialog = 1; F.drow = 0; return; }
 #ifdef __ANDROID__
+                // (Android's 3DS games: Launch With OpenGL (#323): this launch only, the Graphics setting
+                // left as it is; the same save sync as Play: the save brought in first, and copied back
+                // after by the poll that does it for Play.)
+                if (item == 12 && valid && games[selected].platform == Launcher::N3DS && !games[selected].comingSoon)
+                {
+                    const Launcher::Game& g = games[selected];
+                    std::string name = Launcher::TitleCase(g.name);
+                    for (char& c : name) c = (char)toupper((unsigned char)c);
+                    if (JavaBool("threeDsBusy")) { note = JavaString("threeDsNote"); if (note.empty()) note = "WAIT FOR THE GAME TO FINISH"; return; }
+                    if (!JavaBool("threeDsCanForceOpenGl")) { note = "THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL"; return; }
+                    if (!N3ds::Added(g)) { note = "CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX"; return; }
+                    N3ds::SyncSave(g, fo.saves + "/" + g.saveName, true); // (a save brought in since the list was made, as Play)
+                    JavaStringArg("threeDsPlayOpenGl", N3ds::IdOf(g));
+                    note = name + ": STARTING WITH OPENGL"; // (the name kept, the rest in the menus' language)
+                    return;
+                }
                 // (Android's 3DS games: Use Game Code From PC (the FullDex Builder's .so) and Build Game Code.)
                 if ((item == 3 || item == 4) && valid && games[selected].platform == Launcher::N3DS)
                 {
@@ -2087,6 +2106,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
 #ifdef _WIN32
                 Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && !games[selected].hack; // (its rows before it is drawn)
                     Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]);
+#endif
+#ifdef __ANDROID__
+                Launcher::PopupGl() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && JavaBool("threeDsCanForceOpenGl");
 #endif
                 note.clear();
                 return;

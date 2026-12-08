@@ -921,3 +921,9 @@ HD Texture Pack Removed	HDテクスチャパックを外しました
 Added {#} pictures. You see them the next time you play {}.	画像を{}枚追加しました。次に {} を遊ぶときに表示されます。
 Couldn't remove the HD texture pack. Is the game still open?	HDテクスチャパックを外せませんでした。ゲームがまだ開いていませんか？
 Optional: drag an HD texture pack's folder or zip file onto this window to add it.	使うかどうかは自由です：HDテクスチャパックのフォルダーかzipファイルをこのウィンドウにドラッグすると追加できます。
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	OpenGLで起動
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	このバージョンの3DSゲームはOpenGLで起動できません
+STARTING WITH OPENGL	OpenGLで起動中
+WAIT FOR THE GAME TO FINISH	ゲームが終わるまで待ってください
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	まず一度ゲームを選んでください: それでFULLDEXに追加されます
