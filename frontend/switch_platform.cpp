@@ -2312,6 +2312,31 @@ void FastClock(bool on)
         }
         clkrstCloseSession(&s);
     }
+    // The graphics chip at 768 MHz too (handheld leaves it at about half that; docked it is 768
+    // already): the widescreen world is drawn by it, and a wide outdoor view (Aspertia's lookout,
+    // 1280x720, 5 million pixels shaded) took it 16 to 18 ms, past a frame, with the emulation
+    // waiting for it, so the game and its music ran slow. (Never above 768: the Switch limit.)
+    static u32 gpuBefore = 0;
+    if (R_SUCCEEDED(clkrstOpenSession(&s, PcvModuleId_GPU, 3)))
+    {
+        const u32 fastGpu = 768000000;
+        if (on)
+        {
+            u32 cur = 0;
+            if (R_SUCCEEDED(clkrstGetClockRate(&s, &cur)) && cur && cur < fastGpu && R_SUCCEEDED(clkrstSetClockRate(&s, fastGpu)))
+            {
+                gpuBefore = cur;
+                fprintf(stderr, "[clock] graphics chip %u -> 768 MHz\n", cur / 1000000);
+            }
+        }
+        else if (gpuBefore)
+        {
+            clkrstSetClockRate(&s, gpuBefore);
+            fprintf(stderr, "[clock] graphics chip back to %u MHz\n", gpuBefore / 1000000);
+            gpuBefore = 0;
+        }
+        clkrstCloseSession(&s);
+    }
     clkrstExit();
 }
 
@@ -2329,6 +2354,15 @@ void FastClockCheck()
             if (!g_fastBefore) g_fastBefore = cur;
             fprintf(stderr, "[clock] processor was %u MHz again: 1785 MHz\n", cur / 1000000);
         }
+        clkrstCloseSession(&s);
+    }
+    // (The graphics chip too, put back by the system or a clock tool: see FastClock.)
+    if (R_SUCCEEDED(clkrstOpenSession(&s, PcvModuleId_GPU, 3)))
+    {
+        const u32 fastGpu = 768000000;
+        u32 cur = 0;
+        if (R_SUCCEEDED(clkrstGetClockRate(&s, &cur)) && cur && cur < fastGpu && R_SUCCEEDED(clkrstSetClockRate(&s, fastGpu)))
+            fprintf(stderr, "[clock] graphics chip was %u MHz again: 768 MHz\n", cur / 1000000);
         clkrstCloseSession(&s);
     }
     clkrstExit();
