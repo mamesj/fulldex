@@ -1959,6 +1959,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
 #ifdef _WIN32
                     Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && !games[selected].hack; // (its rows before it is drawn)
                     Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]); Launcher::PopupNativeIos() = Launcher::NativeDsIosBuildable(games[selected]);
+#elif defined(FULLDEX_NATIVE_PC_MAC)
+                if (selected >= 0 && selected < (int)games.size()) Launcher::PopupNativeDs() = Launcher::NativeDsMacBuildable(games[selected]);
 #endif
                     follow = true;
                 }
@@ -2015,6 +2017,16 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 if (item == 10 && valid && Launcher::NativeDsIosBuildable(games[selected]))
                 {
                     N3ds::SetupOpenAndGo(fo.dir, games[selected], 7);
+                    F.dialog = 21; F.drow = 0;
+                    N3ds::SetupFill(F);
+                    return;
+                }
+#endif
+#if defined(SSR_N3DS_PC) && defined(FULLDEX_NATIVE_PC_MAC)
+                // (Black and White on a Mac: Put On This Mac builds the game's code on this Mac, the same dialog; native_pc_mac.h)
+                if (item == 9 && valid && Launcher::PopupNativeDs())
+                {
+                    N3ds::SetupOpenAndGo(fo.dir, games[selected], 6);
                     F.dialog = 21; F.drow = 0;
                     N3ds::SetupFill(F);
                     return;
@@ -2096,6 +2108,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
 #ifdef _WIN32
                 Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && !games[selected].hack; // (its rows before it is drawn)
                     Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]); Launcher::PopupNativeIos() = Launcher::NativeDsIosBuildable(games[selected]);
+#elif defined(FULLDEX_NATIVE_PC_MAC)
+                if (selected >= 0 && selected < (int)games.size()) Launcher::PopupNativeDs() = Launcher::NativeDsMacBuildable(games[selected]);
 #endif
                 note.clear();
                 return;
@@ -2368,7 +2382,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         {
             // (The 3DS setup: n3ds_setup.h does it; closed when it says so.)
             const std::string pick = F.drow >= 0 && F.drow < (int)F.dPaths.size() ? F.dPaths[F.drow] : std::string("#close");
-#if defined(SSR_N3DS_PC) && defined(_WIN32)
+#if defined(SSR_N3DS_PC) && (defined(_WIN32) || defined(FULLDEX_NATIVE_PC_MAC))
             if (N3ds::SetupPick(pick)) { F.drow = 0; N3ds::SetupFill(F); }
             else dialogClose();
 #else
@@ -3898,6 +3912,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 Launcher::Popup3ds() = games[selected].platform == Launcher::N3DS && !games[selected].comingSoon && !games[selected].hack;
                 Launcher::PopupNativeDs() = Launcher::NativeDsBuildable(games[selected]); Launcher::PopupNativeIos() = Launcher::NativeDsIosBuildable(games[selected]);
             }
+#elif defined(FULLDEX_NATIVE_PC_MAC)
+                if (selected >= 0 && selected < (int)games.size()) Launcher::PopupNativeDs() = Launcher::NativeDsMacBuildable(games[selected]);
 #endif
             Launcher::Focus().popup = atoi(testItem); testItem = nullptr; choose();
         }
@@ -4026,7 +4042,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 if (np.artVersion != artSeen) { artSeen = np.artVersion; MB.art = np.art; MB.artW = np.artW; MB.artH = np.artH; }
                 if (MB.action >= 0) { if (!fake) NowPlaying::Command(MB.action); MB.action = -1; }
             }
-#if defined(SSR_N3DS_PC) && defined(_WIN32)
+#if defined(SSR_N3DS_PC) && (defined(_WIN32) || defined(FULLDEX_NATIVE_PC_MAC))
             // (Put On My Switch / Phone: its dialog kept up to date; one note when it ends out of sight.)
             if (Launcher::Focus().dialog == 21) { N3ds::SetupFill(Launcher::Focus()); Launcher::Focus().drow = std::min(Launcher::Focus().drow, std::max(0, (int)Launcher::Focus().dItems.size() - 1)); }
             else if (N3ds::SJ().open) { std::lock_guard<std::mutex> sl(N3ds::SJ().m); N3ds::SJ().open = false; }

@@ -60,6 +60,12 @@
 #include <sys/wait.h>
 #include <cerrno>
 #include <unistd.h>
+#if defined(__APPLE__) && defined(SSR_MAC_NATIVE_DS)
+#include <atomic>
+#include <csignal>
+#include <fcntl.h>
+#include <sys/statvfs.h> // (native_pc_mac.h)
+#endif
 #if defined(__APPLE__)
 extern char** environ; // (macOS: unistd.h does not declare it; EnvWith reads it)
 #endif
@@ -1486,6 +1492,8 @@ inline void StartPrepare(const std::string& appDir, const Launcher::Game& g)
 
 #ifdef _WIN32
 #include "n3ds_setup.h" // (Put On My Switch, Put On My Phone)
+#elif defined(FULLDEX_NATIVE_PC_MAC)
+#include "native_pc_mac.h" // (Put On This Mac)
 #endif
 
 // What the launcher says about it: while it is being made, and once, when it ends. "" otherwise.

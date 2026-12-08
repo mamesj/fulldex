@@ -340,6 +340,11 @@ inline bool& Popup3ds() { static bool b = false; return b; }
 // (Windows: English Black's, HeartGold's and SoulSilver's menus have Put On My Switch after Play too, item 8: FullDex builds the native Switch
 // program from the player's ROM, n3ds_setup.h. Set as the menu is drawn, as Popup3ds is.)
 inline bool& PopupNativeDs() { static bool b = false; return b; }
+// (FullDex for Mac with the native DS kit: Black's and White's menus have Put On This Mac, item 9: the game's code
+// built on this Mac from the player's ROM, native_pc_mac.h. Set as PopupNativeDs is.)
+#if defined(__APPLE__) && defined(SSR_MAC_NATIVE_DS)
+#define FULLDEX_NATIVE_PC_MAC 1
+#endif
 // (English Black, and HeartGold and SoulSilver (US): the games the FullDex Native Builder makes)
 // (HeartGold, SoulSilver and Platinum: the US code with the ROM's own files, so English, French, German, Italian
 // and Spanish; Black: eidos plays its French, German, Italian and Spanish cartridges laid out as English Black's)
@@ -358,19 +363,28 @@ inline bool NativeDsIosBuildable(const Game& g)
     return false;
 #endif
 }
+// (Black and White, the games a Mac builds)
+inline bool NativeDsMacBuildable(const Game& g) { return NativeDsBuildable(g) && (!g.code.compare(0, 3, "IRB") || !g.code.compare(0, 3, "IRA")); }
+#ifdef FULLDEX_NATIVE_PC_MAC
+inline int PopupExtra() { return PopupNativeDs() ? 1 : 0; } // (a Mac: Put On This Mac)
+#else
 inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? (PopupNativeIos() ? 3 : 2) : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
+#endif
 inline int PopupCount() { return PopupBase() + PopupExtra(); }
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
 // Tab, Remove Game (row -> what it is, PopupLabel's numbers).
 inline int PopupItem(int row)
 {
-    if (const int x = PopupExtra()) { if (row >= 1 && row <= x) return row + 7; if (row > x) row -= x; }
+    if (const int x = PopupExtra()) { if (row >= 1 && row <= x) return row + 7 + (x == 1 ? 1 : 0); if (row > x) row -= x; } // (a Mac: its one row is item 9)
     static const int order[] = { 0, 4, 1, 7, 2, 3, 5, 6 };
     return row >= 0 && row < PopupBase() ? (PopupBase() == 8 ? order[row] : order[row < 3 ? row : row + 1]) : row;
 }
 inline std::string PopupLabel(const Game& g, int i)
 {
     if (i == 8) return "Put On My Switch";
+#ifdef FULLDEX_NATIVE_PC_MAC
+    if (i == 9) return "Put On This Mac";
+#endif
     if (i == 9) return g.platform == DS ? "Put On This PC" : "Put On My Phone";
     if (i == 10) return "Put On My iPhone";
     if (i == 11) return "HD Texture Pack"; // (Windows, a 3DS game: its HD texture pack for playing here, n3ds_setup.h kind 5)
@@ -8847,6 +8861,8 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             // (Not for a ROM hack: the Switch and phone programs play only the games' own title ids.)
             Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack;
             PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g);
+#elif defined(FULLDEX_NATIVE_PC_MAC)
+            PopupNativeDs() = NativeDsMacBuildable(g); // (Black and White)
 #endif
             const int n = PopupCount(), rowH = (int)(44 * u), rg = (int)(4 * u), pad = (int)(8 * u), pw = (int)(250 * u);
             const int ph = n * rowH + (n - 1) * rg + 2 * pad;
