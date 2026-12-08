@@ -48,7 +48,7 @@ def stubs(objs, K):
     for f in ("libSystem.tbd", "libc++.tbd"):
         shutil.copyfile(os.path.join(tbd, f), os.path.join(ios_kit, f))
     if r.returncode:
-        sys.exit("names in none of iOS's libraries")
+        sys.exit("the link stubs could not be made")
 
 if game == "platinum":
     sys.path.insert(0, os.path.join(builders, "hgss"))

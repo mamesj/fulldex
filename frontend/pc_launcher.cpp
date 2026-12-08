@@ -5288,7 +5288,7 @@ bool Start(int& argc, char**& argv)
             }
         }
 #endif
-#if defined(SSR_IOS_NATIVE_DS) || defined(SSR_MAC_NATIVE_DS)
+#if defined(SSR_IOS_NATIVE_DS) || defined(SSR_MAC_NATIVE_DS) || defined(SSR_ANDROID_NATIVE_DS)
         // A DS game whose native code the player's PC made (Put On My iPhone): it plays in FullDex's own process
         // (native_ios.h), then the list again. (A ROM it was not made from plays in the emulator, as before.)
         if (games[chosen].platform == Launcher::DS)
@@ -5303,7 +5303,7 @@ bool Start(int& argc, char**& argv)
                     fclose(f);
                 }
                 const auto start = std::chrono::steady_clock::now();
-#ifdef SSR_IOS_NATIVE_DS
+#if defined(SSR_IOS_NATIVE_DS) || defined(SSR_ANDROID_NATIVE_DS)
                 MobileOrientation::Game(false); // (sideways, as the 3DS games and the DS games' wide view)
 #endif
                 const char* lang = UiLang::lang >= 0 && UiLang::lang < UiLang::CodeCount ? UiLang::Codes[UiLang::lang] : "en";

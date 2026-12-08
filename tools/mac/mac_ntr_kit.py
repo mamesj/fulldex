@@ -25,8 +25,16 @@ ap.add_argument("ntr"); ap.add_argument("arch"); ap.add_argument("out")
 ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
 a = ap.parse_args()
 IOS = a.arch == "ios"
+ANDROID = a.arch == "android"   # (Android phones, arm64: as the iPhone's, built with the NDK's clang: ANDROID_NDK)
 MIN = "14.0" if IOS else "11.0"
-if IOS:
+AR, NM = ["ar"], ["xcrun", "nm"]
+if ANDROID:
+    import glob as _g
+    tc = _g.glob(os.path.join(os.environ["ANDROID_NDK"], "toolchains", "llvm", "prebuilt", "*"))[0]
+    TGT = ["--target=aarch64-linux-android24", "-fPIC"]
+    CLANG = [os.path.join(tc, "bin", "clang")]; CLANGXX = [os.path.join(tc, "bin", "clang++")]
+    AR, NM = [os.path.join(tc, "bin", "llvm-ar")], [os.path.join(tc, "bin", "llvm-nm")]
+elif IOS:
     sdk = subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], universal_newlines=True).strip()
     TGT = ["-arch", "arm64", "-isysroot", sdk, "-miphoneos-version-min=" + MIN]
     CLANG = ["xcrun", "--sdk", "iphoneos", "clang"]; CLANGXX = ["xcrun", "--sdk", "iphoneos", "clang++"]
@@ -58,51 +66,60 @@ def fetch(url, name):
     return d
 
 # SDL2, static (an iPhone's: FullDex for iPhone's own, only its headers here)
-if IOS:
+if IOS or ANDROID:
     sdl_src = fetch(SDL2_IOS_URL, "SDL2-2.32.10.tar.gz")
 else:
     sdl_src = fetch(SDL2_URL, "SDL2-2.30.11.tar.gz")
 sdl = os.path.join(work, "sdl2-" + a.arch)
-if not IOS and not os.path.exists(os.path.join(sdl, "lib", "libSDL2.a")):
+if not IOS and not ANDROID and not os.path.exists(os.path.join(sdl, "lib", "libSDL2.a")):
     b = os.path.join(work, "sdl2-build-" + a.arch)
     run(["cmake", "-S", sdl_src, "-B", b, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_OSX_ARCHITECTURES=" + a.arch,
          "-DCMAKE_OSX_DEPLOYMENT_TARGET=" + MIN, "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TEST=OFF",
          "-DCMAKE_INSTALL_PREFIX=" + sdl])
     run(["cmake", "--build", b, "--target", "install"])
 # enet, static
-enet_src = [os.path.join(work, d) for d in os.listdir(work) if d.startswith("enet-")]
+enet_src = [os.path.join(work, d) for d in os.listdir(work) if d.startswith("enet-") and os.path.isdir(os.path.join(work, d))]
 enet_src = enet_src[0] if enet_src else None
 if not enet_src:
     p = os.path.join(work, "enet.tar.gz"); urllib.request.urlretrieve(ENET_URL, p)
     with tarfile.open(p) as t:
         t.extractall(work)
-    enet_src = [os.path.join(work, d) for d in os.listdir(work) if d.startswith("enet-")][0]
+    enet_src = [os.path.join(work, d) for d in os.listdir(work) if d.startswith("enet-") and os.path.isdir(os.path.join(work, d))][0]
 eo = []
 for f in ("callbacks", "compress", "host", "list", "packet", "peer", "protocol", "unix"):
     o = os.path.join(work, "enet-%s-%s.o" % (f, a.arch))
     run(cc + ["-O2", "-DHAS_SOCKLEN_T=1", "-I" + os.path.join(enet_src, "include"), "-c", os.path.join(enet_src, f + ".c"), "-o", o])
     eo.append(o)
-run(["ar", "rcs", os.path.join(out, "lib", "libenet.a")] + eo)
+run(AR + ["rcs", os.path.join(out, "lib", "libenet.a")] + eo)
 shutil.copytree(os.path.join(enet_src, "include", "enet"), os.path.join(out, "inc", "deps", "enet"))
-if IOS:
+if IOS or ANDROID:
     shutil.copytree(os.path.join(sdl_src, "include"), os.path.join(out, "inc", "deps", "SDL2"))
 else:
     shutil.copytree(os.path.join(sdl, "include", "SDL2"), os.path.join(out, "inc", "deps", "SDL2"))
     shutil.copyfile(os.path.join(sdl, "lib", "libSDL2.a"), os.path.join(out, "lib", "libSDL2.a"))
-if IOS:
-    # libntr on OpenGL ES 3.0, its on-screen buttons and ntr_main (only where SIM_GLES, FD_TOUCHPAD, SDK_BUILD_IOS)
+if IOS or ANDROID:
+    # libntr on OpenGL ES 3.0, its on-screen buttons and ntr_main (only where SIM_GLES, FD_TOUCHPAD, SDK_BUILD_IOS or
+    # SDK_BUILD_ANDROID)
     for p in ("ntr_gles.py", "ntr_ios.py"):
         run([sys.executable, os.path.join(HERE, p), os.path.join(ntr, "S", "subprojects", "libntr")])
 
 # libntrdwc's own wctype_t (make_mac_ntr_src.py renames it on Apple's systems): the system's typedef read first, so the
-# renaming never reaches it (an iPhone's SDK reads it later than a Mac's)
+# renaming never reaches it (an iPhone's SDK reads it later than a Mac's); Android's C library has one of its own too
 p = os.path.join(ntr, "S", "subprojects", "libntrdwc", "include", "decomp", "decomp_defs.h")
 if os.path.exists(p):
     d = open(p).read()
     if "#define wctype_t dwc_wctype_t" in d and "__has_include(<wctype.h>)" not in d:
         d = d.replace("#ifdef __APPLE__\n#define wctype_t dwc_wctype_t",
-                      "#ifdef __APPLE__\n#if __has_include(<wctype.h>)\n#include <wctype.h>\n#endif\n#define wctype_t dwc_wctype_t", 1)
+                      "#if defined(__APPLE__) || defined(__ANDROID__)\n#if __has_include(<wctype.h>)\n#include <wctype.h>\n#endif\n#define wctype_t dwc_wctype_t", 1)
         open(p, "w").write(d)
+
+# the profiler's clock: the Switch's counter register, which a Mac, an iPhone or an Android phone does not let a program
+# read (it stops the game); the system clock elsewhere
+p = os.path.join(ntr, "S", "subprojects", "libntr", "libraries", "sim", "src", "sim_main.cpp")
+d = open(p).read()
+clk = "#if defined(__aarch64__)\nstatic inline Uint64 fdNs() { Uint64 v; __asm__ volatile(\"mrs %0, cntpct_el0\""
+if clk in d:
+    open(p, "w").write(d.replace(clk, clk.replace("#if defined(__aarch64__)", "#if defined(__aarch64__) && defined(SDK_BUILD_NX)"), 1))
 
 # libntr and its libraries
 spec = json.load(open(os.path.join(ntr, "ntr.json")))
@@ -114,10 +131,11 @@ def t(x):
     return x
 # (an iPhone's: no common symbols, which an archive's index leaves out and LLVM's linker on the PC then never finds)
 arch_defs = (["-DSDK_AARCH64", "-DSDK_BUILD_IOS", "-DSIM_GLES", "-DFD_TOUCHPAD", "-fno-common"] if IOS
+             else ["-DSDK_AARCH64", "-DSDK_BUILD_ANDROID", "-DSIM_GLES", "-DFD_TOUCHPAD", "-fno-common"] if ANDROID
              else ["-DSDK_AARCH64"] if a.arch == "arm64" else ["-DSDK_X86", "-DSDK_CODE_X86"])
 def flags(u):
     f = [x for x in u["flags"] if x not in ("cc", "c++", "-DSDK_X86", "-DSDK_CODE_X86", "-fno-sanitize=undefined")]
-    return [t(x) for x in f] + arch_defs + ["-DSDK_BUILD_MACOS", "-Wno-everything"]
+    return [t(x) for x in f] + arch_defs + ([] if ANDROID else ["-DSDK_BUILD_MACOS"]) + ["-Wno-everything"]
 objd = os.path.join(work, "obj-" + a.arch)
 os.makedirs(objd, exist_ok=True)
 log = os.path.join(work, "compile-%s.log" % a.arch)
@@ -145,21 +163,22 @@ if bad:
     sys.exit("%d files did not compile (first %s)" % (len(bad), bad[0]))
 # FullDex's own: glibc's fopencookie with Apple's funopen (fd_apple.c), an archive of its own
 fa = os.path.join(objd, "fd_apple.o")
+# (Android's C library has fopencookie only from Android 9: there funopen too, as on Apple's systems)
 run(cc + ["-O2", "-c", os.path.join(HERE, "fd_apple.c"), "-o", fa])
 order = []
 for name in spec["order"]:
     if name.startswith("GAME:"):
         order.append(name); continue
-    run(["ar", "rcs", os.path.join(out, "lib", name)] + sorted(by.get(name, [])))
+    run(AR + ["rcs", os.path.join(out, "lib", name)] + sorted(by.get(name, [])))
     order.append(name)
-run(["ar", "rcs", os.path.join(out, "lib", "libfdapple.a"), fa])
+run(AR + ["rcs", os.path.join(out, "lib", "libfdapple.a"), fa])
 order.append("libfdapple.a")
 open(os.path.join(out, "lib", "order.txt"), "w").write("\n".join(order) + "\n")
-if IOS:
+if IOS or ANDROID:
     # what the archives take from outside them (iOS, its libc++, FullDex's SDL2): names, for the PC's link stubs
     libs = [os.path.join(out, "lib", n) for n in order if not n.startswith("GAME:")] + [os.path.join(out, "lib", "libenet.a")]
     und, dfn = set(), set()
-    for l in run(["xcrun", "nm", "-g"] + libs).split("\n"):
+    for l in run(NM + ["-g"] + libs).split("\n"):
         f = l.split()
         if len(f) == 2 and f[0] == "U": und.add(f[1])
         elif len(f) == 3 and f[1] in "TDBSC": dfn.add(f[2])

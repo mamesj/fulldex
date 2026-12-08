@@ -7,7 +7,7 @@ Apple SDK; FullDex for iPhone's program answers the rest (SDL2: loader.tbd, a st
     ios_tbd.py OUT_DIR SDK_DIR NM FILE... [--keep OLD.tbd ...]
 
 FILE: objects and archives. --keep: stubs whose names stay in (the games already made with them). Writes
-OUT_DIR/libSystem.tbd, libc++.tbd, loader.tbd and needs.txt; exits 1, naming them, if any name is in none of them.
+OUT_DIR/libSystem.tbd, libc++.tbd, loader.tbd and needs.txt; names in none of them are listed, and the link decides.
 """
 import os, re, subprocess, sys
 
@@ -69,5 +69,5 @@ write("loader.tbd", "@executable_path/FullDex", "1", ld)   # (GitHub's check onl
 open(os.path.join(out, "needs.txt"), "w").write("\n".join(need) + "\n")
 print("libSystem %d, libc++ %d, FullDex's SDL2 %d, none %d" % (len(s), len(c), len(ld), len(miss)))
 if miss:
-    print("in none of iOS's libraries: " + " ".join(miss[:80]))
-    sys.exit(1)
+    # (names the archives' unused parts take, which the link's -dead_strip drops with them; the link says if one is used)
+    print("in none of iOS's libraries (left to the link): " + " ".join(miss[:80]))

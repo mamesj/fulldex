@@ -7,7 +7,7 @@ drawn with the pause menu's ImGui, hidden while a controller is attached or the 
 the DS's buttons, every other finger is the touch screen (the Switch's finger path). Defined for iPhones and iPads,
 and for Linux to take pictures of it.
 
-SDK_BUILD_IOS: the program's main() is ntr_main() (FullDex for iPhone's own program calls it: an iPhone app starts
+SDK_BUILD_IOS, SDK_BUILD_ANDROID: the program's main() is ntr_main() (FullDex for iPhone or Android calls it: such an app starts
 no other program), a full-screen window, and no mouse made from fingers.
 
     ntr_ios.py LIBNTR_DIR
@@ -106,10 +106,25 @@ static int FD_TpHit(float x, float y, unsigned *dirs) {
   if (FD_TpIn(x, y, (l.W - l.mw) / 2 - l.u * 0.03f, 0, (l.W + l.mw) / 2 + l.u * 0.03f, l.ly + l.mh + l.u * 0.04f)) return TP_MENU;
   return -1;
 }
+// (a button pressed and let go between two frames, a quick tap, stays down for two frames, so that the game sees it)
+static unsigned s_fdTpFrame = 0, s_fdTpLate = 0, s_fdTpLateAt = 0, s_fdTpDownAt[12];
 static void FD_TpSet(unsigned held) {
+  for (int b = 0; b < 12; b++) {
+    const unsigned m = 1u << b;
+    if (held & m) {
+      s_fdTpLate &= ~m;
+      if (!(s_fdTpHeld & m)) { FD_PadBit(b, 1); s_fdTpHeld |= m; s_fdTpDownAt[b] = s_fdTpFrame; }
+    } else if (s_fdTpHeld & m) {
+      if (s_fdTpFrame - s_fdTpDownAt[b] < 2) { s_fdTpLate |= m; s_fdTpLateAt = s_fdTpFrame; }
+      else { FD_PadBit(b, 0); s_fdTpHeld &= ~m; }
+    }
+  }
+}
+static void FD_TpLateRelease(bool now) {
+  if (!s_fdTpLate || (!now && s_fdTpFrame - s_fdTpLateAt < 2)) return;
   for (int b = 0; b < 12; b++)
-    if (((held ^ s_fdTpHeld) >> b) & 1) FD_PadBit(b, (held >> b) & 1);
-  s_fdTpHeld = held;
+    if ((s_fdTpLate >> b) & 1) { FD_PadBit(b, 0); s_fdTpHeld &= ~(1u << b); }
+  s_fdTpLate = 0;
 }
 static void FD_TpUpdate() {
   unsigned held = 0;
@@ -117,8 +132,14 @@ static void FD_TpUpdate() {
     held |= s_fdTp[i].what == TP_DPAD ? s_fdTp[i].dirs : s_fdTp[i].what < 12 ? 1u << s_fdTp[i].what : 0;
   FD_TpSet(held);
 }
-static void FD_TpReleaseAll() { s_fdTpCount = 0; FD_TpSet(0); }
-static bool FD_TpShown() { return !s_fdMenuOpen && SDL_NumJoysticks() == 0; }
+static void FD_TpReleaseAll() {
+  s_fdTpCount = 0;
+  for (int b = 0; b < 12; b++) if ((s_fdTpHeld >> b) & 1) FD_PadBit(b, 0);
+  s_fdTpHeld = 0; s_fdTpLate = 0;
+}
+// (hidden while a real controller is attached: Android's accelerometer counts as a joystick, not as one)
+static bool FD_TpPad() { for (int i = 0; i < SDL_NumJoysticks(); i++) if (SDL_IsGameController(i)) return true; return false; }
+static bool FD_TpShown() { return !s_fdMenuOpen && !FD_TpPad(); }
 static void FD_MenuSet(bool open);
 // A finger on a button: pressed, and the event kept from the touch screen. true when it was the buttons'.
 static bool FD_TouchPadEvent(SDL_Event *e) {
@@ -149,7 +170,9 @@ static bool FD_TouchPadEvent(SDL_Event *e) {
   return true;
 }
 static void FD_TouchPadDraw() {
-  if (!FD_TpShown()) { if (s_fdTpCount) FD_TpReleaseAll(); return; }
+  s_fdTpFrame++;
+  FD_TpLateRelease(false);
+  if (!FD_TpShown()) { if (s_fdTpCount || s_fdTpHeld) FD_TpReleaseAll(); return; }
   const FdTpLayout l = FD_TpLayout();
   ImDrawList *dl = ImGui::GetForegroundDrawList();
   const ImU32 cFill = IM_COL32(255, 255, 255, 46), cDown = IM_COL32(255, 255, 255, 120), cEdge = IM_COL32(255, 255, 255, 110);
@@ -212,6 +235,12 @@ if "FULLDEX_TOUCHPAD" not in s:
     if s.count(a) != 1: sys.exit("sim_gui.cpp: no namespace SIM::GUI")
     s = s.replace(a, TOUCHPAD + a)
     wr(p, s); print("sim_gui.cpp: the on-screen buttons")
+patch("libraries/sim/src/sim_gui.cpp", "    ImGui_ImplSDL2_NewFrame();\n    ImGui::NewFrame();\n",
+      "    ImGui_ImplSDL2_NewFrame();\n#if defined(FD_TOUCHPAD)\n"
+      "    { /* FULLDEX_TOUCHPAD: the pause menu and the buttons laid out on a screen 720 lines high, whatever the phone's: drawn at its full sharpness */\n"
+      "      ImGuiIO &io = ImGui::GetIO(); const float s = io.DisplaySize.y > 0 ? io.DisplaySize.y / 720.0f : 1.0f;\n"
+      "      io.DisplaySize.x /= s; io.DisplaySize.y /= s; io.DisplayFramebufferScale.x *= s; io.DisplayFramebufferScale.y *= s; }\n#endif\n"
+      "    ImGui::NewFrame();\n", "laid out on a screen 720 lines high")
 patch("libraries/sim/src/sim_gui.cpp", "    FD_MenuDraw(); /* FULLDEX_MENU */\n",
       "    FD_MenuDraw(); /* FULLDEX_MENU */\n#if defined(FD_TOUCHPAD)\n    FD_TouchPadDraw(); /* FULLDEX_TOUCHPAD */\n#endif\n", "FD_TouchPadDraw(); /*")
 patch("libraries/sim/src/sim_gui.cpp", "bool ProcessEvent(SDL_Event * event) {\n",
@@ -220,13 +249,13 @@ patch("libraries/sim/src/sim_gui.cpp", "bool ProcessEvent(SDL_Event * event) {\n
 
 # --- sim_main.cpp: ntr_main, the window, fingers not a mouse
 patch("libraries/sim/src/sim_main.cpp", "int main(int argc, char *argv[]) {\n",
-      "#if defined(SDK_BUILD_IOS) /* FullDex for iPhone's program calls it */\n"
+      "#if defined(SDK_BUILD_IOS) || defined(SDK_BUILD_ANDROID) /* FullDex for iPhone's program calls it */\n"
       "extern \"C\" __attribute__((visibility(\"default\"))) int ntr_main(int argc, char *argv[]);\n#define main ntr_main\n#endif\n"
       "int main(int argc, char *argv[]) {\n", "int ntr_main(int argc")
 patch("libraries/sim/src/sim_main.cpp", "  FD_LaunchEnv(argc, argv); /* FULLDEX_LAUNCH */\n",
-      "  FD_LaunchEnv(argc, argv); /* FULLDEX_LAUNCH */\n#if defined(SDK_BUILD_IOS)\n"
+      "  FD_LaunchEnv(argc, argv); /* FULLDEX_LAUNCH */\n#if defined(SDK_BUILD_IOS) || defined(SDK_BUILD_ANDROID)\n"
       "  SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, \"0\"); /* (fingers are the touch screen and the buttons, never a mouse) */\n"
       "  SDL_SetHint(SDL_HINT_ORIENTATIONS, \"LandscapeLeft LandscapeRight\");\n#endif\n", "SDL_HINT_TOUCH_MOUSE_EVENTS")
 patch("libraries/sim/src/sim_main.cpp", "      SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL\n",
-      "      SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL\n      #if defined(SDK_BUILD_IOS)\n"
+      "      SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL\n      #if defined(SDK_BUILD_IOS) || defined(SDK_BUILD_ANDROID)\n"
       "      | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_BORDERLESS\n      #endif\n", "SDL_WINDOW_BORDERLESS")

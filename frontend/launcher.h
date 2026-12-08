@@ -351,13 +351,13 @@ inline bool& PopupNativeDs() { static bool b = false; return b; }
 inline bool NativeDsDecompCode(const std::string& c) { return c.size() == 4 && (!c.compare(0, 3, "IPK") || !c.compare(0, 3, "IPG") || !c.compare(0, 3, "CPU")) && strchr("EFDIS", c[3]); }
 inline bool NativeDsBuildable(const Game& g) { return g.platform == DS && ((g.code.size() == 4 && (!g.code.compare(0, 3, "IRB") || !g.code.compare(0, 3, "IRA")) && strchr("OFDIS", g.code[3])) || NativeDsDecompCode(g.code)) && !g.comingSoon && !g.hack; }
 // (and Put On This PC after it, item 9 for these games: the native Windows program, built on this PC; PC_NATIVE)
-// (Windows: Black and White have Put On My iPhone after those, item 10: the game's code built for FullDex for iPhone,
+// (Windows: the native DS games have Put On My iPhone after those, item 10: the game's code built for FullDex for iPhone,
 // n3ds_setup.h kind 7. Set as PopupNativeDs is.)
 inline bool& PopupNativeIos() { static bool b = false; return b; }
 inline bool NativeDsIosBuildable(const Game& g)
 {
 #ifdef _WIN32
-    return NativeDsBuildable(g) && (!g.code.compare(0, 3, "IRB") || !g.code.compare(0, 3, "IRA"));
+    return NativeDsBuildable(g);   // (Black, White, Platinum, HeartGold, SoulSilver)
 #else
     (void)g;
     return false;

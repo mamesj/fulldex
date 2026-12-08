@@ -202,6 +202,57 @@ inline const char* kNativeBlackIosBat =
     "rem (the generated game code and its objects go; the downloads in work\\cache stay for next time)\r\n"
     "for %%d in (gen aletheia module ios) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
     "echo done\r\n";
+// Put On My iPhone for Platinum, HeartGold and SoulSilver (kind 7): the whole game (libntr with it) built on this PC
+// from the player's ROM and the game's public source, as Put On This PC does, with the Windows kit's clang for Apple's
+// arm64 (fulldex/ios-kit: no Apple SDK) and the iPhone libntr kit (windows-kit/ios-ntr), as a bundle linked against
+// FullDex for iPhone's own program, then added to the .ipa as Frameworks/fulldex-native-<game>.framework with the
+// game's files beside it (native_ios.h calls its ntr_main).
+inline const char* kNativeNtrIosBat =
+    "@echo off\r\n"
+    "rem Written by FullDex (Put On My iPhone): Pokemon Platinum, HeartGold or SoulSilver played natively on iPhone and iPad, built from the player's ROM, put into FullDex for iPhone.\r\n"
+    "setlocal\r\n"
+    "cd /d \"%FD_NTOOLS%\" || (echo error: tools & exit /b 1)\r\n"
+    "set \"IK=%FD_NTOOLS%\\windows-kit\\ios-ntr\"\r\n"
+    "if not exist \"%IK%\\builders\\plat\\plat_build_ios.py\" (echo error: tools & exit /b 1)\r\n"
+    "if not exist \"windows-kit\\eidos\\fulldex\\ios-kit\\libc++.tbd\" (echo error: tools & exit /b 1)\r\n"
+    "if not exist \"%FD_WORK%\\ios\" mkdir \"%FD_WORK%\\ios\"\r\n"
+    "rem (FullDex for iPhone's own program, from the .ipa: the game is linked against it)\r\n"
+    "set \"FD_LOADER=%FD_WORK%\\ios\\fulldex-program\"\r\n"
+    "set \"FD_IPA_STEP=loader\"\r\n"
+    "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%FD_IPA_PS1%\"\r\n"
+    "if errorlevel 3 (echo error: noengine & exit /b 1)\r\n"
+    "if errorlevel 2 (echo error: noipa & exit /b 1)\r\n"
+    "if errorlevel 1 (echo error: ipa & exit /b 1)\r\n"
+    "set \"LM=%FD_NTOOLS%\\windows-kit\\llvm-mingw\\bin\"\r\n"
+    "set \"LLD=%LM%\\lld.exe\"\r\n"
+    "if not exist \"%LLD%\" set \"LLD=%LM%\\ld.lld.exe\"\r\n"
+    "rem (the builders' shared parts, as Put On This PC's: the ROM check, the game's source and its headers)\r\n"
+    "set \"PYTHONPATH=%FD_NTOOLS%\\plat;%FD_NTOOLS%\\hgss\"\r\n"
+    "set \"IOSK=%FD_NTOOLS%\\windows-kit\\eidos\\fulldex\\ios-kit\"\r\n"
+    "if exist \"%FD_WORK%\\ios\\ntr\" rmdir /s /q \"%FD_WORK%\\ios\\ntr\"\r\n"
+    "if \"%FD_NAME%\"==\"fulldex-native-platinum\" (\r\n"
+    "  \"python\\python.exe\" -u \"%IK%\\builders\\plat\\plat_build_ios.py\" --rom \"%FD_GAME%\" --work \"%FD_WORK%\" --kit \"%IK%\\kit\\plat\" ^\r\n"
+    "    --ios-kit \"%IOSK%\" --clang \"%LM%\\clang.exe\" --lld \"%LLD%\" --loader \"%FD_LOADER%\" --jobs %NUMBER_OF_PROCESSORS% --out \"%FD_WORK%\\ios\\ntr\"\r\n"
+    ") else (\r\n"
+    "  \"python\\python.exe\" -u \"%IK%\\builders\\hgss\\hgss_build_ios.py\" --rom \"%FD_GAME%\" --work \"%FD_WORK%\" --kit \"%IK%\\kit\" ^\r\n"
+    "    --ios-kit \"%IOSK%\" --clang \"%LM%\\clang.exe\" --lld \"%LLD%\" --loader \"%FD_LOADER%\" --jobs %NUMBER_OF_PROCESSORS% --out \"%FD_WORK%\\ios\\ntr\"\r\n"
+    ")\r\n"
+    "if errorlevel 1 exit /b 1\r\n"
+    "set \"G=%FD_WORK%\\ios\\ntr\\%FD_NAME%\"\r\n"
+    "if not exist \"%G%\\%FD_NAME%\" (echo error: build & exit /b 1)\r\n"
+    "echo step: copy\r\n"
+    "rem (as ipa.ps1 takes Black and White's: the bundle, its roms.txt, and the game's files in extra)\r\n"
+    "copy /y \"%G%\\%FD_NAME%\" \"%FD_WORK%\\ios\\%FD_NAME%\" >nul || (echo error: copy & exit /b 1)\r\n"
+    "copy /y \"%G%\\roms.txt\" \"%FD_WORK%\\ios\\%FD_NAME%.roms.txt\" >nul || (echo error: copy & exit /b 1)\r\n"
+    "if exist \"%FD_WORK%\\ios\\extra\" rmdir /s /q \"%FD_WORK%\\ios\\extra\"\r\n"
+    "mkdir \"%FD_WORK%\\ios\\extra\"\r\n"
+    "for %%f in (header.bin language.csv firmware.bin) do if exist \"%G%\\%%f\" copy /y \"%G%\\%%f\" \"%FD_WORK%\\ios\\extra\\%%f\" >nul\r\n"
+    "set \"FD_IPA_STEP=add\"\r\n"
+    "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%FD_IPA_PS1%\"\r\n"
+    "if errorlevel 1 (echo error: ipa & exit /b 1)\r\n"
+    "rem (the laid-out game and its objects go; the downloaded source archives stay for next time)\r\n"
+    "for %%d in (tree pokeheartgold-pc obj_ios obj_ios_heartgold obj_ios_soulsilver out-ios ios) do if exist \"%FD_WORK%\\%%d\" rmdir /s /q \"%FD_WORK%\\%%d\"\r\n"
+    "echo done\r\n";
 // (ipa.ps1's second half for kind 7: FD_IPA_STEP loader, the program out of the best .ipa; add, the framework in)
 inline const char* kNativeIosIpaTail =
     "$name = $env:FD_NAME\r\n"
@@ -253,7 +304,11 @@ inline const char* kNativeIosIpaTail =
     "try {\r\n"
     "  $app = [FullDexIpa]::AppDir($found)\r\n"
     "  $dir = \"${app}Frameworks/$name.framework/\"\r\n"
-    "  [FullDexIpa]::Add($found, $tmp, $dir, @(\"$dir$name\", \"${dir}Info.plist\", \"${dir}roms.txt\"), @($lib, $plist, $roms), @(0x81ED, 0x81A4, 0x81A4))\r\n"
+    "  $names = @(\"$dir$name\", \"${dir}Info.plist\", \"${dir}roms.txt\"); $files = @($lib, $plist, $roms); $modes = @(0x81ED, 0x81A4, 0x81A4)\r\n"
+    "  # (Platinum, HeartGold, SoulSilver: the game's files beside it, from ios\\extra)\r\n"
+    "  $extra = Join-Path $env:FD_WORK 'ios\\extra'\r\n"
+    "  if (Test-Path -LiteralPath $extra) { foreach ($f in Get-ChildItem -LiteralPath $extra -File) { $names += \"$dir$($f.Name)\"; $files += $f.FullName; $modes += 0x81A4 } }\r\n"
+    "  [FullDexIpa]::Add($found, $tmp, $dir, [string[]]$names, [string[]]$files, [int[]]$modes)\r\n"
     "  Move-Item -LiteralPath $tmp -Destination $out -Force\r\n"
     "} catch {\r\n"
     "  Write-Output \"error: $_\"\r\n"
@@ -952,7 +1007,7 @@ inline void SetupStart(const std::string& drive, bool toFolder)
         {
             const std::string bat = kind == 7 ? appDir + "/ds/builder/ios.bat" : kind == 6 ? appDir + "/ds/builder/pc.bat" : kind == 4 ? appDir + "/ds/builder/switch.bat" : appDir + "/3ds/builder/" + (kind == 1 ? "switch.bat" : kind == 3 ? "ios.bat" : "android.bat");
             fs::create_directories(W(appDir + (kind == 4 || kind == 6 || kind == 7 ? "/ds/builder" : "/3ds/builder")), ec);
-            if (FILE* f = _wfopen(W(bat).c_str(), L"wb")) { fputs(kind == 7 ? kNativeBlackIosBat : kind == 6 ? (NativeIsHgss(code) ? kNativeHgssPcBat : NativeIsPlat(code) ? kNativePlatPcBat : kNativeBlackPcBat) : kind == 4 ? (NativeIsHgss(code) ? kNativeHgssSwitchBat : NativeIsPlat(code) ? kNativePlatSwitchBat : kNativeSwitchBat) : kind == 1 ? kSwitchBat : kind == 3 ? kIosBat : kAndroidBat, f); fclose(f); }
+            if (FILE* f = _wfopen(W(bat).c_str(), L"wb")) { fputs(kind == 7 ? (NativeIsHgss(code) || NativeIsPlat(code) ? kNativeNtrIosBat : kNativeBlackIosBat) : kind == 6 ? (NativeIsHgss(code) ? kNativeHgssPcBat : NativeIsPlat(code) ? kNativePlatPcBat : kNativeBlackPcBat) : kind == 4 ? (NativeIsHgss(code) ? kNativeHgssSwitchBat : NativeIsPlat(code) ? kNativePlatSwitchBat : kNativeSwitchBat) : kind == 1 ? kSwitchBat : kind == 3 ? kIosBat : kAndroidBat, f); fclose(f); }
             if (kind == 4 || kind == 6 || kind == 7)
             {
                 SetEnvironmentVariableW(L"FD_NTOOLS", W(Slashes(NativeToolsDir(appDir))).c_str());

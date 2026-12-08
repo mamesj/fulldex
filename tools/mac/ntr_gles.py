@@ -67,6 +67,23 @@ static inline void SIM_GlesLoad(void *(*load)(const char *))
 #undef SIM_GLES_LOAD
 }
 
+// (a shader that did not compile, or the context's version: written to fdgl.txt in the game's folder)
+#include <stdio.h>
+static inline void SIM_GlesNote(const char *what, const char *text)
+{
+    FILE *f = fopen("fdgl.txt", "a");
+    if (f) { fprintf(f, "%s: %s\n", what, text ? text : "(none)"); fclose(f); }
+}
+static inline void SIM_GlesCheck(GLuint id)
+{
+    GLint ok = 0;
+    glGetShaderiv(id, GL_COMPILE_STATUS, &ok);
+    if (ok) return;
+    char log[2048] = { 0 };
+    glGetShaderInfoLog(id, sizeof log - 1, NULL, log);
+    SIM_GlesNote("shader did not compile", log);
+}
+
 #ifdef __cplusplus
 #include <string>
 #include <map>
@@ -80,8 +97,9 @@ static inline const char *SIM_GlesShader(const char *src)
     std::string s = src;
     size_t v = s.find("#version");
     if (v != std::string::npos) s.erase(v, s.find('\n', v) - v);
-    else v = 0;
-    s.insert(v, "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n");
+    // (the version line first of all: some drivers, Mali's, take nothing before it, not even a blank line)
+    s.erase(0, s.find_first_not_of(" \t\r\n"));
+    s.insert(0, "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n");
     struct Arr { const char *name; int n; };
     for (Arr a : { Arr{ "bgTexture", 4 }, Arr{ "objTexture", 5 } }) {
         const std::string decl = std::string("uniform sampler2D ") + a.name + "[" + std::to_string(a.n) + "]";
@@ -120,7 +138,7 @@ patch("include/simulator/sim_opengl.h", "#include <simulator/glad/glad.h>\n#endi
 patch("libraries/sim/include/sim_internal.hpp",
       "#define CompileShaderCommon(_id, _source)                                      \\\nglShaderSource(_id, 1, &_source, NULL);",
       "#if defined(SIM_GLES)\n#define CompileShaderCommon(_id, _source)                                      \\\n"
-      "{ const char *_es = SIM_GlesShader(_source); glShaderSource(_id, 1, &_es, NULL); } \\\nglCompileShader(_id);\n#else\n"
+      "{ const char *_es = SIM_GlesShader(_source); glShaderSource(_id, 1, &_es, NULL); } \\\nglCompileShader(_id); SIM_GlesCheck(_id);\n#else\n"
       "#define CompileShaderCommon(_id, _source)                                      \\\nglShaderSource(_id, 1, &_source, NULL);",
       "SIM_GlesShader")
 # (the #else above needs its #endif after the original macro's last line)
@@ -145,7 +163,7 @@ if "#endif /* SIM_GLES context */" not in s:
     s = s[:j] + "#endif /* SIM_GLES context */\n" + s[j:]
     wr(p, s)
 patch("libraries/sim/src/sim_main.cpp", "  gladLoadGLLoader(SDL_GL_GetProcAddress);\n",
-      "  gladLoadGLLoader(SDL_GL_GetProcAddress);\n#if defined(SIM_GLES)\n  SIM_GlesLoad(SDL_GL_GetProcAddress);\n  fprintf(stderr, \"sim: %s\\n\", (const char *)glGetString(GL_VERSION));\n#endif\n", "SIM_GlesLoad(")
+      "  gladLoadGLLoader(SDL_GL_GetProcAddress);\n#if defined(SIM_GLES)\n  SIM_GlesLoad(SDL_GL_GetProcAddress);\n  fprintf(stderr, \"sim: %s\\n\", (const char *)glGetString(GL_VERSION));\n  SIM_GlesNote(\"version\", (const char *)glGetString(GL_VERSION)); SIM_GlesNote(\"renderer\", (const char *)glGetString(GL_RENDERER));\n  SIM_GlesNote(\"context\", SDL_GL_GetCurrentContext() ? \"current\" : SDL_GetError());\n#endif\n", "SIM_GlesLoad(")
 patch("libraries/sim/src/sim_main.cpp", "  glEnable(GL_DEBUG_OUTPUT);\n  glDebugMessageCallback(MessageCallback, 0);\n",
       "  if (glDebugMessageCallback) {\n    glEnable(GL_DEBUG_OUTPUT);\n    glDebugMessageCallback(MessageCallback, 0);\n  }\n",
       "if (glDebugMessageCallback)")

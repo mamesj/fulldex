@@ -1,7 +1,10 @@
-/* FullDex: glibc's fopencookie on Apple's systems (a Mac's and an iPhone's), with their funopen. libntr's fs reads the
+/* FullDex: glibc's fopencookie on Apple's systems (a Mac's and an iPhone's) and older Androids, with their funopen. libntr's fs reads the
  * ROM's files through it (fs_file.c's FdCookieIo, glibc's layout). Part of the Mac and iPhone libntr kits. */
 #include <stdio.h>
 #include <stdlib.h>
+#if defined(__ANDROID__)   /* (in Android's C library from the start; its header declares it only for BSD source) */
+FILE *funopen(const void *, int (*)(void *, char *, int), int (*)(void *, const char *, int), fpos_t (*)(void *, fpos_t, int), int (*)(void *));
+#endif
 
 typedef struct {
   long (*read)(void *, char *, size_t);
