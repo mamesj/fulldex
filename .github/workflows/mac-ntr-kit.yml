@@ -106,7 +106,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: LLVM (llvm-mingw's, as the Windows kit has it: the clang and libc++ headers the player's PC builds with)
+      - name: "LLVM (llvm-mingw's, as the Windows kit has it, the clang and libc++ headers the player's PC builds with)"
         run: |
           curl -sSL -o lm.tar.xz https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-macos-universal.tar.xz
           mkdir lm && tar -xJf lm.tar.xz -C lm --strip-components=1
