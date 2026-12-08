@@ -1002,9 +1002,10 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                     {
                         // (Sort on the tab bar: left back to the tabs, down to the games, A the next order.)
                         if (panel && dir == 3) { F.onSort = false; onTabs = false; F.side = Launcher::SIDE_HOME; }
-                    else if (dir == 1) { if (F.tool > 1) F.tool--; else F.onSort = false; }
-                        else if (dir == 2) F.tool = std::min(3, F.tool + 1);
+                    else if (dir == 1) { if (F.tool > 1) F.tool = Launcher::ToolStep(F.tool, -1); else F.onSort = false; }
+                        else if (dir == 2) F.tool = Launcher::ToolStep(F.tool, 1);
                         else if (dir == 4) { F.onSort = false; onTabs = false; if (banner && !alt) F.banner = 1; else intoGames(); }
+                        else if (aDown && F.tool == 4) Launcher::ToggleSnowFalling(); // (SNOW_TOGGLE: the snowflake)
                         else if (aDown && F.tool == 1 && !Launcher::TabHidden().empty()) Launcher::OpenPlusMenu(); // (+: new, or one hidden shown)
                         else if (aDown && F.tool != 3)
                         {

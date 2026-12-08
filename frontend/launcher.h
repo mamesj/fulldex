@@ -317,9 +317,9 @@ struct GlassFocus { int side = -1; int banner = 0; int popup = -1; int popX = 0,
                     bool freeScroll = false; int abX = 0, abW = 0, abRow = 0, abKey = -1; int pact = -1, rScroll = 0, rVis = 0, aX = 0, aY = 0, aW = 0, aRow = 0;
                     // (Sort at the tab bar's right end: chosen (with the tabs), the list's order, where it was drawn.)
                     bool onSort = false; std::string sortKey; int sortX = 0, sortY = 0, sortW = 0, sortH = 0;
-                    // (The tab bar's tools: which is chosen while onSort (1 +, 2 Search, 3 Sort), where they were drawn; the
+                    // (The tab bar's tools: which is chosen while onSort (1 +, 2 Search, 3 Sort, 4 the snowflake), where they were drawn; the
                     // keyboard's use (0 a game's name, 1 a new tab (kbRom put in it), 2 the search, 3 tab kbTab's name).)
-                    int tool = 3; int toolX[4] = {}, toolW[4] = {}, toolY = 0, toolH = 0;
+                    int tool = 3; int toolX[5] = {}, toolW[5] = {}, toolY = 0, toolH = 0;
                     int kbFor = 0, kbTab = 0, menuTab = 0; std::string kbRom;
                     // (The settings drawn as a page: its title; where its list and preview go, for the menu.)
                     std::string pageTitle; int sX = 0, sY = 0, sW = 0, sH = 0, sListW = 0, sPvX = 0, sListH = 0, sPvY = 0, pdY = 0, dScroll = 0, dMax = 0; };
@@ -1461,17 +1461,22 @@ inline void SyncGbaSettings(const std::string& cfg, const std::string& dataDir)
     }
 }
 
-// CHRISTMAS SNOW (Settings > Game List): in December, snow on the launcher's background. On unless
-// turned off (list_season=0). SSR_LIST_MONTH (tests) says which month it is.
+// CHRISTMAS SNOW (Settings > Game List, and Launcher > Christmas Snow): in December, snow on the
+// launcher's background. On unless turned off (list_season=0). SSR_LIST_MONTH (tests) says which month it is.
+// (SNOW_TOGGLE) While it is on, the snowflake button on the tab bar (beside Search) stops and starts the
+// snow (list_snow=0: stopped); turned off, the button goes too.
 inline bool& SeasonOn() { static bool on = true; return on; }
-inline bool SnowNow()
+inline bool& SnowFalling() { static bool on = true; return on; }
+inline std::string& SeasonCfg() { static std::string f; return f; } // (the settings file the two are kept in)
+inline bool SnowMonth()
 {
-    if (!SeasonOn()) return false;
     if (const char* m = getenv("SSR_LIST_MONTH")) return atoi(m) == 12;
     const time_t now = time(nullptr);
     const struct tm* tm = std::localtime(&now);
     return tm && tm->tm_mon == 11;
 }
+inline bool SnowButtonShown() { return SeasonOn() && SnowMonth(); }
+inline bool SnowNow() { return SeasonOn() && SnowFalling() && SnowMonth(); }
 // The snow's clock: minutes on the game list since it opened, or since a game was last started
 // (SnowReset). The pile rises over ten minutes to the top of the screen, behind the cards.
 // SSR_LIST_SNOWMIN (tests) says how many minutes it has been.
@@ -1587,6 +1592,8 @@ inline void LoadLook(const std::string& cfg, const std::string& folder, Theme& t
     if (const char* lg = getenv("SSR_LIST_LANG")) UiLang::Set(lg); // (test: the launcher in a language)
     t = ThemeNamed(ConfigValue(cfg, "list_colour"));
     SeasonOn() = ConfigValue(cfg, "list_season") != "0";
+    SnowFalling() = ConfigValue(cfg, "list_snow") != "0";
+    SeasonCfg() = cfg;
     b = Background();
     t.background = nullptr;
     if (ConfigValue(cfg, "list_background") != "picture") return;
@@ -2549,12 +2556,13 @@ inline void ThemesRefresh()
     });
 }
 #ifdef __ANDROID__
-static const int kLauncherMenuRows = 6; // (Layout, Theme Editor, My Themes, Theme Gallery, Music Player, Camera Cutout)
+static const int kLauncherMenuRows = 7; // (Layout, Theme Editor, My Themes, Theme Gallery, Music Player, Camera Cutout, Christmas Snow)
 #elif defined(__SWITCH__)
-static const int kLauncherMenuRows = 4; // (No Music Player on a Switch: there is nothing to play from.)
+static const int kLauncherMenuRows = 5; // (No Music Player on a Switch: there is nothing to play from.)
 #else
-static const int kLauncherMenuRows = 5;
+static const int kLauncherMenuRows = 6;
 #endif
+static const int kSnowRow = kLauncherMenuRows - 1; // (Christmas Snow: always the last row)
 inline int LauncherRows() { return LauncherMode() == 5 ? GalleryCards() : LauncherMode() == 4 ? kLauncherFontCount : LauncherMode() == 1 ? 11 : LauncherMode() == 3 ? std::max(1, (int)Themes().list.size()) : LauncherMode() == 2 ? 4 : kLauncherMenuRows; }
 // A on a theme: Apply, Show In Folder (a PC), Delete.
 inline void OpenThemeMenu(int i)
@@ -2939,15 +2947,40 @@ inline bool SetConfigLine(const std::string& cfg, const std::string& key, const 
     if (rename(tmp.c_str(), cfg.c_str()) != 0) { remove(cfg.c_str()); if (rename(tmp.c_str(), cfg.c_str()) != 0) return false; }
     return true;
 }
+// The snowflake button: the snow stopped or started (kept as list_snow). Launcher > Christmas Snow: the
+// whole of it on or off (list_season, as Settings > Game List); on again, the snow falls again too.
+inline void ToggleSnowFalling()
+{
+    SnowFalling() = !SnowFalling();
+    if (SnowFalling()) SnowReset();
+    if (!SeasonCfg().empty()) SetConfigLine(SeasonCfg(), "list_snow", SnowFalling() ? "1" : "0");
+}
+inline void ToggleSeason()
+{
+    SeasonOn() = !SeasonOn();
+    if (SeasonOn()) { SnowFalling() = true; SnowReset(); }
+    if (SeasonCfg().empty()) return;
+    SetConfigLine(SeasonCfg(), "list_season", SeasonOn() ? "1" : "0");
+    if (SeasonOn()) SetConfigLine(SeasonCfg(), "list_snow", "1");
+}
+// The tab bar's tools left to right: +, the snowflake (December, CHRISTMAS SNOW on), Search, Sort.
+inline int ToolStep(int tool, int dir)
+{
+    const int order[4] = { 1, 4, 2, 3 };
+    int i = 0; for (int k = 0; k < 4; k++) if (order[k] == tool) i = k;
+    for (int k = i + dir; k >= 0 && k < 4; k += dir)
+        if (order[k] != 4 || SnowButtonShown()) return order[k];
+    return tool;
+}
 // Sort on the tab bar: the next order, and how it is named.
 inline const char* NextSort(const std::string& now) { return now == "favourites" ? "recent" : now == "recent" ? "az" : now == "az" ? "original" : "favourites"; }
 inline const char* SortLabel(const std::string& k) { return k == "favourites" ? "Favourites First" : k == "recent" ? "Recently Played" : k == "az" ? "A To Z" : "Original"; }
-// The tab bar's tools under a point (1 +, 2 Search, 3 Sort; 0 none).
+// The tab bar's tools under a point (1 +, 2 Search, 3 Sort, 4 the snowflake; 0 none).
 inline int ToolAt(int x, int y)
 {
     const GlassFocus& f = Focus();
     if (f.page >= 0 || y < f.toolY || y >= f.toolY + f.toolH) return 0;
-    for (int k = 1; k < 4; k++)
+    for (int k = 1; k < 5; k++)
         if (f.toolW[k] > 0 && x >= f.toolX[k] && x < f.toolX[k] + f.toolW[k]) return k;
     return 0;
 }
@@ -4158,6 +4191,7 @@ inline int LookDo(int row, int dir)
             Focus().banner = 0;
             LookSave(); Hub().version++; return 0;
         }
+        if (row == kSnowRow) { ToggleSeason(); Hub().version++; return 0; } // (Christmas Snow)
         if (row == 4) { l.music = l.music == "corner" ? "top" : l.music == "top" ? "compact" : l.music == "compact" ? "compactb" : l.music == "compactb" ? "off" : "corner"; LookSave(); Hub().version++; return 0; }
         if (row == 5) { l.avoidCutout = !l.avoidCutout; LookSave(); Hub().version++; return 0; } // (Android: Camera Cutout)
         if (row == 1) LauncherMode() = 1;
@@ -6574,6 +6608,7 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
 #ifdef __ANDROID__
                 row(5, Glass::I_FULLSCREEN, "Camera Cutout", "Keep every launcher screen clear of the camera hole, or fill the whole screen", Look().avoidCutout ? "Avoid" : "Fill");
 #endif
+                row(kSnowRow, Glass::I_SNOW, "Christmas Snow", "Snow on the game list in December, with a snowflake button beside Search", SeasonOn() ? "On" : "Off");
             }
             else
             {
@@ -6607,15 +6642,21 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
                     "Browse themes other players have shared, try one on before you keep it, enter a theme code from a friend, or share one of your own.",
                     "Shows the song playing on your device with previous, play and next. Bottom Left: a square at the foot of the sidebar. Top: a bar along the top. Compact Top and Compact Bottom: just previous, play and next in a small pill, along the top or at the foot of the sidebar. Off: no player. Its buttons use your Buttons look from the Theme Editor.",
                     "Avoid: every launcher screen keeps clear of the phone's camera hole, and the strip beside it stays black. Fill: the launcher runs across the whole screen, behind the camera hole, as the games do. Choose it to switch." };
-                GT(c, ix, y + 14 * u, titles[F.prow], 22 * u, text, true);
+                const bool snowRow = F.prow == kSnowRow;
+                GT(c, ix, y + 14 * u, snowRow ? "Christmas Snow" : titles[F.prow], 22 * u, text, true);
                 y += (int)(44 * u);
-                if (F.prow == 0)
+                if (snowRow)
+                {
+                    para("In December, snow falls on the game list's background and slowly builds up behind the cards.", text, 14 * u);
+                    para("On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.", hint, 13 * u);
+                }
+                else if (F.prow == 0)
                 {
                     y += DrawLayoutPreviews(c, ix, y, iw, u, dTopP, bottom) + (int)(12 * u);
                     TextLow() = std::max(TextLow(), y);
                 }
-                para(about[F.prow], text, 14 * u);
-                if (F.prow == 4)
+                if (!snowRow) para(about[F.prow], text, 14 * u);
+                if (F.prow == 4 && !snowRow)
                 {
                     // (A small picture of each choice, the chosen one outlined.)
                     static const char* const keys[5] = { "corner", "top", "compact", "compactb", "off" };
@@ -8756,7 +8797,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
     }
     // The tab bar's tools: + (a tab of your own) after the tabs, Search and Sort at its right end
     // (chosen: right past the last tab, then along them).
-    for (int k = 1; k < 4; k++) Focus().toolW[k] = 0;
+    for (int k = 1; k < 5; k++) Focus().toolW[k] = 0;
     if (Focus().page < 0 && !sp.tabX.empty() && !(HandOn() && !HandAll()))
     {
         const bool pnl = PanelHome();
@@ -8798,12 +8839,16 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         tool(1, prt ? (int)(12 * u) : sp.tabX[last] + sp.tabW[last] + (int)(10 * u), bh, "+", -1);
         tool(2, searchX, searchW, searchL, icn ? Glass::I_SEARCH : -1);
         tool(3, sortX, sortW, icn ? std::string() : sortL, icn ? Glass::I_SORT : Glass::I_LAYERS);
+        // CHRISTMAS SNOW's snowflake, left of Search: the snow stopped (struck through) or falling.
+        const int snowX = searchX - (int)(10 * u) - bh;
+        if (SnowButtonShown()) tool(4, snowX, bh, std::string(), SnowFalling() ? Glass::I_SNOW : Glass::I_SNOW_OFF);
+        const int toolsX = SnowButtonShown() ? snowX : searchX; // (the leftmost of them: the music goes left of it)
         // NOW PLAYING along the top (Launcher > Music Player > Top): between the tabs and Search / Sort.
         if (Look().music == "off") { }
-        else if ((ShortNow() || (Look().music == "compact" && !TilesOn() && !pnl)) && Music().shown && !Music().idle) { const int mw = 3 * (int)(bh * 0.9f); DrawMusicButtons(c, searchX - (int)(10 * u) - mw, by, mw, bh, u); }
+        else if ((ShortNow() || (Look().music == "compact" && !TilesOn() && !pnl)) && Music().shown && !Music().idle) { const int mw = 3 * (int)(bh * 0.9f); DrawMusicButtons(c, toolsX - (int)(10 * u) - mw, by, mw, bh, u); }
         else if ((Look().music == "top" || ShortNow()) && !pnl && Music().shown && !Music().idle)
         {
-            const int mx = sp.tabX[last] + sp.tabW[last] + (int)(10 * u) + bh + (int)(14 * u), avail = searchX - (int)(14 * u) - mx;
+            const int mx = sp.tabX[last] + sp.tabW[last] + (int)(10 * u) + bh + (int)(14 * u), avail = toolsX - (int)(14 * u) - mx;
             if (avail >= (int)(200 * u)) { const int mw = std::min(avail, (int)(400 * u)); DrawMusicBar(c, mx + (avail - mw) / 2, by, mw, bh, u); }
         }
     }
@@ -9441,7 +9486,7 @@ inline std::vector<Setting> SettingsList()
                           "THE LANGUAGE OF THE GAME LIST, THE SETTINGS AND THE PAUSE MENU (NOT OF THE GAMES)." });
     l.push_back({ "list_row_desc", "DESCRIPTIONS UNDER OPTIONS", onOff, "1",
                   "A LINE ON WHAT EACH OPTION DOES, UNDER ITS NAME (THE WHOLE TEXT IS BESIDE THE LIST). OFF: THE NAMES ONLY, MORE OF THEM ON THE PAGE." });
-    l.push_back({ "list_season", "CHRISTMAS SNOW", onOff, "1", "IN DECEMBER, SNOW ON THE GAME LIST'S BACKGROUND. OFF: THE BACKGROUND AS YOU SET IT, ALL YEAR." });
+    l.push_back({ "list_season", "CHRISTMAS SNOW", onOff, "1", "IN DECEMBER, SNOW ON THE GAME LIST'S BACKGROUND, WITH A SNOWFLAKE BUTTON BESIDE SEARCH TO STOP AND START IT. OFF: NO SNOW AND NO BUTTON, ALL YEAR." }); // (SNOW_TOGGLE: also Launcher > Christmas Snow)
     size_t extraCount;const auto* extras=OptionalFeatures::Options(extraCount);
     for(size_t i=0;i<extraCount;i++)
     {
@@ -9760,7 +9805,7 @@ struct SettingsPage
                 found = true;
             }
         if (!found) lines.push_back(line);
-        if (!strcmp(s.key, "list_season")) SeasonOn() = s.values[next].first != "0";
+        if (!strcmp(s.key, "list_season")) { SeasonOn() = s.values[next].first != "0"; if (SeasonOn()) { SnowFalling() = true; bool had = false; for (std::string& l2 : lines) if (!l2.compare(0, 10, "list_snow=")) { l2 = "list_snow=1"; had = true; } if (!had) lines.push_back("list_snow=1"); } }
         if (!strcmp(s.key, "wide_lines"))
         {
             // Match the in-game menu: choosing a manual resolution disables automatic

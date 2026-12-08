@@ -927,3 +927,7 @@ THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	이 버전의 3DS 게임
 STARTING WITH OPENGL	OpenGL로 실행 중
 WAIT FOR THE GAME TO FINISH	게임이 끝날 때까지 기다리세요
 CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	먼저 게임을 한 번 선택하세요: 그러면 FULLDEX에 추가됩니다
+Christmas Snow	크리스마스 눈
+Snow on the game list in December, with a snowflake button beside Search	12월에 게임 목록에 눈이 내리고, 검색 옆에 눈송이 버튼이 생깁니다
+In December, snow falls on the game list's background and slowly builds up behind the cards.	12월에는 게임 목록 배경에 눈이 내려 카드 뒤에 조금씩 쌓입니다.
+On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	켬: 검색 옆의 눈송이 버튼으로 눈을 멈추거나 다시 내리게 합니다. 끔: 일 년 내내 눈도 버튼도 없습니다. 고르면 바뀝니다.

@@ -1850,6 +1850,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             // (A page open (ROMs, Hub, Settings...): the tab bar under it isn't what A is on. A tab chosen before the page
             // opened left onTabs set, so a tap on ROMs' Choose ROMs Folder opened that tab's menu.)
             if (F.page >= 0 && F.side < 0) onTabs = false;
+            if (onTabs && F.onSort && F.tool == 4) { Launcher::ToggleSnowFalling(); return; } // (SNOW_TOGGLE: the snowflake)
             if (onTabs && F.onSort && F.tool == 1 && !Launcher::TabHidden().empty()) { Launcher::OpenPlusMenu(); return; } // (+: new, or one hidden shown)
             if (onTabs && F.onSort && F.tool != 3)
             {
@@ -2201,8 +2202,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 {
                     // (Sort: left back to the tabs, down to the games.)
                     if (panel && dir == 3) { F.onSort = false; onTabs = false; F.side = Launcher::SIDE_HOME; }
-                    else if (dir == 1) { if (F.tool > 1) F.tool--; else F.onSort = false; }
-                    else if (dir == 2) F.tool = std::min(3, F.tool + 1);
+                    else if (dir == 1) { if (F.tool > 1) F.tool = Launcher::ToolStep(F.tool, -1); else F.onSort = false; }
+                    else if (dir == 2) F.tool = Launcher::ToolStep(F.tool, 1);
                     else if (dir == 4) { F.onSort = false; onTabs = false; if (banner && !alt) F.banner = 1; else intoGames(); }
                     return;
                 }
