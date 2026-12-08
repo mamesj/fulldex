@@ -6,10 +6,11 @@
 // Platinum, HeartGold and SoulSilver: a program of their own, as on Linux (plat/plat_build_mac.py,
 // hgss/hgss_build_mac.py, with the Mac kit's libntr: tools/mac/mac_ntr_kit.py), in ds/native/<it>/, which FullDex
 // starts in that folder with FULLDEX_ROM, FULLDEX_SAVE and FULLDEX_LANG and waits for.
-// The Mac Native Builder (FullDex-Native-Builder-<v>-mac.tar.xz: eidos, the builders, the Mac kit, CMake and Ninja) is
+// The Mac Native Builder (FullDex-Native-Builder-<v>-mac.tar.xz: eidos, the builders, the Mac kit, Python, CMake and Ninja) is
 // downloaded once into ds/builder/tools-mac; the rest of what the build needs (the games' source at their pins,
-// the WebAssembly compilers, wasm2c, SDL3's headers) the builders download into the work folder. The C compiler,
-// Python and git are Apple's Command Line Tools, which macOS offers to install the first time (xcode-select).
+// the WebAssembly compilers, wasm2c, SDL3's headers) the builders download into the work folder. The C compiler and
+// git are Apple's Command Line Tools, which macOS offers to install the first time (xcode-select); their Python is
+// too old for the builders (3.9), so the builder has its own.
 // Included by n3ds.h (a Mac with the kit), inside namespace N3ds.
 #pragma once
 // (its system headers are included by n3ds.h, before namespace N3ds)
@@ -38,7 +39,7 @@ inline bool NativeHaveTools(const std::string& appDir)
 {
     std::error_code ec;
     const std::string t = NativeToolsDir(appDir);
-    for (const char* f : { "/eidos/fulldex/native_build.py", "/plat/plat_build_mac.py", "/hgss/hgss_build_mac.py", "/mac-kit", "/bin/cmake", "/bin/ninja" })
+    for (const char* f : { "/eidos/fulldex/native_build.py", "/plat/plat_build_mac.py", "/hgss/hgss_build_mac.py", "/mac-kit", "/python", "/bin/cmake", "/bin/ninja" })
         if (!std::filesystem::exists(t + f, ec)) return false;
     if (const char* e = getenv("FULLDEX_NATIVE_TOOLS")) if (*e) return true;
     std::ifstream f(t + "/fulldex-tools.txt");
@@ -179,7 +180,7 @@ inline const char* kNativeBlackMacSh =
     "cd \"$FD_NTOOLS\" && [ -f eidos/fulldex/native_build.py ] || { echo 'error: tools'; exit 1; }\n"
     "export PATH=\"$FD_NTOOLS/bin:/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH\"\n"
     "mkdir -p \"$FD_OUT\" && rm -rf \"$FD_OUT/$FD_NAME.bundle\"\n"
-    "/usr/bin/python3 -u eidos/fulldex/native_build.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --target mac \\\n"
+    "A=$(uname -m); \"$FD_NTOOLS/python/$A/bin/python3\" -u eidos/fulldex/native_build.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --target mac \\\n"
     "  --bundle-loader \"$FD_LOADER\" --jobs \"$FD_JOBS\" --out \"$FD_OUT/$FD_NAME.bundle\" || exit 1\n"
     "[ -f \"$FD_OUT/$FD_NAME.bundle\" ] || { echo 'error: build'; exit 1; }\n"
     "echo 'step: copy'\n"
@@ -190,9 +191,9 @@ inline const char* kNativeBlackMacSh =
 inline const char* kNativePlatMacSh =
     "cd \"$FD_NTOOLS\" && [ -f plat/plat_build_mac.py ] || { echo 'error: tools'; exit 1; }\n"
     "export PATH=\"$FD_NTOOLS/bin:/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH\"\n"
-    "A=$(/usr/bin/python3 -c 'import platform; print(\"arm64\" if platform.machine() == \"arm64\" else \"x86_64\")')\n"
+    "A=$(uname -m); PY=\"$FD_NTOOLS/python/$A/bin/python3\"\n"
     "rm -f \"$FD_OUT/$FD_NAME\"\n"
-    "/usr/bin/python3 -u plat/plat_build_mac.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --kit \"$FD_NTOOLS/mac-kit/$A/plat\" --jobs \"$FD_JOBS\" --out \"$FD_OUT/..\" || exit 1\n"
+    "\"$PY\" -u plat/plat_build_mac.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --kit \"$FD_NTOOLS/mac-kit/$A/plat\" --jobs \"$FD_JOBS\" --out \"$FD_OUT/..\" || exit 1\n"
     "[ -x \"$FD_OUT/$FD_NAME\" ] || { echo 'error: build'; exit 1; }\n"
     "echo 'step: copy'\n"
     "for d in tree obj_mac out-mac; do rm -rf \"$FD_WORK/$d\"; done\n"
@@ -200,9 +201,9 @@ inline const char* kNativePlatMacSh =
 inline const char* kNativeHgssMacSh =
     "cd \"$FD_NTOOLS\" && [ -f hgss/hgss_build_mac.py ] || { echo 'error: tools'; exit 1; }\n"
     "export PATH=\"$FD_NTOOLS/bin:/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH\"\n"
-    "A=$(/usr/bin/python3 -c 'import platform; print(\"arm64\" if platform.machine() == \"arm64\" else \"x86_64\")')\n"
+    "A=$(uname -m); PY=\"$FD_NTOOLS/python/$A/bin/python3\"\n"
     "rm -f \"$FD_OUT/$FD_NAME\"\n"
-    "/usr/bin/python3 -u hgss/hgss_build_mac.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --kit \"$FD_NTOOLS/mac-kit/$A\" --jobs \"$FD_JOBS\" --out \"$FD_OUT/..\" || exit 1\n"
+    "\"$PY\" -u hgss/hgss_build_mac.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --kit \"$FD_NTOOLS/mac-kit/$A\" --jobs \"$FD_JOBS\" --out \"$FD_OUT/..\" || exit 1\n"
     "[ -x \"$FD_OUT/$FD_NAME\" ] || { echo 'error: build'; exit 1; }\n"
     "echo 'step: copy'\n"
     "for d in tree pokeheartgold-pc obj_mac_heartgold obj_mac_soulsilver out-mac; do rm -rf \"$FD_WORK/$d\"; done\n"
