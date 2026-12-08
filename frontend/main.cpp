@@ -2131,12 +2131,33 @@ struct Settings : OptionalFeatures
     // RetroAchievements account is never per game: it still goes to the global file.
     std::string gamePath, globalPath;
 
+    // The launcher's own lines in settings.cfg, which this does not read (FOLDERS' layout, the version
+    // last seen, FIRST START done, Steam, the cover art key...): kept as they were when it is written
+    // again. Without this the first game played after a fresh install took them out, and FOLDERS went
+    // back to the classic layout.
+    static std::string LauncherLines(const std::string& path)
+    {
+        static const char* const keys[] = { "folders_layout", "folders_moved", "launcher_tab2", "more_roms", "seen_version",
+                                            "setup_done", "sgdb_key", "steam_account", "steam_shortcuts" };
+        std::ifstream in(path);
+        std::string out;
+        for (std::string l; std::getline(in, l);)
+        {
+            const size_t eq = l.find('=');
+            if (eq == std::string::npos) continue;
+            for (const char* k : keys)
+                if (l.compare(0, eq, k) == 0 && eq == std::string(k).size()) { out += l + "\n"; break; }
+        }
+        return out;
+    }
     void Save(const std::string& path) const
     {
         if (readOnly) return;
         if (!gamePath.empty() && path == globalPath) { SaveGame(); return; }
+        const std::string kept = LauncherLines(path);
         std::ofstream f(path);
         Write(f);
+        f << kept;
     }
     void SaveGame() const
     {
@@ -2145,8 +2166,10 @@ struct Settings : OptionalFeatures
         if (base.ra.on != ra.on || base.ra.user != ra.user || base.ra.token != ra.token)
         {
             base.ra = ra;
+            const std::string kept = LauncherLines(globalPath);
             std::ofstream g(globalPath);
             base.Write(g);
+            g << kept;
         }
         std::ostringstream mine, all;
         Write(mine);
