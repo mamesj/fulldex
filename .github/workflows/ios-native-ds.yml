@@ -1,0 +1,33 @@
+# Native DS games on iPhone and iPad (1.9.1): checks that a game library built without an Apple SDK, as a
+# player's PC builds it (LLVM's clang and ld64.lld), loads into FullDex for iPhone and calls into it.
+# tools/ios/native_ds/link_test. No ROM or game code is used.
+name: iOS native DS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-native-ds]
+    paths: ['tools/ios/native_ds/**', '.github/workflows/ios-native-ds.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  link-test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: LLVM 23.1.7 (the PC's clang and lld)
+        run: |
+          curl -fsSL -o llvm.tar.xz https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-macOS-ARM64.tar.xz
+          mkdir llvm && tar -xJf llvm.tar.xz -C llvm --strip-components=1
+          echo "LLVM_BIN=$PWD/llvm/bin" >> "$GITHUB_ENV"
+      - name: Build and run in the simulator
+        run: bash tools/ios/native_ds/link_test/run_sim.sh "$LLVM_BIN"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-native-ds-link-test
+          path: ndslink/console.log
+          if-no-files-found: warn
