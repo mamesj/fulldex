@@ -345,7 +345,10 @@ public class GameActivity extends SDLActivity {
     // FOLDERS: the folder picker for one kind; takePicked gives its path back ("!" one that cannot be
     // used, "-" none chosen) once picking() is false.
     public static void chooseFolderFor(String purpose) {
-        if (self == null || picking) return;
+        if (self == null) return;
+        // (Still "picking" from a choice that never came back: the All files access page did not open,
+        // or was left without an answer. Back in the app, the next choice carries on to the picker.)
+        if (picking) { if (self.resumed && self.waitingForAccess) self.runOnUiThread(() -> self.nextStep()); return; }
         pickPurpose = purpose;
         picking = true;
         self.runOnUiThread(() -> self.nextStep());
@@ -358,7 +361,10 @@ public class GameActivity extends SDLActivity {
     }
 
     public static void chooseFolder() {
-        if (self == null || picking) return;
+        if (self == null) return;
+        // (Still "picking" from a choice that never came back: the All files access page did not open,
+        // or was left without an answer. Back in the app, the next choice carries on to the picker.)
+        if (picking) { if (self.resumed && self.waitingForAccess) self.runOnUiThread(() -> self.nextStep()); return; }
         picking = true;
         self.runOnUiThread(() -> self.nextStep());
     }
@@ -374,6 +380,10 @@ public class GameActivity extends SDLActivity {
                     } catch (Exception unavailable) {
                         startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
                     }
+                    // (The page may not come up at all on some phones, leaving the app where it was: then the
+                    // picker comes instead, as when the access is declined.)
+                    final GameActivity me = this;
+                    fullscreenHandler.postDelayed(() -> { if (self == me && picking && waitingForAccess && resumed) nextStep(); }, 1500);
                 } else {
                     requestPermissions(new String[] { Manifest.permission.READ_EXTERNAL_STORAGE,
                             Manifest.permission.WRITE_EXTERNAL_STORAGE }, ASK_FILES);
