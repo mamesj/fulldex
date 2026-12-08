@@ -100,7 +100,7 @@ jobs:
       fail-fast: false
       matrix:
         game: [platinum, heartgold, soulsilver]
-    runs-on: macos-15
+    runs-on: macos-15-intel   # (cross-compiled for iPhone: any Mac; GitHub's arm64 ones are often out of capacity)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
