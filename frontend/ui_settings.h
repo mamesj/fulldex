@@ -90,8 +90,8 @@ inline void T(Canvas& c, int x, int y, const std::string& s, int px, uint32_t co
     else c.Text(x, y - 7 * PixelScale(px), s, PixelScale(px), col);
 }
 // The buttons' hint under a page (ENTER: CHANGE   ESC: BACK): one size on every page, as the first page's
-// under its tiles, whatever the page's own scale (it was 9 pixels high on the settings pages at 1080p).
-inline int HintPx(const Canvas& c, int pagePx) { return std::max(pagePx, c.h / 48); }
+// under its tiles, whatever the page's own scale (it was half the size on the settings pages: now about 1/32 of the screen, as under the tiles).
+inline int HintPx(const Canvas& c, int pagePx) { return std::max(pagePx, c.h / 32); }
 inline void TCentred(Canvas& c, int cx, int y, const std::string& s, int px, uint32_t col, bool bold = false)
 {
     T(c, cx - W(s, px, bold) / 2, y, s, px, col, bold);
