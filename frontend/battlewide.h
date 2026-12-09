@@ -14,6 +14,7 @@
 #include <vector>
 #include "NDS.h"
 #include "GPU2D_Soft.h"
+#include "GPU3D_Wide.h"
 #include "merged.h"
 
 class BattleWide
@@ -47,6 +48,7 @@ public:
         const melonDS::u16 (*lineBlend)[3] = nullptr;
         const melonDS::u8* pal = nullptr;   // BG at 0, sprites at 0x200
         const melonDS::u8* oam = nullptr;
+        bool wideEntry = false;
         WideImage world;                    // pixels null: none
         // The copies (keep).
         std::vector<uint32_t> pixelsCopy, worldCopy;
@@ -198,7 +200,10 @@ public:
                         for (int k = 0; k < kinds[half] && !known; k++) known = seen[half][k] == e;
                         if (!known && kinds[half] < 8) seen[half][kinds[half]++] = e;
                     }
-            if (one[0] != one[1] && kinds[one[0] ? 1 : 0] >= 8) l.emptyHalf = one[0] ? 0 : 1;
+            // (Set either way: the layers are kept from one Grab to the next, and a half found
+            // empty during a move's effect stayed so for every battle after it, their upper
+            // rows left in place with the wild Pokémon moved out past its platform.)
+            l.emptyHalf = one[0] != one[1] && kinds[one[0] ? 1 : 0] >= 8 ? (one[0] ? 0 : 1) : -1;
         }
         uint8_t layerMask = 0;
         for (int i = 0; i < nLayers; i++) layerMask |= 1 << layers[i].num;
@@ -217,6 +222,7 @@ public:
         // (the game changes them for the next one before this runs; with the current ones the
         // sides of the view would be a frame ahead of the screen in a fade).
         auto renderer = static_cast<GPU2D::SoftRenderer*>(&nds.GPU.GetRenderer2D());
+        C.wideEntry = Wide.BattleEntryWidth > 0 && world && world->pixels;
         C.world = world ? *world : WideImage();
         if (!keep)
         {
@@ -339,7 +345,9 @@ public:
         Back.assign((size_t)outW * 192, 0);
         BackPrio.assign((size_t)outW * 192, 4);
         // Where the wild Pokémon's platform is while it is a sprite (as it slides in).
-        int platLeft = 1 << 20, platRight = -(1 << 20);
+        int entryShift = 0;
+        bool platformEntering = false;
+        int platformCenter = -512;
         Boxes.clear();
         auto outIndex = [&](int x, int y) { return y * outW + x + extend; };
         {
@@ -351,6 +359,34 @@ public:
             const u16* oam = (const u16*)C.oam;
             const u32 objBase = unitNum == 0 ? 0x06400000 : 0x06600000;
             const u32 objPal = 0x200;
+            auto upperPlatform = [](u16 a0, u16 a1, u16 a2) {
+                if ((a0 & 0x300) || (a0 >> 14) == 3 || ((a2 >> 10) & 3) != 3) return false;
+                const int h = sizes[a0 >> 14][a1 >> 14][1];
+                int y = a0 & 255;
+                if (y + h > 256) y -= 256;
+                return y + h / 2 < 100;
+            };
+            if (!Opened)
+            {
+                int left = 256, right = -256;
+                for (int o = 0; o < 128; o++)
+                {
+                    const u16* a = &oam[o * 4];
+                    if (!upperPlatform(a[0], a[1], a[2])) continue;
+                    int x = a[1] & 511;
+                    if (x >= 256) x -= 512;
+                    left = std::min(left, x);
+                    right = std::max(right, x + sizes[a[0] >> 14][a[1] >> 14][0]);
+                }
+                if (right > left)
+                {
+                    // The game moves the platform from just beyond the left edge to EnemyX.
+                    // Cover the extra width during that same slide, even if frames are skipped.
+                    platformCenter = (left + right) / 2;
+                    platformEntering = C.wideEntry;
+                    if (platformEntering) entryShift = BattleEntryOffset(platformCenter, extend);
+                }
+            }
             for (int o = 127; o >= 0; o--)                                  // the first sprite in front
             {
                 const u16 a0 = oam[o * 4], a1 = oam[o * 4 + 1], a2 = oam[o * 4 + 2];
@@ -363,11 +399,7 @@ public:
                 if (oy + sh > 256) oy -= 256;
                 const int objPrio = (a2 >> 10) & 3;
                 const bool front = objPrio == 0;
-                if (objPrio == 3 && oy + sh / 2 < 100 && !affine)
-                {
-                    platLeft = std::min(platLeft, ox);
-                    platRight = std::max(platRight, ox + sw);
-                }
+                if (platformEntering && upperPlatform(a0, a1, a2)) ox += entryShift;
                 const int mode = (a0 >> 10) & 3;
                 const bool c256 = a0 & 0x2000;
                 if (mode == 2) continue;                                    // a window, not a picture
@@ -560,6 +592,7 @@ public:
                 const uint8_t c = LayerClass(top.flags[y * 256 + (side ? 255 : 0)]);
                 if (c & 0x0F) EdgePrio[y * 2 + side] = C.bgcnt[__builtin_ctz(c)] & 3;
             }
+        int flatUpper = 0;
         for (int y = 0; y < 192; y++)
         {
             // In one colour, whatever draws it (in the opening a sprite in the same blue
@@ -577,6 +610,7 @@ public:
             RowFlat[y] = 1;
             RowColour[y] = 0xFF000000 | px[0];
             if (bg) RowPrio[y] = C.bgcnt[__builtin_ctz(bg)] & 3;
+            if (y < 144) flatUpper++;
         }
 
         // A move's effect in place of the battle's background (see Layer).
@@ -591,9 +625,11 @@ public:
             bool obj;
             const uint32_t c = layerPixel(x, y, prio, obj);
             if (!use3D || prio < prio3D || (obj && prio == prio3D)) return c;
-            // Nor what the 3D picture has there (in the opening, white pieces the game keeps
-            // just off the screen).
-            if ((x < 0 || x >= 256) && RowFlat[y]) return c;
+            // Nor what the 3D picture has there on a plain single-colour opening screen (where
+            // the game keeps white pieces just off the screen) or on the lower message band.
+            // (A single flat sky stripe during an active battle must not clip 3D Pokémon sliding
+            // in across the widescreen wings.)
+            if ((x < 0 || x >= 256) && RowFlat[y] && (flatUpper >= 120 || y >= 144)) return c;
             int wx = (int)((x + 0.5f - viewLeft) / viewWidth * world->w), wy = (int)((y + 0.5f) / 192 * world->h);
             if (wx < 0 || wx >= world->w || wy < 0 || wy >= world->h) return c;
             const uint32_t w3 = world->pixels[(size_t)wy * world->w + wx];
@@ -721,67 +757,36 @@ public:
         for (int y = 0; y < 192; y++)
             if (Label[y * 256] && Label[y * 256] == Label[y * 256 + 255]) shift[Label[y * 256]] = false;
 
-        // The wild Pokémon stands at the right of the screen, and the player's at the left;
-        // on a wide view the player's is at the left of the view, by its HP box, so the wild
-        // one is moved out to the right as far, with the top of the picture it is in. Between
-        // the two Pokémon the background (bands of sky and ground) is stretched to fill the
-        // gap. As a battle opens it glides there once its platform has slid into place (not
-        // before: the grass sweeping past would be torn).
-        // Counted in emulated frames, not in calls: how often this runs depends on which
-        // frames are drawn (the display's rate, skipped frames, screenshots).
+        // While the two platforms are sprites, the trainer stays on the near one. The
+        // opponent and the grass crossing in front of both platforms share the 3D layer.
+        // Wide replay positions the opponent before drawing the grass over those sprites.
+        // Once the sweep ends, battle effects use the usual per-Pokémon placement.
         const unsigned now = GrabFrame.load(std::memory_order_relaxed);
         const int steps = !Counted ? 1 : now < LastFrame ? 0 : (int)std::min<unsigned>(now - LastFrame, 60);
         Counted = true;
         LastFrame = now;
         Calls += steps;
-        // Not while something large in 3D is in front across its rows (the grass of the
-        // opening, fading out): the Pokémon is part of it, and could not move with the
-        // background.
-        bool busy = false;
-        if (Glide < 1)
+        if (C.wideEntry)
         {
-            Comp.assign(256 * 192, 0);
-            auto isFg = [&](int i) { return LayerClass(top.flags[i]) == LAYER_3D; }; // the grass is 3D, as the Pokémon
-            for (int start = 0; start < 256 * EnemyBottom && !busy; start++)
+            if (platformEntering && entryShift == extend)
             {
-                if (Comp[start] || !isFg(start)) continue;
-                Stack.clear();
-                Comp[start] = 1;
-                Stack.push_back(start);
-                int x0 = 256, x1 = -1;
-                while (!Stack.empty())
-                {
-                    const int p = Stack.back();
-                    Stack.pop_back();
-                    const int x = p & 255, y = p >> 8;
-                    x0 = std::min(x0, x); x1 = std::max(x1, x);
-                    for (int dy = -1; dy <= 1; dy++)
-                        for (int dx = -1; dx <= 1; dx++)
-                        {
-                            if (x + dx < 0 || x + dx > 255 || y + dy < 0 || y + dy > 191) continue;
-                            const int q = p + dy * 256 + dx;
-                            if (!Comp[q] && isFg(q))
-                            {
-                                Comp[q] = 1;
-                                Stack.push_back(q);
-                            }
-                        }
-                }
-                busy = x1 - x0 >= 160;
+                bool sweep = false;
+                for (int i = EnemyBottom * 256; i < 144 * 256 && !sweep; i++)
+                    sweep = LayerClass(top.flags[i]) == LAYER_3D;
+                if (!sweep) Glide = 1;
             }
+            else if (!platformEntering && Calls > 300) Glide = 1;
         }
-        // (Only until it has once got there: a move's or an ability's sprites at the back over the other
-        // side, as Intimidate's, were taken for the platform sliding in again, and the Pokémon and its
-        // platform went back to the middle and glided out once more, over and over in a battle.)
-        if (platRight > platLeft && !Opened)
+        else if (Glide < 1)
         {
-            if ((platLeft + platRight) / 2 < 192) Glide = 0;
-            else if (!busy) Glide = std::min(1.0f, Glide + steps / 20.0f);
+            // Other battle layouts only have the flattened screen to reposition. Wait
+            // until the opening effect clears before separating its foreground pieces.
+            if (platformCenter != -512 && platformCenter < EnemyX) Glide = 0;
+            else if ((platformCenter != -512 || Glide > 0 || Calls > 300) && !SweepAcrossOpponent(top))
+                Glide = std::min(1.0f, Glide + steps / 20.0f);
         }
-        else if ((Glide > 0 || Calls > 300) && !busy)                   // after the opening, or joined late
-            Glide = std::min(1.0f, Glide + steps / 20.0f);
         if (Glide >= 1) Opened = true;
-        const int enemyShift = (int)std::lround(extend * Glide);
+        const int enemyShift = platformEntering ? 0 : (int)std::lround(extend * Glide);
 
         const int w = 256 + 2 * extend;
         // The picture as the screen shows it, continued beyond its edges; and where something
@@ -789,6 +794,7 @@ public:
         // backgrounds alone there.
         Picture.resize((size_t)w * 192);
         Fg.assign((size_t)w * 192, 0);
+        OpaqueFg.assign((size_t)w * 192, 0);
         Plain.resize((size_t)w * 192);
         auto plainPixel = [&](int x, int y) {
             // The background layers without the sprites.
@@ -812,11 +818,13 @@ public:
                 const uint8_t c = LayerClass(top.flags[i]);
                 if (!(Label[i] && shift[Label[i]]) && c < LAYER_OBJ && !(c & layerMask)) boxLayers |= c;
             }
+        int translucentLeft = 256, translucentRight = -1;
         Ui.assign((size_t)w * 192, 0);
         for (int y = 0; y < 192; y++)
         {
             uint32_t* row = &Picture[(size_t)y * w];
             uint8_t* fg = &Fg[(size_t)y * w];
+            uint8_t* ofg = &OpaqueFg[(size_t)y * w];
             uint32_t* plain = &Plain[(size_t)y * w];
             // Where another background reaches the edge of the screen in this row (the
             // message box along the bottom), it is continued instead, in its edge colour:
@@ -842,12 +850,23 @@ public:
                         row[x] = bgPixel(sx, y);
                         computed = true;
                     }
+                    else if (platformEntering && entryShift && (LayerClass(top.flags[i]) & (layerMask | LAYER_OBJ | LAYER_3D)))
+                    {
+                        row[x] = bgPixel(sx, y);
+                    }
                     else
                     {
                         row[x] = 0xFF000000 | top.pixels[i];
-                        const uint8_t c = LayerClass(top.flags[i]);
+                        const uint8_t f = top.flags[i], c = LayerClass(f);
                         Ui[(size_t)y * w + x] = (c & windowLayers) != 0;
                         fg[x] = c == LAYER_3D || c == LAYER_OBJ || (c != LAYER_BACKDROP && !(c & layerMask) && !(c & boxLayers));
+                        if (c == LAYER_3D && (f & 31) < 31 && y < EnemyBottom)
+                        {
+                            translucentLeft = std::min(translucentLeft, sx);
+                            translucentRight = std::max(translucentRight, sx);
+                        }
+                        ofg[x] = (c == LAYER_3D && (f & 0x1F) >= 28) || c == LAYER_OBJ ||
+                                 (c != LAYER_BACKDROP && c != LAYER_3D && !(c & layerMask) && !(c & boxLayers));
                     }
                 }
                 else if (flat[sx >= 256])
@@ -873,8 +892,18 @@ public:
         Move.assign((size_t)w * 192, 0);
         Bridge.assign((size_t)w * 192, 0);
         int streamL = w, streamR = -1;
-        if (enemyShift > 0)
+        // A translucent 3D attack spread across the arena contains the terrain it
+        // was blended over. Position this picture together, including the wings.
+        const bool wideEffect = enemyShift > 0 && !effectBg && translucentLeft <= EnemyGapLeft &&
+                                translucentRight >= EnemyGapRight && translucentRight - translucentLeft >= 64;
+        if (enemyShift > 0 && !wideEffect)
         {
+            // During send-out the platforms are priority-3 sprites. A hovering Pokémon
+            // can leave its platform and shadow as a separate foreground component.
+            auto platformAt = [&](int sx, int y) {
+                const int i = y * 256 + sx;
+                return C.objPrio[i] == 3 && LayerClass(top.flags[i]) == LAYER_OBJ;
+            };
             // (The pieces that are neither Pokémon's, each with its middle: see below.)
             std::vector<int> parts;
             std::vector<std::pair<int, int>> partEnds;
@@ -894,8 +923,11 @@ public:
                     Stack.pop_back();
                     Members.push_back(p);
                     const int x = p % w, y = p / w;
-                    atEnemy |= std::abs(x - extend - EnemyX) <= 10 && std::abs(y - EnemyY) <= 10;
-                    atPlayer |= std::abs(x - extend - PlayerX) <= 10 && std::abs(y - PlayerY) <= 10;
+                    const int sx = x - extend;
+                    if (std::abs(sx - EnemyX) <= 10)
+                        atEnemy |= std::abs(y - EnemyY) <= 10 || (y < EnemyBottom && platformAt(sx, y));
+                    if (std::abs(sx - PlayerX) <= 10)
+                        atPlayer |= std::abs(y - PlayerY) <= 10 || (y >= EnemyBottom && platformAt(sx, y));
                     x0 = std::min(x0, x); x1 = std::max(x1, x);
                     y0 = std::min(y0, y); y1 = std::max(y1, y);
                     for (int dy = -1; dy <= 1; dy++)
@@ -914,7 +946,54 @@ public:
                 // A move running from one Pokémon to the other is kept and drawn below, long
                 // enough to still reach: shifting only its far half left a hole, and filling
                 // that hole smeared two colours across the stream.
-                if (x0 == 0 && x1 == w - 1) continue;
+                if (x0 == 0 && x1 == w - 1)
+                {
+                    // (A full-width translucent 3D wave, such as Dark Pulse, touches the opaque
+                    // wild Pokémon and merges them into one full-width blob. Extract the opaque
+                    // Pokémon component near (EnemyX, EnemyY) so it stays on its platform instead
+                    // of snapping back to the unshifted position for the duration of the wave.)
+                    if (atEnemy)
+                    {
+                        OpaqueComp.assign((size_t)w * 192, 0);
+                        std::vector<int> oMembers;
+                        Stack.clear();
+                        for (int p : Members)
+                        {
+                            if (!OpaqueFg[p] || OpaqueComp[p]) continue;
+                            const int px = p % w - extend, py = p / w;
+                            if (std::abs(px - EnemyX) <= 14 && std::abs(py - EnemyY) <= 14)
+                            {
+                                OpaqueComp[p] = 1;
+                                Stack.push_back(p);
+                            }
+                        }
+                        int ox0 = w, ox1 = -1;
+                        bool oPlayer = false;
+                        while (!Stack.empty())
+                        {
+                            const int p = Stack.back();
+                            Stack.pop_back();
+                            oMembers.push_back(p);
+                            const int x = p % w, y = p / w;
+                            ox0 = std::min(ox0, x); ox1 = std::max(ox1, x);
+                            oPlayer |= std::abs(x - extend - PlayerX) <= 10 && std::abs(y - PlayerY) <= 10;
+                            for (int dy = -1; dy <= 1; dy++)
+                                for (int dx = -1; dx <= 1; dx++)
+                                {
+                                    if (x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy > 191) continue;
+                                    const int q = p + dy * w + dx;
+                                    if (OpaqueFg[q] && !OpaqueComp[q] && !Ui[q])
+                                    {
+                                        OpaqueComp[q] = 1;
+                                        Stack.push_back(q);
+                                    }
+                                }
+                        }
+                        if (!oMembers.empty() && !oPlayer && (ox0 > 0 || ox1 < w - 1))
+                            for (int p : oMembers) Move[p] = 1;
+                    }
+                    continue;
+                }
                 const int x0s = x0 - extend, x1s = x1 - extend;
                 const int cx = (x0 + x1) / 2 - extend, cy = (y0 + y1) / 2;
                 const int bw = x1 - x0, bh = y1 - y0;
@@ -939,13 +1018,25 @@ public:
             // One span for the whole stream. Lengthening each row by its own width put a
             // horizontal cut through Flamethrower: the rows above the middle of the screen
             // and the rows below it no longer lined up.
+            // (And one that comes up to the wild Pokémon's rows on its side of the gap. The
+            // player's platform is long and low, and ends past the gap: with nothing standing
+            // at the player's place on it (the trainer sliding out as the lead Pokémon runs
+            // in, a Pokémon called back) it was taken for a stream and drawn out a third
+            // longer, the trainer and the Pokémon on it moved and widened with it, for 8
+            // frames at a time.)
+            bool streamUp = false;
             for (int y = 0; y < 192; y++)
             {
                 const uint8_t* bridge = &Bridge[(size_t)y * w];
                 for (int x = 0; x < w; x++)
-                    if (bridge[x]) { streamL = std::min(streamL, x); streamR = std::max(streamR, x); }
+                    if (bridge[x])
+                    {
+                        streamL = std::min(streamL, x);
+                        streamR = std::max(streamR, x);
+                        streamUp |= y < EnemyBottom && x - extend >= EnemyGapRight;
+                    }
             }
-            if (streamR < 0 || streamR - streamL < 64 || streamR - extend < EnemyGapRight)
+            if (streamR < 0 || streamR - streamL < 64 || streamR - extend < EnemyGapRight || !streamUp)
             {
                 // Not a stream between the two Pokémon. A short effect on the wild Pokémon's
                 // side (its shadow, a hit spark) moves with it.
@@ -990,7 +1081,25 @@ public:
             const uint8_t* bridge = &Bridge[(size_t)y * w];
             const uint8_t* ui = &Ui[(size_t)y * w];
             const uint32_t* plain = &Plain[(size_t)y * w];
-            if (enemyShift > 0)
+            if (wideEffect && y < 144)
+            {
+                // Leave the near platform at its own width where it extends farther
+                // across the lower rows. Only the space between the platforms grows.
+                const int lowerInset = 2 * std::max(0, y - EnemyBottom);
+                const int gapLeft = std::min(EnemyGapLeft, PlayerX + std::max(0, y - EnemyY)) + lowerInset;
+                const int gapWidth = EnemyGapRight + lowerInset - gapLeft;
+                for (int x = 0; x < w; x++)
+                {
+                    const int fromGap = x - extend - gapLeft;
+                    const int offset = fromGap <= 0 ? 0 : fromGap >= gapWidth + enemyShift ? enemyShift :
+                                       fromGap - fromGap * gapWidth / (gapWidth + enemyShift);
+                    const int source = x - offset;
+                    if (!offset || ui[x]) row[x] = pic[x];
+                    else if (ui[source]) row[x] = bgPixel(source - extend, y);
+                    else row[x] = pic[source];
+                }
+            }
+            else if (enemyShift > 0 && !wideEffect)
             {
                 // The backgrounds, those of the wild Pokémon's rows moved, with the gap between
                 // the two Pokémon stretched to fill. Not a move's effect drawn in place of the
@@ -1091,17 +1200,53 @@ public:
         out.baseX = -extend;
     }
 
+    bool Opening() const { return !Opened.load(std::memory_order_relaxed); }
+
     // Between battles: the next one opens with the wild Pokémon in its place on the screen.
     void Reset()
     {
-        Glide = 0;
         Opened = false;
+        Glide = 0;
         Calls = 0;
         Counted = false;
         Ghosts[0] = Ghosts[1] = Ghost();
     }
 
 private:
+    bool SweepAcrossOpponent(const ScreenImage& top)
+    {
+        Comp.assign(256 * 192, 0);
+        auto isFg = [&](int i) { return LayerClass(top.flags[i]) == LAYER_3D; }; // the grass is 3D, as the Pokémon
+        for (int start = 0; start < 256 * EnemyBottom; start++)
+        {
+            if (Comp[start] || !isFg(start)) continue;
+            Stack.clear();
+            Comp[start] = 1;
+            Stack.push_back(start);
+            int x0 = 256, x1 = -1;
+            while (!Stack.empty())
+            {
+                const int p = Stack.back();
+                Stack.pop_back();
+                const int x = p & 255, y = p >> 8;
+                x0 = std::min(x0, x); x1 = std::max(x1, x);
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (x + dx < 0 || x + dx > 255 || y + dy < 0 || y + dy > 191) continue;
+                        const int q = p + dy * 256 + dx;
+                        if (!Comp[q] && isFg(q))
+                        {
+                            Comp[q] = 1;
+                            Stack.push_back(q);
+                        }
+                    }
+            }
+            if (x1 - x0 >= 160) return true;
+        }
+        return false;
+    }
+
     // Copies one 16 KB page of VRAM: straight from its bank when only one is mapped there,
     // else through the console's own reads (which combine the banks mapped together).
     template<typename F>
@@ -1126,7 +1271,7 @@ private:
     // Where the two Pokémon stand on the screen.
     static constexpr int EnemyX = 192, EnemyY = 56, PlayerX = 60, PlayerY = 105;
     std::vector<uint32_t> Pixels, Picture, Plain;
-    std::vector<uint8_t> Fg, Move, Bridge, Comp, Ui;
+    std::vector<uint8_t> Fg, OpaqueFg, OpaqueComp, Move, Bridge, Comp, Ui;
     std::vector<uint32_t> ScalePx;
     std::vector<uint8_t> ScaleOn;
     std::vector<int> Members;
@@ -1137,8 +1282,7 @@ private:
     std::vector<uint8_t> RowFlat, RowPrio;
     std::vector<uint32_t> RowColour;
     std::vector<uint8_t> EdgePrio;   // per row, left and right: priority of the background at the screen's edge
-    float Glide = 0;
-    bool Opened = false; // the wild Pokémon has glided out into its place once in this battle
+    std::atomic<bool> Opened { false }; // the opponent reached its place and the opening sweep ended
     struct Box { int x, y, w, h; };
     std::vector<Box> Boxes;
     // A trainer's sprites last seen across the left or the right edge of the screen.
@@ -1151,6 +1295,7 @@ private:
         std::vector<uint8_t> prio;
     };
     Ghost Ghosts[2];
+    float Glide = 0;
     int Calls = 0;
     unsigned LastFrame = 0;
     std::atomic<unsigned> GrabFrame { 0 };
