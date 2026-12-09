@@ -118,6 +118,7 @@
 #endif
 #include "ff_music.h"
 #include "boundless_presentation.h"
+#include "thread_release.h"
 #include "menu_drag.h"
 #include "companion_tabs.h"
 #include "fulldex_nav.h"
@@ -16611,7 +16612,7 @@ int main(int argc, char** argv)
                     memcpy(blob->data(), &frame, 4);
                     memcpy(blob->data() + 4, st.Buffer(), st.Length());
                     writing = true;
-                    std::thread([blob, path = battleRetryState, at = frame]() {
+                    RunInBackground([blob, path = battleRetryState, at = frame]() {
                         const bool kept = StateSlots::Save(path, [&](const std::string& temporary) {
                             FILE* f = fopen(temporary.c_str(), "wb");
                             if (!f) return false;
@@ -16621,7 +16622,7 @@ int main(int argc, char** argv)
                         });
                         fprintf(stderr, "[battle-retry] %s frame=%u\n", kept ? "kept" : "failed", at);
                         writing = false;
-                    }).detach();
+                    });
                 }
             }
         }

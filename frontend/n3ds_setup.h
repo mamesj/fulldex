@@ -23,6 +23,7 @@
 // and elf2nro, into /switch/fulldex-native-black (White: fulldex-native-white) where FullDex on the Switch finds it. The game's decompiled
 // source and the compiler packs are downloaded by the build itself (ds\builder\work\cache keeps them).
 #pragma once
+#include "thread_release.h"
 #include <shellapi.h>
 #include <cmath>
 #include <functional>
@@ -744,7 +745,7 @@ inline void SetupOpen(const std::string& appDir, const Launcher::Game& g, int ki
         j.out = g.folder + "/data/hd-textures";
         j.installed = -1;
         const std::string dir = j.out;
-        std::thread([dir]() { int n = 0; unsigned long long b = 0; TexFolderScan(dir, n, b, nullptr); SJ().installed = n; }).detach();
+        RunInBackground([dir]() { int n = 0; unsigned long long b = 0; TexFolderScan(dir, n, b, nullptr); SJ().installed = n; });
     }
 }
 inline void SetupStart(const std::string& drive, bool toFolder);
@@ -1104,7 +1105,7 @@ inline bool SetupDrop(const std::string& path)
         for (const auto& o : j.packs) if (o->name == p->name) p->name += " (" + std::to_string(j.packs.size() + 1) + ")";
         j.packs.push_back(p);
     }
-    std::thread([p]() { TexCheck(p); }).detach();
+    RunInBackground([p]() { TexCheck(p); });
     return true;
 }
 
