@@ -916,3 +916,55 @@ Christmas Snow	Neve de Natal
 Snow on the game list in December, with a snowflake button beside Search	Neve na lista de jogos em dezembro, com um botão de floco de neve ao lado de Buscar
 In December, snow falls on the game list's background and slowly builds up behind the cards.	Em dezembro, a neve cai no fundo da lista de jogos e vai-se acumulando atrás dos cartões.
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	Ligado: um botão de floco de neve ao lado de Buscar para a neve e volta a pô-la a cair. Desligado: sem neve e sem botão, o ano todo. Escolha-o para mudar.
+Saves	Saves
+Regions	Regiões
+View	Visualização
+Unseen	Não vistos
+Seen	Vistos
+Caught	Capturados
+Grid	Grade
+List	Lista
+Counted	Conta
+Not Counted	Não conta
+A ROM hack	Um ROM hack
+Can't be read	Não pode ser lido
+None to show	Nada para mostrar
+Not seen yet	Ainda não visto
+Caught in	Capturado em
+Seen in	Visto em
+HP	PS
+Attack	Ataque
+Defense	Defesa
+Sp. Atk	At. Esp.
+Sp. Def	Def. Esp.
+Speed	Velocidade
+type:Normal	Normal
+type:Fighting	Lutador
+type:Flying	Voador
+type:Poison	Venenoso
+type:Ground	Terrestre
+type:Rock	Pedra
+type:Bug	Inseto
+type:Ghost	Fantasma
+type:Steel	Aço
+type:Fire	Fogo
+type:Water	Água
+type:Grass	Planta
+type:Electric	Elétrico
+type:Psychic	Psíquico
+type:Ice	Gelo
+type:Dragon	Dragão
+type:Dark	Sombrio
+type:Fairy	Fada
+dex:caught	capturados
+dex:seen	vistos
+dex:in all	no total
+Partial	Parcial
+From:	De:
+Left out:	Excluídos:
+Combined Pokédex ideas (PR #169)	Ideias para a Pokédex combinada (PR #169)
+No saves found yet	Ainda não há saves
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Escolha quais saves contam na Pokédex. Um save que não é seu, ou de teste, pode ficar de fora.
+A save found later counts until you say otherwise.	Um save encontrado depois conta até você dizer o contrário.
+A counted save can't be read, so the counts are partial.	Um save que conta não pode ser lido, então os totais são parciais.
+Choose which regions count in the National total. A region left out is still shown on its own.	Escolha quais regiões contam no total nacional. Uma região excluída continua aparecendo sozinha.
