@@ -268,7 +268,7 @@ inline bool NativeGetMobileKit(const std::string& appDir, std::string& why, std:
 }
 // Put On My Phone and Put On My iPhone (native DS games), as the Windows batch files: the mobile kit's builders with the
 // Linux kit's zig as clang and lld (ld64.lld for Apple's files: the wrapper goes by the name it is called by).
-#define FD_MOBILE_TOOLS_SH R"SH(cd "$FD_NTOOLS" || { echo 'error: tools'; exit 1; }
+inline const char* kNativeBlackAndroidSh = R"SH(cd "$FD_NTOOLS" || { echo 'error: tools'; exit 1; }
 MK="$FD_NTOOLS/mobile-kit"; Z="$FD_NTOOLS/linux-kit/zig/zig"; B="$FD_WORK/bin"
 [ -x "$Z" ] && [ -d "$MK" ] || { echo 'error: tools'; exit 1; }
 mkdir -p "$B" "$FD_OUT" "$FD_WORK/ios" || { echo 'error: tools'; exit 1; }
@@ -280,14 +280,7 @@ case "${0##*/}" in ld64.lld*) exec "%s" -flavor darwin "$@";; *) exec "%s" ld.ll
 ' "$MK/lld/bin/lld" "$Z" > "$B/ld.lld"
 cp -f "$B/ld.lld" "$B/ld64.lld" && chmod +x "$B/clang" "$B/ld.lld" "$B/ld64.lld" || { echo 'error: tools'; exit 1; }
 export ZIG_GLOBAL_CACHE_DIR="$FD_WORK/zig-cache" PATH="$FD_NTOOLS/linux-kit/bin:$B:$PATH" PYTHONPATH="$FD_NTOOLS/plat:$FD_NTOOLS/hgss"
-)SH"
-#define FD_MOBILE_LOADER_SH R"SH(export FD_LOADER="$FD_WORK/ios/fulldex-program"
-python3 "$FD_IPA_PY" native loader; rc=$?
-[ $rc = 3 ] && { echo 'error: noengine'; exit 1; }
-[ $rc = 2 ] && { echo 'error: noipa'; exit 1; }
-[ $rc = 0 ] || { echo 'error: ipa'; exit 1; }
-)SH"
-inline const char* kNativeBlackAndroidSh = FD_MOBILE_TOOLS_SH R"SH(rm -rf "$FD_OUT/$FD_NAME" && mkdir -p "$FD_OUT/$FD_NAME" || { echo 'error: copy'; exit 1; }
+)SH" R"SH(rm -rf "$FD_OUT/$FD_NAME" && mkdir -p "$FD_OUT/$FD_NAME" || { echo 'error: copy'; exit 1; }
 python3 -u "$MK/eidos/fulldex/native_build.py" --rom "$FD_GAME" --work "$FD_WORK" --target android --sdl-prefix "$MK/black"   --wasm2c "$FD_NTOOLS/linux-kit/bin/wasm2c" --ndk "$MK/android-ntr/ndk" --clang "$B/clang" --lld "$B/ld.lld" --jobs "$FD_JOBS"   --out "$FD_OUT/$FD_NAME/$FD_NAME.so" || exit 1
 [ -f "$FD_OUT/$FD_NAME/$FD_NAME.so" ] || { echo 'error: build'; exit 1; }
 echo 'step: copy'
@@ -295,7 +288,19 @@ mv -f "$FD_OUT/$FD_NAME/$FD_NAME.roms.txt" "$FD_OUT/$FD_NAME/roms.txt" || { echo
 for d in gen aletheia module android; do rm -rf "$FD_WORK/$d"; done
 echo done
 )SH";
-inline const char* kNativeNtrAndroidSh = FD_MOBILE_TOOLS_SH R"SH(AK="$MK/android-ntr"
+inline const char* kNativeNtrAndroidSh = R"SH(cd "$FD_NTOOLS" || { echo 'error: tools'; exit 1; }
+MK="$FD_NTOOLS/mobile-kit"; Z="$FD_NTOOLS/linux-kit/zig/zig"; B="$FD_WORK/bin"
+[ -x "$Z" ] && [ -d "$MK" ] || { echo 'error: tools'; exit 1; }
+mkdir -p "$B" "$FD_OUT" "$FD_WORK/ios" || { echo 'error: tools'; exit 1; }
+printf '#!/bin/sh
+exec "%s" clang -resource-dir "%s" "$@"
+' "$Z" "$FD_NTOOLS/linux-kit/zig/lib" > "$B/clang"
+printf '#!/bin/sh
+case "${0##*/}" in ld64.lld*) exec "%s" -flavor darwin "$@";; *) exec "%s" ld.lld "$@";; esac
+' "$MK/lld/bin/lld" "$Z" > "$B/ld.lld"
+cp -f "$B/ld.lld" "$B/ld64.lld" && chmod +x "$B/clang" "$B/ld.lld" "$B/ld64.lld" || { echo 'error: tools'; exit 1; }
+export ZIG_GLOBAL_CACHE_DIR="$FD_WORK/zig-cache" PATH="$FD_NTOOLS/linux-kit/bin:$B:$PATH" PYTHONPATH="$FD_NTOOLS/plat:$FD_NTOOLS/hgss"
+)SH" R"SH(AK="$MK/android-ntr"
 [ -f "$AK/builders/plat/plat_build_android.py" ] && [ -f "$AK/ndk/sysroot/usr/include/stdio.h" ] || { echo 'error: tools'; exit 1; }
 rm -rf "$FD_OUT/$FD_NAME"
 if [ "$FD_NAME" = fulldex-native-platinum ]; then
@@ -308,14 +313,48 @@ echo 'step: copy'
 for d in tree pokeheartgold-pc obj_android obj_android_heartgold obj_android_soulsilver out-android; do rm -rf "$FD_WORK/$d"; done
 echo done
 )SH";
-inline const char* kNativeBlackIosSh = FD_MOBILE_TOOLS_SH FD_MOBILE_LOADER_SH R"SH(python3 -u "$MK/eidos/fulldex/native_build.py" --rom "$FD_GAME" --work "$FD_WORK" --target ios --sdl-prefix "$MK/black"   --wasm2c "$FD_NTOOLS/linux-kit/bin/wasm2c" --clang "$B/clang" --lld "$B/ld.lld" --bundle-loader "$FD_LOADER" --jobs "$FD_JOBS" || exit 1
+inline const char* kNativeBlackIosSh = R"SH(cd "$FD_NTOOLS" || { echo 'error: tools'; exit 1; }
+MK="$FD_NTOOLS/mobile-kit"; Z="$FD_NTOOLS/linux-kit/zig/zig"; B="$FD_WORK/bin"
+[ -x "$Z" ] && [ -d "$MK" ] || { echo 'error: tools'; exit 1; }
+mkdir -p "$B" "$FD_OUT" "$FD_WORK/ios" || { echo 'error: tools'; exit 1; }
+printf '#!/bin/sh
+exec "%s" clang -resource-dir "%s" "$@"
+' "$Z" "$FD_NTOOLS/linux-kit/zig/lib" > "$B/clang"
+printf '#!/bin/sh
+case "${0##*/}" in ld64.lld*) exec "%s" -flavor darwin "$@";; *) exec "%s" ld.lld "$@";; esac
+' "$MK/lld/bin/lld" "$Z" > "$B/ld.lld"
+cp -f "$B/ld.lld" "$B/ld64.lld" && chmod +x "$B/clang" "$B/ld.lld" "$B/ld64.lld" || { echo 'error: tools'; exit 1; }
+export ZIG_GLOBAL_CACHE_DIR="$FD_WORK/zig-cache" PATH="$FD_NTOOLS/linux-kit/bin:$B:$PATH" PYTHONPATH="$FD_NTOOLS/plat:$FD_NTOOLS/hgss"
+)SH" R"SH(export FD_LOADER="$FD_WORK/ios/fulldex-program"
+python3 "$FD_IPA_PY" native loader; rc=$?
+[ $rc = 3 ] && { echo 'error: noengine'; exit 1; }
+[ $rc = 2 ] && { echo 'error: noipa'; exit 1; }
+[ $rc = 0 ] || { echo 'error: ipa'; exit 1; }
+)SH" R"SH(python3 -u "$MK/eidos/fulldex/native_build.py" --rom "$FD_GAME" --work "$FD_WORK" --target ios --sdl-prefix "$MK/black"   --wasm2c "$FD_NTOOLS/linux-kit/bin/wasm2c" --clang "$B/clang" --lld "$B/ld.lld" --bundle-loader "$FD_LOADER" --jobs "$FD_JOBS" || exit 1
 [ -f "$FD_WORK/ios/$FD_NAME" ] || { echo 'error: build'; exit 1; }
 echo 'step: copy'
 python3 "$FD_IPA_PY" native add || { echo 'error: ipa'; exit 1; }
 for d in gen aletheia module ios; do rm -rf "$FD_WORK/$d"; done
 echo done
 )SH";
-inline const char* kNativeNtrIosSh = FD_MOBILE_TOOLS_SH FD_MOBILE_LOADER_SH R"SH(IK="$MK/ios-ntr"; IOSK="$MK/eidos/fulldex/ios-kit"
+inline const char* kNativeNtrIosSh = R"SH(cd "$FD_NTOOLS" || { echo 'error: tools'; exit 1; }
+MK="$FD_NTOOLS/mobile-kit"; Z="$FD_NTOOLS/linux-kit/zig/zig"; B="$FD_WORK/bin"
+[ -x "$Z" ] && [ -d "$MK" ] || { echo 'error: tools'; exit 1; }
+mkdir -p "$B" "$FD_OUT" "$FD_WORK/ios" || { echo 'error: tools'; exit 1; }
+printf '#!/bin/sh
+exec "%s" clang -resource-dir "%s" "$@"
+' "$Z" "$FD_NTOOLS/linux-kit/zig/lib" > "$B/clang"
+printf '#!/bin/sh
+case "${0##*/}" in ld64.lld*) exec "%s" -flavor darwin "$@";; *) exec "%s" ld.lld "$@";; esac
+' "$MK/lld/bin/lld" "$Z" > "$B/ld.lld"
+cp -f "$B/ld.lld" "$B/ld64.lld" && chmod +x "$B/clang" "$B/ld.lld" "$B/ld64.lld" || { echo 'error: tools'; exit 1; }
+export ZIG_GLOBAL_CACHE_DIR="$FD_WORK/zig-cache" PATH="$FD_NTOOLS/linux-kit/bin:$B:$PATH" PYTHONPATH="$FD_NTOOLS/plat:$FD_NTOOLS/hgss"
+)SH" R"SH(export FD_LOADER="$FD_WORK/ios/fulldex-program"
+python3 "$FD_IPA_PY" native loader; rc=$?
+[ $rc = 3 ] && { echo 'error: noengine'; exit 1; }
+[ $rc = 2 ] && { echo 'error: noipa'; exit 1; }
+[ $rc = 0 ] || { echo 'error: ipa'; exit 1; }
+)SH" R"SH(IK="$MK/ios-ntr"; IOSK="$MK/eidos/fulldex/ios-kit"
 [ -f "$IK/builders/plat/plat_build_ios.py" ] && [ -f "$IOSK/libc++.tbd" ] || { echo 'error: tools'; exit 1; }
 rm -rf "$FD_WORK/ios/ntr"
 if [ "$FD_NAME" = fulldex-native-platinum ]; then
@@ -461,7 +500,7 @@ inline std::string IosIpaCandidates(const std::string& appDir, const std::string
 // The 3DS builds, as the Windows batch files: zig as the compiler, archiver and linkers (its own headers for the
 // freestanding code), 3dsrecomp for the game's code, then the Switch's program and shaders, the phone's .so or the
 // iPhone's framework in a copy of FullDex for iPhone.
-#define FD_3DS_TOOLS_SH R"SH(cd "$FD_TOOLS" || { echo 'error: tools'; exit 1; }
+inline const char* k3dsSwitchSh = R"SH(cd "$FD_TOOLS" || { echo 'error: tools'; exit 1; }
 [ -x ./3dsrecomp ] && [ -x zig/zig ] || { echo 'error: tools'; exit 1; }
 B="$FD_TOOLS/bin"; mkdir -p "$B" || { echo 'error: tools'; exit 1; }
 printf '#!/bin/sh
@@ -479,8 +518,7 @@ exec "%s/lld/bin/lld" -flavor darwin "$@"
 chmod +x "$B/clang" "$B/llvm-ar" "$B/ld.lld" "$B/ld64.lld" || { echo 'error: tools'; exit 1; }
 export ZIG_GLOBAL_CACHE_DIR="$FD_TOOLS/zig-cache" PATH="$B:$PATH" CC="$B/clang" AR="$B/llvm-ar" RECOMP_OPT=-O2
 OV=""; [ -e "overrides/$FD_ID" ] && OV="--overrides overrides/$FD_ID"
-)SH"
-inline const char* k3dsSwitchSh = FD_3DS_TOOLS_SH R"SH(
+)SH" R"SH(
 export RECOMP_CFLAGS="--target=aarch64-none-elf -march=armv8-a+crc+crypto -mcpu=cortex-a57 -fPIE -ffreestanding -isystem switch/include"
 [ -x switch/elf2nro ] && [ -x switch/uam ] || { echo 'error: tools'; exit 1; }
 rm -rf work-switch
@@ -515,7 +553,25 @@ sync
 rm -rf work-switch game
 echo done
 )SH";
-inline const char* k3dsAndroidSh = FD_3DS_TOOLS_SH R"SH(
+inline const char* k3dsAndroidSh = R"SH(cd "$FD_TOOLS" || { echo 'error: tools'; exit 1; }
+[ -x ./3dsrecomp ] && [ -x zig/zig ] || { echo 'error: tools'; exit 1; }
+B="$FD_TOOLS/bin"; mkdir -p "$B" || { echo 'error: tools'; exit 1; }
+printf '#!/bin/sh
+exec "%s/zig/zig" clang -resource-dir "%s/zig/lib" "$@"
+' "$FD_TOOLS" "$FD_TOOLS" > "$B/clang"
+printf '#!/bin/sh
+exec "%s/zig/zig" ar "$@"
+' "$FD_TOOLS" > "$B/llvm-ar"
+printf '#!/bin/sh
+exec "%s/zig/zig" ld.lld "$@"
+' "$FD_TOOLS" > "$B/ld.lld"
+printf '#!/bin/sh
+exec "%s/lld/bin/lld" -flavor darwin "$@"
+' "$FD_TOOLS" > "$B/ld64.lld"
+chmod +x "$B/clang" "$B/llvm-ar" "$B/ld.lld" "$B/ld64.lld" || { echo 'error: tools'; exit 1; }
+export ZIG_GLOBAL_CACHE_DIR="$FD_TOOLS/zig-cache" PATH="$B:$PATH" CC="$B/clang" AR="$B/llvm-ar" RECOMP_OPT=-O2
+OV=""; [ -e "overrides/$FD_ID" ] && OV="--overrides overrides/$FD_ID"
+)SH" R"SH(
 export RECOMP_CFLAGS="--target=aarch64-linux-android30 -isystem android/include/aarch64-linux-android -isystem android/include"
 export RECOMP_LDFLAGS="--target=aarch64-linux-android30 -fuse-ld=lld -nostdlib -Wl,-z,max-page-size=16384 -s"
 rm -rf work-android
@@ -529,7 +585,25 @@ for f in work-android/*.so work-android/*.dll; do [ -f "$f" ] && cp -f "$f" "$FD
 rm -rf work-android
 echo done
 )SH";
-inline const char* k3dsIosSh = FD_3DS_TOOLS_SH R"SH(
+inline const char* k3dsIosSh = R"SH(cd "$FD_TOOLS" || { echo 'error: tools'; exit 1; }
+[ -x ./3dsrecomp ] && [ -x zig/zig ] || { echo 'error: tools'; exit 1; }
+B="$FD_TOOLS/bin"; mkdir -p "$B" || { echo 'error: tools'; exit 1; }
+printf '#!/bin/sh
+exec "%s/zig/zig" clang -resource-dir "%s/zig/lib" "$@"
+' "$FD_TOOLS" "$FD_TOOLS" > "$B/clang"
+printf '#!/bin/sh
+exec "%s/zig/zig" ar "$@"
+' "$FD_TOOLS" > "$B/llvm-ar"
+printf '#!/bin/sh
+exec "%s/zig/zig" ld.lld "$@"
+' "$FD_TOOLS" > "$B/ld.lld"
+printf '#!/bin/sh
+exec "%s/lld/bin/lld" -flavor darwin "$@"
+' "$FD_TOOLS" > "$B/ld64.lld"
+chmod +x "$B/clang" "$B/llvm-ar" "$B/ld.lld" "$B/ld64.lld" || { echo 'error: tools'; exit 1; }
+export ZIG_GLOBAL_CACHE_DIR="$FD_TOOLS/zig-cache" PATH="$B:$PATH" CC="$B/clang" AR="$B/llvm-ar" RECOMP_OPT=-O2
+OV=""; [ -e "overrides/$FD_ID" ] && OV="--overrides overrides/$FD_ID"
+)SH" R"SH(
 export RECOMP_CFLAGS="--target=arm64-apple-ios14.0 -fPIC -ffreestanding -isystem ios/include"
 export RECOMP_LDFLAGS="--target=arm64-apple-ios14.0 -fuse-ld=lld -nostdlib -Wl,-install_name,@rpath/omega_$FD_ID.framework/omega_$FD_ID ios/ios_rt.o"
 rm -rf work-ios
