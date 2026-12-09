@@ -2067,6 +2067,27 @@ bool Start(int& argc, char**& argv)
                     "the JIT without it this time\n");
             }
         }
+        // Switch Frame Tap (a streaming sysmodule, program 0100000000000C20) reads the game's frames
+        // as a debugger attached to it. The JIT's fast memory works by memory faults, and those then
+        // go to the debugger, not to this program: the game ended as the stream connected. With
+        // Frame Tap running, the JIT without fast memory (pm:dmnt asked; failing that, its boot flag).
+        if (jit && fastMem && [] {
+                constexpr u64 frameTap = 0x0100000000000C20ULL;
+                if (R_SUCCEEDED(pmdmntInitialize()))
+                {
+                    u64 pid = 0;
+                    const bool running = R_SUCCEEDED(pmdmntGetProcessId(&pid, frameTap)) && pid != 0;
+                    pmdmntExit();
+                    return running;
+                }
+                struct stat flag;
+                return stat("sdmc:/atmosphere/contents/0100000000000C20/flags/boot2.flag", &flag) == 0;
+            }())
+        {
+            fastMem = false;
+            fprintf(stderr, "[switch] Switch Frame Tap is running (it attaches to the game as a debugger): "
+                "the JIT without fast memory\n");
+        }
         if (jit && stat(marker.c_str(), &st) == 0)
         {
             jit = false;
