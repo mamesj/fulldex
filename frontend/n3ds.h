@@ -114,6 +114,15 @@ inline std::string IdOf(const Launcher::Game& g)
 
 inline bool IsDir(const std::string& p) { struct stat st; return stat(p.c_str(), &st) == 0 && S_ISDIR(st.st_mode); }
 inline bool IsFile(const std::string& p) { struct stat st; return stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode); }
+// A 3DS dump found: said in the log the first time only (the list looks at its folders again every few seconds,
+// and each look wrote the line again).
+inline bool SaidOnce(const std::string& path)
+{
+    static std::mutex m;
+    static std::set<std::string> said;
+    std::lock_guard<std::mutex> l(m);
+    return said.insert(path).second;
+}
 inline bool EndsWith(const std::string& s, const char* e)
 {
     const size_t n = strlen(e);
@@ -788,7 +797,7 @@ inline void AddAndroid(const std::vector<std::string>& romDirs, const std::strin
             const Title* t = Check(path);
             if (!t || have(*t)) continue;
             games.push_back(Make(*t, path, appDir + "/3ds/" + t->id));
-            fprintf(stderr, "[3ds] %s: %s\n", t->name, path.c_str());
+            if (SaidOnce(path)) fprintf(stderr, "[3ds] %s: %s\n", t->name, path.c_str());
         }
         closedir(d);
     }
@@ -832,7 +841,7 @@ inline void AddPc(const std::vector<std::string>& romDirs, const std::string& ap
             for (const Launcher::Game& o : games) dup |= o.platform == Launcher::N3DS && o.code == t->code;
             if (dup) continue;
             games.push_back(Make(*t, path, appDir + "/3ds/" + t->id));
-            fprintf(stderr, "[3ds] %s: %s\n", t->name, path.c_str());
+            if (SaidOnce(path)) fprintf(stderr, "[3ds] %s: %s\n", t->name, path.c_str());
         }
         closedir(d);
     }
@@ -1133,7 +1142,7 @@ inline void AddPc(const std::vector<std::string>& romDirs, const std::string& ap
             for (const Launcher::Game& o : games) dup |= o.platform == Launcher::N3DS && o.folder == folder;
             if (dup) continue;
             games.push_back(Make(*t, path, folder, &hack));
-            fprintf(stderr, "[3ds] %s: %s\n", games.back().name.c_str(), path.c_str());
+            if (SaidOnce(path)) fprintf(stderr, "[3ds] %s: %s\n", games.back().name.c_str(), path.c_str());
         }
     }
     // (ROM hacks made of mods: folders beside the dumps, each played over its game's dump found above.)
