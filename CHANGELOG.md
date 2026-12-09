@@ -9,6 +9,7 @@
 - **Steam Deck: one press, one action in the game list** (#328, #324). Under Steam Input a press can arrive twice, as the controller's button and as a key (A as Return, B as Escape), or from two controllers: menus took both, so every button acted more than once and QUIT closed again as it opened. The first now acts and the copy is let go.
 - **GBA: Emerald, FireRed and LeafGreen in French, German, Spanish and Italian (and Japanese Emerald) are listed as the games they are,** not under ROM Hacks (#327).
 - **Bug reports and the Switch's Homebrew Menu show FullDex's own version,** not 0.4.2.
+- **3DS: X and Y's maps no longer black in cutscenes** (Windows, Linux, Android, Switch, Mac). Where a scene lights the map with the sun or moon fading out with distance, as Vaniville Town's does when Serena and Shauna come to say hello, the trees, ground and houses came out black against the sky (seen first in Pokemon X Legacy). The 3DS engine now works out a sun's or moon's fade the way the console does. The Windows, Android and Linux 3DS programs carry the fix; the Builder tools 1.9.1 (Put On My Switch, Put On My Phone, Put On My iPhone) bring it to games built for the Switch, phones and iPhone, and FullDex fetches them once, by itself. Build a 3DS game again with them to get the fix there.
 
 ## FullDex 1.9 (8 December 2026)
 
