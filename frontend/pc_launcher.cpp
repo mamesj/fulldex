@@ -4321,13 +4321,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             }
         }
         // (The glass list says it itself, in its own place: this older text is for the plain list.)
-#ifdef __ANDROID__
-        // (choosing the folder is still told here, but not over a dialog: on a new phone the old capital letters were
-        // drawn across Welcome To FullDex)
-        const bool plainEmpty = !Launcher::Glassy(canvas) || (needFolder && Launcher::Focus().dialog == 0);
-#else
+        // (Android too: the glass list's Add Your Games card says where ROMs go and its Add ROMs button chooses the
+        // folder. This older text was drawn across that card, and across Welcome To FullDex, on a new phone.)
         const bool plainEmpty = !Launcher::Glassy(canvas);
-#endif
         if (games.empty() && !guide && plainEmpty)
         {
             const int s = std::max(1, std::min(canvas.w, canvas.h) / 240);
