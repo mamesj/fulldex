@@ -4322,7 +4322,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         }
         // (The glass list says it itself, in its own place: this older text is for the plain list.)
 #ifdef __ANDROID__
-        const bool plainEmpty = !Launcher::Glassy(canvas) || needFolder; // (choosing the folder is still told here)
+        // (choosing the folder is still told here, but not over a dialog: on a new phone the old capital letters were
+        // drawn across Welcome To FullDex)
+        const bool plainEmpty = !Launcher::Glassy(canvas) || (needFolder && Launcher::Focus().dialog == 0);
 #else
         const bool plainEmpty = !Launcher::Glassy(canvas);
 #endif
