@@ -34,7 +34,7 @@ inline const char* kBuilderToolsUrl = "https://github.com/mamesj/fulldex/release
 // Put On This PC (kind 6; 5 is HD Texture Pack): the native DS programs for this PC, built from the player's ROM with the Windows kit
 // (llvm-mingw, libntr built for Windows, SDL2 and SDL3, eidos's Windows host objects and the Windows builders),
 // downloaded once over the Native Builder's tools (into ds\builder\tools: windows-kit, plat, hgss, win). PC_NATIVE
-inline const char* kNativeWinKitUrl = "https://github.com/mamesj/fulldex/releases/download/fulldex-native-builder-1.9/FullDex-Native-WinKit-1.9.zip";
+inline const char* kNativeWinKitUrl = "https://github.com/mamesj/fulldex/releases/download/fulldex-native-builder-1.9.1/FullDex-Native-WinKit-1.9.1.zip";   // (1.9.1: with Put On My iPhone and Put On My Phone; a new address fetches it again over 1.9's)
 inline const char* kNativeToolsUrl = "https://github.com/mamesj/fulldex/releases/download/fulldex-native-builder-1.9/FullDex-Native-Builder-1.9.zip";
 // (switch_platform.cpp's natives: /switch/<it>/<it>.nro)
 inline std::string NativeFolder(const std::string& code)
