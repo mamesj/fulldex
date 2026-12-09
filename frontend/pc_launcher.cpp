@@ -4658,8 +4658,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             if (ls.state == HubLink::State::Linked && !ls.mine.any && !autoOffered) { Launcher::TradeDo(Launcher::TRADE_FIRST, 0); autoOffered = true; }
             if (ls.state == HubLink::State::Linked && ls.mine.any && ls.theirs.any && ls.theyCanTake && !ls.iAccepted && !autoAccepted) { HubLink::Accept(true); autoAccepted = true; }
         }
-#if defined(SSR_N3DS_PC) && defined(_WIN32)
-        // (Tests of the HD texture packs: SSR_SETUP_OPEN=a 3DS title id opens Put On My Switch's dialog for that game
+#if defined(SSR_N3DS_PC) && (defined(_WIN32) || defined(FULLDEX_NATIVE_PC_LINUX))
+        // (Tests of the HD texture packs, Windows and Linux: SSR_SETUP_OPEN=a 3DS title id opens Put On My Switch's dialog for that game
         // once (SSR_SETUP_KIND=2: Put On My Phone); SSR_SETUP_DROP=path|path drops those on the window once the dialog
         // is up, as a player drags a pack's folder or zip onto it.)
         if (const char* so = getenv("SSR_SETUP_OPEN"))
