@@ -678,7 +678,7 @@ Copy To Your Phone	复制到你的手机
 Put {} On Your Switch	把 {} 放到你的 Switch 上
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	把 SD 卡从 Switch 中取出，插入这台电脑: FullDex 会找到它并完成其余步骤。它使用你自己的转储，需要 5 到 10 分钟。
 The first time, FullDex also downloads the Switch tools (about 90 MB).	第一次时，FullDex 还会下载 Switch 工具(约 90 MB)。
-The first time, FullDex also downloads the Switch tools (about 80 MB).	第一次时，FullDex 还会下载 Switch 工具(约 80 MB)。
+The first time, FullDex also downloads the Switch tools (about 110 MB).	第一次时，FullDex 还会下载 Switch 工具(约 110 MB)。
 The first time, FullDex also downloads the Switch tools (about 35 MB).	第一次时，FullDex 还会下载 Switch 工具(约 35 MB)。
 No SD card found yet: put it in and it shows up here.	还没有找到 SD 卡: 插入后就会显示在这里。
 SD Card ({})	SD 卡({})

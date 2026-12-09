@@ -678,7 +678,7 @@ Copy To Your Phone	휴대폰에 복사
 Put {} On Your Switch	{}을(를) Switch에 넣기
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	Switch에서 SD 카드를 빼서 이 PC에 넣으세요. FullDex가 찾아서 나머지를 합니다. 내 덤프를 쓰며 5~10분 걸립니다.
 The first time, FullDex also downloads the Switch tools (about 90 MB).	처음에는 Switch용 도구(약 90 MB)도 내려받습니다.
-The first time, FullDex also downloads the Switch tools (about 80 MB).	처음에는 Switch용 도구(약 80 MB)도 내려받습니다.
+The first time, FullDex also downloads the Switch tools (about 110 MB).	처음에는 Switch용 도구(약 110 MB)도 내려받습니다.
 The first time, FullDex also downloads the Switch tools (about 35 MB).	처음에는 Switch용 도구(약 35 MB)도 내려받습니다.
 No SD card found yet: put it in and it shows up here.	아직 SD 카드가 없습니다. 넣으면 여기에 나타납니다.
 SD Card ({})	SD 카드({})

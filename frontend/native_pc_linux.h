@@ -1388,7 +1388,7 @@ inline void Setup3dsFill(Launcher::GlassFocus& F, Launcher::SetupView& v, SetupJ
         v.step = 0;
         F.dTitle = "Put " + n + " On Your Switch";
         F.dMsg = "Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes."
-                 + std::string(SetupHaveTools(j.appDir) ? "" : "  The first time, FullDex also downloads the Switch tools (about 80 MB).")
+                 + std::string(SetupHaveTools(j.appDir) ? "" : "  The first time, FullDex also downloads the Switch tools (about 110 MB).")
                  + (j.cards.empty() ? "  No SD card found yet: put it in and it shows up here." : "")
                  + "  Optional: drag an HD texture pack's folder or zip file onto this window to add it.";
         SetupPackRows(v, j);
