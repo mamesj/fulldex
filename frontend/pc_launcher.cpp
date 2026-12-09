@@ -694,6 +694,7 @@ std::vector<Launcher::Game> FindGames(const Folders& fo, std::map<std::string, s
             g.hasSave = N3ds::IsFile(fo.saves + "/" + g.saveName);
         }
     Launcher::AddComingSoon(games);
+    Launcher::ShowMissingGames() = Launcher::ConfigValue(fo.cfg, "list_show_missing") == "1"; // (read here: the first list is made before the list's look is)
     N3ds::DropPlaceholders(games);
     for (Launcher::Game& g : games)
     {

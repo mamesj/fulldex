@@ -1516,6 +1516,7 @@ std::vector<Launcher::Game> FindGames(const std::string& dir, bool& ownFolder)
             g.hasSave = N3ds::IsFile(SavePath(g));
         }
     Launcher::AddComingSoon(games);
+    Launcher::ShowMissingGames() = Launcher::ConfigValue(dir + "/settings.cfg", "list_show_missing") == "1"; // (SHOW GAMES NOT INSTALLED)
     N3ds::DropPlaceholders(games);
     Launcher::Sort(games);
     // The same game in two folders (two ROMs, two saves): each says where it is.
