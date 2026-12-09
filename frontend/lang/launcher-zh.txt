@@ -678,6 +678,7 @@ Copy To Your Phone	复制到你的手机
 Put {} On Your Switch	把 {} 放到你的 Switch 上
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	把 SD 卡从 Switch 中取出，插入这台电脑: FullDex 会找到它并完成其余步骤。它使用你自己的转储，需要 5 到 10 分钟。
 The first time, FullDex also downloads the Switch tools (about 90 MB).	第一次时，FullDex 还会下载 Switch 工具(约 90 MB)。
+The first time, FullDex also downloads the Switch tools (about 80 MB).	第一次时，FullDex 还会下载 Switch 工具(约 80 MB)。
 The first time, FullDex also downloads the Switch tools (about 35 MB).	第一次时，FullDex 还会下载 Switch 工具(约 35 MB)。
 No SD card found yet: put it in and it shows up here.	还没有找到 SD 卡: 插入后就会显示在这里。
 SD Card ({})	SD 卡({})
@@ -759,6 +760,7 @@ Get {} Ready On A Windows PC	在 Windows 电脑上准备 {}
 2. Copy the file it makes into your ROMs folder here.	2. 把它生成的文件复制到这里的 ROM 文件夹中。
 3. FullDex finds it by itself and {} runs at full speed.	3. FullDex 会自动找到它，{} 就能全速运行。
 Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	把 {}.so 复制到你的手机上 ROM 所在的同一个文件夹(USB 数据线、Google Drive，任何方式都可以)。
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	把 文件夹 {} 复制到你的手机上 ROM 所在的同一个文件夹(USB 数据线、Google Drive，任何方式都可以)。
 FullDex on your phone finds it by itself and the game runs at full speed.	手机上的 FullDex 会自动找到它，游戏就能全速运行。
 ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	正在把 {} 添加到 FULLDEX(仅一次，约 2 GB): 然后开始构建
 {}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: 不是 FULLDEX 支持的 3DS 游戏(X、Y、终极红宝石、始源蓝宝石、究极之日、究极之月)

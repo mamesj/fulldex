@@ -678,6 +678,7 @@ Copy To Your Phone	スマホにコピー
 Put {} On Your Switch	{}をSwitchに入れる
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	SwitchからSDカードを抜いてこのPCに入れてください。FullDexが見つけて残りをやります。あなた自身のダンプを使い、5〜10分かかります。
 The first time, FullDex also downloads the Switch tools (about 90 MB).	初回はSwitch用のツール（約90 MB）もダウンロードします。
+The first time, FullDex also downloads the Switch tools (about 80 MB).	初回はSwitch用のツール（約80 MB）もダウンロードします。
 The first time, FullDex also downloads the Switch tools (about 35 MB).	初回はSwitch用のツール（約35 MB）もダウンロードします。
 No SD card found yet: put it in and it shows up here.	まだSDカードが見つかりません。入れるとここに表示されます。
 SD Card ({})	SDカード（{}）
@@ -759,6 +760,7 @@ Get {} Ready On A Windows PC	Windows PCで{}を準備する
 2. Copy the file it makes into your ROMs folder here.	2. できたファイルをこのスマホのROMフォルダにコピーする。
 3. FullDex finds it by itself and {} runs at full speed.	3. FullDexが自動で見つけ、{}がフルスピードで動きます。
 Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	{}.soをスマホのROMと同じフォルダにコピーしてください（USBケーブル、Googleドライブなど何でも）。
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	フォルダー {}をスマホのROMと同じフォルダにコピーしてください（USBケーブル、Googleドライブなど何でも）。
 FullDex on your phone finds it by itself and the game runs at full speed.	スマホのFullDexが自動で見つけ、ゲームがフルスピードで動きます。
 ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	{}をFULLDEXに追加中（初回のみ、約2 GB）：その後作成します
 {}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: FULLDEX で遊べる 3DS ソフトではありません（X、Y、オメガルビー、アルファサファイア、ウルトラサン、ウルトラムーン）

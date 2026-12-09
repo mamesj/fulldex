@@ -2113,6 +2113,29 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     N3ds::SetupFill(F);
                     return;
                 }
+                // (A native DS game: Put On My iPhone and Put On My Phone, as on Windows; 1.9.1)
+                if (item == 10 && valid && Launcher::NativeDsIosBuildable(games[selected]))
+                {
+                    N3ds::SetupOpenAndGo(fo.dir, games[selected], 7);
+                    F.dialog = 21; F.drow = 0;
+                    N3ds::SetupFill(F);
+                    return;
+                }
+                if (item == 11 && valid && games[selected].platform == Launcher::DS && Launcher::NativeDsPhoneBuildable(games[selected]))
+                {
+                    N3ds::SetupOpenAndGo(fo.dir, games[selected], 8);
+                    F.dialog = 21; F.drow = 0;
+                    N3ds::SetupFill(F);
+                    return;
+                }
+                // (A 3DS game: Put On My Switch, Put On My Phone, Put On My iPhone, as on Windows; 1.9.1)
+                if ((item == 8 || item == 9 || item == 10) && valid && games[selected].platform == Launcher::N3DS && !games[selected].hack)
+                {
+                    N3ds::SetupOpenAndGo(fo.dir, games[selected], item == 8 ? 1 : item == 9 ? 2 : 3);
+                    F.dialog = 21; F.drow = 0;
+                    N3ds::SetupFill(F);
+                    return;
+                }
                 // (A 3DS game: HD Texture Pack, the same dialog as Windows': a pack for playing it here, kind 5; #266)
                 if (item == 11 && valid && games[selected].platform == Launcher::N3DS && !games[selected].hack)
                 {

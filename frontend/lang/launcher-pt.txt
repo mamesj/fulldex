@@ -654,6 +654,7 @@ Copy To Your Phone	Copiar para o seu celular
 Put {} On Your Switch	Colocar {} no seu Switch
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	Tire o cartão SD do seu Switch e coloque-o neste PC: o FullDex o encontra e faz o resto. Ele usa o seu próprio dump e leva de 5 a 10 minutos.
 The first time, FullDex also downloads the Switch tools (about 90 MB).	Na primeira vez, o FullDex também baixa as ferramentas do Switch (cerca de 90 MB).
+The first time, FullDex also downloads the Switch tools (about 80 MB).	Na primeira vez, o FullDex também baixa as ferramentas do Switch (cerca de 80 MB).
 The first time, FullDex also downloads the Switch tools (about 35 MB).	Na primeira vez, o FullDex também baixa as ferramentas do Switch (cerca de 35 MB).
 No SD card found yet: put it in and it shows up here.	Nenhum cartão SD encontrado ainda: coloque-o e ele aparece aqui.
 SD Card ({})	Cartão SD ({})
@@ -733,6 +734,7 @@ Get {} Ready On A Windows PC	Deixar {} pronto em um PC com Windows
 2. Copy the file it makes into your ROMs folder here.	2. Copie o arquivo que ele cria para a sua pasta de ROMs aqui.
 3. FullDex finds it by itself and {} runs at full speed.	3. O FullDex o encontra sozinho e {} roda em velocidade total.
 Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copie {}.so para o seu celular, na mesma pasta das suas ROMs (cabo USB, Google Drive, qualquer meio).
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copie a pasta {} para o seu celular, na mesma pasta das suas ROMs (cabo USB, Google Drive, qualquer meio).
 FullDex on your phone finds it by itself and the game runs at full speed.	O FullDex do seu celular o encontra sozinho e o jogo roda em velocidade total.
 ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	ADICIONANDO {} AO FULLDEX (UMA VEZ, CERCA DE 2 GB): DEPOIS ELE COMPILA
 {}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: NÃO É UM JOGO DE 3DS QUE O FULLDEX EXECUTA (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)

@@ -678,6 +678,7 @@ Copy To Your Phone	Copia sul telefono
 Put {} On Your Switch	Metti {} sulla tua Switch
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	Togli la scheda SD dalla tua Switch e inseriscila in questo PC: FullDex la trova e fa il resto. Usa il tuo dump e ci vogliono da 5 a 10 minuti.
 The first time, FullDex also downloads the Switch tools (about 90 MB).	La prima volta FullDex scarica anche gli strumenti per Switch (circa 90 MB).
+The first time, FullDex also downloads the Switch tools (about 80 MB).	La prima volta FullDex scarica anche gli strumenti per Switch (circa 80 MB).
 The first time, FullDex also downloads the Switch tools (about 35 MB).	La prima volta FullDex scarica anche gli strumenti per Switch (circa 35 MB).
 No SD card found yet: put it in and it shows up here.	Nessuna scheda SD trovata: inseriscila e comparirà qui.
 SD Card ({})	Scheda SD ({})
@@ -759,6 +760,7 @@ Get {} Ready On A Windows PC	Prepara {} su un PC Windows
 2. Copy the file it makes into your ROMs folder here.	2. Copia il file creato nella tua cartella delle ROM qui.
 3. FullDex finds it by itself and {} runs at full speed.	3. FullDex lo trova da solo e {} va alla massima velocità.
 Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copia {}.so sul telefono, nella stessa cartella delle tue ROM (cavo USB, Google Drive, come vuoi).
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copia la cartella {} sul telefono, nella stessa cartella delle tue ROM (cavo USB, Google Drive, come vuoi).
 FullDex on your phone finds it by itself and the game runs at full speed.	FullDex sul telefono lo trova da solo e il gioco va alla massima velocità.
 ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	AGGIUNTA DI {} A FULLDEX (UNA VOLTA, CIRCA 2 GB): POI VIENE CREATO
 {}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: NON È UN GIOCO 3DS COMPATIBILE CON FULLDEX (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)

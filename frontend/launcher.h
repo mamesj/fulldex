@@ -365,7 +365,7 @@ inline bool& PopupNativePhone() { static bool b = false; return b; }
 inline bool NativeDsPhoneBuildable(const Game& g);
 inline bool NativeDsIosBuildable(const Game& g)
 {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(FULLDEX_NATIVE_PC_LINUX)
     return NativeDsBuildable(g);   // (Black, White, Platinum, HeartGold, SoulSilver)
 #else
     (void)g;
@@ -374,7 +374,7 @@ inline bool NativeDsIosBuildable(const Game& g)
 }
 inline bool NativeDsPhoneBuildable(const Game& g)
 {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(FULLDEX_NATIVE_PC_LINUX)
     return NativeDsBuildable(g);   // (Black, White, Platinum, HeartGold, SoulSilver)
 #else
     (void)g;
@@ -383,9 +383,7 @@ inline bool NativeDsPhoneBuildable(const Game& g)
 }
 // (the games a Mac builds: all the native ones)
 inline bool NativeDsMacBuildable(const Game& g) { return NativeDsBuildable(g); }
-#if defined(FULLDEX_NATIVE_PC_LINUX)
-inline int PopupExtra() { return Popup3ds() ? 1 : PopupNativeDs() ? 2 : 0; } // (Linux: Put On My Switch and Put On This PC, or a 3DS game's HD Texture Pack)
-#elif defined(FULLDEX_NATIVE_PC_MAC)
+#if defined(FULLDEX_NATIVE_PC_MAC)
 inline int PopupExtra() { return PopupNativeDs() || Popup3ds() ? 1 : 0; } // (a Mac: Put On This Mac)
 #else
 inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? (PopupNativeIos() ? (PopupNativePhone() ? 4 : 3) : 2) : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
@@ -8962,8 +8960,9 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack;
             PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g); PopupNativePhone() = NativeDsPhoneBuildable(g);
 #elif defined(FULLDEX_NATIVE_PC_LINUX)
-            PopupNativeDs() = NativeDsBuildable(g);
-            Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack; // (HD Texture Pack, #266)
+            // (Linux since 1.9.1: the same rows as Windows)
+            Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack;
+            PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g); PopupNativePhone() = NativeDsPhoneBuildable(g);
 #elif defined(FULLDEX_NATIVE_PC_MAC)
             PopupNativeDs() = NativeDsMacBuildable(g); // (Black and White)
 #endif
