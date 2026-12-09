@@ -585,6 +585,19 @@ std::vector<Launcher::Game> FindGames(const Folders& fo, std::map<std::string, s
     {
         static std::set<std::string> zipsTried;
         std::error_code zec;
+        const std::string doneFile = (std::filesystem::u8path(fo.cfg).parent_path() / "zips-unpacked.txt").u8string();
+        std::set<std::string> zipsDone;
+        if (FILE* df = fopen(doneFile.c_str(), "rb"))
+        {
+            char line[4096];
+            while (fgets(line, sizeof line, df))
+            {
+                std::string l = line;
+                while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+                if (!l.empty()) zipsDone.insert(l);
+            }
+            fclose(df);
+        }
         for (const std::string& d : libraryDirs)
             for (const auto& e : std::filesystem::directory_iterator(std::filesystem::u8path(d), std::filesystem::directory_options::skip_permission_denied, zec))
             {
@@ -593,9 +606,21 @@ std::vector<Launcher::Game> FindGames(const Folders& fo, std::map<std::string, s
                 if (low.size() < 5 || low.compare(low.size() - 4, 4, ".zip") != 0) continue;
                 const std::string zp = e.path().u8string();
                 if (!zipsTried.insert(zp).second) continue;
+                // (Once ever: a zip whose ROMs were all unpacked is noted with its size beside the settings, so a
+                // ROM the player deletes from the list stays deleted while the zip is kept.)
+                std::error_code sec;
+                const std::string mark = zp + "\t" + std::to_string((unsigned long long)std::filesystem::file_size(std::filesystem::u8path(zp), sec));
+                if (!zipsDone.count(mark))
+                {
                 std::string made, why;
                 if (ThemePack::ZipRomUnpack(zp, made, why)) fprintf(stderr, "[launcher] zip %s: %s%s%s\n", n.c_str(), made.c_str(), why.empty() ? "" : "; not all: ", why.c_str());
                 else if (why != "no .nds or .gba in it") fprintf(stderr, "[launcher] zip %s: not unpacked: %s\n", n.c_str(), why.c_str());
+                if (why.empty() || why == "no .nds or .gba in it")
+                {
+                    zipsDone.insert(mark);
+                    if (FILE* df = fopen(doneFile.c_str(), "ab")) { fprintf(df, "%s\n", mark.c_str()); fclose(df); }
+                }
+                }
             }
     }
     std::vector<std::string> romDirs = libraryDirs;
