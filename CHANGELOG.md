@@ -6,6 +6,9 @@
 - **Switch: no crash as a DS battle starts.** 1.9's RETRY LAST BATTLE keeps the battle's start in the background, and the Switch cannot let such a task go on its own: the game closed ("The software was closed because an error occurred") at the first battle. Cover art fetched online and a slow cloud save did the same in places.
 - **Switch: no slowdown in big outdoor views, handheld.** The widescreen world is drawn by the graphics chip, and in handheld it ran at 460 MHz: wide outdoor views (Boundless Black 2 above all) took it longer than a frame, so the game and its music slowed and could stop. The graphics chip now runs at 768 MHz with the processor and memory boost, checked again every 10 seconds, and the game goes on with the last wide picture for a frame or two while the chip finishes the next. Boundless Black 2's lookout: 46 FPS in 1.9, 59 to 60 now.
 - **Switch: Switch Frame Tap no longer ends a DS game as its stream connects.** Frame Tap reads the picture as a debugger attached to the game, which FAST JIT's memory cannot work under: with Frame Tap running, DS games use the JIT without fast memory (a little slower, still 60 FPS in our tests).
+- **Steam Deck: one press, one action in the game list** (#328, #324). Under Steam Input a press can arrive twice, as the controller's button and as a key (A as Return, B as Escape), or from two controllers: menus took both, so every button acted more than once and QUIT closed again as it opened. The first now acts and the copy is let go.
+- **GBA: Emerald, FireRed and LeafGreen in French, German, Spanish and Italian (and Japanese Emerald) are listed as the games they are,** not under ROM Hacks (#327).
+- **Bug reports and the Switch's Homebrew Menu show FullDex's own version,** not 0.4.2.
 
 ## FullDex 1.9 (8 December 2026)
 
