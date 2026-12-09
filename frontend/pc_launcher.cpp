@@ -899,9 +899,91 @@ static bool KeyDirMove()
     g_keyDirAt = t;
     return true;
 }
+#if !defined(SSR_PHONE) && !defined(__SWITCH__)
+// One press on a Steam Deck under Steam Input can come twice: as the controller's button and as a
+// key (A as Return, B as Escape, the D-pad as the arrows), or from two controllers (Steam's own and
+// the Deck's). The list, its menus and the QUIT question took both (#328: every button acted more
+// than once; #324: B opened QUIT and its Escape closed it again). While the list is up, the first
+// of a press acts and the same press from another source within 150 ms is dropped.
+static int LauncherPressOf(const SDL_Event& e, long& source)
+{
+    enum { P_A, P_B, P_X, P_Y, P_L, P_R, P_UP, P_DOWN, P_LEFT, P_RIGHT, P_START, P_BACK };
+    if (e.type == SDL_KEYDOWN)
+    {
+        if (e.key.repeat) return -1;
+        source = -1;
+        switch (e.key.keysym.sym)
+        {
+        case SDLK_RETURN: case SDLK_KP_ENTER: return P_A;
+        case SDLK_ESCAPE: return P_B;
+        case SDLK_UP: return P_UP;
+        case SDLK_DOWN: return P_DOWN;
+        case SDLK_LEFT: return P_LEFT;
+        case SDLK_RIGHT: return P_RIGHT;
+        case SDLK_PAGEUP: return P_L;
+        case SDLK_PAGEDOWN: return P_R;
+        default: return -1;
+        }
+    }
+    if (e.type == SDL_CONTROLLERBUTTONDOWN)
+    {
+        source = (long)e.cbutton.which;
+        switch (e.cbutton.button)
+        {
+        case SDL_CONTROLLER_BUTTON_A: return P_A;
+        case SDL_CONTROLLER_BUTTON_B: return P_B;
+        case SDL_CONTROLLER_BUTTON_X: return P_X;
+        case SDL_CONTROLLER_BUTTON_Y: return P_Y;
+        case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: return P_L;
+        case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return P_R;
+        case SDL_CONTROLLER_BUTTON_DPAD_UP: return P_UP;
+        case SDL_CONTROLLER_BUTTON_DPAD_DOWN: return P_DOWN;
+        case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return P_LEFT;
+        case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: return P_RIGHT;
+        case SDL_CONTROLLER_BUTTON_START: return P_START;
+        case SDL_CONTROLLER_BUTTON_BACK: return P_BACK;
+        default: return -1;
+        }
+    }
+    return -1;
+}
+static int SDLCALL LauncherPressFilter(void*, SDL_Event* e)
+{
+    long source = 0;
+    const int p = LauncherPressOf(*e, source);
+    if (p < 0) return 1;
+    static Uint32 at[16] = {};
+    static long from[16] = {};
+    const Uint32 t = SDL_GetTicks();
+    if (at[p] && t - at[p] < 150 && from[p] != source)
+    {
+        static unsigned dropped = 0;
+        if (dropped++ < 5) fprintf(stderr, "[launcher] a press that came twice (a key and a controller, or two controllers): the second dropped\n");
+        return 0;
+    }
+    at[p] = t;
+    from[p] = source;
+    return 1;
+}
+// (Put back as it was when the list closes: a game reads its own input.)
+struct LauncherPressFilterScope
+{
+    SDL_EventFilter was = nullptr;
+    void* wasData = nullptr;
+    LauncherPressFilterScope()
+    {
+        if (!SDL_GetEventFilter(&was, &wasData)) { was = nullptr; wasData = nullptr; }
+        SDL_SetEventFilter(LauncherPressFilter, nullptr);
+    }
+    ~LauncherPressFilterScope() { SDL_SetEventFilter(was, wasData); }
+};
+#endif
 int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool& fullscreen, int winW, int winH)
 {
-    Launcher::SnowReset(); // (CHRISTMAS SNOW: the pile starts again each time the list opens, after a game too)
+    Launcher::SnowReset();
+#if !defined(SSR_PHONE) && !defined(__SWITCH__)
+    LauncherPressFilterScope pressFilter; // (#328, #324)
+#endif // (CHRISTMAS SNOW: the pile starts again each time the list opens, after a game too)
 #if !defined(SSR_PHONE) && !defined(__SWITCH__)
     // The Steam account/shortcuts path is found once at load and kept in settings.cfg; the
     // game menu's label is drawn every frame and must not touch Steam's folders there.
