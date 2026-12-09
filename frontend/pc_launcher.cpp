@@ -1389,6 +1389,15 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         Launcher::HubMode() = !strncmp(hb, "trade", 5) ? 2 : !strncmp(hb, "move", 4) || !strcmp(hb, "top") || !strcmp(hb, "dextop") ? 0 : 1;
         // (dex[:row]: COMBINED POKEDEX open on a region; dextop: the Hub's first page on its row.)
         if (!strncmp(hb, "dex", 3)) { Launcher::HubMode() = strcmp(hb, "dextop") ? 4 : 0; Launcher::Focus().prow = strcmp(hb, "dextop") ? (strchr(hb, ':') ? atoi(strchr(hb, ':') + 1) : 0) : 4; }
+#ifdef SSR_POKEMON_HUB
+        // (dex:row:page:item: that row's page opened (SAVES, REGIONS, a region) on its item; SSR_LIST_DEXLOOK=show,view:
+        // SHOW and VIEW as given, not kept.)
+        if (!strncmp(hb, "dex:", 4))
+        {
+            if (const char* dl = getenv("SSR_LIST_DEXLOOK")) { Launcher::DexChosen().show = atoi(dl); if (strchr(dl, ',')) Launcher::DexChosen().view = atoi(strchr(dl, ',') + 1); }
+            if (const char* sub = strchr(hb + 4, ':')) { Launcher::DexOpen(); Launcher::DexEnter(Launcher::Focus().prow); Launcher::Focus().prow = atoi(sub + 1); }
+        }
+#endif
         if (!strcmp(hb, "tradehost")) Launcher::TradeDo(2, 0);
         if (!strcmp(hb, "tradejoin")) Launcher::TradeDo(2, 1);
         if (!strcmp(hb, "tradeguide")) Launcher::TradeDo(2, 4);
@@ -5446,7 +5455,11 @@ bool Start(int& argc, char**& argv)
 #ifdef SSR_N3DS_IOS
             MobileOrientation::Game(false); // (the 3DS games sideways, as the DS games' wide view)
 #endif
+            // (FPS COUNTER and SMOOTH SCALING as the DS and GBA games have them, and back if changed there.)
+            const std::string n3dsToml = N3ds::ProgramDir(fo.dir) + "/config/settings.toml";
+            const auto n3dsWritten = Launcher::Sync3dsSettings(fo.cfg, n3dsToml);
             N3ds::Play(fo.dir, games[chosen]);
+            Launcher::Sync3dsSettingsBack(fo.cfg, n3dsToml, n3dsWritten);
             PlayTime::Add(fo.settings, (long long)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start).count(), games[chosen].rom);
             DiscordPresence::InLauncher();
             if (g_direct) return false;

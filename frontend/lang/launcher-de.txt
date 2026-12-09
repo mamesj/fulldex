@@ -935,3 +935,56 @@ Christmas Snow	Weihnachtsschnee
 Snow on the game list in December, with a snowflake button beside Search	Schnee auf der Spieleliste im Dezember, mit einer Schneeflocken-Taste neben der Suche
 In December, snow falls on the game list's background and slowly builds up behind the cards.	Im Dezember fällt Schnee auf den Hintergrund der Spieleliste und sammelt sich langsam hinter den Karten.
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	An: Eine Schneeflocken-Taste neben der Suche hält den Schnee an und lässt ihn wieder fallen. Aus: kein Schnee und keine Taste, das ganze Jahr. Wähle es zum Umschalten.
+Saves	Spielstände
+Regions	Regionen
+View	Ansicht
+Unseen	Ungesehen
+Seen	Gesehen
+Caught	Gefangen
+Grid	Raster
+List	Liste
+Counted	Gezählt
+Not Counted	Nicht gezählt
+A ROM hack	Ein ROM-Hack
+Can't be read	Nicht lesbar
+None to show	Nichts anzuzeigen
+Not seen yet	Noch nicht gesehen
+Caught in	Gefangen in
+Seen in	Gesehen in
+HP	KP
+Attack	Angriff
+Defense	Verteidigung
+Sp. Atk	Sp.-Angr.
+Sp. Def	Sp.-Vert.
+Speed	Initiative
+type:Normal	Normal
+type:Fighting	Kampf
+type:Flying	Flug
+type:Poison	Gift
+type:Ground	Boden
+type:Rock	Gestein
+type:Bug	Käfer
+type:Ghost	Geist
+type:Steel	Stahl
+type:Fire	Feuer
+type:Water	Wasser
+type:Grass	Pflanze
+type:Electric	Elektro
+type:Psychic	Psycho
+type:Ice	Eis
+type:Dragon	Drache
+type:Dark	Unlicht
+type:Fairy	Fee
+dex:caught	gefangen
+dex:seen	gesehen
+dex:in all	insgesamt
+Partial	Unvollständig
+From:	Aus:
+Left out:	Nicht gezählt:
+Combined Pokédex ideas (PR #169)	Ideen für den gemeinsamen Pokédex (PR #169)
+No saves found yet	Noch keine Spielstände
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Wähle, welche Spielstände im Pokédex zählen. Ein fremder Spielstand oder ein Test kann ausgelassen werden.
+A save found later counts until you say otherwise.	Ein später gefundener Spielstand zählt, bis du es änderst.
+A counted save can't be read, so the counts are partial.	Ein gezählter Spielstand ist nicht lesbar, die Zahlen sind daher unvollständig.
+Choose which regions count in the National total. A region left out is still shown on its own.	Wähle, welche Regionen im nationalen Gesamtwert zählen. Eine ausgelassene Region wird weiter einzeln gezeigt.
+None caught yet	Noch keins gefangen

@@ -1451,6 +1451,67 @@ inline std::string ConfigValue(const std::string& cfg, const char* key)
 // keeps its SHARP or WHOLE PIXELS, whichever was chosen there (SHARP to start: it fills the screen;
 // WHOLE PIXELS, the crispest, leaves a border, which its WIDESCREEN 18:9 keeps to the top and
 // bottom at 720p). FPS COUNTER, VOLUME and, but on the Switch, CONTROLLER BUTTONS as they are.
+// The 3DS games (their program's config/settings.toml) take the settings the DS and GBA games share where
+// the program has one: FPS COUNTER and SMOOTH SCALING. Written as a 3DS game starts; what it changed in its
+// own menu comes back when it closes (Sync3dsSettingsBack), so the DS and GBA games have it too.
+inline std::vector<std::pair<std::string, std::string>> Sync3dsSettings(const std::string& cfg, const std::string& toml)
+{
+    std::vector<std::pair<std::string, std::string>> set = {
+        { "show_fps", ConfigValue(cfg, "show_fps") == "1" ? "true" : "false" },
+        { "smooth", ConfigValue(cfg, "smooth") == "1" ? "true" : "false" },
+    };
+    std::vector<std::string> lines;
+    if (FILE* f = fopen(toml.c_str(), "r"))
+    {
+        char buf[512];
+        while (fgets(buf, sizeof buf, f))
+        {
+            std::string l = buf;
+            while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+            for (const auto& kv : set)
+                if (!l.compare(0, kv.first.size() + 1, kv.first + " ") || !l.compare(0, kv.first.size() + 1, kv.first + "=")) { l.clear(); break; }
+            if (!l.empty()) lines.push_back(l);
+        }
+        fclose(f);
+    }
+    else return {}; // (no settings file yet: the program makes its own)
+    for (const auto& kv : set) lines.push_back(kv.first + " = " + kv.second);
+    if (FILE* f = fopen(toml.c_str(), "w"))
+    {
+        for (const std::string& l : lines) fprintf(f, "%s\n", l.c_str());
+        fclose(f);
+    }
+    return set;
+}
+inline bool SetConfigLine(const std::string& cfg, const std::string& key, const std::string& value); // (below)
+inline void Sync3dsSettingsBack(const std::string& cfg, const std::string& toml, const std::vector<std::pair<std::string, std::string>>& written)
+{
+    if (written.empty()) return;
+    std::map<std::string, std::string> now;
+    if (FILE* f = fopen(toml.c_str(), "r"))
+    {
+        char buf[512];
+        while (fgets(buf, sizeof buf, f))
+        {
+            std::string l = buf;
+            const size_t eq = l.find('=');
+            if (eq == std::string::npos) continue;
+            std::string k = l.substr(0, eq), v = l.substr(eq + 1);
+            while (!k.empty() && k.back() == ' ') k.pop_back();
+            while (!v.empty() && (v[0] == ' ')) v.erase(0, 1);
+            while (!v.empty() && (v.back() == '\n' || v.back() == '\r' || v.back() == ' ')) v.pop_back();
+            now[k] = v;
+        }
+        fclose(f);
+    }
+    for (const auto& kv : written)
+    {
+        auto it = now.find(kv.first);
+        if (it == now.end() || it->second == kv.second) continue;
+        SetConfigLine(cfg, kv.first, it->second == "true" ? "1" : "0");
+        fprintf(stderr, "[settings] %s changed in a 3DS game: %s\n", kv.first.c_str(), it->second.c_str());
+    }
+}
 inline void SyncGbaSettings(const std::string& cfg, const std::string& dataDir)
 {
     std::vector<std::pair<std::string, std::string>> set;
@@ -4144,15 +4205,30 @@ inline bool SavesBack();
 inline bool SavesMove(int dir);
 inline int SavesSlotAt(int x, int y);
 inline std::string SavesTitle();
+#ifdef SSR_POKEMON_HUB
+// (COMBINED POKEDEX, dex_page.h: its pages.)
+inline bool DexEnter(int row);
+inline std::string DexDo(int row, int act);
+inline std::vector<std::string> DexActions(int row);
+inline bool DexBack();
+inline void DexOpen();
+#endif
 inline bool HubEnter(int row)
 {
+#ifdef SSR_POKEMON_HUB
+    if (HubMode() == 4 && !Mover().open) return DexEnter(row);
+#endif
     if (HubMode() == 3 && !Mover().open) return SavesEnter(row);
     if (Mover().open || HubMode() != 0) return false;
     GlassFocus& F = Focus();
     if (row == 0) { HubMode() = 1; F.prow = 0; }
     else if (row == 2) { HubMode() = 2; F.prow = 2; }
     else if (row == 3) return false; // (Discord: a link, nothing to open here)
-    else if (row == 4) { HubMode() = 4; F.prow = 0; } // (COMBINED POKEDEX)
+    else if (row == 4) { HubMode() = 4; F.prow = 0;
+#ifdef SSR_POKEMON_HUB
+        DexOpen();
+#endif
+    } // (COMBINED POKEDEX)
     else { MoverShow(true); F.prow = MOVER_FIRST; }
     F.pact = -1; F.rScroll = 0;
     Hub().version++;
@@ -5282,7 +5358,10 @@ inline std::vector<std::string> HubActions(int row)
     if (Mover().open) return MoverActions(row);
     if (HubMode() == 2) return TradeActions(row);
     if (HubMode() == 3) return SavesDs() ? std::vector<std::string>(10, "Slot") : std::vector<std::string>(); // (Manage Saves: its slots)
-    if (HubMode() == 0 || HubMode() == 4) return {};
+#ifdef SSR_POKEMON_HUB
+    if (HubMode() == 4) return DexActions(row);
+#endif
+    if (HubMode() == 0) return {};
     HubLoad();
     const std::vector<HubGame> games = HubGames();
     HubState& h = Hub();
@@ -5420,6 +5499,9 @@ inline std::string HubDo(int row, int act)
     if (Mover().open) return MoverDo(row, act);
     if (HubMode() == 2) return TradeDo(row, act);
     if (HubMode() == 3) return SavesSlotDo(act);
+#ifdef SSR_POKEMON_HUB
+    if (HubMode() == 4) return DexDo(row, act);
+#endif
     const std::vector<std::string> acts = HubActions(row);
     if (act < 0 || act >= (int)acts.size()) return "";
     const std::string a = acts[act];
@@ -5704,6 +5786,9 @@ inline bool PageBack()
     if (F.page == SIDE_HUB && F.side < 0 && F.pact < 0 && Mover().open && Mover().swapping) { Mover().swapping = false; Mover().put = -1; Mover().msg.clear(); Hub().version++; return true; }
     if (F.page == SIDE_HUB && F.side < 0 && F.pact < 0 && Mover().open) { MoverShow(false); HubMode() = 0; F.prow = 1; F.rScroll = 0; return true; }
     if (F.page == SIDE_HUB && F.side < 0 && F.pact < 0 && HubMode() == 2) { HubLink::Leave(); HubMode() = 0; F.prow = 2; F.rScroll = 0; Hub().version++; return true; }
+#ifdef SSR_POKEMON_HUB
+    if (F.page == SIDE_HUB && F.side < 0 && F.pact < 0 && HubMode() == 4 && !Mover().open && DexBack()) return true; // (a Pokedex page: back to its main page)
+#endif
     if (F.page == SIDE_HUB && F.side < 0 && F.pact < 0 && HubMode() != 0) { F.prow = HubMode() == 4 ? 4 : 0; HubMode() = 0; F.rScroll = 0; Hub().version++; return true; }
     if ((F.page == SIDE_ROMS || F.page == SIDE_HUB) && F.side < 0 && F.pact >= 0) { F.pact = -1; return true; }
     if (TilesOn()) { const int pg = F.page; F.page = -1; F.side = pg; return true; } // (the window closed: back on the tile that opened it)
@@ -7782,9 +7867,9 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
     else if (F.prow == 1)
     {
         heading("Credits And Acknowledgements");
-        static const char* const creditUrl[18] = { "https://github.com/ClickingMaster/ssrecomp", "https://github.com/melonDS-emu/melonDS", "https://mgba.io",
+        static const char* const creditUrl[19] = { "https://github.com/ClickingMaster/ssrecomp", "https://github.com/melonDS-emu/melonDS", "https://mgba.io",
             "https://github.com/lidor30/pokedaisy", "https://github.com/fuddlesworth/pokebw2", "https://gbatemp.net/threads/deadskullzjrs-nds-cheat-databases.488711/",
-            "https://github.com/ITotalJustice/sphaira", "", "", "", "", "", "", "", "", "", "", "" };
+            "https://github.com/ITotalJustice/sphaira", "", "", "", "", "", "", "", "", "", "", "", "" };
         static const char* credits[][2] = {
             { "ssrecomp by ClickingMaster", "The single-screen and widescreen view Fulldex grew from" },
             { "melonDS", "The DS emulation" },
@@ -7803,6 +7888,7 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
             { "OzWookiee", "Cloud saves and Hub fixes, Steam shortcuts (PRs #192, #197, #198)" },
             { "Saiborg23", "Generation 3 Evolved widescreen (PR #184)" },
             { "elripalda", "RecompLauncher support (PR #182)" },
+            { "Coolman4128", "Combined Pok\xC3\xA9" "dex ideas (PR #169)" },
             { "Everyone who reported bugs and helped test", "Thank you" } };
         const int nCredits = (int)(sizeof credits / sizeof credits[0]);
         // (LargeUi: one card a row, its writing kept large; two side by side shrank it to fit.)
