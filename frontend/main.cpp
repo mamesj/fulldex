@@ -6948,6 +6948,11 @@ int main(int argc, char** argv)
     uint32_t scriptClock = frame; // equals frame unless --battle-mash holds it during battles
 
     PokeDsActions pokeActions(nds.get(),gameCode,companionRevision);
+#ifdef FULLDEX_NO_MELONDS
+    // (the native build: EXP ALL changes the game's code under melonDS, so it is not here; cheats in use are its codes)
+    static struct { bool Supported() const { return false; } bool on = false; } expAll;
+    static auto cheatsInUse = [] { return cheats.On() > 0; };
+#endif
     int pokeActionJob=0;
     // FLY (pokedaisy_fly.h): the check's job, then the flight's; the towns the check found open, the
     // Pokemon that flies (its slot and personality: the party can change before a town is chosen) and
@@ -8196,10 +8201,12 @@ int main(int argc, char** argv)
                    "Text, menus and battles come back close by themselves.");
             toggle(M_ZOOM_TEXT, "AUTO ZOOM IN", Glass::I_SPARKLE, Menu::P_NONE, cfg.zoomText,
                    "A text box brings a zoomed-out view back close while you read it.", "Menus and battles always do.");
+#ifndef FULLDEX_NO_MELONDS // (BATTLE ZOOM: melonDS's renderer, not the native build's)
             if (funcWatchOn && !pt.on && bw2.battle >= 0)
                 picker(M_BATTLEZOOM, "BATTLE ZOOM", Glass::I_SPARKLE, Menu::P_NONE, { "OFF", "1.25X", "1.5X" }, std::clamp(cfg.battleZoom, 0, 2),
                        "Battles are drawn further out, so the Pokémon look smaller and sharper and more of the field shows.",
                        "Black, White, Black 2 and White 2, in widescreen. The battle's boxes and menus stay the same size.");
+#endif
             toggle(M_SHOWFPS, "FPS COUNTER", Glass::I_GAUGE, Menu::P_FPS, cfg.showFps,
                    "Show the frames per second in a corner of the screen.", "Shows 60 when the game runs at full speed.");
             if (cfg.showFps)
