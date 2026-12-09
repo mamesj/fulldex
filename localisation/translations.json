@@ -1821,7 +1821,16 @@
       "Your music": "Tu música",
       "Play something in any music app to control it here": "Reproduce algo en cualquier app de música para controlarlo aquí",
       "To see the song: Settings, Sound, Show Song Names": "Para ver la canción: Ajustes, Sonido, Mostrar nombres de canciones",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Arrastra las tarjetas del equipo o el minimapa del HUD con el dedo o el ratón para moverlos. Esto los devuelve a su sitio."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Arrastra las tarjetas del equipo o el minimapa del HUD con el dedo o el ratón para moverlos. Esto los devuelve a su sitio.",
+      "EXP ALL": "EXP. PARA TODOS",
+      "Every Pokémon in your party gets all the Exp. Points and EVs from a win, as if it had battled. Eggs and fainted Pokémon get none.": "Todos los Pokémon de tu equipo reciben todos los puntos de experiencia y EV de una victoria, como si hubieran combatido. Los huevos y los Pokémon debilitados no reciben nada.",
+      "Turn it off to share Exp. Points the usual way.": "Desactívalo para repartir los puntos de experiencia como siempre.",
+      "PERFECT IVS": "IV PERFECTOS",
+      "Every Pokémon in your party has the highest IV, 31, in every stat. Its stats go up to match.": "Todos los Pokémon de tu equipo tienen el IV más alto, 31, en cada estadística. Sus estadísticas suben en consecuencia.",
+      "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "Un Pokémon nuevo los recibe un momento después de unirse a tu equipo. Al desactivarlo conserva los IV que tiene.",
+      "NO EVS": "SIN EV",
+      "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "Los Pokémon de tu equipo no tienen EV: se les quitan los que tienen ahora y los que ganen después, así que sus estadísticas dependen solo del nivel, los IV y la naturaleza.",
+      "Turning it off does not give back EVs already taken away.": "Al desactivarlo no se devuelven los EV ya quitados."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3644,7 +3653,16 @@
       "Your music": "La tua musica",
       "Play something in any music app to control it here": "Avvia qualcosa in un'app musicale per controllarlo qui",
       "To see the song: Settings, Sound, Show Song Names": "Per vedere il brano: Impostazioni, Suono, Mostra nomi dei brani",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Trascina le schede della squadra o la minimappa dell'HUD con un dito o il mouse per spostarle. Questo le rimette al loro posto."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Trascina le schede della squadra o la minimappa dell'HUD con un dito o il mouse per spostarle. Questo le rimette al loro posto.",
+      "EXP ALL": "ESP. A TUTTI",
+      "Every Pokémon in your party gets all the Exp. Points and EVs from a win, as if it had battled. Eggs and fainted Pokémon get none.": "Tutti i Pokémon della squadra ricevono tutti i Punti Esperienza e gli EV di una vittoria, come se avessero lottato. Le uova e i Pokémon esausti non ricevono nulla.",
+      "Turn it off to share Exp. Points the usual way.": "Disattivalo per dividere i Punti Esperienza come al solito.",
+      "PERFECT IVS": "IV PERFETTI",
+      "Every Pokémon in your party has the highest IV, 31, in every stat. Its stats go up to match.": "Tutti i Pokémon della squadra hanno l'IV più alto, 31, in ogni statistica. Le statistiche salgono di conseguenza.",
+      "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "Un nuovo Pokémon li riceve poco dopo essere entrato in squadra. Disattivandolo tiene gli IV che ha.",
+      "NO EVS": "NIENTE EV",
+      "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "I Pokémon della squadra non hanno EV: quelli che hanno ora e quelli che otterranno vengono tolti, quindi le statistiche dipendono solo da livello, IV e natura.",
+      "Turning it off does not give back EVs already taken away.": "Disattivandolo non vengono restituiti gli EV già tolti."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5467,7 +5485,16 @@
       "Your music": "Ta musique",
       "Play something in any music app to control it here": "Lance quelque chose dans une app de musique pour le contrôler ici",
       "To see the song: Settings, Sound, Show Song Names": "Pour voir le morceau : Paramètres, Son, Afficher le nom des morceaux",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Faites glisser les cartes de l'équipe ou la mini-carte du HUD avec le doigt ou la souris pour les déplacer. Ceci les remet à leur place."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Faites glisser les cartes de l'équipe ou la mini-carte du HUD avec le doigt ou la souris pour les déplacer. Ceci les remet à leur place.",
+      "EXP ALL": "EXP. POUR TOUS",
+      "Every Pokémon in your party gets all the Exp. Points and EVs from a win, as if it had battled. Eggs and fainted Pokémon get none.": "Tous les Pokémon de votre équipe reçoivent tous les Points d'Expérience et les EV d'une victoire, comme s'ils avaient combattu. Les Œufs et les Pokémon K.O. ne reçoivent rien.",
+      "Turn it off to share Exp. Points the usual way.": "Désactivez-le pour partager les Points d'Expérience comme d'habitude.",
+      "PERFECT IVS": "IV PARFAITS",
+      "Every Pokémon in your party has the highest IV, 31, in every stat. Its stats go up to match.": "Tous les Pokémon de votre équipe ont l'IV le plus haut, 31, dans chaque statistique. Leurs statistiques augmentent en conséquence.",
+      "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "Un nouveau Pokémon les reçoit peu après avoir rejoint votre équipe. Le désactiver lui laisse les IV qu'il a.",
+      "NO EVS": "SANS EV",
+      "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "Les Pokémon de votre équipe n'ont pas d'EV : ceux qu'ils ont et ceux qu'ils gagnent ensuite leur sont retirés, leurs statistiques ne dépendent donc que du niveau, des IV et de la nature.",
+      "Turning it off does not give back EVs already taken away.": "Le désactiver ne rend pas les EV déjà retirés."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7290,7 +7317,16 @@
       "Your music": "Deine Musik",
       "Play something in any music app to control it here": "Spiel etwas in einer Musik-App ab, um es hier zu steuern",
       "To see the song: Settings, Sound, Show Song Names": "Um den Titel zu sehen: Einstellungen, Ton, Titelnamen anzeigen",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Zieh die Teamkarten oder die Minikarte des HUD mit dem Finger oder der Maus, um sie zu verschieben. Dies setzt sie an ihren Platz zurück."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Zieh die Teamkarten oder die Minikarte des HUD mit dem Finger oder der Maus, um sie zu verschieben. Dies setzt sie an ihren Platz zurück.",
+      "EXP ALL": "EP FÜR ALLE",
+      "Every Pokémon in your party gets all the Exp. Points and EVs from a win, as if it had battled. Eggs and fainted Pokémon get none.": "Jedes Pokémon in deinem Team erhält alle Erfahrungspunkte und FP eines Sieges, als hätte es gekämpft. Eier und besiegte Pokémon erhalten nichts.",
+      "Turn it off to share Exp. Points the usual way.": "Schalte es aus, um Erfahrungspunkte wie gewohnt zu verteilen.",
+      "PERFECT IVS": "PERFEKTE DVS",
+      "Every Pokémon in your party has the highest IV, 31, in every stat. Its stats go up to match.": "Jedes Pokémon in deinem Team hat in jedem Wert den höchsten DV, 31. Seine Werte steigen entsprechend.",
+      "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "Ein neues Pokémon erhält sie kurz nachdem es deinem Team beigetreten ist. Ausschalten lässt ihm seine DVs.",
+      "NO EVS": "KEINE FP",
+      "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "Pokémon in deinem Team haben keine FP: die jetzigen und alle später gewonnenen werden entfernt, sodass ihre Werte nur von Level, DVs und Wesen abhängen.",
+      "Turning it off does not give back EVs already taken away.": "Ausschalten gibt bereits entfernte FP nicht zurück."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -9113,7 +9149,16 @@
       "Your music": "あなたの音楽",
       "Play something in any music app to control it here": "音楽アプリで再生すると、ここで操作できます",
       "To see the song: Settings, Sound, Show Song Names": "曲名を表示するには: 設定、サウンド、曲名を表示",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "HUDの手持ちカードやミニマップは、指やマウスでドラッグして動かせます。これで元の場所に戻します。"
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "HUDの手持ちカードやミニマップは、指やマウスでドラッグして動かせます。これで元の場所に戻します。",
+      "EXP ALL": "全員に経験値",
+      "Every Pokémon in your party gets all the Exp. Points and EVs from a win, as if it had battled. Eggs and fainted Pokémon get none.": "勝ったときの経験値と努力値を、手持ちのポケモン全員が戦ったときと同じだけもらえます。タマゴとひんしのポケモンはもらえません。",
+      "Turn it off to share Exp. Points the usual way.": "オフにすると、いつもどおりに経験値を分けます。",
+      "PERFECT IVS": "個体値を最高に",
+      "Every Pokémon in your party has the highest IV, 31, in every stat. Its stats go up to match.": "手持ちのポケモン全員の個体値が、すべての能力で最高の31になります。能力もそれに合わせて上がります。",
+      "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "新しいポケモンは、手持ちに入ってすぐに31になります。オフにしても今の個体値のままです。",
+      "NO EVS": "努力値なし",
+      "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "手持ちのポケモンは努力値を持ちません。今ある努力値もあとで得た努力値も取り除かれ、能力はレベル、個体値、せいかくだけで決まります。",
+      "Turning it off does not give back EVs already taken away.": "オフにしても、取り除いた努力値は戻りません。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10936,7 +10981,16 @@
       "Your music": "내 음악",
       "Play something in any music app to control it here": "음악 앱에서 재생하면 여기서 조작할 수 있습니다",
       "To see the song: Settings, Sound, Show Song Names": "곡을 보려면: 설정, 사운드, 곡 이름 표시",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "HUD의 파티 카드나 미니맵은 손가락이나 마우스로 끌어서 옮길 수 있습니다. 이것은 원래 자리로 되돌립니다."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "HUD의 파티 카드나 미니맵은 손가락이나 마우스로 끌어서 옮길 수 있습니다. 이것은 원래 자리로 되돌립니다.",
+      "EXP ALL": "모두에게 경험치",
+      "Every Pokémon in your party gets all the Exp. Points and EVs from a win, as if it had battled. Eggs and fainted Pokémon get none.": "승리했을 때의 경험치와 노력치를 지닌 포켓몬 모두가 싸운 것처럼 전부 받습니다. 알과 기절한 포켓몬은 받지 않습니다.",
+      "Turn it off to share Exp. Points the usual way.": "끄면 평소처럼 경험치를 나눕니다.",
+      "PERFECT IVS": "최고 개체값",
+      "Every Pokémon in your party has the highest IV, 31, in every stat. Its stats go up to match.": "지닌 포켓몬 모두의 개체값이 모든 능력치에서 최고인 31이 됩니다. 능력치도 그에 맞게 오릅니다.",
+      "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "새 포켓몬은 지닌 포켓몬에 들어온 직후에 31이 됩니다. 꺼도 지금 개체값은 그대로입니다.",
+      "NO EVS": "노력치 없음",
+      "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "지닌 포켓몬은 노력치가 없습니다. 지금 있는 노력치와 나중에 얻는 노력치가 사라지므로 능력치는 레벨, 개체값, 성격으로만 정해집니다.",
+      "Turning it off does not give back EVs already taken away.": "꺼도 이미 사라진 노력치는 돌아오지 않습니다."
     },
     "zh": {
       " (NEXT START)": " (下次启动)",
@@ -12759,7 +12813,16 @@
       "Your music": "你的音乐",
       "Play something in any music app to control it here": "在任意音乐应用中播放，即可在这里控制",
       "To see the song: Settings, Sound, Show Song Names": "要显示歌曲: 设置、声音、显示歌曲名称",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "用手指或鼠标拖动 HUD 的队伍卡片或小地图即可移动。此项将它们放回原位。"
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "用手指或鼠标拖动 HUD 的队伍卡片或小地图即可移动。此项将它们放回原位。",
+      "EXP ALL": "全队获得经验",
+      "Every Pokémon in your party gets all the Exp. Points and EVs from a win, as if it had battled. Eggs and fainted Pokémon get none.": "队伍中的每只宝可梦都会获得胜利的全部经验值和努力值，就像亲自参战一样。蛋和濒死的宝可梦不会获得。",
+      "Turn it off to share Exp. Points the usual way.": "关闭后按平常的方式分配经验值。",
+      "PERFECT IVS": "个体值全满",
+      "Every Pokémon in your party has the highest IV, 31, in every stat. Its stats go up to match.": "队伍中每只宝可梦的每项个体值都是最高的 31，能力也会随之提升。",
+      "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "新宝可梦加入队伍后片刻即会获得。关闭后保留现有的个体值。",
+      "NO EVS": "无努力值",
+      "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "队伍中的宝可梦没有努力值：现有的和之后获得的都会被移除，能力只由等级、个体值和性格决定。",
+      "Turning it off does not give back EVs already taken away.": "关闭后不会归还已移除的努力值。"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -14582,7 +14645,16 @@
       "Your music": "Sua música",
       "Play something in any music app to control it here": "Toque algo em qualquer app de música para controlar aqui",
       "To see the song: Settings, Sound, Show Song Names": "Para ver a música: Configurações, Som, Mostrar nomes das músicas",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Arraste os cartões da equipe ou o minimapa do HUD com o dedo ou o mouse para movê-los. Isto os coloca de volta no lugar."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Arraste os cartões da equipe ou o minimapa do HUD com o dedo ou o mouse para movê-los. Isto os coloca de volta no lugar.",
+      "EXP ALL": "EXP. PARA TODOS",
+      "Every Pokémon in your party gets all the Exp. Points and EVs from a win, as if it had battled. Eggs and fainted Pokémon get none.": "Todos os Pokémon da sua equipe recebem todos os pontos de experiência e EVs de uma vitória, como se tivessem lutado. Ovos e Pokémon desmaiados não recebem nada.",
+      "Turn it off to share Exp. Points the usual way.": "Desligue para dividir os pontos de experiência como de costume.",
+      "PERFECT IVS": "IVS PERFEITOS",
+      "Every Pokémon in your party has the highest IV, 31, in every stat. Its stats go up to match.": "Todos os Pokémon da sua equipe têm o IV mais alto, 31, em cada atributo. Os atributos sobem de acordo.",
+      "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "Um Pokémon novo os recebe logo depois de entrar na sua equipe. Desligar mantém os IVs que ele tem.",
+      "NO EVS": "SEM EVS",
+      "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "Os Pokémon da sua equipe não têm EVs: os que têm agora e os que ganharem depois são removidos, então os atributos vêm só do nível, dos IVs e da natureza.",
+      "Turning it off does not give back EVs already taken away.": "Desligar não devolve os EVs já removidos."
     }
   }
 }

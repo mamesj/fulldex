@@ -1,6 +1,10 @@
 # Changelog
 
 
+## FullDex 2.0 (not released yet)
+
+- **EXP ALL, PERFECT IVS and NO EVS** (the DS games: CHEATS, off to start). EXP ALL gives every Pokémon in your party that can battle all the Exp. Points and EVs of a win, as if it had fought (eggs and fainted Pokémon get none), in Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 of every language, found in your ROM by the game's own code (the first Japanese Diamond and Pearl excepted). PERFECT IVS keeps your party at 31 in every IV and NO EVS at none, their stats worked out again.
+
 ## FullDex 1.9 (8 December 2026)
 
 - **Native DS games: Put On My Switch.** English, French, German, Italian and Spanish Black, White, Platinum, HeartGold and SoulSilver are built from your own clean ROM into a native Switch program (FullDex Native Builder), each in its own folder, instead of playing in the emulator. Other ROMs and hacks play in the emulator as before.
