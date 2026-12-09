@@ -13269,7 +13269,7 @@ inline const std::unordered_map<std::string,std::string>& Table(int language) {
             {"ESPAÑOL", "ESPAÑOL"},
             {"EV yield", "努力值"},
             {"EVERY ACHIEVEMENT UNLOCKED!", "已解锁所有成就！"},
-            {"EVERY DS AND 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER.", "FULLDEX 支持的每款 DS 和 3DS 游戏都会以“添加 ROM”留在游戏列表中，方便查看支持哪些游戏。关: 只显示 ROMS 文件夹中的游戏。"},
+            {"EVERY DS AND 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER.", "FULLDEX 支持的每款 DS 和 3DS 游戏都会留在游戏列表中，显示为添加 ROM，方便查看支持哪些游戏。关: 只显示 ROMS 文件夹中的游戏。"},
             {"EVERY IV AT 31", "所有个体值为 31"},
             {"EVERYTHING", "全部"},
             {"EVOLUTION", "进化"},
