@@ -5258,7 +5258,11 @@ bool Start(int& argc, char**& argv)
 #ifdef SSR_N3DS_IOS
             MobileOrientation::Game(false); // (the 3DS games sideways, as the DS games' wide view)
 #endif
+            // (FPS COUNTER and SMOOTH SCALING as the DS and GBA games have them, and back if changed there.)
+            const std::string n3dsToml = N3ds::ProgramDir(fo.dir) + "/config/settings.toml";
+            const auto n3dsWritten = Launcher::Sync3dsSettings(fo.cfg, n3dsToml);
             N3ds::Play(fo.dir, games[chosen]);
+            Launcher::Sync3dsSettingsBack(fo.cfg, n3dsToml, n3dsWritten);
             PlayTime::Add(fo.settings, (long long)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start).count(), games[chosen].rom);
             DiscordPresence::InLauncher();
             if (g_direct) return false;
