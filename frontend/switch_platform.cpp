@@ -1079,7 +1079,7 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                     if (aDown && valid)
                     {
                         if (games[selected].known && !games[selected].comingSoon) { F.popup = 0; note.clear(); }
-                        else note = games[selected].comingSoon ? games[selected].name + (games[selected].addRom ? ": ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER" : ": COMING SOON") : "THIS GAME IS NOT ONE THAT THIS PLAYS";
+                        else note = games[selected].comingSoon ? games[selected].name + (games[selected].addRom ? (games[selected].platform == Launcher::DS ? ": ADD YOUR DS ROM TO YOUR ROMS FOLDER" : ": ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER") : ": COMING SOON") : "THIS GAME IS NOT ONE THAT THIS PLAYS";
                     }
                 }
                 if (down & HidNpadButton_Plus) quitList = true;
@@ -1185,7 +1185,7 @@ int PickGame(const std::vector<Launcher::Game>& gamesIn, int selected, const std
                     result = selected;
                     break;
                 }
-                note = games[selected].comingSoon ? games[selected].name + (games[selected].addRom ? ": ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER" : ": COMING SOON")
+                note = games[selected].comingSoon ? games[selected].name + (games[selected].addRom ? (games[selected].platform == Launcher::DS ? ": ADD YOUR DS ROM TO YOUR ROMS FOLDER" : ": ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER") : ": COMING SOON")
                      : !games[selected].problem.empty() ? "PATCH: " + games[selected].problem
                      : games[selected].known ? "THIS DOWNLOAD DOES NOT HAVE THIS GAME" : "THIS GAME IS NOT ONE THAT THIS PLAYS";
             }
@@ -1518,6 +1518,7 @@ std::vector<Launcher::Game> FindGames(const std::string& dir, bool& ownFolder)
     Launcher::AddComingSoon(games);
     Launcher::ShowMissingGames() = Launcher::ConfigValue(dir + "/settings.cfg", "list_show_missing") == "1"; // (SHOW GAMES NOT INSTALLED)
     N3ds::DropPlaceholders(games);
+    Launcher::AddMissingDs(games);
     Launcher::Sort(games);
     // The same game in two folders (two ROMs, two saves): each says where it is.
     for (size_t i = 0; i < games.size(); i++)

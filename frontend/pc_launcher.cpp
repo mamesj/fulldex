@@ -696,6 +696,7 @@ std::vector<Launcher::Game> FindGames(const Folders& fo, std::map<std::string, s
     Launcher::AddComingSoon(games);
     Launcher::ShowMissingGames() = Launcher::ConfigValue(fo.cfg, "list_show_missing") == "1"; // (read here: the first list is made before the list's look is)
     N3ds::DropPlaceholders(games);
+    Launcher::AddMissingDs(games);
     for (Launcher::Game& g : games)
     {
         // (Games on their way, and the 3DS games: their art by their code, as for any game when the
@@ -1901,7 +1902,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             quit = true;
         }
         else
-            note = games[selected].comingSoon ? games[selected].name + (games[selected].addRom ? ": ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER" : ": COMING SOON")
+            note = games[selected].comingSoon ? games[selected].name + (games[selected].addRom ? (games[selected].platform == Launcher::DS ? ": ADD YOUR DS ROM TO YOUR ROMS FOLDER" : ": ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER") : ": COMING SOON")
                  : !games[selected].problem.empty() ? "PATCH: " + games[selected].problem
                  : games[selected].known ? "THIS DOWNLOAD DOES NOT HAVE THIS GAME" : "THIS GAME IS NOT ONE THAT THIS PLAYS";
     };

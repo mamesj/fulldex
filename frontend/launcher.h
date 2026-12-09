@@ -616,6 +616,31 @@ inline void AddComingSoon(std::vector<Game>& games)
     }
 }
 
+// SHOW GAMES NOT INSTALLED (ShowMissingGames): an Add ROM tile for each DS game this plays that the list has
+// no ROM of, in any language (a ROM hack does not count), as the 3DS games' tiles do. Off: none.
+inline void AddMissingDs(std::vector<Game>& games)
+{
+    if (!ShowMissingGames()) return;
+    static const char* const ds[] = { "IRBO", "IRAO", "IREO", "IRDO", "IPKE", "IPGE", "CPUE", "ADAE", "APAE" };
+    for (const char* code : ds)
+    {
+        const std::string three(code, 3);
+        bool have = false;
+        for (const Game& o : games)
+            if (o.platform == DS && !o.comingSoon && !o.hack && o.code.compare(0, 3, three) == 0) have = true;
+        const KnownGame* k = Known(code);
+        if (have || !k) continue;
+        Game g;
+        g.platform = DS;
+        g.code = code;
+        g.rom = std::string("coming-soon:") + code; // (never a file: so never the last game played, nor started)
+        g.name = k->name;
+        g.comingSoon = true;
+        g.addRom = true;
+        games.push_back(std::move(g));
+    }
+}
+
 // The day it comes, as "Release: 12 Nov 2026" ("" without a day, or once it has come).
 inline std::string ComingSoonDate(const Game& g)
 {
@@ -9503,7 +9528,7 @@ inline std::vector<Setting> SettingsList()
     l.push_back({ "list_row_desc", "DESCRIPTIONS UNDER OPTIONS", onOff, "1",
                   "A LINE ON WHAT EACH OPTION DOES, UNDER ITS NAME (THE WHOLE TEXT IS BESIDE THE LIST). OFF: THE NAMES ONLY, MORE OF THEM ON THE PAGE." });
     l.push_back({ "list_season", "CHRISTMAS SNOW", onOff, "1", "IN DECEMBER, SNOW ON THE GAME LIST'S BACKGROUND, WITH A SNOWFLAKE BUTTON BESIDE SEARCH TO STOP AND START IT. OFF: NO SNOW AND NO BUTTON, ALL YEAR." }); // (SNOW_TOGGLE: also Launcher > Christmas Snow)
-    l.push_back({ "list_show_missing", "SHOW GAMES NOT INSTALLED", onOff, "0", "EVERY 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER." });
+    l.push_back({ "list_show_missing", "SHOW GAMES NOT INSTALLED", onOff, "0", "EVERY DS AND 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER." });
     size_t extraCount;const auto* extras=OptionalFeatures::Options(extraCount);
     for(size_t i=0;i<extraCount;i++)
     {
