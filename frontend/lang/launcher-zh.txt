@@ -983,3 +983,4 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	之后找到的存档会计入，除非你另行选择。
 A counted save can't be read, so the counts are partial.	有一个计入的存档无法读取，因此统计不完整。
 Choose which regions count in the National total. A region left out is still shown on its own.	选择哪些地区计入全国总数。未计入的地区仍会单独显示。
+None caught yet	尚未捕获

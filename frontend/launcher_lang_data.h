@@ -986,6 +986,7 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	Ein später gefundener Spielstand zählt, bis du es änderst.
 A counted save can't be read, so the counts are partial.	Ein gezählter Spielstand ist nicht lesbar, die Zahlen sind daher unvollständig.
 Choose which regions count in the National total. A region left out is still shown on its own.	Wähle, welche Regionen im nationalen Gesamtwert zählen. Eine ausgelassene Region wird weiter einzeln gezeigt.
+None caught yet	Noch keins gefangen
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -1972,6 +1973,7 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	Una partida encontrada más tarde cuenta hasta que digas lo contrario.
 A counted save can't be read, so the counts are partial.	No se puede leer una partida que cuenta, así que los totales son parciales.
 Choose which regions count in the National total. A region left out is still shown on its own.	Elige qué regiones cuentan en el total nacional. Una región excluida se sigue mostrando por separado.
+None caught yet	Ninguno capturado aún
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -2958,6 +2960,7 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	Une sauvegarde trouvée plus tard est comptée jusqu'à ce que vous changiez d'avis.
 A counted save can't be read, so the counts are partial.	Une sauvegarde comptée est illisible : les totaux sont partiels.
 Choose which regions count in the National total. A region left out is still shown on its own.	Choisissez les régions comptées dans le total national. Une région exclue reste affichée à part.
+None caught yet	Aucun capturé
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -3944,6 +3947,7 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	Una partita trovata in seguito conta finché non dici altrimenti.
 A counted save can't be read, so the counts are partial.	Una partita conteggiata non si può leggere, quindi i totali sono parziali.
 Choose which regions count in the National total. A region left out is still shown on its own.	Scegli quali regioni contano nel totale nazionale. Una regione esclusa resta visibile da sola.
+None caught yet	Nessuno catturato
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -4930,6 +4934,7 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	あとで見つかったセーブデータは、外すまで数えられます。
 A counted save can't be read, so the counts are partial.	数えるセーブデータが読み込めないため、数は一部のみです。
 Choose which regions count in the National total. A region left out is still shown on its own.	全国の合計に数える地方を選びます。外した地方も個別には表示されます。
+None caught yet	まだ捕まえていない
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -5916,6 +5921,7 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	나중에 찾은 세이브는 따로 빼기 전까지 포함됩니다.
 A counted save can't be read, so the counts are partial.	포함된 세이브를 읽을 수 없어 수치가 일부만 반영됩니다.
 Choose which regions count in the National total. A region left out is still shown on its own.	전국 합계에 포함할 지방을 고르세요. 뺀 지방도 따로 계속 표시됩니다.
+None caught yet	아직 잡은 포켓몬 없음
 )FDXLANG";
 static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
 Game Options	Opções do jogo
@@ -6887,6 +6893,7 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	Um save encontrado depois conta até você dizer o contrário.
 A counted save can't be read, so the counts are partial.	Um save que conta não pode ser lido, então os totais são parciais.
 Choose which regions count in the National total. A region left out is still shown on its own.	Escolha quais regiões contam no total nacional. Uma região excluída continua aparecendo sozinha.
+None caught yet	Nenhum capturado ainda
 )FDXLANG";
 static const char* const kLauncherLang_zh = u8R"FDXLANG(# Fulldex launcher: 简体中文. One line each: the English, a tab, the 简体中文. {} stands for a name or number.
 Game Options	游戏选项
@@ -7873,6 +7880,7 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	之后找到的存档会计入，除非你另行选择。
 A counted save can't be read, so the counts are partial.	有一个计入的存档无法读取，因此统计不完整。
 Choose which regions count in the National total. A region left out is still shown on its own.	选择哪些地区计入全国总数。未计入的地区仍会单独显示。
+None caught yet	尚未捕获
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {

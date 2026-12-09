@@ -983,3 +983,4 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	あとで見つかったセーブデータは、外すまで数えられます。
 A counted save can't be read, so the counts are partial.	数えるセーブデータが読み込めないため、数は一部のみです。
 Choose which regions count in the National total. A region left out is still shown on its own.	全国の合計に数える地方を選びます。外した地方も個別には表示されます。
+None caught yet	まだ捕まえていない

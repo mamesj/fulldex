@@ -983,3 +983,4 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	Una partita trovata in seguito conta finché non dici altrimenti.
 A counted save can't be read, so the counts are partial.	Una partita conteggiata non si può leggere, quindi i totali sono parziali.
 Choose which regions count in the National total. A region left out is still shown on its own.	Scegli quali regioni contano nel totale nazionale. Una regione esclusa resta visibile da sola.
+None caught yet	Nessuno catturato

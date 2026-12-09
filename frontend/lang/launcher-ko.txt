@@ -983,3 +983,4 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	나중에 찾은 세이브는 따로 빼기 전까지 포함됩니다.
 A counted save can't be read, so the counts are partial.	포함된 세이브를 읽을 수 없어 수치가 일부만 반영됩니다.
 Choose which regions count in the National total. A region left out is still shown on its own.	전국 합계에 포함할 지방을 고르세요. 뺀 지방도 따로 계속 표시됩니다.
+None caught yet	아직 잡은 포켓몬 없음

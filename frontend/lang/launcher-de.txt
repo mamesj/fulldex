@@ -983,3 +983,4 @@ Choose which saves count in the Pokédex. A save that isn't yours, or a test, ca
 A save found later counts until you say otherwise.	Ein später gefundener Spielstand zählt, bis du es änderst.
 A counted save can't be read, so the counts are partial.	Ein gezählter Spielstand ist nicht lesbar, die Zahlen sind daher unvollständig.
 Choose which regions count in the National total. A region left out is still shown on its own.	Wähle, welche Regionen im nationalen Gesamtwert zählen. Eine ausgelassene Region wird weiter einzeln gezeigt.
+None caught yet	Noch keins gefangen

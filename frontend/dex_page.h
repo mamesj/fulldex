@@ -326,7 +326,7 @@ inline void DrawDexIcon(Canvas& c, const std::vector<uint32_t>& ic, int x, int y
             uint32_t& dst = c.px[(size_t)yy * c.w + xx];
             if (state == 2) dst = p | 0xFF000000u;
             else if (state == 1)
-                dst = 0xFF000000u | (((p >> 16) & 0xFF) * 2 / 5) << 16 | (((p >> 8) & 0xFF) * 2 / 5) << 8 | ((p & 0xFF) * 2 / 5);
+                dst = 0xFF000000u | (((p >> 16) & 0xFF) * 11 / 20) << 16 | (((p >> 8) & 0xFF) * 11 / 20) << 8 | ((p & 0xFF) * 11 / 20);
             else if (state == 3) dst = 0xFF0A0C10u;
             else
             {
@@ -400,24 +400,38 @@ inline void DrawDexSpecies(Canvas& c, float u, const std::vector<int>& list, int
     const int total = (int)list.size();
     if (DexChosen().view == 0)
     {
-        // (The largest icon that fits them all.)
-        int size = (int)(48 * u);
-        while (size > 8)
+        // (Tiles, as Pokémon HOME and the living-dex trackers show them: the largest that fit them all, up to 64.
+        // Caught: the icon on a lit tile. Seen: the icon dimmed. Not seen: an empty tile with its number.)
+        const int gap = std::max(2, (int)(4 * u));
+        int size = (int)(64 * u);
+        while (size > (int)(14 * u))
         {
-            const int cols = std::max(1, w / size), rowsNeeded = (total + cols - 1) / cols;
-            if (rowsNeeded * size <= h) break;
+            const int cols = std::max(1, (w + gap) / (size + gap)), rowsNeeded = (total + cols - 1) / cols;
+            if (rowsNeeded * (size + gap) - gap <= h) break;
             size--;
         }
-        const int cols = std::max(1, w / size), x0 = x + (w - cols * size) / 2;
+        const int cols = std::max(1, (w + gap) / (size + gap)), x0 = x + (w - (cols * (size + gap) - gap)) / 2;
+        const bool numbers = size >= (int)(34 * u);
         for (int k = 0; k < total; k++)
         {
             const int sp = list[k], state = DexState(d, sp);
-            const int ix = x0 + (k % cols) * size, iy = y + (k / cols) * size;
-            if (iy + size > y + h) break;
-            if (sp == sel) Glass::Round(c, ix, iy, size, size, size * 0.2f, 0x30FFFFFFu, Glass::ChosenEdge(), 1.5f * u);
+            const int tx = x0 + (k % cols) * (size + gap), ty = y + (k / cols) * (size + gap);
+            if (ty + size > y + h) break;
+            const uint32_t fill = state == 2 ? 0x2EFFFFFFu : state == 1 ? 0x16FFFFFFu : 0x0BFFFFFFu;
+            Glass::Round(c, tx, ty, size, size, size * 0.22f, fill, sp == sel ? Glass::ChosenEdge() : 0, sp == sel ? 1.5f * u : 0);
+            if (state == 0)
+            {
+                if (numbers)
+                {
+                    const std::string num = std::to_string(sp);
+                    GT(c, tx + (size - GW(num, 10 * u, false)) / 2, ty + size / 2, num, 10 * u, 0x55FFFFFFu, false);
+                }
+                continue;
+            }
             const std::vector<uint32_t>& ic = DexIcon(sp);
-            if (!ic.empty()) DrawDexIcon(c, ic, ix, iy, size, state);
-            else Glass::Round(c, ix + size / 3, iy + size / 3, size / 3, size / 3, size / 6.0f, state == 2 ? 0xC0FFFFFFu : state == 1 ? 0x60FFFFFFu : 0x20FFFFFFu);
+            const int is = std::max(8, size * 7 / 8), io = (size - is) / 2;
+            if (!ic.empty()) DrawDexIcon(c, ic, tx + io, ty + io, is, state);
+            else Glass::Round(c, tx + size / 3, ty + size / 3, size / 3, size / 3, size / 6.0f, state == 2 ? 0xC0FFFFFFu : 0x60FFFFFFu);
         }
         return;
     }
@@ -440,6 +454,59 @@ inline void DrawDexSpecies(Canvas& c, float u, const std::vector<int>& list, int
         GT(c, lx, ly, num, fp, hint, false);
         const std::string name = state == 0 ? std::string("???") : CleanFont::Title(PokemonHub::DexSpeciesInfo(sp).name);
         GT(c, lx + (int)(36 * u), ly, name, fp, state == 2 ? text : state == 1 ? hint : 0x60FFFFFFu, state == 2);
+    }
+}
+
+// A completion bar: caught (green) over seen (blue) over the track.
+inline void DrawDexBar(Canvas& c, float u, int x, int y, int w, int h, int caught, int seen, int total)
+{
+    Glass::Round(c, x, y, w, h, h / 2.0f, 0x1FFFFFFFu);
+    if (total <= 0) return;
+    const int sw = (int)((long long)w * seen / total), cw = (int)((long long)w * caught / total);
+    if (sw > 0) Glass::Round(c, x, y, std::max(h, sw), h, h / 2.0f, 0x808CC8FFu);
+    if (cw > 0) Glass::Round(c, x, y, std::max(h, cw), h, h / 2.0f, caught == total ? 0xFF8FE3A2u : 0xFF6FD08Cu);
+}
+// The National Pokédex as the trackers show it: a card for each region, its counts, its bar and some of
+// the Pokémon caught there.
+inline void DrawDexOverview(Canvas& c, float u, int x, int y, int w, int h)
+{
+    const CombinedDex& d = DexNow();
+    const DexChoices& ch = DexChosen();
+    const uint32_t text = Menu::GlassText, hint = Menu::GlassHint, green = 0xFF8FE3A2u;
+    std::vector<DexRegion> rr = DexRegionRows();
+    rr.erase(rr.begin()); // (not the National one)
+    if (rr.empty()) return;
+    const int gap = (int)(12 * u), cols = w >= (int)(480 * u) ? 2 : 1, rowsN = ((int)rr.size() + cols - 1) / cols;
+    const int cw = (w - (cols - 1) * gap) / cols;
+    const int ch_ = std::min((int)(104 * u), (h - (rowsN - 1) * gap) / std::max(1, rowsN));
+    if (ch_ < (int)(48 * u)) return;
+    for (size_t k = 0; k < rr.size(); k++)
+    {
+        const DexRegion& r = rr[k];
+        const int cx = x + (int)(k % cols) * (cw + gap), cy = y + (int)(k / cols) * (ch_ + gap);
+        const bool off = ch.regionsOff.count(r.name) > 0;
+        int seen, caught, total;
+        DexCount(d, r, seen, caught, &total);
+        Glass::Round(c, cx, cy, cw, ch_, 14 * u, off ? 0x0CFFFFFFu : 0x16FFFFFFu, 0x26FFFFFFu, 1.0f * u);
+        const int px = cx + (int)(14 * u), pw = cw - (int)(28 * u);
+        GT(c, px, cy + 20 * u, r.name, 15 * u, off ? hint : text, true);
+        const std::string n = std::to_string(caught) + " / " + std::to_string(total) + (total ? "   " + std::to_string(caught * 100 / total) + "%" : std::string());
+        GT(c, px + pw - GW(n, 12 * u, true), cy + 20 * u, n, 12 * u, off ? hint : caught == total ? green : text, true);
+        DrawDexBar(c, u, px, cy + (int)(34 * u), pw, (int)(6 * u), caught, seen, total);
+        if (off) { GT(c, px, cy + 58 * u, "Not Counted", 11 * u, hint, false); continue; }
+        // (Some of its Pokémon caught, in a row.)
+        const int is = std::min((int)(40 * u), ch_ - (int)(52 * u));
+        if (is < (int)(16 * u)) continue;
+        int ix = px, shown = 0;
+        for (int sp = r.first; sp <= r.last && ix + is <= px + pw; sp++)
+        {
+            if (DexState(d, sp) != 2) continue;
+            const std::vector<uint32_t>& ic = DexIcon(sp);
+            if (ic.empty()) continue;
+            DrawDexIcon(c, ic, ix, cy + (int)(46 * u), is, 2);
+            ix += is + (int)(2 * u); shown++;
+        }
+        if (!shown) GT(c, px, cy + 62 * u, "None caught yet", 11 * u, hint, false);
     }
 }
 
@@ -645,6 +712,8 @@ inline void DrawDexPage(Canvas& c, bool solid, float u, int L, int R, int top, i
     const int dx = stk ? L : L + lw + gap, dTop = stk ? top + lh + gap : top, dw = stk ? R - L : R - dx, dh = bottom - dTop;
     if (dh < (int)(80 * u)) return;
     Menu::FrostBox(c, solid, dx, dTop, dw, dh, 18 * u);
+    // (Darker behind the Pokémon, so the wallpaper doesn't show through them.)
+    Glass::Round(c, dx, dTop, dw, dh, 18 * u, 0x66101418u);
     const int ix = dx + (int)(22 * u), iw = dw - (int)(44 * u);
     int y = dTop + (int)(22 * u);
     if (ui.sub == 1)
@@ -689,7 +758,8 @@ inline void DrawDexPage(Canvas& c, bool solid, float u, int L, int R, int top, i
     if (total) counts += "   \xC2\xB7   " + std::to_string(caught * 100 / total) + "%";
     if (d.partial) counts += "   \xC2\xB7   " + LauncherText::Tr("Partial");
     GTFit(c, ix, y + 42 * u, counts, 14 * u, iw, d.partial ? amber : caught == total ? green : blue, true);
-    y += (int)(62 * u);
+    DrawDexBar(c, u, ix, y + (int)(58 * u), iw, (int)(8 * u), caught, seen, total);
+    y += (int)(82 * u);
     // (Who is counted, under the Pokémon.)
     std::string from = d.games.empty() ? std::string("No saves with a Pok\xC3\xA9" "dex yet: play a game and save it.") : LauncherText::Tr("From:") + " ";
     for (size_t k = 0; k < d.games.size(); k++) from += (k ? ", " : "") + d.games[k];
@@ -699,7 +769,8 @@ inline void DrawDexPage(Canvas& c, bool solid, float u, int L, int R, int top, i
         for (size_t k = 0; k < d.skipped.size(); k++) from += (k ? ", " : "") + d.skipped[k];
     }
     const int footH = (int)(46 * u);
-    DrawDexSpecies(c, u, DexList(r), ix, y, iw, dTop + dh - footH - y, 0);
+    if (!strcmp(r.name, "National") && ch.view == 0 && ch.show == 0) DrawDexOverview(c, u, ix, y, iw, dTop + dh - footH - y - (int)(8 * u));
+    else DrawDexSpecies(c, u, DexList(r), ix, y, iw, dTop + dh - footH - y, 0);
     const std::vector<std::string> lines = WrapLines(from, 12 * u, iw, false);
     int fy = dTop + dh - footH + (int)(10 * u);
     for (size_t k = 0; k < lines.size() && k < 2; k++, fy += (int)(17 * u)) GT(c, ix, fy, lines[k], 12 * u, hint, false);
