@@ -1476,6 +1476,10 @@ inline void SyncGbaSettings(const std::string& cfg, const std::string& dataDir)
 // snow (list_snow=0: stopped); turned off, the button goes too.
 inline bool& SeasonOn() { static bool on = true; return on; }
 inline bool& SnowFalling() { static bool on = true; return on; }
+// SHOW GAMES NOT INSTALLED (Settings > Game List, list_show_missing=1): every 3DS game FullDex plays stays on the
+// list as an Add ROM tile (Coming Soon where its program is not here yet). Off (the default): a 3DS game shows
+// only once its dump is in the ROM folders, as the DS and GBA games do (N3ds::DropPlaceholders).
+inline bool& ShowMissingGames() { static bool on = false; return on; }
 inline std::string& SeasonCfg() { static std::string f; return f; } // (the settings file the two are kept in)
 inline bool SnowMonth()
 {
@@ -1601,6 +1605,7 @@ inline void LoadLook(const std::string& cfg, const std::string& folder, Theme& t
     if (const char* lg = getenv("SSR_LIST_LANG")) UiLang::Set(lg); // (test: the launcher in a language)
     t = ThemeNamed(ConfigValue(cfg, "list_colour"));
     SeasonOn() = ConfigValue(cfg, "list_season") != "0";
+    ShowMissingGames() = ConfigValue(cfg, "list_show_missing") == "1";
     SnowFalling() = ConfigValue(cfg, "list_snow") != "0";
     SeasonCfg() = cfg;
     b = Background();
@@ -9498,6 +9503,7 @@ inline std::vector<Setting> SettingsList()
     l.push_back({ "list_row_desc", "DESCRIPTIONS UNDER OPTIONS", onOff, "1",
                   "A LINE ON WHAT EACH OPTION DOES, UNDER ITS NAME (THE WHOLE TEXT IS BESIDE THE LIST). OFF: THE NAMES ONLY, MORE OF THEM ON THE PAGE." });
     l.push_back({ "list_season", "CHRISTMAS SNOW", onOff, "1", "IN DECEMBER, SNOW ON THE GAME LIST'S BACKGROUND, WITH A SNOWFLAKE BUTTON BESIDE SEARCH TO STOP AND START IT. OFF: NO SNOW AND NO BUTTON, ALL YEAR." }); // (SNOW_TOGGLE: also Launcher > Christmas Snow)
+    l.push_back({ "list_show_missing", "SHOW GAMES NOT INSTALLED", onOff, "0", "EVERY 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER." });
     size_t extraCount;const auto* extras=OptionalFeatures::Options(extraCount);
     for(size_t i=0;i<extraCount;i++)
     {
@@ -9816,6 +9822,7 @@ struct SettingsPage
                 found = true;
             }
         if (!found) lines.push_back(line);
+        if (!strcmp(s.key, "list_show_missing")) ShowMissingGames() = s.values[next].first == "1"; // (the list follows at its next look at the folders)
         if (!strcmp(s.key, "list_season")) { SeasonOn() = s.values[next].first != "0"; if (SeasonOn()) { SnowFalling() = true; bool had = false; for (std::string& l2 : lines) if (!l2.compare(0, 10, "list_snow=")) { l2 = "list_snow=1"; had = true; } if (!had) lines.push_back("list_snow=1"); } }
         if (!strcmp(s.key, "wide_lines"))
         {

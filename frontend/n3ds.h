@@ -631,6 +631,8 @@ inline void DropPlaceholders(std::vector<Launcher::Game>& games)
         if (g.comingSoon && g.platform == Launcher::N3DS)
         {
             const bool real = realCodes.count(g.code) > 0;
+            // (SHOW GAMES NOT INSTALLED off: no tile for a game whose dump is not here.)
+            if (!real && !Launcher::ShowMissingGames()) continue;
             // (Mac, iPhone, iPad, and Linux without the program (ARM): still coming, so the tiles stay,
             // saying Coming Soon with no countdown.)
             bool stays = false;

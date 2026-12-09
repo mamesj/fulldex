@@ -1821,7 +1821,9 @@
       "Your music": "Tu música",
       "Play something in any music app to control it here": "Reproduce algo en cualquier app de música para controlarlo aquí",
       "To see the song: Settings, Sound, Show Song Names": "Para ver la canción: Ajustes, Sonido, Mostrar nombres de canciones",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Arrastra las tarjetas del equipo o el minimapa del HUD con el dedo o el ratón para moverlos. Esto los devuelve a su sitio."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Arrastra las tarjetas del equipo o el minimapa del HUD con el dedo o el ratón para moverlos. Esto los devuelve a su sitio.",
+      "SHOW GAMES NOT INSTALLED": "MOSTRAR JUEGOS NO INSTALADOS",
+      "EVERY 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER.": "CADA JUEGO DE 3DS QUE FULLDEX ADMITE SIGUE EN LA LISTA DE JUEGOS, CON AÑADIR ROM, PARA QUE VEAS LO QUE ADMITE. DESACTIVADO: SOLO LOS JUEGOS DE TU CARPETA DE ROMS."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3644,7 +3646,9 @@
       "Your music": "La tua musica",
       "Play something in any music app to control it here": "Avvia qualcosa in un'app musicale per controllarlo qui",
       "To see the song: Settings, Sound, Show Song Names": "Per vedere il brano: Impostazioni, Suono, Mostra nomi dei brani",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Trascina le schede della squadra o la minimappa dell'HUD con un dito o il mouse per spostarle. Questo le rimette al loro posto."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Trascina le schede della squadra o la minimappa dell'HUD con un dito o il mouse per spostarle. Questo le rimette al loro posto.",
+      "SHOW GAMES NOT INSTALLED": "MOSTRA GIOCHI NON INSTALLATI",
+      "EVERY 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER.": "OGNI GIOCO 3DS CHE FULLDEX SUPPORTA RESTA NELL'ELENCO DEI GIOCHI, CON AGGIUNGI ROM, COSÌ VEDI COSA SUPPORTA. OFF: SOLO I GIOCHI NELLA TUA CARTELLA ROM."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5467,7 +5471,9 @@
       "Your music": "Ta musique",
       "Play something in any music app to control it here": "Lance quelque chose dans une app de musique pour le contrôler ici",
       "To see the song: Settings, Sound, Show Song Names": "Pour voir le morceau : Paramètres, Son, Afficher le nom des morceaux",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Faites glisser les cartes de l'équipe ou la mini-carte du HUD avec le doigt ou la souris pour les déplacer. Ceci les remet à leur place."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Faites glisser les cartes de l'équipe ou la mini-carte du HUD avec le doigt ou la souris pour les déplacer. Ceci les remet à leur place.",
+      "SHOW GAMES NOT INSTALLED": "AFFICHER LES JEUX NON INSTALLÉS",
+      "EVERY 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER.": "CHAQUE JEU 3DS PRIS EN CHARGE PAR FULLDEX RESTE DANS LA LISTE DES JEUX, AVEC AJOUTER LA ROM, POUR VOIR CE QU'IL PREND EN CHARGE. DÉSACTIVÉ : SEULEMENT LES JEUX DE TON DOSSIER DES ROMS."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7290,7 +7296,9 @@
       "Your music": "Deine Musik",
       "Play something in any music app to control it here": "Spiel etwas in einer Musik-App ab, um es hier zu steuern",
       "To see the song: Settings, Sound, Show Song Names": "Um den Titel zu sehen: Einstellungen, Ton, Titelnamen anzeigen",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Zieh die Teamkarten oder die Minikarte des HUD mit dem Finger oder der Maus, um sie zu verschieben. Dies setzt sie an ihren Platz zurück."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Zieh die Teamkarten oder die Minikarte des HUD mit dem Finger oder der Maus, um sie zu verschieben. Dies setzt sie an ihren Platz zurück.",
+      "SHOW GAMES NOT INSTALLED": "NICHT INSTALLIERTE SPIELE ZEIGEN",
+      "EVERY 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER.": "JEDES 3DS-SPIEL, DAS FULLDEX UNTERSTÜTZT, BLEIBT MIT ROM HINZUFÜGEN IN DER SPIELELISTE, DAMIT DU SIEHST, WAS ES UNTERSTÜTZT. AUS: NUR DIE SPIELE IN DEINEM ROM-ORDNER."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -9113,7 +9121,9 @@
       "Your music": "あなたの音楽",
       "Play something in any music app to control it here": "音楽アプリで再生すると、ここで操作できます",
       "To see the song: Settings, Sound, Show Song Names": "曲名を表示するには: 設定、サウンド、曲名を表示",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "HUDの手持ちカードやミニマップは、指やマウスでドラッグして動かせます。これで元の場所に戻します。"
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "HUDの手持ちカードやミニマップは、指やマウスでドラッグして動かせます。これで元の場所に戻します。",
+      "SHOW GAMES NOT INSTALLED": "未インストールのゲームも表示",
+      "EVERY 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER.": "FULLDEXが対応する3DSのゲームを、ROMがなくても「ROMを追加」としてゲームリストに表示し、対応ゲームを確認できます。オフ: ROMフォルダーにあるゲームだけを表示します。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10936,7 +10946,9 @@
       "Your music": "내 음악",
       "Play something in any music app to control it here": "음악 앱에서 재생하면 여기서 조작할 수 있습니다",
       "To see the song: Settings, Sound, Show Song Names": "곡을 보려면: 설정, 사운드, 곡 이름 표시",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "HUD의 파티 카드나 미니맵은 손가락이나 마우스로 끌어서 옮길 수 있습니다. 이것은 원래 자리로 되돌립니다."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "HUD의 파티 카드나 미니맵은 손가락이나 마우스로 끌어서 옮길 수 있습니다. 이것은 원래 자리로 되돌립니다.",
+      "SHOW GAMES NOT INSTALLED": "설치되지 않은 게임 표시",
+      "EVERY 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER.": "FULLDEX가 지원하는 모든 3DS 게임을 ROM이 없어도 'ROM 추가'로 게임 목록에 표시해 지원하는 게임을 볼 수 있습니다. 끄기: ROM 폴더에 있는 게임만 표시합니다."
     },
     "zh": {
       " (NEXT START)": " (下次启动)",
@@ -12759,7 +12771,9 @@
       "Your music": "你的音乐",
       "Play something in any music app to control it here": "在任意音乐应用中播放，即可在这里控制",
       "To see the song: Settings, Sound, Show Song Names": "要显示歌曲: 设置、声音、显示歌曲名称",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "用手指或鼠标拖动 HUD 的队伍卡片或小地图即可移动。此项将它们放回原位。"
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "用手指或鼠标拖动 HUD 的队伍卡片或小地图即可移动。此项将它们放回原位。",
+      "SHOW GAMES NOT INSTALLED": "显示未安装的游戏",
+      "EVERY 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER.": "FULLDEX 支持的每款 3DS 游戏都会以“添加 ROM”留在游戏列表中，方便查看支持哪些游戏。关: 只显示 ROMS 文件夹中的游戏。"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -14582,7 +14596,9 @@
       "Your music": "Sua música",
       "Play something in any music app to control it here": "Toque algo em qualquer app de música para controlar aqui",
       "To see the song: Settings, Sound, Show Song Names": "Para ver a música: Configurações, Som, Mostrar nomes das músicas",
-      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Arraste os cartões da equipe ou o minimapa do HUD com o dedo ou o mouse para movê-los. Isto os coloca de volta no lugar."
+      "Drag the HUD's party cards or its minimap with a finger or the mouse to move them. This puts them back in their places.": "Arraste os cartões da equipe ou o minimapa do HUD com o dedo ou o mouse para movê-los. Isto os coloca de volta no lugar.",
+      "SHOW GAMES NOT INSTALLED": "MOSTRAR JOGOS NÃO INSTALADOS",
+      "EVERY 3DS GAME FULLDEX PLAYS STAYS ON THE GAME LIST, SAYING ADD ROM, SO YOU CAN SEE WHAT IT SUPPORTS. OFF: ONLY THE GAMES IN YOUR ROMS FOLDER.": "CADA JOGO DE 3DS QUE O FULLDEX SUPORTA FICA NA LISTA DE JOGOS, COM ADICIONAR ROM, PARA VER O QUE ELE SUPORTA. DESLIGADO: SÓ OS JOGOS DA PASTA DE ROMS."
     }
   }
 }
