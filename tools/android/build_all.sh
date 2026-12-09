@@ -240,7 +240,8 @@ RENAME=()
 [ -n "${SSR_ANDROID_PACKAGE:-}" ] && RENAME=(--rename-manifest-package "$SSR_ANDROID_PACKAGE")
 BUILD_EPOCH="$(date +%s)"
 printf '%s\n' "$BUILD_EPOCH" > "$HERE/build-android-dist/fulldex-build-id.txt"
-printf 'package io.github.mamesj.pokemonds; final class BuildInfo { static final long BUILT_AT = %s000L; }\n' "$BUILD_EPOCH" > "$W/BuildInfo.java"
+FDV="$(sed -n 's/^#define FULLDEX_VERSION "\(.*\)"/\1/p' frontend/version.h | head -1)"
+printf 'package io.github.mamesj.pokemonds; final class BuildInfo { static final long BUILT_AT = %s000L; static final String VERSION = "%s"; }\n' "$BUILD_EPOCH" "$FDV" > "$W/BuildInfo.java"
 # The icon: the picture as it is for Android 7 and older, and an adaptive icon for Android 8 on
 # (mipmap-anydpi-v26), whose launchers cut it to their own shape (a circle on a Pixel). Without
 # one, the square picture was shrunk inside a white circle. Its one layer is the picture at 70% of
@@ -285,7 +286,8 @@ cat > "$W/res/mipmap-anydpi-v26/ic_launcher.xml" <<'XML'
 </adaptive-icon>
 XML
 "$BT/aapt2" compile --dir "$W/res" -o "$W/res.zip"
-"$BT/aapt2" link -o "$W/base.apk" -I "$JAR" --manifest "$MANIFEST" ${RENAME[@]+"${RENAME[@]}"} \
+FDC=$(echo "$FDV" | awk -F. '{ printf "%d", $1 * 10000 + $2 * 100 + $3 }')
+"$BT/aapt2" link -o "$W/base.apk" -I "$JAR" --manifest "$MANIFEST" --version-name "$FDV" --version-code "$FDC" --replace-version ${RENAME[@]+"${RENAME[@]}"} \
     --min-sdk-version 24 --target-sdk-version 34 "$W/res.zip"
 javac -nowarn --release 11 -cp "$JAR" -d "$W/classes" \
     "$W/BuildInfo.java" $(find "$DEPS/$SDL_NAME/android-project/app/src/main/java" tools/android/allgames/java -name '*.java') ${KIT_JAVA[@]+"${KIT_JAVA[@]}"} 2>&1
