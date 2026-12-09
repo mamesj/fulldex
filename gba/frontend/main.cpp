@@ -123,6 +123,7 @@ namespace
 {
 
 constexpr int GbaW = 240, GbaH = 160;
+constexpr int GbW = 160, GbH = 144; // (a Game Boy game's picture)
 constexpr int MaxExtra = 112;                 // the most the game patches support a side
 constexpr int MaxW = GbaW + 2 * MaxExtra;     // 464
 constexpr double Fps = 60.0;                  // the GBA's 59.73 is run at the screen's 60
@@ -803,6 +804,7 @@ struct App
     bool sceneFresh = false;
     int wideExtra = -1;
     int narrowFrames = 0; // (frames the game has drawn only its 240 columns of a wide picture: #303)
+    bool gb = false; // the game is a Game Boy one (Red, Blue, Yellow): mGBA's GB core, none of the GBA extras
     bool paused = false;
     Menu pause;
     bool fastToggle = false;
@@ -1350,7 +1352,7 @@ struct App
         std::vector<uint8_t> rom, sold;
         std::string error;
 #ifdef GBAW_EMBEDDED
-        const bool wantRa = ra && ra->begin;
+        bool wantRa = ra && ra->begin; // (not for a Game Boy game yet: below)
 #else
         const bool wantRa = false;
         (void)sold;
@@ -1378,7 +1380,11 @@ struct App
             snprintf(buf, sizeof buf, "%016llx", (unsigned long long)h);
             romMark = buf;
         }
-        core = mCoreCreate(mPLATFORM_GBA);
+        gb = Games::LooksLikeGb(rom);
+#ifdef GBAW_EMBEDDED
+        if (gb) wantRa = false;
+#endif
+        core = mCoreCreate(gb ? mPLATFORM_GB : mPLATFORM_GBA);
         if (!core || !core->init(core))
         {
             Toast("CAN'T START THE EMULATOR");
@@ -1394,6 +1400,15 @@ struct App
         opts.audioBuffers = 4096;
         mCoreConfigLoadDefaults(&core->config, &opts);
         mCoreConfigSetDefaultValue(&core->config, "idleOptimization", "detect");
+        if (gb)
+        {
+            // As on a Game Boy Color: Yellow in colour, Red and Blue with the GBC's own palettes for
+            // them (gb.colors 1: the CGB boot ROM's), no Super Game Boy border.
+            for (const char* m : { "gb.model", "sgb.model", "cgb.model", "cgb.hybridModel", "cgb.sgbModel" })
+                mCoreConfigSetDefaultValue(&core->config, m, "CGB");
+            mCoreConfigSetDefaultIntValue(&core->config, "gb.colors", 1);
+            mCoreConfigSetDefaultIntValue(&core->config, "sgb.borders", 0);
+        }
         wideExtra = WantedExtra();
         // (The game takes its width as it starts and keeps it: a state made from a game started at 4:3
         // stays at 240 columns, centred, when resumed wide. The width it started with goes in the mark.)
@@ -1426,6 +1441,7 @@ struct App
         if (struct VFile* sv = VFileOpen(save.c_str(), O_CREAT | O_RDWR)) core->loadSave(core, sv);
         core->reset(core);
 #ifdef GBAW_CHEATS
+        if (!gb) {
         cheatBus.core = core;
         cheatsFile = GbaCheats::FolderFor(saves) + "/" + g.key + "-on.txt";
         // (Test scripts play test builds of the games, which no one else has: taken as known.)
@@ -1436,6 +1452,7 @@ struct App
         }
         userCheatsFile = GbaCheats::FolderFor(saves) + "/" + g.key + "-codes-on.txt";
         LoadUserCheats(GbaCheats::FolderFor(saves), g.rom, Games::Header(rom, 0xAC, 4));
+        } // (!gb)
         CheatsToHost();
 #endif
         SetVolume();
@@ -1447,9 +1464,9 @@ struct App
         {
             // (A known hack by its SHA-1 first: its RAM is its own. The ROM as sold, before the widescreen patch.)
             const std::vector<uint8_t>& id = sold.empty() ? rom : sold;
-            compConfig = id.size() > 0xBD ? GbaCompanion::ConfigFor((const char*)id.data() + 0xAC, id[0xBC], g.sha1.empty() ? Games::Sha1(id) : g.sha1, id.data(), id.size()) : nullptr;
+            compConfig = !gb && id.size() > 0xBD ? GbaCompanion::ConfigFor((const char*)id.data() + 0xAC, id[0xBC], g.sha1.empty() ? Games::Sha1(id) : g.sha1, id.data(), id.size()) : nullptr;
         }
-        gameCode = rom.size() > 0xB0 ? std::string((const char*)rom.data() + 0xAC, 4) : std::string();
+        gameCode = gb ? std::string("DMG") : rom.size() > 0xB0 ? std::string((const char*)rom.data() + 0xAC, 4) : std::string();
         guideShown.assign(GbaGuides::For(gameCode.c_str()).size(), false);
         comp = GbaCompanion::Snapshot();
         dex = GbaDex::Data();
@@ -1457,7 +1474,7 @@ struct App
         CompanionTypes::fairy = false;
         CompanionTypes::romChart.clear();
         dexPicFor = -1;
-        pkWide = pk_wide_configure(doCrc32(sold.data(), sold.size())) != 0;
+        pkWide = !gb && pk_wide_configure(doCrc32(sold.data(), sold.size())) != 0;
         if (!pkWide && !g.patch.empty())
         {
             // (A hack whose patch is a known build's but whose CRC isn't, Monomyth made from another Emerald: Zoom and
@@ -1466,7 +1483,7 @@ struct App
                 { "monomyth10", 0x8441c61b }, { "monomyth", 0x6ea29055 }, { "monomyth12", 0xc17b3cf0 } };
             const uint32_t crc = doCrc32(sold.data(), sold.size());
             for (const auto& k : kSameAs)
-                if (g.patch == k.patch && pk_wide_add_same_as(crc, k.crc)) pkWide = pk_wide_configure(crc) != 0;
+                if (g.patch == k.patch && pk_wide_add_same_as(crc, k.crc)) pkWide = !gb && pk_wide_configure(crc) != 0;
         }
         expandOnly = noPatch && pkWide && !ownShape;
         {
@@ -1487,17 +1504,20 @@ struct App
             followShown = false;
             followTick = 0;
             pk_follower_set(nullptr, nullptr);
-            gpField = pk_field_configure(doCrc32(id.data(), id.size())) != 0;
-            fly.Find(core);
+            gpField = !gb && pk_field_configure(doCrc32(id.data(), id.size())) != 0;
             flyStage = 0;
-            FlightFind(sold.empty() ? rom : sold);
-            boxes.Find(core, sold.empty() ? rom : sold, fly.Table());
-            items.Find(core, sold.empty() ? rom : sold, fly.Table());
+            if (!gb)
+            {
+                fly.Find(core);
+                FlightFind(sold.empty() ? rom : sold);
+                boxes.Find(core, sold.empty() ? rom : sold, fly.Table());
+                items.Find(core, sold.empty() ? rom : sold, fly.Table());
+            }
             if (gpField) pk_field_wild(gpWild, WildKeep() == 0);
             ApplyGameplay();
             ffKey = 0;
             ffPlayer = GbaFfMusic::Player();
-            if (audio)
+            if (audio && !gb)
             {
                 char sub[24];
                 snprintf(sub, sizeof sub, "/ffmusic/%08x", (unsigned)doCrc32(rom.data(), rom.size()));
@@ -1865,7 +1885,7 @@ struct App
     // How many columns the picture gets on each side: the window's shape, or WIDESCREEN.
     int WantedExtra() const
     {
-        if (noPatch) return 0; // (no patch: the game draws its own 240; EXPAND, if any, fills the sides)
+        if (noPatch || gb) return 0; // (no patch: the game draws its own 240; EXPAND, if any, fills the sides)
         const std::string w = set.Get("widescreen");
         double aspect;
         if (w == "off" || w == "3:2" || w == "4:3") return 0;
@@ -6364,22 +6384,23 @@ struct App
             if (narrowFrames == 60) fprintf(stderr, "[gba] the game draws 240 columns, not the wide picture: shown centred (#303)\n");
         }
         else narrowFrames = 0;
-        const int w = narrowFrames >= 60 ? GbaW : GbaW + 2 * wideExtra;
+        const int w = gb ? GbW : narrowFrames >= 60 ? GbaW : GbaW + 2 * wideExtra;
+        const int H = gb ? GbH : GbaH;
         int ow, oh;
         SDL_GetRendererOutputSize(ren, &ow, &oh);
         const std::string scaling = set.Get("scaling");
         const bool hd = set.Get("hd_filter") == "1", colour = set.Get("colour") == "1", lcd = set.Get("lcd") == "1";
-        double scale = std::min((double)ow / w, (double)oh / GbaH);
+        double scale = std::min((double)ow / w, (double)oh / H);
         if (scaling == "whole") scale = std::max(1.0, std::floor(scale));
-        const int dw = (int)lround(w * scale), dh = (int)lround(GbaH * scale);
+        const int dw = (int)lround(w * scale), dh = (int)lround(H * scale);
         const SDL_Rect dst = { (ow - dw) / 2, (oh - dh) / 2, dw, dh };
-        const SDL_Rect src = { 0, 0, w, GbaH };
+        const SDL_Rect src = { 0, 0, w, H };
         if (hd || colour)
         {
             // The picture's w columns, colour corrected; for xBRZ as ARGB (it weighs the channels).
             if (colour && colourLut.empty()) BuildColourLut();
-            fxSrc.resize((size_t)w * GbaH);
-            for (int y = 0; y < GbaH; y++)
+            fxSrc.resize((size_t)w * H);
+            for (int y = 0; y < H; y++)
                 for (int x = 0; x < w; x++)
                 {
                     uint32_t p = video[(size_t)y * MaxW + x];
@@ -6400,11 +6421,11 @@ struct App
                 workers.Start((int)std::min(3u, cores > 1 ? cores - 1 : 0u));
 #endif
             }
-            fxOut.resize((size_t)w * HdFactor * GbaH * HdFactor);
+            fxOut.resize((size_t)w * HdFactor * H * HdFactor);
             const int slices = 8;
             workers.Run(slices, [&](int i) {
-                xbrz::scale(HdFactor, fxSrc.data(), fxOut.data(), w, GbaH, xbrz::ColorFormat::RGB, xbrz::ScalerCfg(),
-                            GbaH * i / slices, GbaH * (i + 1) / slices);
+                xbrz::scale(HdFactor, fxSrc.data(), fxOut.data(), w, H, xbrz::ColorFormat::RGB, xbrz::ScalerCfg(),
+                            H * i / slices, H * (i + 1) / slices);
             });
             if (!hdTex)
             {
@@ -6413,15 +6434,15 @@ struct App
             }
             if (hdTex)
             {
-                const SDL_Rect r = { 0, 0, w * HdFactor, GbaH * HdFactor };
+                const SDL_Rect r = { 0, 0, w * HdFactor, H * HdFactor };
                 SDL_UpdateTexture(hdTex, &r, fxOut.data(), w * HdFactor * 4);
                 SDL_RenderCopy(ren, hdTex, &r, &dst);
-                if (lcd) DrawLcd(dst, w);
+                if (lcd) DrawLcd(dst, w, H);
                 return;
             }
         }
         if (colour) SDL_UpdateTexture(gameTex, &src, fxSrc.data(), w * 4);
-        else SDL_UpdateTexture(gameTex, nullptr, video.data(), MaxW * 4);
+        else SDL_UpdateTexture(gameTex, gb ? &src : nullptr, video.data(), MaxW * 4);
         if (scaling == "sharp" && scale > 1)
         {
             // Sharp: first a whole-number zoom with square pixels, then smoothly to the screen,
@@ -6439,17 +6460,17 @@ struct App
             if (bigTex)
             {
                 SDL_SetRenderTarget(ren, bigTex);
-                const SDL_Rect bd = { 0, 0, w * n, GbaH * n };
+                const SDL_Rect bd = { 0, 0, w * n, H * n };
                 SDL_RenderCopy(ren, gameTex, &src, &bd);
                 SDL_SetRenderTarget(ren, nullptr);
                 SDL_RenderCopy(ren, bigTex, &bd, &dst);
-                if (lcd) DrawLcd(dst, w);
+                if (lcd) DrawLcd(dst, w, H);
                 return;
             }
         }
         SDL_SetTextureScaleMode(gameTex, scaling == "smooth" ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
         SDL_RenderCopy(ren, gameTex, &src, &dst);
-        if (lcd) DrawLcd(dst, w);
+        if (lcd) DrawLcd(dst, w, H);
     }
 
     std::string Hint(const char* keys, const char* pad, const char* touch = nullptr) const
