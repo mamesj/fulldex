@@ -10,6 +10,7 @@
 // ends. Included by n3ds.h (Linux), inside namespace N3ds. PC_NATIVE
 #pragma once
 // (its system headers are included by n3ds.h, before namespace N3ds)
+#include "n3ds_texpacks.h" // (a 3DS game's HD Texture Pack, kind 5, as on Windows; #266)
 
 inline const char* kNativeLinuxToolsUrl = "https://github.com/mamesj/fulldex/releases/download/fulldex-native-builder-1.9/FullDex-Native-Builder-1.9-linux.tar.xz";
 
@@ -179,7 +180,7 @@ struct SetupJob
     std::atomic<bool> running { false };
     bool open = false;   // the dialog shown (Keep Using FullDex hides it while it works)
     bool told = true;    // the one note at its end given
-    int kind = 6;        // (only Put On This PC here)
+    int kind = 6;        // 6 Put On This PC; 5 a 3DS game's HD Texture Pack (for playing here, as on Windows)
     int screen = 1;      // 1 working, 2 done, 3 failed
     int step = 0;        // 0 tools, 1 the game's build, 2 the PC program, 3 tidying up
     bool needTools = false, stopped = false;
@@ -187,6 +188,10 @@ struct SetupJob
     std::string appDir, id, code, name, rom, out, error;
     std::chrono::steady_clock::time_point started {}, stepAt {};
     std::atomic<pid_t> group { 0 }; // (the process group working now, ended by Stop)
+    TexPacks packs;       // (kind 5: HD texture packs dropped on the dialog, n3ds_texpacks.h)
+    int packPictures = 0; // (kind 5: the packs' pictures put in so far)
+    std::atomic<int> installed { -1 }; // (kind 5: the pictures of the pack the game has now, -1 while counted)
+    bool removing = false; // (kind 5: taking the pack out, not adding)
 };
 inline SetupJob& SJ() { static SetupJob j; return j; }
 
@@ -206,11 +211,21 @@ inline void SetupOpen(const std::string& appDir, const Launcher::Game& g, int ki
     j.name = SetupName(g.name);
     j.rom = g.rom;
     j.error.clear();
+    if (kind == 5)
+    {
+        // (kind 5: the game's own data folder, where the engine reads its pack, hd.rs; what is in it counted on a thread)
+        j.screen = 0;
+        j.packs.clear();
+        j.out = g.folder + "/data/hd-textures";
+        j.installed = -1;
+        const std::string dir = j.out;
+        RunInBackground([dir]() { int n = 0; unsigned long long b = 0; TexFolderScan(dir, n, b, nullptr); SJ().installed = n; });
+    }
 }
 inline void SetupOpenAndGo(const std::string& appDir, const Launcher::Game& g, int kind)
 {
     SetupOpen(appDir, g, kind);
-    if (!SJ().running) SetupStart("", false);
+    if (kind != 5 && !SJ().running) SetupStart("", false);
 }
 inline bool SetupOpenNow() { return SJ().open; }
 
@@ -417,7 +432,7 @@ inline std::string SetupNote()
 {
     SetupJob& j = SJ();
     std::lock_guard<std::mutex> l(j.m);
-    if (j.told || j.running || j.open) return "";
+    if (j.told || j.running || j.open || j.kind == 5) return "";
     j.told = true;
     std::string n = j.name;
     for (char& ch : n) ch = (char)toupper((unsigned char)ch);
@@ -428,12 +443,154 @@ inline std::string SetupBusyNote()
 {
     SetupJob& j = SJ();
     std::lock_guard<std::mutex> l(j.m);
-    if (!j.running || j.open) return "";
+    if (!j.running || j.open || j.kind == 5) return "";
     std::string n = j.name;
     for (char& ch : n) ch = (char)toupper((unsigned char)ch);
     return "MAKING " + n + " FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING";
 }
-inline bool SetupDrop(const std::string&) { return false; } // (no HD texture packs for a native DS game)
+// A folder or archive dropped on FullDex's window while a 3DS game's HD Texture Pack dialog is open: a pack for it,
+// checked on a thread (how many pictures). False: not one for the dialog (the window takes it as a ROM).
+inline bool SetupDrop(const std::string& path)
+{
+    SetupJob& j = SJ();
+    std::shared_ptr<TexPack> p;
+    {
+        std::lock_guard<std::mutex> l(j.m);
+        if (!j.open || j.kind != 5 || j.screen != 0) return false;
+        std::error_code ec;
+        if (!std::filesystem::is_directory(W(path), ec) && !IsTexArchive(path)) return false;
+        for (const auto& o : j.packs) if (o->path == path) return true; // (dropped again)
+        p = std::make_shared<TexPack>();
+        p->path = path;
+        p->name = TexPackName(path);
+        for (const auto& o : j.packs) if (o->name == p->name) p->name += " (" + std::to_string(j.packs.size() + 1) + ")";
+        j.packs.push_back(p);
+    }
+    RunInBackground([p]() { TexCheck(p); });
+    return true;
+}
+
+// Kind 5: the packs dropped on the dialog put in the game's data folder (or the pack it has taken out), on a thread.
+inline void SetupTexStart(bool remove)
+{
+    SetupJob& j = SJ();
+    if (j.running) return;
+    if (j.th.joinable()) j.th.join();
+    {
+        std::lock_guard<std::mutex> l(j.m);
+        j.screen = 1;
+        j.removing = remove;
+        j.error.clear();
+        j.packPictures = 0;
+        j.told = true; // (no note at its end: its dialog shows how it went)
+        for (auto& p : j.packs) p->added = false;
+        j.started = j.stepAt = std::chrono::steady_clock::now();
+    }
+    j.running = true;
+    j.th = std::thread([remove]() {
+        SetupJob& j = SJ();
+        std::string dest;
+        { std::lock_guard<std::mutex> l(j.m); dest = j.out; }
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        if (remove)
+        {
+            fs::remove_all(W(dest), ec);
+            fprintf(stderr, "[3ds setup] HD texture pack taken out of %s: %s\n", dest.c_str(), ec ? ec.message().c_str() : "done");
+            if (ec) { std::lock_guard<std::mutex> l(j.m); j.error = "Couldn't remove the HD texture pack. Is the game still open?"; }
+        }
+        else
+        {
+            for (;;)
+            {
+                std::shared_ptr<TexPack> next;
+                int before = 0;
+                {
+                    std::lock_guard<std::mutex> l(j.m);
+                    for (auto& p : j.packs) if (!p->added && p->pictures != 0) { next = p; break; }
+                    before = j.packPictures;
+                }
+                if (!next) break;
+                while (next->pictures < 0) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                if (next->pictures == 0) { std::lock_guard<std::mutex> l(j.m); next->added = true; continue; }
+                const auto t0 = std::chrono::steady_clock::now();
+                const bool ok = TexCopy(*next, dest, [&](int n) { std::lock_guard<std::mutex> l(j.m); j.packPictures = before + n; }, nullptr);
+                fprintf(stderr, "[3ds setup] texture pack %s for playing here: %s in %.1f s\n", next->name.c_str(), ok ? "added" : "FAILED",
+                        std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+                std::lock_guard<std::mutex> l(j.m);
+                next->added = true;
+                if (!ok) { j.error = "Couldn't add the HD texture pack. Is there room for it?"; break; }
+            }
+        }
+        int n = 0; unsigned long long b = 0;
+        TexFolderScan(dest, n, b, nullptr);
+        j.installed = n;
+        {
+            std::lock_guard<std::mutex> l(j.m);
+            if (!remove) j.packs.erase(std::remove_if(j.packs.begin(), j.packs.end(), [](const std::shared_ptr<TexPack>& p) { return p->added; }), j.packs.end());
+            j.screen = j.error.empty() ? 2 : 3;
+        }
+        j.running = false;
+    });
+}
+
+// Kind 5's dialog (j.m held), with Windows' words: what an HD texture pack is, the pack the game has and the ones dropped.
+inline void SetupTexFill(Launcher::GlassFocus& F, Launcher::SetupView& v, const SetupJob& j)
+{
+    const std::string n = j.name;
+    const int have = j.installed;
+    const std::string off = "  Turn it off at any time in the game's menu: 3DS, HD textures.";
+    auto packRows = [&]() {
+        for (const auto& p : j.packs)
+        {
+            const int c = p->pictures;
+            v.list.push_back({ c < 0 ? "HD texture pack " + p->name + ": checking it"
+                               : c == 0 ? "HD texture pack " + p->name + ": no pictures in it"
+                               : "HD texture pack " + p->name + ": " + std::to_string(c) + " pictures", c < 0 ? 1 : c == 0 ? 0 : 2 });
+        }
+    };
+    if (j.screen == 0)
+    {
+        bool dropped = !j.packs.empty(), ready = false;
+        for (const auto& p : j.packs) ready |= p->pictures > 0;
+        F.dTitle = "HD Texture Pack For " + n;
+        F.dMsg = "An HD texture pack swaps the game's textures for sharper ones made by fans.  It is optional: " + n + " plays as normal without one."
+                 "  To add one, drag the pack's folder or zip file onto this window." + (have > 0 ? off : std::string());
+        v.list.push_back({ have < 0 ? std::string("Looking for an installed pack") : have == 0 ? std::string("No HD texture pack installed") : "Installed: " + std::to_string(have) + " pictures", have < 0 ? 1 : have == 0 ? 0 : 2 });
+        packRows();
+        if (ready) { F.dItems.push_back("Add The Pack"); F.dPaths.push_back("#texadd"); }
+        if (have > 0) { F.dItems.push_back("Remove The Installed Pack"); F.dPaths.push_back("#texremove"); }
+        if (dropped) { F.dItems.push_back("Clear The Dropped Packs"); F.dPaths.push_back("#nopacks"); }
+        F.dItems.push_back("Close"); F.dPaths.push_back("#close");
+        return;
+    }
+    if (j.screen == 1)
+    {
+        F.dTitle = j.removing ? "Removing The HD Texture Pack" : "Adding The HD Texture Pack";
+        F.dMsg = "A big pack takes a minute or two.";
+        if (!j.removing)
+        {
+            int all = 0;
+            for (const auto& p : j.packs) if (p->pictures > 0) all += p->pictures;
+            packRows();
+            v.progress = all > 0 ? std::min(0.99f, (float)j.packPictures / all) : 0.f;
+            v.under = std::to_string(j.packPictures) + " of " + std::to_string(all) + " pictures";
+        }
+        F.dItems = { "Keep Using FullDex" }; F.dPaths = { "#hide" };
+        return;
+    }
+    if (j.screen == 2)
+    {
+        if (j.removing) { F.dTitle = "HD Texture Pack Removed"; F.dMsg = n + " plays with its own textures again."; }
+        else { F.dTitle = n + " Has Its HD Textures"; F.dMsg = "Added " + std::to_string(j.packPictures) + " pictures. You see them the next time you play " + n + "." + off; }
+        F.dItems = { "Done" }; F.dPaths = { "#close" };
+        return;
+    }
+    F.dTitle = "Couldn't Finish";
+    F.dMsg = j.error;
+    F.dItems = { "Try Again", "Close" };
+    F.dPaths = { "#again", "#close" };
+}
 
 // The dialog, as Windows' kind 6: building (with how far it is), ready, or couldn't finish.
 inline void SetupFill(Launcher::GlassFocus& F)
@@ -444,6 +601,7 @@ inline void SetupFill(Launcher::GlassFocus& F)
     v = Launcher::SetupView();
     F.dItems.clear();
     F.dPaths.clear();
+    if (j.kind == 5) { SetupTexFill(F, v, j); return; }
     const std::string n = j.name;
     v.steps = { "Build", "Done" };
     if (j.screen == 1)
@@ -506,6 +664,10 @@ inline bool SetupPick(const std::string& pick)
         j.told = true;
         return false;
     }
+    if (pick == "#texadd") { SetupTexStart(false); return true; }
+    if (pick == "#texremove") { SetupTexStart(true); return true; }
+    if (pick == "#nopacks") { std::lock_guard<std::mutex> l(j.m); if (!j.running) j.packs.clear(); return true; }
+    if (pick == "#again" && j.kind == 5) { std::lock_guard<std::mutex> l(j.m); j.screen = 0; j.error.clear(); return true; }
     if (pick == "#again")
     {
         {

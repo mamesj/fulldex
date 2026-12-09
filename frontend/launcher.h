@@ -384,7 +384,7 @@ inline bool NativeDsPhoneBuildable(const Game& g)
 // (the games a Mac builds: all the native ones)
 inline bool NativeDsMacBuildable(const Game& g) { return NativeDsBuildable(g); }
 #if defined(FULLDEX_NATIVE_PC_LINUX) || defined(FULLDEX_NATIVE_PC_MAC)
-inline int PopupExtra() { return PopupNativeDs() ? 1 : 0; } // (Linux: Put On This PC; a Mac: Put On This Mac)
+inline int PopupExtra() { return PopupNativeDs() || Popup3ds() ? 1 : 0; } // (Linux: Put On This PC, or a 3DS game's HD Texture Pack; a Mac: Put On This Mac)
 #else
 inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? (PopupNativeIos() ? (PopupNativePhone() ? 4 : 3) : 2) : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
 #endif
@@ -398,7 +398,7 @@ inline int PopupCount() { return PopupBase() + PopupExtra() + (PopupGl() ? 1 : 0
 inline int PopupItem(int row)
 {
     if (PopupGl()) { if (row == 1) return 12; if (row > 1) row -= 1; }
-    if (const int x = PopupExtra()) { if (row >= 1 && row <= x) return row + 7 + (x == 1 ? 1 : 0); if (row > x) row -= x; } // (Linux or a Mac: its one row is item 9)
+    if (const int x = PopupExtra()) { if (row >= 1 && row <= x) return x == 1 && Popup3ds() ? 11 : row + 7 + (x == 1 ? 1 : 0); if (row > x) row -= x; } // (Linux or a Mac: its one row is item 9; Linux, a 3DS game: HD Texture Pack, item 11)
     static const int order[] = { 0, 4, 1, 7, 2, 3, 5, 6 };
     return row >= 0 && row < PopupBase() ? (PopupBase() == 8 ? order[row] : order[row < 3 ? row : row + 1]) : row;
 }
@@ -8961,6 +8961,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g); PopupNativePhone() = NativeDsPhoneBuildable(g);
 #elif defined(FULLDEX_NATIVE_PC_LINUX)
             PopupNativeDs() = NativeDsBuildable(g);
+            Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack; // (HD Texture Pack, #266)
 #elif defined(FULLDEX_NATIVE_PC_MAC)
             PopupNativeDs() = NativeDsMacBuildable(g); // (Black and White)
 #endif
