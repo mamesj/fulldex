@@ -1,6 +1,12 @@
 # Changelog
 
 
+## FullDex 1.9.1 (9 December 2026)
+
+- **Switch: no crash as a DS battle starts.** 1.9's RETRY LAST BATTLE keeps the battle's start in the background, and the Switch cannot let such a task go on its own: the game closed ("The software was closed because an error occurred") at the first battle. Cover art fetched online and a slow cloud save did the same in places.
+- **Switch: no slowdown in big outdoor views, handheld.** The widescreen world is drawn by the graphics chip, and in handheld it ran at 460 MHz: wide outdoor views (Boundless Black 2 above all) took it longer than a frame, so the game and its music slowed and could stop. The graphics chip now runs at 768 MHz with the processor and memory boost, checked again every 10 seconds, and the game goes on with the last wide picture for a frame or two while the chip finishes the next. Boundless Black 2's lookout: 46 FPS in 1.9, 59 to 60 now.
+- **Switch: Switch Frame Tap no longer ends a DS game as its stream connects.** Frame Tap reads the picture as a debugger attached to the game, which FAST JIT's memory cannot work under: with Frame Tap running, DS games use the JIT without fast memory (a little slower, still 60 FPS in our tests).
+
 ## FullDex 1.9 (8 December 2026)
 
 - **Native DS games: Put On My Switch.** English, French, German, Italian and Spanish Black, White, Platinum, HeartGold and SoulSilver are built from your own clean ROM into a native Switch program (FullDex Native Builder), each in its own folder, instead of playing in the emulator. Other ROMs and hacks play in the emulator as before.
