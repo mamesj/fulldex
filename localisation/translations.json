@@ -1830,7 +1830,12 @@
       "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "Un Pokémon nuevo los recibe un momento después de unirse a tu equipo. Al desactivarlo conserva los IV que tiene.",
       "NO EVS": "SIN EV",
       "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "Los Pokémon de tu equipo no tienen EV: se les quitan los que tienen ahora y los que ganen después, así que sus estadísticas dependen solo del nivel, los IV y la naturaleza.",
-      "Turning it off does not give back EVs already taken away.": "Al desactivarlo no se devuelven los EV ya quitados."
+      "Turning it off does not give back EVs already taken away.": "Al desactivarlo no se devuelven los EV ya quitados.",
+      "BATTLE ZOOM": "ZOOM EN COMBATE",
+      "1.25X": "1,25X",
+      "1.5X": "1,5X",
+      "Battles are drawn further out, so the Pokémon look smaller and sharper and more of the field shows.": "Los combates se ven más lejos: los Pokémon se ven más pequeños y nítidos, y se ve más del campo.",
+      "Black, White, Black 2 and White 2, in widescreen. The battle's boxes and menus stay the same size.": "Negro, Blanco, Negro 2 y Blanco 2, en panorámico. Los recuadros y menús del combate no cambian de tamaño."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3662,7 +3667,12 @@
       "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "Un nuovo Pokémon li riceve poco dopo essere entrato in squadra. Disattivandolo tiene gli IV che ha.",
       "NO EVS": "NIENTE EV",
       "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "I Pokémon della squadra non hanno EV: quelli che hanno ora e quelli che otterranno vengono tolti, quindi le statistiche dipendono solo da livello, IV e natura.",
-      "Turning it off does not give back EVs already taken away.": "Disattivandolo non vengono restituiti gli EV già tolti."
+      "Turning it off does not give back EVs already taken away.": "Disattivandolo non vengono restituiti gli EV già tolti.",
+      "BATTLE ZOOM": "ZOOM IN LOTTA",
+      "1.25X": "1,25X",
+      "1.5X": "1,5X",
+      "Battles are drawn further out, so the Pokémon look smaller and sharper and more of the field shows.": "Le lotte sono viste da più lontano: i Pokémon sembrano più piccoli e nitidi e si vede più campo.",
+      "Black, White, Black 2 and White 2, in widescreen. The battle's boxes and menus stay the same size.": "Nero, Bianco, Nero 2 e Bianco 2, in panoramico. Riquadri e menu della lotta restano della stessa dimensione."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5494,7 +5504,12 @@
       "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "Un nouveau Pokémon les reçoit peu après avoir rejoint votre équipe. Le désactiver lui laisse les IV qu'il a.",
       "NO EVS": "SANS EV",
       "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "Les Pokémon de votre équipe n'ont pas d'EV : ceux qu'ils ont et ceux qu'ils gagnent ensuite leur sont retirés, leurs statistiques ne dépendent donc que du niveau, des IV et de la nature.",
-      "Turning it off does not give back EVs already taken away.": "Le désactiver ne rend pas les EV déjà retirés."
+      "Turning it off does not give back EVs already taken away.": "Le désactiver ne rend pas les EV déjà retirés.",
+      "BATTLE ZOOM": "ZOOM EN COMBAT",
+      "1.25X": "1,25X",
+      "1.5X": "1,5X",
+      "Battles are drawn further out, so the Pokémon look smaller and sharper and more of the field shows.": "Les combats sont vus de plus loin : les Pokémon paraissent plus petits et plus nets, et on voit plus du terrain.",
+      "Black, White, Black 2 and White 2, in widescreen. The battle's boxes and menus stay the same size.": "Noire, Blanche, Noire 2 et Blanche 2, en grand écran. Les cadres et menus du combat gardent leur taille."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7326,7 +7341,12 @@
       "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "Ein neues Pokémon erhält sie kurz nachdem es deinem Team beigetreten ist. Ausschalten lässt ihm seine DVs.",
       "NO EVS": "KEINE FP",
       "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "Pokémon in deinem Team haben keine FP: die jetzigen und alle später gewonnenen werden entfernt, sodass ihre Werte nur von Level, DVs und Wesen abhängen.",
-      "Turning it off does not give back EVs already taken away.": "Ausschalten gibt bereits entfernte FP nicht zurück."
+      "Turning it off does not give back EVs already taken away.": "Ausschalten gibt bereits entfernte FP nicht zurück.",
+      "BATTLE ZOOM": "KAMPF-ZOOM",
+      "1.25X": "1,25X",
+      "1.5X": "1,5X",
+      "Battles are drawn further out, so the Pokémon look smaller and sharper and more of the field shows.": "Kämpfe werden aus größerer Entfernung gezeigt: Die Pokémon wirken kleiner und schärfer, und man sieht mehr vom Kampffeld.",
+      "Black, White, Black 2 and White 2, in widescreen. The battle's boxes and menus stay the same size.": "Schwarz, Weiß, Schwarz 2 und Weiß 2, im Breitbild. Die Kästen und Menüs des Kampfes behalten ihre Größe."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -9158,7 +9178,12 @@
       "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "新しいポケモンは、手持ちに入ってすぐに31になります。オフにしても今の個体値のままです。",
       "NO EVS": "努力値なし",
       "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "手持ちのポケモンは努力値を持ちません。今ある努力値もあとで得た努力値も取り除かれ、能力はレベル、個体値、せいかくだけで決まります。",
-      "Turning it off does not give back EVs already taken away.": "オフにしても、取り除いた努力値は戻りません。"
+      "Turning it off does not give back EVs already taken away.": "オフにしても、取り除いた努力値は戻りません。",
+      "BATTLE ZOOM": "バトルのズーム",
+      "1.25X": "1.25倍",
+      "1.5X": "1.5倍",
+      "Battles are drawn further out, so the Pokémon look smaller and sharper and more of the field shows.": "バトルを遠くから映します。ポケモンが小さくくっきり見え、フィールドが広く見えます。",
+      "Black, White, Black 2 and White 2, in widescreen. The battle's boxes and menus stay the same size.": "ブラック・ホワイト・ブラック2・ホワイト2のワイド画面で使えます。バトルの枠やメニューの大きさは変わりません。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -10990,7 +11015,12 @@
       "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "새 포켓몬은 지닌 포켓몬에 들어온 직후에 31이 됩니다. 꺼도 지금 개체값은 그대로입니다.",
       "NO EVS": "노력치 없음",
       "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "지닌 포켓몬은 노력치가 없습니다. 지금 있는 노력치와 나중에 얻는 노력치가 사라지므로 능력치는 레벨, 개체값, 성격으로만 정해집니다.",
-      "Turning it off does not give back EVs already taken away.": "꺼도 이미 사라진 노력치는 돌아오지 않습니다."
+      "Turning it off does not give back EVs already taken away.": "꺼도 이미 사라진 노력치는 돌아오지 않습니다.",
+      "BATTLE ZOOM": "배틀 줌",
+      "1.25X": "1.25배",
+      "1.5X": "1.5배",
+      "Battles are drawn further out, so the Pokémon look smaller and sharper and more of the field shows.": "배틀을 더 멀리서 보여 줍니다. 포켓몬이 더 작고 선명하게 보이고 필드가 더 넓게 보입니다.",
+      "Black, White, Black 2 and White 2, in widescreen. The battle's boxes and menus stay the same size.": "블랙, 화이트, 블랙2, 화이트2의 와이드 화면에서 쓸 수 있습니다. 배틀의 상자와 메뉴 크기는 그대로입니다."
     },
     "zh": {
       " (NEXT START)": " (下次启动)",
@@ -12822,7 +12852,12 @@
       "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "新宝可梦加入队伍后片刻即会获得。关闭后保留现有的个体值。",
       "NO EVS": "无努力值",
       "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "队伍中的宝可梦没有努力值：现有的和之后获得的都会被移除，能力只由等级、个体值和性格决定。",
-      "Turning it off does not give back EVs already taken away.": "关闭后不会归还已移除的努力值。"
+      "Turning it off does not give back EVs already taken away.": "关闭后不会归还已移除的努力值。",
+      "BATTLE ZOOM": "对战缩放",
+      "1.25X": "1.25倍",
+      "1.5X": "1.5倍",
+      "Battles are drawn further out, so the Pokémon look smaller and sharper and more of the field shows.": "从更远处显示对战：宝可梦看起来更小更清晰，能看到更多场地。",
+      "Black, White, Black 2 and White 2, in widescreen. The battle's boxes and menus stay the same size.": "适用于黑、白、黑2、白2的宽屏。对战的框和菜单大小不变。"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -14654,7 +14689,12 @@
       "A new Pokémon gets them a moment after it joins your party. Turning it off keeps the IVs it has.": "Um Pokémon novo os recebe logo depois de entrar na sua equipe. Desligar mantém os IVs que ele tem.",
       "NO EVS": "SEM EVS",
       "Pokémon in your party have no EVs: the ones they have now and any they gain later are taken away, so their stats come from level, IVs and nature alone.": "Os Pokémon da sua equipe não têm EVs: os que têm agora e os que ganharem depois são removidos, então os atributos vêm só do nível, dos IVs e da natureza.",
-      "Turning it off does not give back EVs already taken away.": "Desligar não devolve os EVs já removidos."
+      "Turning it off does not give back EVs already taken away.": "Desligar não devolve os EVs já removidos.",
+      "BATTLE ZOOM": "ZOOM NA BATALHA",
+      "1.25X": "1,25X",
+      "1.5X": "1,5X",
+      "Battles are drawn further out, so the Pokémon look smaller and sharper and more of the field shows.": "As batalhas são vistas de mais longe: os Pokémon ficam menores e mais nítidos e aparece mais do campo.",
+      "Black, White, Black 2 and White 2, in widescreen. The battle's boxes and menus stay the same size.": "Black, White, Black 2 e White 2, em tela larga. As caixas e menus da batalha mantêm o tamanho."
     }
   }
 }

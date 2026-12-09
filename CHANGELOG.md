@@ -3,6 +3,7 @@
 
 ## FullDex 2.0 (not released yet)
 
+- **BATTLE ZOOM** (Display; Black, White, Black 2 and White 2 in widescreen; off to start): battles drawn 1.25x or 1.5x further out, so the Pokémon look smaller and sharper and more of the field shows; the battle's boxes and menus stay as they are.
 - **EXP ALL, PERFECT IVS and NO EVS** (the DS games: CHEATS, off to start). EXP ALL gives every Pokémon in your party that can battle all the Exp. Points and EVs of a win, as if it had fought (eggs and fainted Pokémon get none), in Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 of every language, found in your ROM by the game's own code (the first Japanese Diamond and Pearl excepted). PERFECT IVS keeps your party at 31 in every IV and NO EVS at none, their stats worked out again.
 
 ## FullDex 1.9 (8 December 2026)

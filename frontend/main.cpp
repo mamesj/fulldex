@@ -1914,6 +1914,7 @@ struct Settings : OptionalFeatures
     bool smartFast = false, turboA = false;
     bool zoom = true, zoomText = true; // ZOOM AND LOOK AROUND, AUTO ZOOM IN (ds_zoom.h)
     int zoomLevel = 0; // ZOOM's step last chosen (the map zoom), kept between launches (#298)
+    int battleZoom = 0; // BATTLE ZOOM (Black, White, Black 2, White 2): 0 off, 1 1.25x, 2 1.5x
     bool layoutChosen = false; // SCREEN LAYOUT changed in the menu (the Switch keeps a saved layout only then)
     bool fastButtonToggle = false;
     bool fastLock = false; // pause-menu FAST FORWARD, retained for the next launch
@@ -2095,6 +2096,7 @@ struct Settings : OptionalFeatures
             else if (k == "music_through_jingles") musicThroughJingles = v=="1";
             else if (k == "zoom") zoom = v=="1";
             else if (k == "zoom_text") zoomText = v=="1";
+            else if (k == "battle_zoom") battleZoom = std::clamp(atoi(v.c_str()), 0, 2);
             else if (k == "zoom_level") zoomLevel = std::clamp(atoi(v.c_str()), 0, 15);
             else if (k == "layout_chosen") layoutChosen = v == "1";
             else if (k == "turbo_a") turboA = v=="1";
@@ -2251,6 +2253,7 @@ struct Settings : OptionalFeatures
         f << "music_through_jingles=" << musicThroughJingles << "\n";
         f << "zoom=" << zoom << "\n";
         f << "zoom_text=" << zoomText << "\n";
+        f << "battle_zoom=" << battleZoom << "\n";
         f << "zoom_level=" << zoomLevel << "\n";
         f << "layout_chosen=" << (layoutChosen ? 1 : 0) << "\n";
         f << "turbo_a=" << turboA << "\n";
@@ -7261,7 +7264,7 @@ int main(int argc, char** argv)
         M_COMPANION, M_CPARTY, M_CBAG, M_CDEX, M_CLOCATION, M_CMAP, M_CMAP_AREA, M_CENCOUNTERS, M_REFERENCE, M_REFERENCE_KIND, M_REFERENCE_QUERY, M_CPOCKET, M_CDEX_FILTER, M_CDEX_TYPE, M_CDEX_SEARCH, M_CBATTLE, M_CGUIDE, M_CGUIDE_REVEAL, M_CGUIDE_NEXT, M_CGUIDE_HERE, M_NUZLOCKE, M_RUN_ENABLED, M_RUN_RESET, M_RUN_RESET_CONFIRM, M_SHINY, M_SHINY_ON, M_SHINY_ADD, M_SHINY_TARGET, M_SHINY_RESET, M_SPOILERS, M_QUICK_ACTIONS, M_OPEN_PC, M_FLY, M_HUB_SAVE, M_HUB_LOAD, M_HUB_CHEATS, M_HUB_FAST, M_HUB_SETTINGS, M_HUB_QUIT,
         M_QUIT_YES, M_RESET_YES, // (QUIT GAME / RESET GAME asked first: PAGE_QUIT_CONFIRM)
         M_SHORTCUTS, // (CONTROLS: Fulldex's own four shortcuts, opening KEYS AND BUTTONS at them)
-        M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_WEB_COMPANION, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT,
+        M_EXTRAS, M_EXTRA0=92000, M_EXTRA_END=92007, M_PLAYBACK=93000, M_FAST_SPEED, M_SMART_FAST, M_SLOW_MOTION, M_CLOCK_SHIFT, M_REWIND_MB, M_REWIND, M_TURBO_A, M_SCREEN_FILTER, M_COMPANION_OVERLAY, M_PARTY_HUD, M_STATUS_BAR, M_WEB_COMPANION, M_LIVE_GLASS, M_FAST_BUTTON, M_ZOOM, M_ZOOM_TEXT, M_BATTLEZOOM,
         M_STATES, M_SLOT_SAVE, M_SLOT_LOAD, M_SLOT_PREVIOUS, M_UNDO_LOAD, M_RETRY_BATTLE, M_AUTO_STATE, M_AUTO_RESUME, M_BUSY_FAST, M_MUSIC_JINGLES, M_UNDO_TURN, M_CBOXES, M_HUD_LAYOUT,
         M_KEY0=94000, M_KEY_LAYER=94900, M_KEY_SPACE, M_KEY_DEL, M_KEY_DONE, M_KEY_SYMBOLS, // (the keyboard's keys, Menu::keyGrid: SEARCH, the log in)
         M_FLY0=96000, M_FREEFLIGHT=95990, M_CFORM0=97000, M_RELEARN0=99500, M_FORGET0=99600, M_EDIT0=99700, M_ITEMCOUNT=99780, M_MONEY=99781, M_CPARTY0=80000, M_CDEX0=81000, M_CITEM0=83000, M_RRESULT0=86000, M_SLOT0=90000, M_GUIDE0=91000, M_CGUIDE_GYM0=91100,
@@ -7908,6 +7911,10 @@ int main(int argc, char** argv)
                    "Text, menus and battles come back close by themselves.");
             toggle(M_ZOOM_TEXT, "AUTO ZOOM IN", Glass::I_SPARKLE, Menu::P_NONE, cfg.zoomText,
                    "A text box brings a zoomed-out view back close while you read it.", "Menus and battles always do.");
+            if (funcWatchOn && !pt.on && bw2.battle >= 0)
+                picker(M_BATTLEZOOM, "BATTLE ZOOM", Glass::I_SPARKLE, Menu::P_NONE, { "OFF", "1.25X", "1.5X" }, std::clamp(cfg.battleZoom, 0, 2),
+                       "Battles are drawn further out, so the Pokémon look smaller and sharper and more of the field shows.",
+                       "Black, White, Black 2 and White 2, in widescreen. The battle's boxes and menus stay the same size.");
             toggle(M_SHOWFPS, "FPS COUNTER", Glass::I_GAUGE, Menu::P_FPS, cfg.showFps,
                    "Show the frames per second in a corner of the screen.", "Shows 60 when the game runs at full speed.");
             if (cfg.showFps)
@@ -13634,6 +13641,7 @@ int main(int argc, char** argv)
             case M_SPOILERS: cfg.spoilersShown = !cfg.spoilersShown; cfg.Save(opt.config); break;
             case M_ZOOM:cfg.zoom=!cfg.zoom;cfg.Save(opt.config);break;
             case M_ZOOM_TEXT:cfg.zoomText=!cfg.zoomText;cfg.Save(opt.config);break;
+            case M_BATTLEZOOM:cfg.battleZoom=((cfg.battleZoom+(dir<0?-1:1))%3+3)%3;cfg.Save(opt.config);break;
             case M_CLOCK_SHIFT:
                 cfg.clockShift=(cfg.clockShift+(dir<0?kClockShiftCount-1:1))%kClockShiftCount;
                 g_clockShift=cfg.clockShift;SetClock(*nds,false);cfg.Save(opt.config);break;
@@ -14878,6 +14886,20 @@ int main(int argc, char** argv)
                 freeFlight.zoom += ((freeFlight.on && onField ? 1.7f : 1.0f) - freeFlight.zoom) * 0.06f;
                 if (std::fabs(freeFlight.zoom - 1.0f) < 0.005f) freeFlight.zoom = 1.0f;
                 melonDS::Wide.Zoom = testZoom > 1 ? (onField ? testZoom : 1.0f) : std::max(dsZoom.zoom, freeFlight.zoom);
+                // BATTLE ZOOM (Black, White, Black 2, White 2: their battle's main function, BtlMain_ProcMain, running): the
+                // battle drawn further out, eased in as it starts, straight back to 1x as it ends (the screen is dark then).
+                // (Tests: SSR_TEST_BATTLE_ZOOM=1.3 for that step.)
+                {
+                    static const float testBattleZoom = getenv("SSR_TEST_BATTLE_ZOOM") ? std::max(1.0f, (float)atof(getenv("SSR_TEST_BATTLE_ZOOM"))) : 1.0f;
+                    static float battleZoomNow = 1.0f;
+                    static const float steps[3] = { 1.0f, 1.25f, 1.5f };
+                    const bool inBattle = wantWide && funcWatchOn && !pt.on && funcWatch.Ran(bw2.battle, 2);
+                    const float target = !inBattle ? 1.0f : testBattleZoom > 1 ? testBattleZoom : steps[std::clamp(cfg.battleZoom, 0, 2)];
+                    if (!inBattle) battleZoomNow = 1.0f;
+                    else if (!paused) battleZoomNow += (target - battleZoomNow) * 0.12f;
+                    if (std::fabs(battleZoomNow - target) < 0.003f) battleZoomNow = target;
+                    if (battleZoomNow > 1.0f) melonDS::Wide.Zoom = std::max(melonDS::Wide.Zoom, battleZoomNow);
+                }
                 melonDS::Wide.LookX = dsZoom.lookX;
                 melonDS::Wide.LookY = dsZoom.lookY;
             }
