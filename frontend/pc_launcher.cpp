@@ -4884,9 +4884,12 @@ void ResolveFolders(Folders& fo, bool atStart)
     // (Cloud saves: the Hub syncs the save the game reads, in the saves folder, not the one beside
     // the settings. Refreshed here so a change of saves folder is followed.)
     Launcher::PlatformSavePath() = [saves = fo.saves](const Launcher::Game& g) { return saves + "/" + g.saveName; };
-    fprintf(stderr, "[folders] %s: saves %s, states %s, cheats %s, settings %s\n", layout.empty() ? "classic (for now)" : layout.c_str(),
-            fo.saves.c_str(), fo.states.empty() ? "(beside the saves)" : fo.states.c_str(),
-            fo.cheats.empty() ? "(beside the saves folder)" : fo.cheats.c_str(), fo.settings.c_str());
+    // (said when it changes: Android looks at the folders again every second while it waits for one to be chosen)
+    static std::string said;
+    const std::string line = (layout.empty() ? std::string("classic (for now)") : layout) + ": saves " + fo.saves + ", states " +
+        (fo.states.empty() ? std::string("(beside the saves)") : fo.states) + ", cheats " +
+        (fo.cheats.empty() ? std::string("(beside the saves folder)") : fo.cheats) + ", settings " + fo.settings;
+    if (line != said) { said = line; fprintf(stderr, "[folders] %s\n", line.c_str()); }
 }
 
 // FOLDERS (the option): what it says, and a choice of it: TIDY to AS BEFORE (UNDO) or back, every file
