@@ -173,6 +173,16 @@ if(ANDROID OR SSR_SWITCH)
             string(REGEX REPLACE "^## v([0-9.]+).*" "\\1" SSR_VERSION "${SSR_VERSION}")
         endif()
     endif()
+    # (FullDex's own number, frontend/version.h, over the changelog's last "## v" heading, which
+    # stopped at v0.4.2 when the releases became "## FullDex 1.x": bug reports and the Homebrew
+    # Menu said 0.4.2.)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/frontend/version.h")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS frontend/version.h)
+        file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/frontend/version.h" _fulldex_version REGEX "^#define FULLDEX_VERSION \"")
+        if(_fulldex_version)
+            string(REGEX REPLACE "^#define FULLDEX_VERSION \"([^\"]+)\".*" "\\1" SSR_VERSION "${_fulldex_version}")
+        endif()
+    endif()
 endif()
 
 if(ANDROID)
