@@ -678,6 +678,7 @@ Copy To Your Phone	Aufs Handy kopieren
 Put {} On Your Switch	{} auf deine Switch
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	Nimm die SD-Karte aus deiner Switch und steck sie in diesen PC: FullDex findet sie und macht den Rest. Es nutzt deinen eigenen Dump und dauert 5 bis 10 Minuten.
 The first time, FullDex also downloads the Switch tools (about 90 MB).	Beim ersten Mal lädt FullDex auch die Switch-Werkzeuge herunter (etwa 90 MB).
+The first time, FullDex also downloads the Switch tools (about 35 MB).	Beim ersten Mal lädt FullDex auch die Switch-Werkzeuge herunter (etwa 35 MB).
 No SD card found yet: put it in and it shows up here.	Noch keine SD-Karte gefunden: steck sie rein, dann erscheint sie hier.
 SD Card ({})	SD-Karte ({})
 Save To A Folder Instead	Stattdessen in einen Ordner

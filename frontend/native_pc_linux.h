@@ -763,7 +763,8 @@ inline void SetupFill(Launcher::GlassFocus& F)
         v.step = 0;
         F.dTitle = "Put " + n + " On Your Switch";
         F.dMsg = "Take the SD card out of your Switch and put it in this PC: FullDex makes " + n + " a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes."
-                 + std::string(NativeHaveTools(j.appDir) && NativeHaveSwitchKit(j.appDir) ? "" : "  The first time, FullDex also downloads the tools it needs (about 800 MB).")
+                 + std::string(!NativeHaveTools(j.appDir) ? "  The first time, FullDex also downloads the tools it needs (about 800 MB)."
+                               : !NativeHaveSwitchKit(j.appDir) ? "  The first time, FullDex also downloads the Switch tools (about 35 MB)." : "")
                  + (j.cards.empty() ? "  No SD card found yet: put it in and it shows up here." : "");
         for (const SdCard& c : j.cards)
         {
