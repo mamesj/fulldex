@@ -9,6 +9,7 @@
 - **Steam Deck: one press, one action in the game list** (#328, #324). Under Steam Input a press can arrive twice, as the controller's button and as a key (A as Return, B as Escape), or from two controllers: menus took both, so every button acted more than once and QUIT closed again as it opened. The first now acts and the copy is let go.
 - **GBA: Emerald, FireRed and LeafGreen in French, German, Spanish and Italian (and Japanese Emerald) are listed as the games they are,** not under ROM Hacks (#327).
 - **Bug reports and the Switch's Homebrew Menu show FullDex's own version,** not 0.4.2.
+- **3DS games show only once you add them,** as the DS and GBA games do: no more Add ROM tiles for games you don't have, and a 3DS game whose dump you deleted leaves the list. **Settings > Game List > Show Games Not Installed** brings every 3DS game FullDex plays back as an Add ROM tile, to see what it supports.
 
 ## FullDex 1.9 (8 December 2026)
 
