@@ -25,7 +25,7 @@
 
 - **HeartGold and SoulSilver: smooth battle and menu transitions in widescreen** (PR #320 by Tripp Lyons). The way into a battle, the party ball, the battle's panels and see-through attacks line up across the wide screen, hovering Pokémon keep their platforms at full width, and the FIGHT cursor stays clear of the rocking party ball.
 - **GBA games: CONTROLS > KEYS AND BUTTONS**, the same keys and buttons as the DS games.
-- **3DS games: FPS COUNTER and SMOOTH SCALING shared** with the DS and GBA games, both ways.
+- **3DS games on PC: FPS COUNTER and SMOOTH SCALING shared** with the DS and GBA games, both ways.
 - **The Hub's Pokédex: which saves it counts (Show and View), an entry for each Pokémon, and each region counted, with tiles, completion bars and region cards** (ideas from #169 by Coolman4128).
 - **Pause menu: the buttons' hint is the same size on every page** (DS and GBA).
 
