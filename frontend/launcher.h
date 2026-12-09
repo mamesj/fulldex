@@ -1416,6 +1416,67 @@ inline std::string ConfigValue(const std::string& cfg, const char* key)
 // keeps its SHARP or WHOLE PIXELS, whichever was chosen there (SHARP to start: it fills the screen;
 // WHOLE PIXELS, the crispest, leaves a border, which its WIDESCREEN 18:9 keeps to the top and
 // bottom at 720p). FPS COUNTER, VOLUME and, but on the Switch, CONTROLLER BUTTONS as they are.
+// The 3DS games (their program's config/settings.toml) take the settings the DS and GBA games share where
+// the program has one: FPS COUNTER and SMOOTH SCALING. Written as a 3DS game starts; what it changed in its
+// own menu comes back when it closes (Sync3dsSettingsBack), so the DS and GBA games have it too.
+inline std::vector<std::pair<std::string, std::string>> Sync3dsSettings(const std::string& cfg, const std::string& toml)
+{
+    std::vector<std::pair<std::string, std::string>> set = {
+        { "show_fps", ConfigValue(cfg, "show_fps") == "1" ? "true" : "false" },
+        { "smooth", ConfigValue(cfg, "smooth") == "1" ? "true" : "false" },
+    };
+    std::vector<std::string> lines;
+    if (FILE* f = fopen(toml.c_str(), "r"))
+    {
+        char buf[512];
+        while (fgets(buf, sizeof buf, f))
+        {
+            std::string l = buf;
+            while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+            for (const auto& kv : set)
+                if (!l.compare(0, kv.first.size() + 1, kv.first + " ") || !l.compare(0, kv.first.size() + 1, kv.first + "=")) { l.clear(); break; }
+            if (!l.empty()) lines.push_back(l);
+        }
+        fclose(f);
+    }
+    else return {}; // (no settings file yet: the program makes its own)
+    for (const auto& kv : set) lines.push_back(kv.first + " = " + kv.second);
+    if (FILE* f = fopen(toml.c_str(), "w"))
+    {
+        for (const std::string& l : lines) fprintf(f, "%s\n", l.c_str());
+        fclose(f);
+    }
+    return set;
+}
+inline bool SetConfigLine(const std::string& cfg, const std::string& key, const std::string& value); // (below)
+inline void Sync3dsSettingsBack(const std::string& cfg, const std::string& toml, const std::vector<std::pair<std::string, std::string>>& written)
+{
+    if (written.empty()) return;
+    std::map<std::string, std::string> now;
+    if (FILE* f = fopen(toml.c_str(), "r"))
+    {
+        char buf[512];
+        while (fgets(buf, sizeof buf, f))
+        {
+            std::string l = buf;
+            const size_t eq = l.find('=');
+            if (eq == std::string::npos) continue;
+            std::string k = l.substr(0, eq), v = l.substr(eq + 1);
+            while (!k.empty() && k.back() == ' ') k.pop_back();
+            while (!v.empty() && (v[0] == ' ')) v.erase(0, 1);
+            while (!v.empty() && (v.back() == '\n' || v.back() == '\r' || v.back() == ' ')) v.pop_back();
+            now[k] = v;
+        }
+        fclose(f);
+    }
+    for (const auto& kv : written)
+    {
+        auto it = now.find(kv.first);
+        if (it == now.end() || it->second == kv.second) continue;
+        SetConfigLine(cfg, kv.first, it->second == "true" ? "1" : "0");
+        fprintf(stderr, "[settings] %s changed in a 3DS game: %s\n", kv.first.c_str(), it->second.c_str());
+    }
+}
 inline void SyncGbaSettings(const std::string& cfg, const std::string& dataDir)
 {
     std::vector<std::pair<std::string, std::string>> set;
