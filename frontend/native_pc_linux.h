@@ -7,12 +7,18 @@
 // hgss/hgss_build_linux.py; Black and White: eidos/fulldex/native_build.py --target linux. Each program goes in
 // ds/native/<fulldex-native-game>/ and is played as on Windows: started in its folder with FULLDEX_ROM,
 // FULLDEX_SAVE, FULLDEX_LANG and FULLDEX_TITLE, what it prints in native.log beside it, FullDex waiting until it
-// ends. Included by n3ds.h (Linux), inside namespace N3ds. PC_NATIVE
+// ends. Put On My Switch (kind 4, 1.9.1) as on Windows: the native Switch program built here from the player's ROM by the same
+// builders, with the Linux kit's zig as clang and ld.lld, and the Switch kit (devkitPro's libraries and our host objects, the
+// same files as Windows', with a Linux elf2nro) downloaded once more into ds/builder/tools-linux/switch-kit; then copied to
+// the Switch's SD card (a mounted card with /switch, /atmosphere or /Nintendo on it) or saved in a folder.
+// Included by n3ds.h (Linux), inside namespace N3ds. PC_NATIVE
 #pragma once
 // (its system headers are included by n3ds.h, before namespace N3ds)
 #include "n3ds_texpacks.h" // (a 3DS game's HD Texture Pack, kind 5, as on Windows; #266)
 
 inline const char* kNativeLinuxToolsUrl = "https://github.com/mamesj/fulldex/releases/download/fulldex-native-builder-1.9/FullDex-Native-Builder-1.9-linux.tar.xz";
+// (Put On My Switch: the Switch kit for Linux, downloaded the first time it is used; the tools folder's switch-kit)
+inline const char* kNativeLinuxSwitchKitUrl = "https://github.com/mamesj/fulldex/releases/download/fulldex-native-builder-1.9.1/FullDex-Native-SwitchKit-1.9.1-linux.tar.xz";
 
 // (as n3ds_setup.h: one program per game, whatever the ROM's language)
 inline std::string NativeFolder(const std::string& code)
@@ -145,6 +151,121 @@ inline bool NativeGetTools(const std::string& appDir, std::string& why, std::ato
     return NativeHaveTools(appDir);
 }
 
+// Put On My Switch: the Switch kit in the tools folder (switch-kit, with its elf2nro), and the one it was downloaded as.
+inline bool NativeHaveSwitchKit(const std::string& appDir)
+{
+    std::error_code ec;
+    const std::string k = NativeToolsDir(appDir) + "/switch-kit";
+    for (const char* f : { "/switch.ld", "/bin/elf2nro", "/lib/libnx.a", "/icon.jpg" })
+        if (!std::filesystem::is_regular_file(k + f, ec)) return false;
+    if (const char* e = getenv("FULLDEX_NATIVE_TOOLS")) if (*e) return true;
+    std::ifstream f(k + "/fulldex-switchkit.txt");
+    std::string got;
+    std::getline(f, got);
+    return got == kNativeLinuxSwitchKitUrl;
+}
+inline bool NativeGetSwitchKit(const std::string& appDir, std::string& why, std::atomic<pid_t>* group)
+{
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const std::string base = appDir + "/ds/builder", tar = base + "/switchkit-linux-download.tar.xz", unp = base + "/unpacked-switchkit";
+    fs::create_directories(base, ec);
+    fs::remove_all(unp, ec);
+    auto log = [](const std::string& l) { fprintf(stderr, "[ds setup] %s\n", l.c_str()); };
+    const std::vector<std::pair<std::string, std::string>> env = { { "FD_URL", kNativeLinuxSwitchKitUrl }, { "FD_TAR", tar }, { "FD_UNP", unp } };
+    int code = NativeRun("if command -v curl >/dev/null 2>&1; then curl -L --fail --silent --show-error -o \"$FD_TAR\" \"$FD_URL\";"
+                         " else wget -q -O \"$FD_TAR\" \"$FD_URL\"; fi", env, base, log, group);
+    if (code != 0) { fs::remove(tar, ec); why = "Couldn't download the tools. Check the internet connection and try again."; return false; }
+    fs::create_directories(unp, ec);
+    code = NativeRun("tar -xJf \"$FD_TAR\" -C \"$FD_UNP\"", env, base, log, group);
+    fs::remove(tar, ec);
+    if (code != 0) { fs::remove_all(unp, ec); why = "Couldn't unpack the tools."; return false; }
+    // (the kit is the folder holding switch.ld and bin/elf2nro, wherever the archive put it)
+    fs::path found;
+    for (fs::recursive_directory_iterator it(unp, ec), end; !ec && it != end; it.increment(ec))
+        if (it->path().filename() == "switch.ld" && fs::is_regular_file(it->path().parent_path() / "bin" / "elf2nro", ec)) { found = it->path().parent_path(); break; }
+    if (found.empty()) { fs::remove_all(unp, ec); why = "The tools download was not complete. Try again."; return false; }
+    const std::string k = NativeToolsDir(appDir) + "/switch-kit";
+    fs::remove_all(k, ec);
+    fs::create_directories(NativeToolsDir(appDir), ec);
+    fs::rename(found, k, ec);
+    fs::remove_all(unp, ec);
+    if (ec) { why = "Couldn't put the tools in place."; return false; }
+    { std::ofstream f(k + "/fulldex-switchkit.txt"); f << kNativeLinuxSwitchKitUrl << "\n"; }
+    return NativeHaveSwitchKit(appDir);
+}
+
+// Put On My Switch: the Linux kit's zig as the builders' clang and ld.lld (its own headers for the Switch's freestanding C),
+// the native Switch program built from the player's ROM, then copied to the card (or the folder) as the Windows batch files do.
+#define FD_SWITCH_TOOLS_SH \
+    "cd \"$FD_NTOOLS\" || { echo 'error: tools'; exit 1; }\n" \
+    "K=\"$FD_NTOOLS/switch-kit\"; Z=\"$FD_NTOOLS/linux-kit/zig/zig\"; B=\"$FD_WORK/bin\"\n" \
+    "[ -x \"$Z\" ] && [ -x \"$K/bin/elf2nro\" ] || { echo 'error: tools'; exit 1; }\n" \
+    "mkdir -p \"$B\" && printf '#!/bin/sh\\nexec \"%s\" clang -resource-dir \"%s\" \"$@\"\\n' \"$Z\" \"$FD_NTOOLS/linux-kit/zig/lib\" > \"$B/clang\" &&\n" \
+    "  printf '#!/bin/sh\\nexec \"%s\" ld.lld \"$@\"\\n' \"$Z\" > \"$B/ld.lld\" && chmod +x \"$B/clang\" \"$B/ld.lld\" || { echo 'error: tools'; exit 1; }\n" \
+    "export ZIG_GLOBAL_CACHE_DIR=\"$FD_WORK/zig-cache\" PATH=\"$FD_NTOOLS/linux-kit/bin:$PATH\"\n" \
+    "rm -f \"$FD_WORK/$FD_NAME.nro\"\n"
+#define FD_SWITCH_COPY_SH \
+    "[ -f \"$FD_WORK/$FD_NAME.nro\" ] || { echo 'error: build'; exit 1; }\n" \
+    "echo 'step: copy'\n" \
+    "mkdir -p \"$FD_OUT\" && cp -f \"$FD_WORK/$FD_NAME.nro\" \"$FD_OUT/$FD_NAME.nro\" && sync || { echo 'error: copy'; exit 1; }\n" \
+    "if [ -f \"$FD_WORK/$FD_NAME.roms.txt\" ]; then cat \"$FD_WORK/$FD_NAME.roms.txt\" >> \"$FD_OUT/roms.txt\"; fi\n"
+inline const char* kNativeBlackSwitchSh =
+    FD_SWITCH_TOOLS_SH
+    "python3 -u eidos/fulldex/native_build.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --target switch --switch-kit \"$K\" \\\n"
+    "  --wasm2c \"$FD_NTOOLS/linux-kit/bin/wasm2c\" --clang \"$B/clang\" --lld \"$B/ld.lld\" --elf2nro \"$K/bin/elf2nro\" --jobs \"$FD_JOBS\" \\\n"
+    "  --out \"$FD_WORK/$FD_NAME.nro\" || exit 1\n"
+    FD_SWITCH_COPY_SH
+    "for d in gen aletheia module host-switch switch; do rm -rf \"$FD_WORK/$d\"; done\n"
+    "echo done\n";
+inline const char* kNativeHgssSwitchSh =
+    FD_SWITCH_TOOLS_SH
+    "python3 -u -I hgss/hgss_build.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --kit \"$K\" --clang \"$B/clang\" --lld \"$B/ld.lld\" \\\n"
+    "  --elf2nro \"$K/bin/elf2nro\" --jobs \"$FD_JOBS\" --out \"$FD_WORK/$FD_NAME.nro\" || exit 1\n"
+    FD_SWITCH_COPY_SH
+    "for d in tree pokeheartgold-pc obj_heartgold obj_soulsilver out; do rm -rf \"$FD_WORK/$d\"; done\n"
+    "echo done\n";
+inline const char* kNativePlatSwitchSh =
+    FD_SWITCH_TOOLS_SH
+    "python3 -u -I plat/plat_build.py --rom \"$FD_GAME\" --work \"$FD_WORK\" --kit \"$K\" --clang \"$B/clang\" --lld \"$B/ld.lld\" \\\n"
+    "  --elf2nro \"$K/bin/elf2nro\" --jobs \"$FD_JOBS\" --out \"$FD_WORK/$FD_NAME.nro\" || exit 1\n"
+    FD_SWITCH_COPY_SH
+    "for d in tree obj out; do rm -rf \"$FD_WORK/$d\"; done\n"
+    "echo done\n";
+
+// Put On My Switch: a mounted card that looks like a Switch's SD card (where desktops and the Steam Deck mount removable
+// media: /media/<user>/*, /run/media/<user>/*, /run/media/*, /media/*, /mnt/*), its name and room.
+struct SdCard { std::string root, label; double freeGb = 0; };
+inline std::vector<SdCard> FindSdCards()
+{
+    namespace fs = std::filesystem;
+    std::vector<SdCard> out;
+    std::vector<std::string> bases;
+    const char* u = getenv("USER");
+    if (u && *u) { bases.push_back(std::string("/media/") + u); bases.push_back(std::string("/run/media/") + u); }
+    for (const char* b : { "/run/media", "/media", "/mnt" }) bases.push_back(b);
+    if (const char* t = getenv("FULLDEX_TEST_SD_ROOT")) if (*t) bases.insert(bases.begin(), t);
+    std::error_code ec;
+    for (const std::string& b : bases)
+        for (fs::directory_iterator it(b, ec), end; !ec && it != end; it.increment(ec))
+        {
+            std::error_code e2;
+            const fs::path p = it->path();
+            if (!fs::is_directory(p, e2)) continue;
+            if (!fs::is_directory(p / "switch", e2) && !fs::is_directory(p / "atmosphere", e2) && !fs::is_directory(p / "Nintendo", e2)) continue;
+            bool seen = false;
+            for (const SdCard& c : out) seen |= fs::equivalent(c.root, p, e2);
+            if (seen) continue;
+            SdCard c;
+            c.root = p.string();
+            c.label = p.filename().string();
+            struct statvfs sv {};
+            if (statvfs(c.root.c_str(), &sv) == 0) c.freeGb = (double)sv.f_bavail * (double)sv.f_frsize / (1024.0 * 1024 * 1024);
+            out.push_back(c);
+        }
+    return out;
+}
+
 // The builds, as the Windows batch files: the old program first removed, the builder, then the work folder's
 // laid-out game and objects removed (its downloads kept for next time).
 inline const char* kNativePlatPcSh =
@@ -180,8 +301,12 @@ struct SetupJob
     std::atomic<bool> running { false };
     bool open = false;   // the dialog shown (Keep Using FullDex hides it while it works)
     bool told = true;    // the one note at its end given
-    int kind = 6;        // 6 Put On This PC; 5 a 3DS game's HD Texture Pack (for playing here, as on Windows)
-    int screen = 1;      // 1 working, 2 done, 3 failed
+    int kind = 6;        // 6 Put On This PC; 4 Put On My Switch; 5 a 3DS game's HD Texture Pack (for playing here, as on Windows)
+    int screen = 1;      // 0 where it goes (kind 4), 1 working, 2 done, 3 failed
+    bool toFolder = false;              // (kind 4: saved in a folder, not on a card)
+    std::string drive;                  // (kind 4: the card it goes on)
+    std::vector<SdCard> cards;          // (kind 4: the cards found, looked for again every 2 seconds while screen 0 shows)
+    std::chrono::steady_clock::time_point lastScan {};
     int step = 0;        // 0 tools, 1 the game's build, 2 the PC program, 3 tidying up
     bool needTools = false, stopped = false;
     int done = 0, total = 0; // (the build: the game's code compiled so far, of how many)
@@ -211,6 +336,12 @@ inline void SetupOpen(const std::string& appDir, const Launcher::Game& g, int ki
     j.name = SetupName(g.name);
     j.rom = g.rom;
     j.error.clear();
+    if (kind == 4)
+    {
+        j.screen = 0;
+        j.cards = FindSdCards();
+        j.lastScan = std::chrono::steady_clock::now();
+    }
     if (kind == 5)
     {
         // (kind 5: the game's own data folder, where the engine reads its pack, hd.rs; what is in it counted on a thread)
@@ -225,11 +356,11 @@ inline void SetupOpen(const std::string& appDir, const Launcher::Game& g, int ki
 inline void SetupOpenAndGo(const std::string& appDir, const Launcher::Game& g, int kind)
 {
     SetupOpen(appDir, g, kind);
-    if (kind != 5 && !SJ().running) SetupStart("", false);
+    if (kind != 5 && kind != 4 && !SJ().running) SetupStart("", false);
 }
 inline bool SetupOpenNow() { return SJ().open; }
 
-inline void SetupStart(const std::string&, bool)
+inline void SetupStart(const std::string& drive, bool toFolder)
 {
     SetupJob& j = SJ();
     if (j.running) return;
@@ -242,18 +373,20 @@ inline void SetupStart(const std::string&, bool)
         j.done = j.total = 0;
         j.told = false;
         j.stopped = false;
-        j.needTools = !NativeHaveTools(j.appDir);
-        j.out = NativePcDir(j.appDir, j.code);
+        j.needTools = !NativeHaveTools(j.appDir) || (j.kind == 4 && !NativeHaveSwitchKit(j.appDir));
+        if (j.kind == 4) { j.drive = drive; j.toFolder = toFolder; }
+        j.out = j.kind != 4 ? NativePcDir(j.appDir, j.code)
+              : j.toFolder ? j.appDir + "/ds/for-switch/" + NativeFolder(j.code) : j.drive + "/switch/" + NativeFolder(j.code);
         j.started = j.stepAt = std::chrono::steady_clock::now();
     }
     j.running = true;
     j.th = std::thread([]() {
         SetupJob& j = SJ();
         std::string appDir, code, rom, out, name;
-        bool needTools;
+        bool needTools, sw;
         {
             std::lock_guard<std::mutex> l(j.m);
-            appDir = j.appDir; code = j.code; rom = j.rom; out = j.out; name = j.name; needTools = j.needTools;
+            appDir = j.appDir; code = j.code; rom = j.rom; out = j.out; name = j.name; needTools = j.needTools; sw = j.kind == 4;
         }
         auto fail = [&](const std::string& why) { std::lock_guard<std::mutex> l(j.m); if (j.error.empty()) j.error = why; };
         auto step = [&](int s) { std::lock_guard<std::mutex> l(j.m); j.step = s; j.stepAt = std::chrono::steady_clock::now(); };
@@ -262,11 +395,12 @@ inline void SetupStart(const std::string&, bool)
         std::error_code ec;
         std::string why;
         if (needTools && !NativeHaveTools(appDir) && !NativeGetTools(appDir, why, &j.group)) fail(stopped() ? "Stopped. Nothing was finished." : why);
+        if (sw && j.error.empty() && !NativeHaveSwitchKit(appDir) && !NativeGetSwitchKit(appDir, why, &j.group)) fail(stopped() ? "Stopped. Nothing was finished." : why);
         if (j.error.empty())
         {
             // (room for the build here: HeartGold, SoulSilver and Platinum about 1 GB, Black and White about 4 GB the first time)
             struct statvfs sv {};
-            fs::create_directories(out, ec);
+            if (!sw) fs::create_directories(out, ec);
             if (statvfs(appDir.c_str(), &sv) == 0)
             {
                 const bool decomp = NativeIsHgss(code) || NativeIsPlat(code);
@@ -280,6 +414,15 @@ inline void SetupStart(const std::string&, bool)
                     fail(t);
                 }
             }
+            // (kind 4: the card needs room for the program, under 100 MB)
+            if (sw && j.error.empty())
+            {
+                const std::string where = fs::path(out).parent_path().string();
+                fs::create_directories(where, ec);
+                struct statvfs cv {};
+                if (statvfs(where.c_str(), &cv) != 0) fail("Couldn't write to the SD card. Is it still in this PC?");
+                else if ((double)cv.f_bavail * (double)cv.f_frsize < 0.1 * 1024 * 1024 * 1024) fail("Not enough space: it needs 0.1 GB free and there is less.");
+            }
         }
         if (j.error.empty())
         {
@@ -289,7 +432,8 @@ inline void SetupStart(const std::string&, bool)
                 { "FD_OUT", out }, { "FD_NAME", NativeFolder(code) }, { "FD_JOBS", std::to_string(cpus > 0 ? cpus : 2) } };
             fs::create_directories(NativeWorkDir(appDir, code), ec);
             step(1);
-            const int rc = NativeRun(NativeIsHgss(code) ? kNativeHgssPcSh : NativeIsPlat(code) ? kNativePlatPcSh : kNativeBlackPcSh, env, appDir,
+            const int rc = NativeRun(sw ? (NativeIsHgss(code) ? kNativeHgssSwitchSh : NativeIsPlat(code) ? kNativePlatSwitchSh : kNativeBlackSwitchSh)
+                                        : NativeIsHgss(code) ? kNativeHgssPcSh : NativeIsPlat(code) ? kNativePlatPcSh : kNativeBlackPcSh, env, appDir,
                 [&](const std::string& l) {
                     fprintf(stderr, "[ds setup] %s\n", l.c_str());
                     int a = 0, b = 0;
@@ -301,6 +445,7 @@ inline void SetupStart(const std::string&, bool)
                         const std::string e = l.substr(7);
                         fail(e.rfind("this ROM", 0) == 0 || e.rfind("no ROM", 0) == 0 ? "This ROM can't be used: it needs a clean, unmodified dump of " + name + "."
                              : e == "tools" ? "The tools are missing. Try again to download them."
+                             : e == "copy" ? "Couldn't write to the SD card. Is it still in this PC?"
                              : "Building it didn't work. Try again; if it fails again, please report it with this PC's log.");
                     }
                 }, &j.group);
@@ -437,6 +582,7 @@ inline std::string SetupNote()
     std::string n = j.name;
     for (char& ch : n) ch = (char)toupper((unsigned char)ch);
     if (j.screen == 3) return "COULDN'T FINISH " + n + ": CHOOSE IT AGAIN IN THE GAME'S OPTIONS";
+    if (j.kind == 4) return n + " IS READY FOR YOUR SWITCH";
     return n + " IS READY ON THIS PC";
 }
 inline std::string SetupBusyNote()
@@ -446,6 +592,7 @@ inline std::string SetupBusyNote()
     if (!j.running || j.open || j.kind == 5) return "";
     std::string n = j.name;
     for (char& ch : n) ch = (char)toupper((unsigned char)ch);
+    if (j.kind == 4) return "PUTTING " + n + " ON YOUR SWITCH: THE GAME'S OPTIONS SHOW HOW IT IS GOING";
     return "MAKING " + n + " FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING";
 }
 // A folder or archive dropped on FullDex's window while a 3DS game's HD Texture Pack dialog is open: a pack for it,
@@ -603,16 +750,45 @@ inline void SetupFill(Launcher::GlassFocus& F)
     F.dPaths.clear();
     if (j.kind == 5) { SetupTexFill(F, v, j); return; }
     const std::string n = j.name;
-    v.steps = { "Build", "Done" };
+    const bool sw = j.kind == 4;
+    v.steps = sw ? std::vector<std::string> { "Pick Where It Goes", "Build", "Done" } : std::vector<std::string> { "Build", "Done" };
+    if (sw && j.screen == 0)
+    {
+        // (Windows' words; the cards looked for again every 2 seconds, so one put in shows up)
+        if (std::chrono::steady_clock::now() - j.lastScan > std::chrono::seconds(2))
+        {
+            j.cards = FindSdCards();
+            j.lastScan = std::chrono::steady_clock::now();
+        }
+        v.step = 0;
+        F.dTitle = "Put " + n + " On Your Switch";
+        F.dMsg = "Take the SD card out of your Switch and put it in this PC: FullDex makes " + n + " a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes."
+                 + std::string(NativeHaveTools(j.appDir) && NativeHaveSwitchKit(j.appDir) ? "" : "  The first time, FullDex also downloads the tools it needs (about 800 MB).")
+                 + (j.cards.empty() ? "  No SD card found yet: put it in and it shows up here." : "");
+        for (const SdCard& c : j.cards)
+        {
+            F.dItems.push_back("SD Card (" + c.label + ")");
+            F.dPaths.push_back("#card:" + c.root);
+        }
+        F.dItems.push_back("Save To A Folder Instead"); F.dPaths.push_back("#folder");
+        F.dItems.push_back("Cancel"); F.dPaths.push_back("#close");
+        return;
+    }
     if (j.screen == 1)
     {
-        v.step = 0;
-        F.dTitle = "Building " + n + " For This PC";
-        F.dMsg = "You can keep using FullDex: the game's options show how it is going.";
+        v.step = sw ? 1 : 0;
+        F.dTitle = sw ? "Building " + n + " For Your Switch" : "Building " + n + " For This PC";
+        F.dMsg = sw && !j.toFolder ? "Leave the SD card in. You can keep using FullDex: the game's options show how it is going."
+                                   : "You can keep using FullDex: the game's options show how it is going.";
         auto row = [&](const std::string& t, int s) { v.list.push_back({ t, j.step > s ? 2 : j.step == s ? 1 : 0 }); };
-        if (j.needTools) row("Getting the tools (once)", 0);
+        if (j.needTools) row(sw ? "Getting the Switch tools (once)" : "Getting the tools (once)", 0);
         row("Building the game from your ROM", 1);
-        row("Making the PC program", 2);
+        if (sw)
+        {
+            row("Making the Switch program", 2);
+            row(j.toFolder ? "Saving it in a folder" : "Copying it to the SD card (" + std::filesystem::path(j.drive).filename().string() + ")", 3); // (its name, as Windows' "E:")
+        }
+        else row("Making the PC program", 2);
         // (how far: each step's usual minutes, the one under way by its time so far)
         const bool decomp = NativeIsHgss(j.code) || NativeIsPlat(j.code);
         double est[4] = { j.needTools ? 2.0 : 0.0, decomp ? 2.5 : (j.needTools ? 7.0 : 5.0), decomp ? 0.3 : 2.5, 0.1 };
@@ -631,6 +807,23 @@ inline void SetupFill(Launcher::GlassFocus& F)
         F.dPaths = { "#hide", "#stop" };
         return;
     }
+    if (j.screen == 2 && sw)
+    {
+        v.step = 2;
+        if (!j.toFolder)
+        {
+            F.dTitle = n + " Is On Your SD Card";
+            F.dMsg = "Now, on your Switch: put the SD card back in, open FullDex and play " + n + " as usual: it now runs as a native Switch game.";
+            F.dItems = { "Done" }; F.dPaths = { "#close" };
+        }
+        else
+        {
+            F.dTitle = n + " Is Ready For Your Switch";
+            F.dMsg = "Copy the folder " + NativeFolder(j.code) + " into /switch/ on your Switch's SD card.  Then open FullDex on your Switch and play " + n + " as usual: it now runs as a native Switch game.";
+            F.dItems = { "Open The Folder", "Done" }; F.dPaths = { "#open", "#close" };
+        }
+        return;
+    }
     if (j.screen == 2)
     {
         v.step = 1;
@@ -640,7 +833,7 @@ inline void SetupFill(Launcher::GlassFocus& F)
         return;
     }
     F.dTitle = "Couldn't Finish";
-    F.dMsg = j.error;
+    F.dMsg = j.error + (sw && !j.toFolder ? "  Nothing else on your SD card was changed." : "");
     F.dItems = { "Try Again", "Close" };
     F.dPaths = { "#again", "#close" };
 }
@@ -649,6 +842,16 @@ inline void SetupFill(Launcher::GlassFocus& F)
 inline bool SetupPick(const std::string& pick)
 {
     SetupJob& j = SJ();
+    if (pick.rfind("#card:", 0) == 0) { SetupStart(pick.substr(6), false); return true; }
+    if (pick == "#folder") { SetupStart("", true); return true; }
+    if (pick == "#open")
+    {
+        // (the folder it was saved in, in the desktop's file manager)
+        std::string dir;
+        { std::lock_guard<std::mutex> l(j.m); dir = std::filesystem::path(j.out).parent_path().string(); }
+        RunInBackground([dir]() { NativeRun("xdg-open \"$FD_DIR\" >/dev/null 2>&1", { { "FD_DIR", dir } }, "", [](const std::string&) {}); });
+        return true;
+    }
     if (pick == "#hide") { std::lock_guard<std::mutex> l(j.m); j.open = false; return false; }
     if (pick == "#stop")
     {
@@ -668,6 +871,7 @@ inline bool SetupPick(const std::string& pick)
     if (pick == "#texremove") { SetupTexStart(true); return true; }
     if (pick == "#nopacks") { std::lock_guard<std::mutex> l(j.m); if (!j.running) j.packs.clear(); return true; }
     if (pick == "#again" && j.kind == 5) { std::lock_guard<std::mutex> l(j.m); j.screen = 0; j.error.clear(); return true; }
+    if (pick == "#again" && j.kind == 4) { std::lock_guard<std::mutex> l(j.m); j.screen = 0; j.error.clear(); return true; }
     if (pick == "#again")
     {
         {

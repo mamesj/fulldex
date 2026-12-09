@@ -340,8 +340,8 @@ inline bool& Popup3ds() { static bool b = false; return b; }
 // (Windows: English Black's, HeartGold's and SoulSilver's menus have Put On My Switch after Play too, item 8: FullDex builds the native Switch
 // program from the player's ROM, n3ds_setup.h. Set as the menu is drawn, as Popup3ds is.)
 inline bool& PopupNativeDs() { static bool b = false; return b; }
-// (Linux on x86-64, the Steam Deck included: Put On This PC only, the native Linux program built on this PC with the
-// Linux Native Builder, native_pc_linux.h; no Put On My Switch there. PC_NATIVE)
+// (Linux on x86-64, the Steam Deck included: Put On My Switch and Put On This PC, items 8 and 9, the native Switch and Linux
+// programs built on this PC with the Linux Native Builder, native_pc_linux.h (Put On My Switch since 1.9.1). PC_NATIVE)
 #if defined(__linux__) && defined(__x86_64__) && !defined(__ANDROID__) && !defined(__SWITCH__)
 #define FULLDEX_NATIVE_PC_LINUX 1
 #endif
@@ -383,8 +383,10 @@ inline bool NativeDsPhoneBuildable(const Game& g)
 }
 // (the games a Mac builds: all the native ones)
 inline bool NativeDsMacBuildable(const Game& g) { return NativeDsBuildable(g); }
-#if defined(FULLDEX_NATIVE_PC_LINUX) || defined(FULLDEX_NATIVE_PC_MAC)
-inline int PopupExtra() { return PopupNativeDs() || Popup3ds() ? 1 : 0; } // (Linux: Put On This PC, or a 3DS game's HD Texture Pack; a Mac: Put On This Mac)
+#if defined(FULLDEX_NATIVE_PC_LINUX)
+inline int PopupExtra() { return Popup3ds() ? 1 : PopupNativeDs() ? 2 : 0; } // (Linux: Put On My Switch and Put On This PC, or a 3DS game's HD Texture Pack)
+#elif defined(FULLDEX_NATIVE_PC_MAC)
+inline int PopupExtra() { return PopupNativeDs() || Popup3ds() ? 1 : 0; } // (a Mac: Put On This Mac)
 #else
 inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? (PopupNativeIos() ? (PopupNativePhone() ? 4 : 3) : 2) : 0; } // (3DS: Put On My Switch / Phone / iPhone and HD Texture Pack)
 #endif

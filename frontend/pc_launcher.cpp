@@ -2097,6 +2097,14 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 if (item == 1) { toggleFavourite(); return; }
                 const bool valid = selected >= 0 && selected < (int)games.size();
 #if defined(SSR_N3DS_PC) && defined(FULLDEX_NATIVE_PC_LINUX)
+                // (Put On My Switch on Linux: the native Switch program built from the player's ROM, the same dialog as Windows'; 1.9.1)
+                if (item == 8 && valid && Launcher::NativeDsBuildable(games[selected]))
+                {
+                    N3ds::SetupOpenAndGo(fo.dir, games[selected], 4);
+                    F.dialog = 21; F.drow = 0;
+                    N3ds::SetupFill(F);
+                    return;
+                }
                 // (Put On This PC on Linux: the native Linux program built from the player's ROM, the same dialog; native_pc_linux.h, PC_NATIVE)
                 if (item == 9 && valid && Launcher::NativeDsBuildable(games[selected]))
                 {
@@ -4668,16 +4676,17 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 soDone = true;
                 const char* sk = getenv("SSR_SETUP_KIND");
                 for (int gi = 0; gi < (int)games.size(); gi++)
-                    if (const Launcher::Game& g = games[gi]; g.platform == Launcher::N3DS && !g.hack && N3ds::IdOf(g) == so && sk && !strcmp(sk, "menu"))
+                    // (a DS game by its code, Linux's Put On My Switch: SSR_SETUP_OPEN=CPUE SSR_SETUP_KIND=4 or menu)
+                    if (const Launcher::Game& g = games[gi]; ((g.platform == Launcher::N3DS && !g.hack && N3ds::IdOf(g) == so) || (g.platform == Launcher::DS && g.code == so)) && sk && !strcmp(sk, "menu"))
                     {
                         // (SSR_SETUP_KIND=menu: the game's options, as Game Options opens them, for a picture of its rows)
                         selected = gi; Launcher::Focus().banner = 2; Launcher::Focus().popup = 0;
-                        Launcher::Popup3ds() = true; Launcher::PopupNativeDs() = false; Launcher::PopupNativeIos() = false; Launcher::PopupNativePhone() = false;
+                        Launcher::Popup3ds() = g.platform == Launcher::N3DS; Launcher::PopupNativeDs() = g.platform == Launcher::DS; Launcher::PopupNativeIos() = false; Launcher::PopupNativePhone() = false;
                         keysAge = 0;
                         fprintf(stderr, "[launcher] test: the game options for %s\n", so);
                         break;
                     }
-                    else if (g.platform == Launcher::N3DS && !g.hack && N3ds::IdOf(g) == so)
+                    else if ((g.platform == Launcher::N3DS && !g.hack && N3ds::IdOf(g) == so) || (g.platform == Launcher::DS && g.code == so))
                     {
                         N3ds::SetupOpenAndGo(fo.dir, g, sk ? atoi(sk) : 1);
                         Launcher::Focus().dialog = 21; Launcher::Focus().drow = 0; N3ds::SetupFill(Launcher::Focus());
@@ -4709,6 +4718,9 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         if (const char* st = getenv("SSR_SETUP_TEST"))
         {
             static bool stDone = false;
+            // (SSR_SETUP_TEST=card: the first SD card the dialog lists)
+            if (!stDone && Launcher::Focus().dialog == 21 && keysAge >= 3 && !strcmp(st, "card"))
+                for (const std::string& dp : Launcher::Focus().dPaths) if (dp.rfind("#card:", 0) == 0) { stDone = true; fprintf(stderr, "[launcher] test: %s\n", dp.c_str()); N3ds::SetupPick(dp); Launcher::Focus().drow = 0; break; }
             if (!stDone && Launcher::Focus().dialog == 21 && keysAge >= 3) { stDone = true; if (!strcmp(st, "folder")) { N3ds::SetupPick("#folder"); Launcher::Focus().drow = 0; } else if (!strcmp(st, "texadd") || !strcmp(st, "texremove")) { N3ds::SetupPick(std::string("#") + st); Launcher::Focus().drow = 0; } else if (!strcmp(st, "card")) { const auto paths = Launcher::Focus().dPaths; for (const std::string& dp : paths) if (dp.rfind("#card:", 0) == 0) { N3ds::SetupPick(dp); Launcher::Focus().drow = 0; break; } } }
         }
         if (const char* sp = getenv("SSR_SETUP_SHOTS"))
