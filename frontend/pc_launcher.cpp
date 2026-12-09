@@ -1279,6 +1279,15 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         Launcher::HubMode() = !strncmp(hb, "trade", 5) ? 2 : !strncmp(hb, "move", 4) || !strcmp(hb, "top") || !strcmp(hb, "dextop") ? 0 : 1;
         // (dex[:row]: COMBINED POKEDEX open on a region; dextop: the Hub's first page on its row.)
         if (!strncmp(hb, "dex", 3)) { Launcher::HubMode() = strcmp(hb, "dextop") ? 4 : 0; Launcher::Focus().prow = strcmp(hb, "dextop") ? (strchr(hb, ':') ? atoi(strchr(hb, ':') + 1) : 0) : 4; }
+#ifdef SSR_POKEMON_HUB
+        // (dex:row:page:item: that row's page opened (SAVES, REGIONS, a region) on its item; SSR_LIST_DEXLOOK=show,view:
+        // SHOW and VIEW as given, not kept.)
+        if (!strncmp(hb, "dex:", 4))
+        {
+            if (const char* dl = getenv("SSR_LIST_DEXLOOK")) { Launcher::DexChosen().show = atoi(dl); if (strchr(dl, ',')) Launcher::DexChosen().view = atoi(strchr(dl, ',') + 1); }
+            if (const char* sub = strchr(hb + 4, ':')) { Launcher::DexOpen(); Launcher::DexEnter(Launcher::Focus().prow); Launcher::Focus().prow = atoi(sub + 1); }
+        }
+#endif
         if (!strcmp(hb, "tradehost")) Launcher::TradeDo(2, 0);
         if (!strcmp(hb, "tradejoin")) Launcher::TradeDo(2, 1);
         if (!strcmp(hb, "tradeguide")) Launcher::TradeDo(2, 4);

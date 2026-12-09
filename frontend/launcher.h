@@ -4141,15 +4141,22 @@ inline bool SavesBack();
 inline bool SavesMove(int dir);
 inline int SavesSlotAt(int x, int y);
 inline std::string SavesTitle();
+// (COMBINED POKEDEX, dex_page.h: its pages.)
+inline bool DexEnter(int row);
+inline std::string DexDo(int row, int act);
+inline std::vector<std::string> DexActions(int row);
+inline bool DexBack();
+inline void DexOpen();
 inline bool HubEnter(int row)
 {
+    if (HubMode() == 4 && !Mover().open) return DexEnter(row);
     if (HubMode() == 3 && !Mover().open) return SavesEnter(row);
     if (Mover().open || HubMode() != 0) return false;
     GlassFocus& F = Focus();
     if (row == 0) { HubMode() = 1; F.prow = 0; }
     else if (row == 2) { HubMode() = 2; F.prow = 2; }
     else if (row == 3) return false; // (Discord: a link, nothing to open here)
-    else if (row == 4) { HubMode() = 4; F.prow = 0; } // (COMBINED POKEDEX)
+    else if (row == 4) { HubMode() = 4; F.prow = 0; DexOpen(); } // (COMBINED POKEDEX)
     else { MoverShow(true); F.prow = MOVER_FIRST; }
     F.pact = -1; F.rScroll = 0;
     Hub().version++;
@@ -5279,7 +5286,8 @@ inline std::vector<std::string> HubActions(int row)
     if (Mover().open) return MoverActions(row);
     if (HubMode() == 2) return TradeActions(row);
     if (HubMode() == 3) return SavesDs() ? std::vector<std::string>(10, "Slot") : std::vector<std::string>(); // (Manage Saves: its slots)
-    if (HubMode() == 0 || HubMode() == 4) return {};
+    if (HubMode() == 4) return DexActions(row);
+    if (HubMode() == 0) return {};
     HubLoad();
     const std::vector<HubGame> games = HubGames();
     HubState& h = Hub();
@@ -5417,6 +5425,7 @@ inline std::string HubDo(int row, int act)
     if (Mover().open) return MoverDo(row, act);
     if (HubMode() == 2) return TradeDo(row, act);
     if (HubMode() == 3) return SavesSlotDo(act);
+    if (HubMode() == 4) return DexDo(row, act);
     const std::vector<std::string> acts = HubActions(row);
     if (act < 0 || act >= (int)acts.size()) return "";
     const std::string a = acts[act];
@@ -5701,6 +5710,7 @@ inline bool PageBack()
     if (F.page == SIDE_HUB && F.side < 0 && F.pact < 0 && Mover().open && Mover().swapping) { Mover().swapping = false; Mover().put = -1; Mover().msg.clear(); Hub().version++; return true; }
     if (F.page == SIDE_HUB && F.side < 0 && F.pact < 0 && Mover().open) { MoverShow(false); HubMode() = 0; F.prow = 1; F.rScroll = 0; return true; }
     if (F.page == SIDE_HUB && F.side < 0 && F.pact < 0 && HubMode() == 2) { HubLink::Leave(); HubMode() = 0; F.prow = 2; F.rScroll = 0; Hub().version++; return true; }
+    if (F.page == SIDE_HUB && F.side < 0 && F.pact < 0 && HubMode() == 4 && !Mover().open && DexBack()) return true; // (a Pokedex page: back to its main page)
     if (F.page == SIDE_HUB && F.side < 0 && F.pact < 0 && HubMode() != 0) { F.prow = HubMode() == 4 ? 4 : 0; HubMode() = 0; F.rScroll = 0; Hub().version++; return true; }
     if ((F.page == SIDE_ROMS || F.page == SIDE_HUB) && F.side < 0 && F.pact >= 0) { F.pact = -1; return true; }
     if (TilesOn()) { const int pg = F.page; F.page = -1; F.side = pg; return true; } // (the window closed: back on the tile that opened it)
@@ -7779,9 +7789,9 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
     else if (F.prow == 1)
     {
         heading("Credits And Acknowledgements");
-        static const char* const creditUrl[18] = { "https://github.com/ClickingMaster/ssrecomp", "https://github.com/melonDS-emu/melonDS", "https://mgba.io",
+        static const char* const creditUrl[19] = { "https://github.com/ClickingMaster/ssrecomp", "https://github.com/melonDS-emu/melonDS", "https://mgba.io",
             "https://github.com/lidor30/pokedaisy", "https://github.com/fuddlesworth/pokebw2", "https://gbatemp.net/threads/deadskullzjrs-nds-cheat-databases.488711/",
-            "https://github.com/ITotalJustice/sphaira", "", "", "", "", "", "", "", "", "", "", "" };
+            "https://github.com/ITotalJustice/sphaira", "", "", "", "", "", "", "", "", "", "", "", "" };
         static const char* credits[][2] = {
             { "ssrecomp by ClickingMaster", "The single-screen and widescreen view Fulldex grew from" },
             { "melonDS", "The DS emulation" },
@@ -7800,6 +7810,7 @@ inline void DrawPage(Canvas& c, const GlassSpots& sp, bool solid, float u)
             { "OzWookiee", "Cloud saves and Hub fixes, Steam shortcuts (PRs #192, #197, #198)" },
             { "Saiborg23", "Generation 3 Evolved widescreen (PR #184)" },
             { "elripalda", "RecompLauncher support (PR #182)" },
+            { "Coolman4128", "Combined Pok\xC3\xA9" "dex ideas (PR #169)" },
             { "Everyone who reported bugs and helped test", "Thank you" } };
         const int nCredits = (int)(sizeof credits / sizeof credits[0]);
         // (LargeUi: one card a row, its writing kept large; two side by side shrank it to fit.)

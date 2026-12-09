@@ -934,6 +934,59 @@ Christmas Snow	Weihnachtsschnee
 Snow on the game list in December, with a snowflake button beside Search	Schnee auf der Spieleliste im Dezember, mit einer Schneeflocken-Taste neben der Suche
 In December, snow falls on the game list's background and slowly builds up behind the cards.	Im Dezember fällt Schnee auf den Hintergrund der Spieleliste und sammelt sich langsam hinter den Karten.
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	An: Eine Schneeflocken-Taste neben der Suche hält den Schnee an und lässt ihn wieder fallen. Aus: kein Schnee und keine Taste, das ganze Jahr. Wähle es zum Umschalten.
+Saves	Spielstände
+Regions	Regionen
+View	Ansicht
+Unseen	Ungesehen
+Seen	Gesehen
+Caught	Gefangen
+Grid	Raster
+List	Liste
+Counted	Gezählt
+Not Counted	Nicht gezählt
+A ROM hack	Ein ROM-Hack
+Can't be read	Nicht lesbar
+None to show	Nichts anzuzeigen
+Not seen yet	Noch nicht gesehen
+Caught in	Gefangen in
+Seen in	Gesehen in
+HP	KP
+Attack	Angriff
+Defense	Verteidigung
+Sp. Atk	Sp.-Angr.
+Sp. Def	Sp.-Vert.
+Speed	Initiative
+type:Normal	Normal
+type:Fighting	Kampf
+type:Flying	Flug
+type:Poison	Gift
+type:Ground	Boden
+type:Rock	Gestein
+type:Bug	Käfer
+type:Ghost	Geist
+type:Steel	Stahl
+type:Fire	Feuer
+type:Water	Wasser
+type:Grass	Pflanze
+type:Electric	Elektro
+type:Psychic	Psycho
+type:Ice	Eis
+type:Dragon	Drache
+type:Dark	Unlicht
+type:Fairy	Fee
+dex:caught	gefangen
+dex:seen	gesehen
+dex:in all	insgesamt
+Partial	Unvollständig
+From:	Aus:
+Left out:	Nicht gezählt:
+Combined Pokédex ideas (PR #169)	Ideen für den gemeinsamen Pokédex (PR #169)
+No saves found yet	Noch keine Spielstände
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Wähle, welche Spielstände im Pokédex zählen. Ein fremder Spielstand oder ein Test kann ausgelassen werden.
+A save found later counts until you say otherwise.	Ein später gefundener Spielstand zählt, bis du es änderst.
+A counted save can't be read, so the counts are partial.	Ein gezählter Spielstand ist nicht lesbar, die Zahlen sind daher unvollständig.
+Choose which regions count in the National total. A region left out is still shown on its own.	Wähle, welche Regionen im nationalen Gesamtwert zählen. Eine ausgelassene Region wird weiter einzeln gezeigt.
+None caught yet	Noch keins gefangen
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -1868,6 +1921,59 @@ Christmas Snow	Nieve de Navidad
 Snow on the game list in December, with a snowflake button beside Search	Nieve en la lista de juegos en diciembre, con un botón de copo de nieve junto a Buscar
 In December, snow falls on the game list's background and slowly builds up behind the cards.	En diciembre cae nieve sobre el fondo de la lista de juegos y se acumula poco a poco detrás de las tarjetas.
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	Sí: un botón de copo de nieve junto a Buscar detiene la nieve y la vuelve a poner. No: ni nieve ni botón, todo el año. Elígelo para cambiarlo.
+Saves	Partidas
+Regions	Regiones
+View	Vista
+Unseen	No vistos
+Seen	Vistos
+Caught	Capturados
+Grid	Cuadrícula
+List	Lista
+Counted	Cuenta
+Not Counted	No cuenta
+A ROM hack	Un ROM hack
+Can't be read	No se puede leer
+None to show	Nada que mostrar
+Not seen yet	Aún no visto
+Caught in	Capturado en
+Seen in	Visto en
+HP	PS
+Attack	Ataque
+Defense	Defensa
+Sp. Atk	At. Esp.
+Sp. Def	Def. Esp.
+Speed	Velocidad
+type:Normal	Normal
+type:Fighting	Lucha
+type:Flying	Volador
+type:Poison	Veneno
+type:Ground	Tierra
+type:Rock	Roca
+type:Bug	Bicho
+type:Ghost	Fantasma
+type:Steel	Acero
+type:Fire	Fuego
+type:Water	Agua
+type:Grass	Planta
+type:Electric	Eléctrico
+type:Psychic	Psíquico
+type:Ice	Hielo
+type:Dragon	Dragón
+type:Dark	Siniestro
+type:Fairy	Hada
+dex:caught	capturados
+dex:seen	vistos
+dex:in all	en total
+Partial	Parcial
+From:	De:
+Left out:	Excluidos:
+Combined Pokédex ideas (PR #169)	Ideas para la Pokédex combinada (PR #169)
+No saves found yet	Aún no hay partidas
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Elige qué partidas cuentan en la Pokédex. Puedes dejar fuera una partida que no sea tuya o una de prueba.
+A save found later counts until you say otherwise.	Una partida encontrada más tarde cuenta hasta que digas lo contrario.
+A counted save can't be read, so the counts are partial.	No se puede leer una partida que cuenta, así que los totales son parciales.
+Choose which regions count in the National total. A region left out is still shown on its own.	Elige qué regiones cuentan en el total nacional. Una región excluida se sigue mostrando por separado.
+None caught yet	Ninguno capturado aún
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -2802,6 +2908,59 @@ Christmas Snow	Neige de Noël
 Snow on the game list in December, with a snowflake button beside Search	De la neige sur la liste des jeux en décembre, avec un bouton flocon à côté de Rechercher
 In December, snow falls on the game list's background and slowly builds up behind the cards.	En décembre, la neige tombe sur le fond de la liste des jeux et s’accumule peu à peu derrière les cartes.
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	Oui : un bouton flocon à côté de Rechercher arrête la neige et la relance. Non : ni neige ni bouton, toute l’année. Choisissez-le pour changer.
+Saves	Sauvegardes
+Regions	Régions
+View	Affichage
+Unseen	Non vus
+Seen	Vus
+Caught	Capturés
+Grid	Grille
+List	Liste
+Counted	Compté
+Not Counted	Non compté
+A ROM hack	Un ROM hack
+Can't be read	Illisible
+None to show	Rien à afficher
+Not seen yet	Pas encore vu
+Caught in	Capturé dans
+Seen in	Vu dans
+HP	PV
+Attack	Attaque
+Defense	Défense
+Sp. Atk	Atq. Spé.
+Sp. Def	Déf. Spé.
+Speed	Vitesse
+type:Normal	Normal
+type:Fighting	Combat
+type:Flying	Vol
+type:Poison	Poison
+type:Ground	Sol
+type:Rock	Roche
+type:Bug	Insecte
+type:Ghost	Spectre
+type:Steel	Acier
+type:Fire	Feu
+type:Water	Eau
+type:Grass	Plante
+type:Electric	Électrik
+type:Psychic	Psy
+type:Ice	Glace
+type:Dragon	Dragon
+type:Dark	Ténèbres
+type:Fairy	Fée
+dex:caught	capturés
+dex:seen	vus
+dex:in all	au total
+Partial	Partiel
+From:	Depuis :
+Left out:	Exclus :
+Combined Pokédex ideas (PR #169)	Idées pour le Pokédex combiné (PR #169)
+No saves found yet	Aucune sauvegarde pour l'instant
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Choisissez les sauvegardes comptées dans le Pokédex. Une sauvegarde qui n'est pas la vôtre, ou un test, peut être exclue.
+A save found later counts until you say otherwise.	Une sauvegarde trouvée plus tard est comptée jusqu'à ce que vous changiez d'avis.
+A counted save can't be read, so the counts are partial.	Une sauvegarde comptée est illisible : les totaux sont partiels.
+Choose which regions count in the National total. A region left out is still shown on its own.	Choisissez les régions comptées dans le total national. Une région exclue reste affichée à part.
+None caught yet	Aucun capturé
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -3736,6 +3895,59 @@ Christmas Snow	Neve di Natale
 Snow on the game list in December, with a snowflake button beside Search	Neve sull’elenco dei giochi a dicembre, con un pulsante fiocco di neve accanto a Cerca
 In December, snow falls on the game list's background and slowly builds up behind the cards.	A dicembre la neve cade sullo sfondo dell’elenco dei giochi e si accumula piano piano dietro le schede.
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	Sì: un pulsante fiocco di neve accanto a Cerca ferma la neve e la fa ripartire. No: niente neve e niente pulsante, tutto l’anno. Sceglilo per cambiare.
+Saves	Partite
+Regions	Regioni
+View	Vista
+Unseen	Non visti
+Seen	Visti
+Caught	Catturati
+Grid	Griglia
+List	Elenco
+Counted	Conteggiato
+Not Counted	Non conteggiato
+A ROM hack	Una ROM hack
+Can't be read	Illeggibile
+None to show	Niente da mostrare
+Not seen yet	Non ancora visto
+Caught in	Catturato in
+Seen in	Visto in
+HP	PS
+Attack	Attacco
+Defense	Difesa
+Sp. Atk	Att. Sp.
+Sp. Def	Dif. Sp.
+Speed	Velocità
+type:Normal	Normale
+type:Fighting	Lotta
+type:Flying	Volante
+type:Poison	Veleno
+type:Ground	Terra
+type:Rock	Roccia
+type:Bug	Coleottero
+type:Ghost	Spettro
+type:Steel	Acciaio
+type:Fire	Fuoco
+type:Water	Acqua
+type:Grass	Erba
+type:Electric	Elettro
+type:Psychic	Psico
+type:Ice	Ghiaccio
+type:Dragon	Drago
+type:Dark	Buio
+type:Fairy	Folletto
+dex:caught	catturati
+dex:seen	visti
+dex:in all	in tutto
+Partial	Parziale
+From:	Da:
+Left out:	Esclusi:
+Combined Pokédex ideas (PR #169)	Idee per il Pokédex combinato (PR #169)
+No saves found yet	Ancora nessuna partita
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Scegli quali partite contano nel Pokédex. Puoi escludere una partita non tua o di prova.
+A save found later counts until you say otherwise.	Una partita trovata in seguito conta finché non dici altrimenti.
+A counted save can't be read, so the counts are partial.	Una partita conteggiata non si può leggere, quindi i totali sono parziali.
+Choose which regions count in the National total. A region left out is still shown on its own.	Scegli quali regioni contano nel totale nazionale. Una regione esclusa resta visibile da sola.
+None caught yet	Nessuno catturato
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -4670,6 +4882,59 @@ Christmas Snow	クリスマスの雪
 Snow on the game list in December, with a snowflake button beside Search	12月はゲームリストに雪が降り、検索の横に雪の結晶のボタンが出ます
 In December, snow falls on the game list's background and slowly builds up behind the cards.	12月はゲームリストの背景に雪が降り、カードの後ろに少しずつ積もります。
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	オン: 検索の横の雪の結晶のボタンで、雪を止めたりまた降らせたりできます。オフ: 一年中、雪もボタンもありません。選ぶと切り替わります。
+Saves	セーブデータ
+Regions	地方
+View	表示方法
+Unseen	未発見
+Seen	見つけた
+Caught	捕まえた
+Grid	グリッド
+List	リスト
+Counted	カウントする
+Not Counted	カウントしない
+A ROM hack	改造ROM
+Can't be read	読み込めません
+None to show	表示するものがありません
+Not seen yet	まだ見つけていない
+Caught in	捕まえたゲーム
+Seen in	見つけたゲーム
+HP	HP
+Attack	こうげき
+Defense	ぼうぎょ
+Sp. Atk	とくこう
+Sp. Def	とくぼう
+Speed	すばやさ
+type:Normal	ノーマル
+type:Fighting	かくとう
+type:Flying	ひこう
+type:Poison	どく
+type:Ground	じめん
+type:Rock	いわ
+type:Bug	むし
+type:Ghost	ゴースト
+type:Steel	はがね
+type:Fire	ほのお
+type:Water	みず
+type:Grass	くさ
+type:Electric	でんき
+type:Psychic	エスパー
+type:Ice	こおり
+type:Dragon	ドラゴン
+type:Dark	あく
+type:Fairy	フェアリー
+dex:caught	匹捕まえた
+dex:seen	匹見つけた
+dex:in all	匹中
+Partial	一部のみ
+From:	対象:
+Left out:	対象外:
+Combined Pokédex ideas (PR #169)	まとめた図鑑のアイデア (PR #169)
+No saves found yet	セーブデータがまだありません
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	図鑑に数えるセーブデータを選びます。自分のものでないデータやテスト用のデータは外せます。
+A save found later counts until you say otherwise.	あとで見つかったセーブデータは、外すまで数えられます。
+A counted save can't be read, so the counts are partial.	数えるセーブデータが読み込めないため、数は一部のみです。
+Choose which regions count in the National total. A region left out is still shown on its own.	全国の合計に数える地方を選びます。外した地方も個別には表示されます。
+None caught yet	まだ捕まえていない
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -5604,6 +5869,59 @@ Christmas Snow	크리스마스 눈
 Snow on the game list in December, with a snowflake button beside Search	12월에 게임 목록에 눈이 내리고, 검색 옆에 눈송이 버튼이 생깁니다
 In December, snow falls on the game list's background and slowly builds up behind the cards.	12월에는 게임 목록 배경에 눈이 내려 카드 뒤에 조금씩 쌓입니다.
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	켬: 검색 옆의 눈송이 버튼으로 눈을 멈추거나 다시 내리게 합니다. 끔: 일 년 내내 눈도 버튼도 없습니다. 고르면 바뀝니다.
+Saves	세이브
+Regions	지방
+View	보기
+Unseen	미발견
+Seen	발견
+Caught	잡음
+Grid	격자
+List	목록
+Counted	포함
+Not Counted	제외
+A ROM hack	롬 핵
+Can't be read	읽을 수 없음
+None to show	표시할 항목 없음
+Not seen yet	아직 발견하지 못함
+Caught in	잡은 게임
+Seen in	발견한 게임
+HP	HP
+Attack	공격
+Defense	방어
+Sp. Atk	특수공격
+Sp. Def	특수방어
+Speed	스피드
+type:Normal	노말
+type:Fighting	격투
+type:Flying	비행
+type:Poison	독
+type:Ground	땅
+type:Rock	바위
+type:Bug	벌레
+type:Ghost	고스트
+type:Steel	강철
+type:Fire	불꽃
+type:Water	물
+type:Grass	풀
+type:Electric	전기
+type:Psychic	에스퍼
+type:Ice	얼음
+type:Dragon	드래곤
+type:Dark	악
+type:Fairy	페어리
+dex:caught	마리 잡음
+dex:seen	마리 발견
+dex:in all	마리 중
+Partial	일부만
+From:	대상:
+Left out:	제외:
+Combined Pokédex ideas (PR #169)	통합 도감 아이디어 (PR #169)
+No saves found yet	아직 세이브가 없습니다
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	도감에 포함할 세이브를 고르세요. 내 것이 아니거나 테스트용인 세이브는 뺄 수 있습니다.
+A save found later counts until you say otherwise.	나중에 찾은 세이브는 따로 빼기 전까지 포함됩니다.
+A counted save can't be read, so the counts are partial.	포함된 세이브를 읽을 수 없어 수치가 일부만 반영됩니다.
+Choose which regions count in the National total. A region left out is still shown on its own.	전국 합계에 포함할 지방을 고르세요. 뺀 지방도 따로 계속 표시됩니다.
+None caught yet	아직 잡은 포켓몬 없음
 )FDXLANG";
 static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
 Game Options	Opções do jogo
@@ -6523,6 +6841,59 @@ Christmas Snow	Neve de Natal
 Snow on the game list in December, with a snowflake button beside Search	Neve na lista de jogos em dezembro, com um botão de floco de neve ao lado de Buscar
 In December, snow falls on the game list's background and slowly builds up behind the cards.	Em dezembro, a neve cai no fundo da lista de jogos e vai-se acumulando atrás dos cartões.
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	Ligado: um botão de floco de neve ao lado de Buscar para a neve e volta a pô-la a cair. Desligado: sem neve e sem botão, o ano todo. Escolha-o para mudar.
+Saves	Saves
+Regions	Regiões
+View	Visualização
+Unseen	Não vistos
+Seen	Vistos
+Caught	Capturados
+Grid	Grade
+List	Lista
+Counted	Conta
+Not Counted	Não conta
+A ROM hack	Um ROM hack
+Can't be read	Não pode ser lido
+None to show	Nada para mostrar
+Not seen yet	Ainda não visto
+Caught in	Capturado em
+Seen in	Visto em
+HP	PS
+Attack	Ataque
+Defense	Defesa
+Sp. Atk	At. Esp.
+Sp. Def	Def. Esp.
+Speed	Velocidade
+type:Normal	Normal
+type:Fighting	Lutador
+type:Flying	Voador
+type:Poison	Venenoso
+type:Ground	Terrestre
+type:Rock	Pedra
+type:Bug	Inseto
+type:Ghost	Fantasma
+type:Steel	Aço
+type:Fire	Fogo
+type:Water	Água
+type:Grass	Planta
+type:Electric	Elétrico
+type:Psychic	Psíquico
+type:Ice	Gelo
+type:Dragon	Dragão
+type:Dark	Sombrio
+type:Fairy	Fada
+dex:caught	capturados
+dex:seen	vistos
+dex:in all	no total
+Partial	Parcial
+From:	De:
+Left out:	Excluídos:
+Combined Pokédex ideas (PR #169)	Ideias para a Pokédex combinada (PR #169)
+No saves found yet	Ainda não há saves
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Escolha quais saves contam na Pokédex. Um save que não é seu, ou de teste, pode ficar de fora.
+A save found later counts until you say otherwise.	Um save encontrado depois conta até você dizer o contrário.
+A counted save can't be read, so the counts are partial.	Um save que conta não pode ser lido, então os totais são parciais.
+Choose which regions count in the National total. A region left out is still shown on its own.	Escolha quais regiões contam no total nacional. Uma região excluída continua aparecendo sozinha.
+None caught yet	Nenhum capturado ainda
 )FDXLANG";
 static const char* const kLauncherLang_zh = u8R"FDXLANG(# Fulldex launcher: 简体中文. One line each: the English, a tab, the 简体中文. {} stands for a name or number.
 Game Options	游戏选项
@@ -7457,6 +7828,59 @@ Christmas Snow	圣诞飘雪
 Snow on the game list in December, with a snowflake button beside Search	十二月时游戏列表会下雪，搜索旁边有一个雪花按钮
 In December, snow falls on the game list's background and slowly builds up behind the cards.	十二月时，游戏列表的背景会下雪，并在卡片后面慢慢积起来。
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	开: 搜索旁边的雪花按钮可以让雪停下或再次飘落。关: 全年没有雪，也没有按钮。选择它即可切换。
+Saves	存档
+Regions	地区
+View	视图
+Unseen	未见过
+Seen	见过
+Caught	捕获
+Grid	网格
+List	列表
+Counted	计入
+Not Counted	不计入
+A ROM hack	改版 ROM
+Can't be read	无法读取
+None to show	没有可显示的
+Not seen yet	尚未见过
+Caught in	捕获于
+Seen in	见过于
+HP	HP
+Attack	攻击
+Defense	防御
+Sp. Atk	特攻
+Sp. Def	特防
+Speed	速度
+type:Normal	一般
+type:Fighting	格斗
+type:Flying	飞行
+type:Poison	毒
+type:Ground	地面
+type:Rock	岩石
+type:Bug	虫
+type:Ghost	幽灵
+type:Steel	钢
+type:Fire	火
+type:Water	水
+type:Grass	草
+type:Electric	电
+type:Psychic	超能力
+type:Ice	冰
+type:Dragon	龙
+type:Dark	恶
+type:Fairy	妖精
+dex:caught	只已捕获
+dex:seen	只见过
+dex:in all	只中
+Partial	不完整
+From:	来自:
+Left out:	未计入:
+Combined Pokédex ideas (PR #169)	合并图鉴的点子 (PR #169)
+No saves found yet	尚未找到存档
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	选择哪些存档计入图鉴。不是你的存档或测试存档可以排除。
+A save found later counts until you say otherwise.	之后找到的存档会计入，除非你另行选择。
+A counted save can't be read, so the counts are partial.	有一个计入的存档无法读取，因此统计不完整。
+Choose which regions count in the National total. A region left out is still shown on its own.	选择哪些地区计入全国总数。未计入的地区仍会单独显示。
+None caught yet	尚未捕获
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {

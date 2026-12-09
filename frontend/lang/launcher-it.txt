@@ -931,3 +931,56 @@ Christmas Snow	Neve di Natale
 Snow on the game list in December, with a snowflake button beside Search	Neve sull’elenco dei giochi a dicembre, con un pulsante fiocco di neve accanto a Cerca
 In December, snow falls on the game list's background and slowly builds up behind the cards.	A dicembre la neve cade sullo sfondo dell’elenco dei giochi e si accumula piano piano dietro le schede.
 On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	Sì: un pulsante fiocco di neve accanto a Cerca ferma la neve e la fa ripartire. No: niente neve e niente pulsante, tutto l’anno. Sceglilo per cambiare.
+Saves	Partite
+Regions	Regioni
+View	Vista
+Unseen	Non visti
+Seen	Visti
+Caught	Catturati
+Grid	Griglia
+List	Elenco
+Counted	Conteggiato
+Not Counted	Non conteggiato
+A ROM hack	Una ROM hack
+Can't be read	Illeggibile
+None to show	Niente da mostrare
+Not seen yet	Non ancora visto
+Caught in	Catturato in
+Seen in	Visto in
+HP	PS
+Attack	Attacco
+Defense	Difesa
+Sp. Atk	Att. Sp.
+Sp. Def	Dif. Sp.
+Speed	Velocità
+type:Normal	Normale
+type:Fighting	Lotta
+type:Flying	Volante
+type:Poison	Veleno
+type:Ground	Terra
+type:Rock	Roccia
+type:Bug	Coleottero
+type:Ghost	Spettro
+type:Steel	Acciaio
+type:Fire	Fuoco
+type:Water	Acqua
+type:Grass	Erba
+type:Electric	Elettro
+type:Psychic	Psico
+type:Ice	Ghiaccio
+type:Dragon	Drago
+type:Dark	Buio
+type:Fairy	Folletto
+dex:caught	catturati
+dex:seen	visti
+dex:in all	in tutto
+Partial	Parziale
+From:	Da:
+Left out:	Esclusi:
+Combined Pokédex ideas (PR #169)	Idee per il Pokédex combinato (PR #169)
+No saves found yet	Ancora nessuna partita
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Scegli quali partite contano nel Pokédex. Puoi escludere una partita non tua o di prova.
+A save found later counts until you say otherwise.	Una partita trovata in seguito conta finché non dici altrimenti.
+A counted save can't be read, so the counts are partial.	Una partita conteggiata non si può leggere, quindi i totali sono parziali.
+Choose which regions count in the National total. A region left out is still shown on its own.	Scegli quali regioni contano nel totale nazionale. Una regione esclusa resta visibile da sola.
+None caught yet	Nessuno catturato
