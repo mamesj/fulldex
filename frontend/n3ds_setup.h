@@ -23,7 +23,6 @@
 // and elf2nro, into /switch/fulldex-native-black (White: fulldex-native-white) where FullDex on the Switch finds it. The game's decompiled
 // source and the compiler packs are downloaded by the build itself (ds\builder\work\cache keeps them).
 #pragma once
-#include "thread_release.h"
 #include <shellapi.h>
 #include <cmath>
 #include <functional>
