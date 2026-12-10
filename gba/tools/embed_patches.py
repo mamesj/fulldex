@@ -19,7 +19,7 @@ GAMES = ['emerald', 'firered', 'firered11', 'leafgreen', 'leafgreen11',
          # their own source.)
          'radicalred', 'unbound', 'emeraldlegacy', 'inclement', 'monomyth', 'monomyth10', 'monomyth12', 'gen3evolved', 'imperium',
          # (Game Boy: Gold, Silver, Crystal 1.0 and 1.1, their people logic widened for widescreen; no safety list.)
-         'gold', 'silver', 'crystal10', 'crystal']
+         'gold', 'silver', 'crystal10', 'crystal', 'red', 'blue', 'yellow']
 
 
 def main():

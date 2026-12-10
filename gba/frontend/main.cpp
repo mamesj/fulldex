@@ -809,6 +809,7 @@ struct App
     int narrowFrames = 0; // (frames the game has drawn only its 240 columns of a wide picture: #303)
     GbWide::Layer gbWide; // (a Game Boy game's columns either side, from its map)
     bool gbWidePatched = false; // (its wide patch applied: its states are made with it)
+    std::string gbCart; // (the cartridge's SHA-1, before any patch)
     bool gb = false; // the game is a Game Boy one (Red, Blue, Yellow): mGBA's GB core, none of the GBA extras
     bool paused = false;
     Menu pause;
@@ -1386,6 +1387,7 @@ struct App
             romMark = buf;
         }
         gb = Games::LooksLikeGb(rom);
+        gbCart = gb ? (g.sha1.empty() ? Games::Sha1(rom) : g.sha1) : std::string();
 #ifdef GBAW_EMBEDDED
         if (gb) wantRa = false;
 #endif
@@ -1430,9 +1432,9 @@ struct App
         core->setAudioBufferSize(core, 4096);
         // (A Game Boy game in widescreen: its people logic widened (wide-patches/<game>-wide.ips, made from
         // pret's source), so people beyond the 160 are there; chosen by the cartridge, before it changes.)
-        const std::string cartSha1 = gb ? (g.sha1.empty() ? Games::Sha1(rom) : g.sha1) : std::string();
+        const std::string& cartSha1 = gbCart;
         gbWidePatched = false;
-        if (gb && wideExtra > 0)
+        if (gb && wideExtra > 0 && !getenv("GBAW_GB_NOPATCH"))
             if (const char* pn = GbWide::PatchFor(cartSha1))
                 for (const WidePatch& p : kWidePatches)
                     if (!strcmp(p.name, pn) && Games::ApplyIps(rom, p.ips, p.ipsSize))
@@ -1612,7 +1614,7 @@ struct App
         ffPlayer = GbaFfMusic::Player();
         if (followFind.joinable()) followFind.join(); // (the look for HeartGold: a second or so at most)
         cable.Stop(); // (LINK CABLE: the second game's save written too)
-        if (gbWide.g2) fprintf(stderr, "[gb wide] frames with the map either side: %u, without: %u\n", gbWide.framesOn, gbWide.framesOff);
+        if (gbWide.g2 || gbWide.g1) fprintf(stderr, "[gb wide] frames with the map either side: %u, without: %u\n", gbWide.framesOn, gbWide.framesOff);
         gbWide.Detach();
         core->deinit(core); // (writes the save)
         core = nullptr;
@@ -1805,11 +1807,17 @@ struct App
     {
         if (core && core->platform(core) == mPLATFORM_GB)
         {
-            // (A Game Boy game: its cartridge RAM.)
-            const struct GB* b = (const struct GB*)core->board;
-            if (!b->memory.sram || !b->sramSize) return "";
+            // (A Game Boy game: its cartridge RAM, through mGBA's own copy (the core's structs may be
+            // laid out otherwise here), without the clock after it.)
+            void* sram = nullptr;
+            size_t n = core->savedataClone(core, &sram);
+            static const size_t kRam[] = { 0, 2048, 8192, 32768, 131072, 65536 };
+            const uint8_t ramCode = (uint8_t)core->rawRead8(core, 0x0149, 0);
+            if (ramCode < 6 && kRam[ramCode] && kRam[ramCode] < n) n = kRam[ramCode];
+            if (!sram || !n) { free(sram); return ""; }
             uint64_t h = 1469598103934665603ull;
-            for (uint32_t i = 0; i < b->sramSize; i++) { h ^= b->memory.sram[i]; h *= 1099511628211ull; }
+            for (size_t i = 0; i < n; i++) { h ^= ((const uint8_t*)sram)[i]; h *= 1099511628211ull; }
+            free(sram);
             char buf[24];
             snprintf(buf, sizeof buf, "%016llx", (unsigned long long)h);
             return buf;
@@ -1936,11 +1944,11 @@ struct App
         const int e = (int)lround((GbaH * aspect - GbaW) / 2);
         return std::max(0, std::min(MaxExtra, e));
     }
-    // A Game Boy game's: the same, from its 160 x 144, at most 48 each side (the background map's
-    // 256 columns). Only with GBAW_GB_WIDE until the games' own wide patches draw those columns.
+    // A Game Boy game's: the same, from its 160 x 144, at most 48 each side, for the games the wide
+    // layer knows (gb_wide.h: their map either side); any other keeps its 160 (a hack, another language).
     int GbWantedExtra() const
     {
-        if (!getenv("GBAW_GB_WIDE")) return 0;
+        if (!GbWide::PatchFor(gbCart)) return 0;
         const std::string w = set.Get("widescreen");
         if (w == "off" || w == "3:2" || w == "4:3") return 0;
         double aspect = 16.0 / 9;

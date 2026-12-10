@@ -1,5 +1,5 @@
 #pragma once
-// Widescreen for the Game Boy games (FullDex): the columns either side of the game's 160, drawn from
+// Widescreen for the Game Boy games (FullDex: Red, Blue, Yellow, Gold, Silver, Crystal): the columns either side of the game's 160, drawn from
 // the game's own map. The Game Boy's background map is 32 tiles (256 pixels) round and the games keep
 // only what they show (and the next column) in it, so the renderer (mgba-wide.patch, gb.wideExtra) asks
 // here for each tile out there; this reads it from the map in the game's memory, as the game itself would
@@ -26,6 +26,8 @@ inline const char* PatchFor(const std::string& sha1)
     static const struct { const char* sha1; const char* name; } kPatches[] = {
         { "d8b8a3600a465308c9953dfa04f0081c05bdcb94", "gold" }, { "49b163f7e57702bc939d642a18f591de55d92dae", "silver" },
         { "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133", "crystal10" }, { "f2f52230b536214ef7c9924f483392993e226cfb", "crystal" },
+        { "ea9bcae617fdf159b045185467ae58b2e4a48b9a", "red" }, { "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2", "blue" },
+        { "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1", "yellow" },
     };
     for (const auto& p : kPatches)
         if (sha1 == p.sha1) return p.name;
@@ -36,6 +38,8 @@ struct Layer
 {
     mCore* core = nullptr;
     const Gen2Place* g2 = nullptr;
+    const Gen1Place* g1 = nullptr;
+    uint8_t attrOf[256] = {}; // (Red, Blue, Yellow: each tile's attributes as the 160 has them this frame)
     bool active = false;          // (this frame: the map's answers agree with the 160)
     int checkedFrame = -1;
     unsigned frame = 0;
@@ -78,18 +82,50 @@ struct Layer
         return true;
     }
 
+    // Red, Blue, Yellow: the same from their map (wOverworldMap, the view's top-left block, the block's
+    // tiles from the tileset in ROM); the attributes as the 160's tiles have them.
+    bool Gen1(int x, int y, int scx, int scy, uint8_t& tile, uint8_t& attr) const
+    {
+        const Gen1Place& p = *g1;
+        const uint16_t vp = R16(p.vramPtr, 0);
+        const int acol = vp & 31, arow = (vp >> 5) & 31;
+        int v = (scx + x - 8 * acol) & 255, w = (scy + y - 8 * arow) & 255;
+        if (x < 0 && v >= 128) v -= 256;
+        if (w >= 200) w -= 256;
+        const int sx = 2 * R(p.xBlock, 0) + FloorDiv(v, 8), sy = 2 * R(p.yBlock, 0) + FloorDiv(w, 8);
+        const int bx = FloorDiv(sx, 4), by = FloorDiv(sy, 4);
+        const int stride = R(p.mapWidth, 0) + 6;
+        const int at = R16(p.viewPtr, 0) + bx + by * stride;
+        if (at < p.overworldMap || at >= p.overworldMap + 1300) return false;
+        const uint8_t block = R((uint16_t)at, 0);
+        tile = R((uint16_t)(R16(p.blocksPtr, 0) + block * 16 + 4 * (sy & 3) + (sx & 3)), R(p.tilesetBank, 0));
+        attr = attrOf[tile];
+        return true;
+    }
+    bool Map(int x, int y, int scx, int scy, uint8_t& tile, uint8_t& attr) const
+    {
+        return g2 ? Gen2(x, y, scx, scy, tile, attr) : g1 ? Gen1(x, y, scx, scy, tile, attr) : false;
+    }
+
     // Whether the map's answers are the 160 the game drew: its top-left part (a text box or a menu
     // covers the rest at times), against the background map.
-    bool Check(int scx, int scy) const
+    bool Check(int scx, int scy)
     {
         const uint8_t lcdc = R(0xFF40, -1);
         const uint16_t map = (lcdc & 0x08) ? 0x9C00 : 0x9800;
+        if (g1)
+            for (int ty = 0; ty < 18; ty++)
+                for (int tx = 0; tx < 20; tx++)
+                {
+                    const uint16_t at = (uint16_t)(map + (((scy >> 3) + ty) & 31) * 32 + (((scx >> 3) + tx) & 31));
+                    attrOf[R(at, 0)] = R(at, 1);
+                }
         int same = 0, all = 0;
         for (int y = 4; y < 96; y += 16)
             for (int x = 4; x < 80; x += 16)
             {
                 uint8_t t, a;
-                if (!Gen2(x, y, scx, scy, t, a)) continue;
+                if (!Map(x, y, scx, scy, t, a)) continue;
                 const uint16_t at = (uint16_t)(map + (((scy + y) >> 3) & 31) * 32 + (((scx + x) >> 3) & 31));
                 all++;
                 if (R(at, 0) == t && (R(at, 1) & 0x0F) == (a & 0x0F)) same++;
@@ -100,7 +136,7 @@ struct Layer
     // 1: the map's tile; -1: not the map (a battle, a menu): nothing either side.
     int Tile(int x, int y, int scx, int scy, uint8_t& tile, uint8_t& attr)
     {
-        if (!g2) return 0;
+        if (!g2 && !g1) return 0;
         if (y == 0 && x < 0 && checkedFrame != (int)frame)
         {
             checkedFrame = (int)frame;
@@ -108,7 +144,7 @@ struct Layer
             (active ? framesOn : framesOff)++;
         }
         if (!active) return -1;
-        return Gen2(x, y, scx, scy, tile, attr) ? 1 : -1;
+        return Map(x, y, scx, scy, tile, attr) ? 1 : -1;
     }
 
     static int Callback(void* context, int x, int y, int scx, int scy, uint8_t* tile, uint8_t* attr)
@@ -121,25 +157,21 @@ struct Layer
     {
         core = c;
         g2 = nullptr;
+        g1 = nullptr;
         for (const Gen2Place& p : kGen2)
             if (sha1 == p.sha1) g2 = &p;
-        if (!g2 || !core || core->platform(core) != mPLATFORM_GB) return false;
-        struct GB* gb = (struct GB*)core->board;
-        auto* sr = (struct GBVideoSoftwareRenderer*)gb->video.renderer;
-        if (!sr) return false;
-        sr->wideTile = Callback;
-        sr->wideContext = this;
-        fprintf(stderr, "[gb wide] %s: the map either side from the game\n", g2->name);
+        for (const Gen1Place& p : kGen1)
+            if (sha1 == p.sha1) g1 = &p;
+        if ((!g2 && !g1) || !core || core->platform(core) != mPLATFORM_GB) return false;
+        GBCoreSetWideTile(core, Callback, this);
+        fprintf(stderr, "[gb wide] %s: the map either side from the game\n", g2 ? g2->name : g1->name);
         return true;
     }
     void Detach()
     {
-        if (core && core->platform(core) == mPLATFORM_GB)
-        {
-            struct GB* gb = (struct GB*)core->board;
-            if (auto* sr = (struct GBVideoSoftwareRenderer*)gb->video.renderer) { sr->wideTile = nullptr; sr->wideContext = nullptr; }
-        }
+        if (core && core->platform(core) == mPLATFORM_GB) GBCoreSetWideTile(core, nullptr, nullptr);
         g2 = nullptr;
+        g1 = nullptr;
     }
 };
 

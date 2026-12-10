@@ -1,6 +1,9 @@
 # mkips.py original.gbc changed.gbc out.ips : an IPS patch of the bytes that differ.
 import sys
-a=open(sys.argv[1],'rb').read(); b=open(sys.argv[2],'rb').read()
+a=open(sys.argv[1],'rb').read(); b=bytearray(open(sys.argv[2],'rb').read())
+# (The header's global checksum, 0x14E-0x14F, kept as the cartridge's: nothing checks it, and emulators
+# know the cartridge by its header, as mGBA does for a Game Boy game's colours.)
+b[0x14E:0x150]=a[0x14E:0x150]; b=bytes(b)
 assert len(a)==len(b)
 out=bytearray(b"PATCH"); i=0; n=len(a); recs=0
 while i<n:

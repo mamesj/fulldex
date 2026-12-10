@@ -42,10 +42,10 @@ index 6edb38e..2cc4b24 100644
  };
  
 diff --git a/include/mgba/internal/gb/renderers/software.h b/include/mgba/internal/gb/renderers/software.h
-index 4ca4c1c..276ebbf 100644
+index 4ca4c1c..7c93675 100644
 --- a/include/mgba/internal/gb/renderers/software.h
 +++ b/include/mgba/internal/gb/renderers/software.h
-@@ -63,6 +63,15 @@ struct GBVideoSoftwareRenderer {
+@@ -63,10 +63,23 @@ struct GBVideoSoftwareRenderer {
  	uint32_t sgbBorderMask[18];
  
  	uint8_t lastHighlightAmount;
@@ -55,12 +55,20 @@ index 4ca4c1c..276ebbf 100644
 +	int wideExtra;
 +	// The game's own background beyond the 160, if the frontend knows it: the tile and attributes
 +	// (CGB attribute byte) at screen pixel x, y with the background scrolled to scx, scy: 1 with them,
-+	// 0 for the background map's own (VRAM), -1 for nothing there (black, no sprites).
++	// 0 for the background map's own (VRAM), -1 for nothing there (the background colour, no sprites).
 +	int (*wideTile)(void* context, int x, int y, int scx, int scy, uint8_t* tile, uint8_t* attr);
 +	void* wideContext;
  };
  
  void GBVideoSoftwareRendererCreate(struct GBVideoSoftwareRenderer*);
+ 
++// Widescreen (FullDex): sets the software renderer's wideTile from outside the core, which may be built
++// with another colour format (and so another layout of these structs).
++void GBCoreSetWideTile(struct mCore* core, int (*wideTile)(void* context, int x, int y, int scx, int scy, uint8_t* tile, uint8_t* attr), void* context);
++
+ CXX_GUARD_END
+ 
+ #endif
 diff --git a/include/mgba/internal/gb/video.h b/include/mgba/internal/gb/video.h
 index fc0f650..21cda16 100644
 --- a/include/mgba/internal/gb/video.h
@@ -215,7 +223,7 @@ index 2896894..c80402a 100644
  
  struct GBAVideo {
 diff --git a/src/gb/core.c b/src/gb/core.c
-index fb8a40c..48a0be3 100644
+index fb8a40c..eba4dd5 100644
 --- a/src/gb/core.c
 +++ b/src/gb/core.c
 @@ -203,6 +203,16 @@ static void _GBCoreLoadConfig(struct mCore* core, const struct mCoreConfig* conf
@@ -266,8 +274,21 @@ index fb8a40c..48a0be3 100644
  		*height = GB_VIDEO_VERTICAL_PIXELS;
  	} else {
  		*width = SGB_VIDEO_HORIZONTAL_PIXELS;
+@@ -409,6 +434,12 @@ static size_t _GBCoreScreenRegions(const struct mCore* core, const struct mCoreS
+ 	}
+ }
+ 
++void GBCoreSetWideTile(struct mCore* core, int (*wideTile)(void* context, int x, int y, int scx, int scy, uint8_t* tile, uint8_t* attr), void* context) {
++	struct GBCore* gbcore = (struct GBCore*) core;
++	gbcore->renderer.wideTile = wideTile;
++	gbcore->renderer.wideContext = context;
++}
++
+ static void _GBCoreSetVideoBuffer(struct mCore* core, mColor* buffer, size_t stride) {
+ 	struct GBCore* gbcore = (struct GBCore*) core;
+ 	gbcore->renderer.outputBuffer = buffer;
 diff --git a/src/gb/renderers/software.c b/src/gb/renderers/software.c
-index 08e703b..a9d38f7 100644
+index 08e703b..b5c198e 100644
 --- a/src/gb/renderers/software.c
 +++ b/src/gb/renderers/software.c
 @@ -46,7 +46,7 @@ static void _clearScreen(struct GBVideoSoftwareRenderer* renderer) {
@@ -331,7 +352,7 @@ index 08e703b..a9d38f7 100644
 +					known = r->wideTile(r->wideContext, base + x, y, scx, scy, &tile, &attr);
 +				}
 +				if (known < 0) {
-+					r->row[x] = 0xFFFF; // (nothing there: black)
++					r->row[x] = 0xFFFF; // (nothing there: the background colour, no sprites)
 +					continue;
 +				}
 +				if (!known) {
@@ -387,7 +408,7 @@ index 08e703b..a9d38f7 100644
 +	switch (r->d.sgbRenderMode) {
 +	case 0:
 +		for (x = 0; x < extra; ++x) {
-+			out[x] = r->row[x] == 0xFFFF ? 0 : r->palette[r->lookup[r->row[x] & OBJ_PRIO_MASK]];
++			out[x] = r->palette[r->row[x] == 0xFFFF ? 0 : r->lookup[r->row[x] & OBJ_PRIO_MASK]]; // (nothing there: the background colour)
 +		}
 +		break;
 +	case 2:
