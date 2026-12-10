@@ -9,6 +9,8 @@
 - **Ultra Sun and Ultra Moon: the battle button you're on glows** (#264). With a controller nothing showed which of FIGHT, BAG, RUN and POKEMON A would press; the chosen one now has a gold glow that pulses about once a second.
 - **iPhone and iPad: FullDex fills the screen again** (#341). 1.9 and 1.9.1 were built with an older iOS toolkit, so iOS showed FullDex letterboxed, at an older iPhone's size, on phones newer than it (the iPhone Duo above all). The iPhone download is built with the newest toolkit again.
 - **Linux and Steam Deck: 3DS games no longer start to a blank screen with NVIDIA** (#338). Under a Wayland desktop (Bazzite, KDE, GNOME), NVIDIA's OpenGL ES could not draw on the game's window, so the game ran and played its sound with nothing to see. When that happens the game now plays with Vulkan instead, by itself. Unless you chose OpenGL ES in Graphics, nothing to set.
+- **GBA games: steady sound at normal speed on phones with a 120 Hz screen and on the Switch** (#271, #296). Where FullDex paces the game by the clock rather than the screen (a 120 Hz phone whose screen doesn't hold the picture, the Switch), the game's sound now keeps the pace as it does with vsync: a frame runs early when the sound is about to run out and waits when there's plenty. Before, the clock and the sound drifted apart, and the sound came out slow and crackly while fast forward sounded right.
+- **GBA games: no picture jumping side to side on wide phones** (#271). Where the game left the wide columns on the right black for a moment, the picture flipped between centred and wide many times a second; it now stays centred for half a second before going wide again.
 
 ## FullDex 1.9.1 (9 December 2026)
 

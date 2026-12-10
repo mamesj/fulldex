@@ -803,6 +803,7 @@ struct App
     bool sceneFresh = false;
     int wideExtra = -1;
     int narrowFrames = 0; // (frames the game has drawn only its 240 columns of a wide picture: #303)
+    int wideAgainFrames = 0; // (frames since, centred, the wide columns had a picture again: #271)
     bool paused = false;
     Menu pause;
     bool fastToggle = false;
@@ -6340,8 +6341,12 @@ struct App
                 for (int x = 0; x < 2 * wideExtra && leftBlack; x += 2)
                     if (video[(size_t)y * MaxW + x] & 0xFFFFFF) leftBlack = false;
             }
-            if (rightBlack && !leftBlack) { if (narrowFrames < 1000) narrowFrames++; }
-            else narrowFrames = 0;
+            // (#271: once centred, back to wide only after the right columns have had a picture for
+            // half a second: a phone's wide picture flipped between centred and wide many times a
+            // second where the right columns went black for a moment, the picture jumping side to side.)
+            if (rightBlack && !leftBlack) { if (narrowFrames < 1000) narrowFrames++; wideAgainFrames = 0; }
+            else if (narrowFrames >= 60 && ++wideAgainFrames < 30) {} // (centred a moment longer)
+            else { narrowFrames = 0; wideAgainFrames = 0; }
             // (Both sides black for two seconds just after a state was loaded: a state made before the
             // widescreen patch ran (an older one, from before its mark was kept). Not kept again as the
             // automatic state, so the next start, from the save, is wide again.)
@@ -7502,6 +7507,19 @@ struct App
                     {
                         run = 4; // (after a stall: carry on rather than racing to catch up)
                         due = 0;
+                    }
+                    // #271, #296: paced by the clock (a phone's 120 Hz screen whose vsync returns at once, the
+                    // Switch), the sound guards the pace too, as with vsync above. The clock's 60 a second and
+                    // the sound device's own clock drift apart by more than the small rate nudge in Sound()
+                    // can make up, and a picture that blocks now and then loses frames the clock never gives
+                    // back: the buffer ran dry, heard as slow, crackly sound at normal speed while fast
+                    // forward (its own clock: the queue) sounded right.
+                    if (audio && !FastForward() && SceneSpeed() <= 1)
+                    {
+                        const int g = AudioGuard();
+                        if (g < 0 && catchUps < 2) { run += 1; catchUps++; }
+                        else if (g > 0 && run > 0) { run -= 1; due = 0; }
+                        if (g >= 0) catchUps = 0;
                     }
                 }
                 // SAVE STATE, LOAD STATE and RESET GAME as KEYS AND BUTTONS sets them, as in the DS games (a
