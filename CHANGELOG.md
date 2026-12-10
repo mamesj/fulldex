@@ -1,6 +1,10 @@
 # Changelog
 
 
+## FullDex 1.9.2 (not released yet)
+
+- **The Discord link works again** (#333). The About page and Support FullDex's QR code use the new invite, which doesn't expire.
+
 ## FullDex 1.9.1 (9 December 2026)
 
 - **Switch: no crash as a DS battle starts.** 1.9's RETRY LAST BATTLE keeps the battle's start in the background, and the Switch cannot let such a task go on its own: the game closed ("The software was closed because an error occurred") at the first battle. Cover art fetched online and a slow cloud save did the same in places.
