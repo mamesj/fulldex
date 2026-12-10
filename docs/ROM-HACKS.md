@@ -33,6 +33,8 @@ may work too, but it has not been checked, so it is not listed.
 Volt White 3.1, Blaze Black 3.1 (older builds), Blaze Black 2 Redux and Storm Silver need their
 original base dumps and are not checked yet.
 
+**Native builds of DS hacks:** Sacred Gold 1.05 Classic, Storm Silver 1.05 Classic, and Renegade Platinum 1.3.0 can also be built as native Android libraries using `--hack` on `tools/android/native/hgss_build_android.py` and `tools/android/native/plat_build_android.py`. Blaze Black 2 Redux 1.4.1 has no native Gen 5 decompilation and uses the emulated DS path. See [`NATIVE-HACKS.md`](NATIVE-HACKS.md).
+
 ## GBA hacks
 
 | Hack | Version | Starts | Widescreen | Notes |
