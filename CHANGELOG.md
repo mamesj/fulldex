@@ -5,6 +5,7 @@
 
 - **The Discord link works again** (#333). The About page and Support FullDex's QR code use the new invite, which doesn't expire.
 - **GBA games: keys you give the directions or buttons in KEYS AND BUTTONS no longer also press L or R** (#292). The usual keys (W and S for R, Q and A for L, X, Z, the arrows) only act when no action has been given that key: with W, A, S and D made the directions, up and down also held R and left held L, so the Pokemon and Bag menus took no up, down or B.
+- **3DS games: Auto Save State and Resume on Start** (#214), as the DS and GBA games have. On the Save and Load pages of a 3DS game's menu, both on to start. The game keeps a state of its own, apart from the ten slots, every minute and as the menu opens (on the Switch, as you quit), and when you quit; next time it starts where you left it. A soft reset starts the game afresh.
 
 ## FullDex 1.9.1 (9 December 2026)
 
