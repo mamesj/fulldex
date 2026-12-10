@@ -7,6 +7,8 @@
 - **GBA games: keys you give the directions or buttons in KEYS AND BUTTONS no longer also press L or R** (#292). The usual keys (W and S for R, Q and A for L, X, Z, the arrows) only act when no action has been given that key: with W, A, S and D made the directions, up and down also held R and left held L, so the Pokemon and Bag menus took no up, down or B.
 - **3DS games: Auto Save State and Resume on Start** (#214), as the DS and GBA games have. On the Save and Load pages of a 3DS game's menu, both on to start. The game keeps a state of its own, apart from the ten slots, every minute and as the menu opens (on the Switch, as you quit), and when you quit; next time it starts where you left it. A soft reset starts the game afresh.
 - **Ultra Sun and Ultra Moon: the battle button you're on glows** (#264). With a controller nothing showed which of FIGHT, BAG, RUN and POKEMON A would press; the chosen one now has a gold glow that pulses about once a second.
+- **iPhone and iPad: FullDex fills the screen again** (#341). 1.9 and 1.9.1 were built with an older iOS toolkit, so iOS showed FullDex letterboxed, at an older iPhone's size, on phones newer than it (the iPhone Duo above all). The iPhone download is built with the newest toolkit again.
+- **Linux and Steam Deck: 3DS games no longer start to a blank screen with NVIDIA** (#338). Under a Wayland desktop (Bazzite, KDE, GNOME), NVIDIA's OpenGL ES could not draw on the game's window, so the game ran and played its sound with nothing to see. When that happens the game now plays with Vulkan instead, by itself. Unless you chose OpenGL ES in Graphics, nothing to set.
 
 ## FullDex 1.9.1 (9 December 2026)
 
