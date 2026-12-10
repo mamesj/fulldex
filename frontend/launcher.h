@@ -75,6 +75,8 @@ inline void ModernText(Canvas& c, int x, int y, const std::string& text, int sca
 // The consoles the list has games of, in the order its sections and tabs come in.
 enum Platform { DS, GBA, N3DS, PLATFORMS };
 inline const char* PlatformName(int p) { return p == DS ? "DS" : p == GBA ? "GBA" : "3DS"; }
+// The tag a game's card shows: a Game Boy game (Red, Blue, Yellow) plays in the GBA player but says Game Boy.
+inline const char* PlatformName(int p, const std::string& code) { return p == GBA && code.rfind("GB-", 0) == 0 ? "Game Boy" : PlatformName(p); }
 // The tabs along the top: ALL (every section, each under its console's heading), then one per
 // console.
 // (HOME: the games the player added with X, their favourites; until they add any, the game played
@@ -8197,7 +8199,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             DrawCover(c, g, tx0, ty0, t, t, 8 * u);
             if (g.comingSoon) Glass::Round(c, tx0, ty0, t, t, 8 * u, 0x99000000u);
             const int nx = tx0 + t + (int)(14 * u);
-            const std::string sub = g.comingSoon ? std::string(g.addRom ? "Add ROM" : "Coming Soon") : !g.known ? std::string("Not Playable") : g.platform == N3DS ? std::string(g.built ? "3DS Beta \xC2\xB7 Built" : "3DS Beta") : std::string(PlatformName(g.platform));
+            const std::string sub = g.comingSoon ? std::string(g.addRom ? "Add ROM" : "Coming Soon") : !g.known ? std::string("Not Playable") : g.platform == N3DS ? std::string(g.built ? "3DS Beta \xC2\xB7 Built" : "3DS Beta") : std::string(PlatformName(g.platform, g.code));
             const int sw = GW(sub, 13 * u, true);
             GTFit(c, nx, y + rh * 0.5f, ShortName(g), 17 * u, x + grid.cw - nx - sw - (int)(30 * u), text, true);
             GT(c, x + grid.cw - (int)(16 * u) - sw, y + rh * 0.5f, sub, 13 * u, !g.known && !g.comingSoon ? 0xFFF2A08Au : hint, true);
@@ -8218,7 +8220,7 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         std::string name = ShortName(g);
         float npx = 17 * u;
         // (A 3DS game whose code is built says so beside 3DS.)
-        std::string tag = g.platform == N3DS ? (g.built ? "3DS Beta \xC2\xB7 Built" : "3DS Beta") : PlatformName(g.platform);
+        std::string tag = g.platform == N3DS ? (g.built ? "3DS Beta \xC2\xB7 Built" : "3DS Beta") : PlatformName(g.platform, g.code);
         // (A long name keeps its size: a 3DS game's tag gets shorter first, 3DS Beta \xC2\xB7 Built, 3DS \xC2\xB7 Built, Built, or 3DS Beta, 3DS.)
         if (g.platform == N3DS)
         {
