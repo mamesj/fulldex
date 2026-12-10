@@ -1,6 +1,10 @@
 # Changelog
 
 
+## FullDex 1.9.2 (not released yet)
+
+- **Game Boy: Red, Blue, Yellow, Gold, Silver and Crystal, in widescreen.** Put your own `.gb` and `.gbc` dumps with your GBA games and they are listed as Game Boy games. In widescreen the picture is 16:9: the map either side is drawn from the game itself, and people beyond the old edges are there and walking about. Battles and menus keep the game's own 160 columns, with its background colour either side. Saving in the game, Continue, save states and the pause menu work as for the GBA games, and Gold, Silver and Crystal keep their clock. For the US and European English cartridges; other languages and hacks play at the Game Boy's own size for now.
+
 ## FullDex 1.9.1 (9 December 2026)
 
 - **Switch: no crash as a DS battle starts.** 1.9's RETRY LAST BATTLE keeps the battle's start in the background, and the Switch cannot let such a task go on its own: the game closed ("The software was closed because an error occurred") at the first battle. Cover art fetched online and a slow cloud save did the same in places.
