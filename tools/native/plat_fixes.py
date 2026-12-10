@@ -69,9 +69,9 @@ def patch_intro_buttons(tree, fail=_fail):
     return True
 
 
-# (file, function, scene: 1 both screens, 2 naming, 3 the touch screen alone; ntr_scenes.py)
+# (file, function, scene: 1 both screens, 2 naming, 3 the touch screen alone, 4 the Pokedex; ntr_scenes.py)
 SCENES = (
-    ("src/applications/pokedex/pokedex_main.c", "PokedexMain_Main", 1),
+    ("src/applications/pokedex/pokedex_main.c", "PokedexMain_Main", 4),
     ("src/applications/trainer_case/main.c", "TrainerCaseApp_Main", 1),
     ("src/applications/pc_boxes/box_app_manager.c", "BoxAppMan_Main", 1),
     ("src/applications/naming_screen.c", "NamingScreen_Main", 2),
