@@ -96,6 +96,7 @@ extern "C" int pk_wide_take_fail;   // pk_wide.c, test log only
 #include "gameplay.h"
 #include "ff_music_gba.h"
 #include "follower_hgss.h"
+#include "gb_wide.h" // (Game Boy widescreen: the map either side, from the game)
 #include "fly_gba.h"
 #include "flight_records.h"
 #include "sinnoh_names.h"
@@ -806,6 +807,8 @@ struct App
     bool sceneFresh = false;
     int wideExtra = -1;
     int narrowFrames = 0; // (frames the game has drawn only its 240 columns of a wide picture: #303)
+    GbWide::Layer gbWide; // (a Game Boy game's columns either side, from its map)
+    bool gbWidePatched = false; // (its wide patch applied: its states are made with it)
     bool gb = false; // the game is a Game Boy one (Red, Blue, Yellow): mGBA's GB core, none of the GBA extras
     bool paused = false;
     Menu pause;
@@ -1415,7 +1418,7 @@ struct App
         // (The game takes its width as it starts and keeps it: a state made from a game started at 4:3
         // stays at 240 columns, centred, when resumed wide. The width it started with goes in the mark.)
         // (A Game Boy game draws the same whatever the width: the renderer adds the columns.)
-        sessionMark = romMark + ":" + std::to_string(gb ? 0 : wideExtra);
+        sessionMark = romMark + ":" + (gb ? std::string(gbWidePatched ? "w" : "0") : std::to_string(wideExtra));
         {
             int ow = 0, oh = 0;
             if (ren) SDL_GetRendererOutputSize(ren, &ow, &oh);
@@ -1425,6 +1428,18 @@ struct App
         mCoreLoadConfig(core);
         core->setVideoBuffer(core, video.data(), MaxW);
         core->setAudioBufferSize(core, 4096);
+        // (A Game Boy game in widescreen: its people logic widened (wide-patches/<game>-wide.ips, made from
+        // pret's source), so people beyond the 160 are there; chosen by the cartridge, before it changes.)
+        const std::string cartSha1 = gb ? (g.sha1.empty() ? Games::Sha1(rom) : g.sha1) : std::string();
+        gbWidePatched = false;
+        if (gb && wideExtra > 0)
+            if (const char* pn = GbWide::PatchFor(cartSha1))
+                for (const WidePatch& p : kWidePatches)
+                    if (!strcmp(p.name, pn) && Games::ApplyIps(rom, p.ips, p.ipsSize))
+                    {
+                        gbWidePatched = true;
+                        fprintf(stderr, "[gb wide] %s-wide.ips applied\n", pn);
+                    }
         struct VFile* vf = VFileMemChunk(rom.data(), rom.size());
         if (!vf || !core->loadROM(core, vf))
         {
@@ -1443,6 +1458,7 @@ struct App
         }
         if (struct VFile* sv = VFileOpen(save.c_str(), O_CREAT | O_RDWR)) core->loadSave(core, sv);
         core->reset(core);
+        if (gb) gbWide.Attach(core, cartSha1);
 #ifdef GBAW_CHEATS
         if (!gb) {
         cheatBus.core = core;
@@ -1596,6 +1612,8 @@ struct App
         ffPlayer = GbaFfMusic::Player();
         if (followFind.joinable()) followFind.join(); // (the look for HeartGold: a second or so at most)
         cable.Stop(); // (LINK CABLE: the second game's save written too)
+        if (gbWide.g2) fprintf(stderr, "[gb wide] frames with the map either side: %u, without: %u\n", gbWide.framesOn, gbWide.framesOff);
+        gbWide.Detach();
         core->deinit(core); // (writes the save)
         core = nullptr;
         if (embedded)
@@ -2143,6 +2161,7 @@ struct App
 
     void RunFrame(bool sound, bool ff = false, bool shown = true)
     {
+        gbWide.frame++;
         const int e = WantedExtra();
         if (e != wideExtra)
         {

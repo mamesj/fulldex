@@ -42,10 +42,10 @@ index 6edb38e..2cc4b24 100644
  };
  
 diff --git a/include/mgba/internal/gb/renderers/software.h b/include/mgba/internal/gb/renderers/software.h
-index 4ca4c1c..cfb7b52 100644
+index 4ca4c1c..276ebbf 100644
 --- a/include/mgba/internal/gb/renderers/software.h
 +++ b/include/mgba/internal/gb/renderers/software.h
-@@ -63,6 +63,10 @@ struct GBVideoSoftwareRenderer {
+@@ -63,6 +63,15 @@ struct GBVideoSoftwareRenderer {
  	uint32_t sgbBorderMask[18];
  
  	uint8_t lastHighlightAmount;
@@ -53,6 +53,11 @@ index 4ca4c1c..cfb7b52 100644
 +	// Widescreen (FullDex): columns drawn on each side of the 160 (0 = off); the picture is then
 +	// 160 + 2 * wideExtra wide, the game's own columns starting at wideExtra.
 +	int wideExtra;
++	// The game's own background beyond the 160, if the frontend knows it: the tile and attributes
++	// (CGB attribute byte) at screen pixel x, y with the background scrolled to scx, scy: 1 with them,
++	// 0 for the background map's own (VRAM), -1 for nothing there (black, no sprites).
++	int (*wideTile)(void* context, int x, int y, int scx, int scy, uint8_t* tile, uint8_t* attr);
++	void* wideContext;
  };
  
  void GBVideoSoftwareRendererCreate(struct GBVideoSoftwareRenderer*);
@@ -262,7 +267,7 @@ index fb8a40c..48a0be3 100644
  	} else {
  		*width = SGB_VIDEO_HORIZONTAL_PIXELS;
 diff --git a/src/gb/renderers/software.c b/src/gb/renderers/software.c
-index 08e703b..a92923c 100644
+index 08e703b..a9d38f7 100644
 --- a/src/gb/renderers/software.c
 +++ b/src/gb/renderers/software.c
 @@ -46,7 +46,7 @@ static void _clearScreen(struct GBVideoSoftwareRenderer* renderer) {
@@ -274,15 +279,17 @@ index 08e703b..a92923c 100644
  			row[x + 0] = renderer->palette[0];
  			row[x + 1] = renderer->palette[0];
  			row[x + 2] = renderer->palette[0];
-@@ -220,6 +220,7 @@ void GBVideoSoftwareRendererCreate(struct GBVideoSoftwareRenderer* renderer) {
+@@ -220,6 +220,9 @@ void GBVideoSoftwareRendererCreate(struct GBVideoSoftwareRenderer* renderer) {
  	renderer->d.highlightAmount = 0;
  
  	renderer->temporaryBuffer = 0;
 +	renderer->wideExtra = 0;
++	renderer->wideTile = NULL;
++	renderer->wideContext = NULL;
  }
  
  static void GBVideoSoftwareRendererInit(struct GBVideoRenderer* renderer, enum GBModel model, bool sgbBorders) {
-@@ -668,7 +669,7 @@ static void GBVideoSoftwareRendererDrawRange(struct GBVideoRenderer* renderer, i
+@@ -668,7 +671,7 @@ static void GBVideoSoftwareRendererDrawRange(struct GBVideoRenderer* renderer, i
  	if (softwareRenderer->model & GB_MODEL_SGB && softwareRenderer->sgbBorders) {
  		sgbOffset = softwareRenderer->outputBufferStride * 40 + 48;
  	}
@@ -291,7 +298,7 @@ index 08e703b..a92923c 100644
  	int x = startX;
  	int p = 0;
  	switch (softwareRenderer->d.sgbRenderMode) {
-@@ -789,9 +790,72 @@ static void GBVideoSoftwareRendererDrawRange(struct GBVideoRenderer* renderer, i
+@@ -789,9 +792,120 @@ static void GBVideoSoftwareRendererDrawRange(struct GBVideoRenderer* renderer, i
  	}
  }
  
@@ -311,6 +318,54 @@ index 08e703b..a92923c 100644
 +	}
 +	if (!r->d.disableBG && (GBRegisterLCDCIsBgEnable(r->lcdc) || r->model >= GB_MODEL_CGB)) {
 +		GBVideoSoftwareRendererDrawBackground(r, maps, 0, extra, r->scx - r->offsetScx + base, r->scy + y - r->offsetScy, r->d.highlightBG);
++		if (r->wideTile) {
++			// The game's own background there, where the frontend knows it.
++			int scx = r->scx - r->offsetScx, scy = r->scy - r->offsetScy;
++			int py = (scy + y) & 7;
++			uint8_t tile = 0, attr = 0;
++			int known = 0;
++			int x;
++			for (x = 0; x < extra; ++x) {
++				int px = (scx + base + x) & 7;
++				if (x == 0 || px == 0) {
++					known = r->wideTile(r->wideContext, base + x, y, scx, scy, &tile, &attr);
++				}
++				if (known < 0) {
++					r->row[x] = 0xFFFF; // (nothing there: black)
++					continue;
++				}
++				if (!known) {
++					continue;
++				}
++				uint8_t* data = r->d.vram;
++				int t = tile;
++				if (!GBRegisterLCDCIsTileData(r->lcdc)) {
++					data += 0x1000;
++					t = (int8_t) tile;
++				}
++				int p = r->d.highlightBG ? PAL_HIGHLIGHT_BG : PAL_BG;
++				int ly = py;
++				int bit = 7 - px;
++				if (r->model >= GB_MODEL_CGB) {
++					p |= GBObjAttributesGetCGBPalette(attr) * 4;
++					if (GBObjAttributesIsPriority(attr) && GBRegisterLCDCIsBgEnable(r->lcdc)) {
++						p |= OBJ_PRIORITY;
++					}
++					if (GBObjAttributesIsBank(attr)) {
++						data += GB_SIZE_VRAM_BANK0;
++					}
++					if (GBObjAttributesIsYFlip(attr)) {
++						ly = 7 - py;
++					}
++					if (GBObjAttributesIsXFlip(attr)) {
++						bit = px;
++					}
++				}
++				uint8_t lo = data[(t * 8 + ly) * 2];
++				uint8_t hi = data[(t * 8 + ly) * 2 + 1];
++				r->row[x] = p | (((hi >> bit) & 1) << 1) | ((lo >> bit) & 1);
++			}
++		}
 +	} else {
 +		memset(r->row, 0, (extra + 8) * sizeof(r->row[0]));
 +	}
@@ -320,7 +375,7 @@ index 08e703b..a92923c 100644
 +		for (i = 0; i < r->objMax; ++i) {
 +			r->objOffsetX = objOffsetX - base;
 +			GBVideoSoftwareRendererDrawObj(r, &r->obj[i], 0, extra, y);
-+			if (side < 0 && r->obj[i].obj.x >= 200) {
++			if (side < 0 && r->obj[i].obj.x >= 220) { // (the games' wide patches: -44 to 211 on screen, OAM X 220 up wraps left)
 +				r->objOffsetX = objOffsetX - base - 256;
 +				GBVideoSoftwareRendererDrawObj(r, &r->obj[i], 0, extra, y);
 +			}
@@ -332,7 +387,7 @@ index 08e703b..a92923c 100644
 +	switch (r->d.sgbRenderMode) {
 +	case 0:
 +		for (x = 0; x < extra; ++x) {
-+			out[x] = r->palette[r->lookup[r->row[x] & OBJ_PRIO_MASK]];
++			out[x] = r->row[x] == 0xFFFF ? 0 : r->palette[r->lookup[r->row[x] & OBJ_PRIO_MASK]];
 +		}
 +		break;
 +	case 2:
