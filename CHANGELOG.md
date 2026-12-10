@@ -4,6 +4,7 @@
 ## FullDex 1.9.2 (not released yet)
 
 - **The Discord link works again** (#333). The About page and Support FullDex's QR code use the new invite, which doesn't expire.
+- **GBA games: keys you give the directions or buttons in KEYS AND BUTTONS no longer also press L or R** (#292). The usual keys (W and S for R, Q and A for L, X, Z, the arrows) only act when no action has been given that key: with W, A, S and D made the directions, up and down also held R and left held L, so the Pokemon and Bag menus took no up, down or B.
 
 ## FullDex 1.9.1 (9 December 2026)
 
