@@ -18,6 +18,7 @@
 #include <mgba/core/log.h>
 #include <mgba/core/serialize.h>
 #include <mgba/internal/gba/gba.h>
+#include <mgba/internal/gb/gb.h>
 #include <mgba-util/audio-buffer.h>
 #include <mgba-util/audio-resampler.h>
 #include <mgba-util/vfs.h>
@@ -1546,7 +1547,7 @@ struct App
         }
         if (noPatch) fprintf(stderr, "[gba] no widescreen patch: %s%s\n", g.why.c_str(), expandOnly ? " (the map in widescreen)" : "");
         if (expandOnly) Toast("WIDESCREEN ON THE MAP: BATTLES AND MENUS IN THE GBA'S SHAPE", 4000);
-        else if (g.patch.empty()) Toast("NO WIDESCREEN FOR THIS ROM: " + g.why, 4000);
+        else if (g.patch.empty() && !gb) Toast("NO WIDESCREEN FOR THIS ROM: " + g.why, 4000); // (a Game Boy game never has one)
         else if (g.forced && !ownShape) Toast("ROM HACK: GLITCHY SIDES? TRY ASPECT RATIO 3:2", 6000);
 #ifdef GBAW_EMBEDDED
         // The ROM RetroAchievements knows is the one sold (sold), not the widescreen patch.
@@ -1782,6 +1783,17 @@ struct App
     // never goes back over a save that changed since, on another device or from a backup.)
     std::string SaveMark() const
     {
+        if (core && core->platform(core) == mPLATFORM_GB)
+        {
+            // (A Game Boy game: its cartridge RAM.)
+            const struct GB* b = (const struct GB*)core->board;
+            if (!b->memory.sram || !b->sramSize) return "";
+            uint64_t h = 1469598103934665603ull;
+            for (uint32_t i = 0; i < b->sramSize; i++) { h ^= b->memory.sram[i]; h *= 1099511628211ull; }
+            char buf[24];
+            snprintf(buf, sizeof buf, "%016llx", (unsigned long long)h);
+            return buf;
+        }
         if (!core || core->platform(core) != mPLATFORM_GBA) return "";
         const struct GBA* gba = (const struct GBA*)core->board;
         if (!gba->memory.savedata.data) return "";
@@ -5111,7 +5123,7 @@ struct App
                 }
                 else if (l == "FAST FORWARD") t.icon = IC_FAST;
                 else if (l == "RETROACHIEVEMENTS") t.label = "ACHIEVEMENTS", t.icon = IC_TROPHY, t.disabled = !raReady;
-                else if (l == "POKEDEX") t.icon = IC_POKEBALL;
+                else if (l == "POKEDEX") t.icon = IC_POKEBALL, t.disabled = gb; // (Gen 1 and 2: no Pokedex yet)
                 else if (l == "COMPANION") t.icon = IC_PEOPLE, t.disabled = !compConfig;
                 else if (l == "SETTINGS") t.icon = IC_GEAR;
                 else if (l == "QUIT") t.label = "QUIT GAME", t.icon = IC_POWER;

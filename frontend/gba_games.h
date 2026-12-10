@@ -51,8 +51,8 @@ inline std::string CodeOf(const std::string& key)
     if (key == "leafgreende") return "BPGD";
     if (key == "leafgreenes") return "BPGS";
     if (key == "leafgreenit") return "BPGI";
-    // (Game Boy: Red, Blue, Yellow, Green in their languages)
-    for (const char* gb : { "red", "blue", "yellow", "green" })
+    // (Game Boy: Red, Blue, Yellow, Green, Gold, Silver, Crystal in their languages)
+    for (const char* gb : { "red", "blue", "yellow", "green", "gold", "silver", "crystal" })
         if (key.rfind(gb, 0) == 0 && key.size() <= strlen(gb) + 2) return "GB-" + key;
     return "GBA-" + key;
 }

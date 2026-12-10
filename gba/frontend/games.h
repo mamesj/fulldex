@@ -479,6 +479,25 @@ inline bool KnownGb(const std::vector<uint8_t>& rom, std::string& key, std::stri
     std::string t;
     for (size_t i = 0x134; i < 0x143 && rom[i] >= 0x20 && rom[i] < 0x7F; i++) t += (char)rom[i];
     while (!t.empty() && t.back() == ' ') t.pop_back();
+    // Gold, Silver (POKEMON_GLD, POKEMON_SLV) and Crystal (PM_CRYSTAL): a Game Boy Color title of 11
+    // letters, then the game code (AAUE, AAXD, BYTF...), whose last letter is the language.
+    {
+        struct Gen2 { const char* title; const char* game; const char* name; uint32_t colour; };
+        static const Gen2 gen2[] = {
+            { "POKEMON_GLD", "gold", "POKEMON GOLD", 0xFFC9A227 }, { "POKEMON_SLV", "silver", "POKEMON SILVER", 0xFF9EA7B4 },
+            { "PM_CRYSTAL", "crystal", "POKEMON CRYSTAL", 0xFF4FA9D0 },
+        };
+        for (const Gen2& x : gen2)
+        {
+            if (t.rfind(x.title, 0) != 0) continue;
+            const char l = (char)rom[0x142];
+            const char* lang = l == 'D' ? "de" : l == 'F' ? "fr" : l == 'S' ? "es" : l == 'I' ? "it" : l == 'J' ? "jp" : l == 'K' ? "ko" : "";
+            key = std::string(x.game) + lang;
+            name = x.name;
+            colour = x.colour;
+            return true;
+        }
+    }
     if (t.rfind("POKEMON ", 0) != 0) return false;
     const std::string v = t.substr(8);
     struct Title { const char* title; const char* game; const char* lang; uint32_t colour; };
@@ -636,7 +655,8 @@ inline const std::string& ScanCacheVersion()
             for (const char* c = p.safety; *c; c++) h = (h ^ (unsigned char)*c) * 16777619u;
         }
         char b[24];
-        snprintf(b, sizeof b, "5-%08lx", h & 0xFFFFFFFFul);
+        // (6: Gold, Silver and Crystal known by their headers; a list made before took them as hacks.)
+        snprintf(b, sizeof b, "6-%08lx", h & 0xFFFFFFFFul);
         return std::string(b);
     }();
     return v;
