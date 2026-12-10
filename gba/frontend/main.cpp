@@ -125,6 +125,7 @@ namespace
 
 constexpr int GbaW = 240, GbaH = 160;
 constexpr int GbW = 160, GbH = 144; // (a Game Boy game's picture)
+constexpr int GbMaxExtra = 48;          // (and the most columns it gets each side: 256 x 144, 16:9)
 constexpr int MaxExtra = 112;                 // the most the game patches support a side
 constexpr int MaxW = GbaW + 2 * MaxExtra;     // 464
 constexpr double Fps = 60.0;                  // the GBA's 59.73 is run at the screen's 60
@@ -1413,13 +1414,14 @@ struct App
         wideExtra = WantedExtra();
         // (The game takes its width as it starts and keeps it: a state made from a game started at 4:3
         // stays at 240 columns, centred, when resumed wide. The width it started with goes in the mark.)
-        sessionMark = romMark + ":" + std::to_string(wideExtra);
+        // (A Game Boy game draws the same whatever the width: the renderer adds the columns.)
+        sessionMark = romMark + ":" + std::to_string(gb ? 0 : wideExtra);
         {
             int ow = 0, oh = 0;
             if (ren) SDL_GetRendererOutputSize(ren, &ow, &oh);
             fprintf(stderr, "[gba] wide columns each side at the start: %d (ASPECT RATIO %s, window %dx%d, patch %s)\n", wideExtra, set.Get("widescreen").c_str(), ow, oh, noPatch ? "none" : "on");
         }
-        mCoreConfigSetIntValue(&core->config, "gba.wideExtra", wideExtra);
+        mCoreConfigSetIntValue(&core->config, gb ? "gb.wideExtra" : "gba.wideExtra", wideExtra);
         mCoreLoadConfig(core);
         core->setVideoBuffer(core, video.data(), MaxW);
         core->setAudioBufferSize(core, 4096);
@@ -1897,7 +1899,8 @@ struct App
     // How many columns the picture gets on each side: the window's shape, or WIDESCREEN.
     int WantedExtra() const
     {
-        if (noPatch || gb) return 0; // (no patch: the game draws its own 240; EXPAND, if any, fills the sides)
+        if (gb) return GbWantedExtra();
+        if (noPatch) return 0; // (no patch: the game draws its own 240; EXPAND, if any, fills the sides)
         const std::string w = set.Get("widescreen");
         double aspect;
         if (w == "off" || w == "3:2" || w == "4:3") return 0;
@@ -1914,6 +1917,25 @@ struct App
         }
         const int e = (int)lround((GbaH * aspect - GbaW) / 2);
         return std::max(0, std::min(MaxExtra, e));
+    }
+    // A Game Boy game's: the same, from its 160 x 144, at most 48 each side (the background map's
+    // 256 columns). Only with GBAW_GB_WIDE until the games' own wide patches draw those columns.
+    int GbWantedExtra() const
+    {
+        if (!getenv("GBAW_GB_WIDE")) return 0;
+        const std::string w = set.Get("widescreen");
+        if (w == "off" || w == "3:2" || w == "4:3") return 0;
+        double aspect = 16.0 / 9;
+        if (w == "auto")
+        {
+            int ow = 16, oh = 9;
+            if (ren) SDL_GetRendererOutputSize(ren, &ow, &oh);
+            if (oh > 0) aspect = (double)ow / oh;
+        }
+        else if (w.find(':') != std::string::npos)
+            aspect = atof(w.c_str()) / atof(w.c_str() + w.find(':') + 1);
+        const int e = (int)lround((GbH * aspect - GbW) / 2);
+        return std::max(0, std::min(GbMaxExtra, e));
     }
 
     // Keys held for the game.
@@ -2127,8 +2149,8 @@ struct App
             // (In game.log: how wide the picture is asked to be, and why, for reports like #303.)
             fprintf(stderr, "[gba] wide columns each side: %d (was %d; ASPECT RATIO %s, patch %s)\n", e, wideExtra, set.Get("widescreen").c_str(), noPatch ? "none" : "on");
             wideExtra = e;
-            mCoreConfigSetIntValue(&core->config, "gba.wideExtra", wideExtra);
-            core->reloadConfigOption(core, "gba.wideExtra", nullptr);
+            mCoreConfigSetIntValue(&core->config, gb ? "gb.wideExtra" : "gba.wideExtra", wideExtra);
+            core->reloadConfigOption(core, gb ? "gb.wideExtra" : "gba.wideExtra", nullptr);
         }
         uint32_t keys = paused ? 0 : GameKeys();
 #ifdef GBAW_EMBEDDED
@@ -6351,8 +6373,9 @@ struct App
         // widescreen patch not running, for whatever reason) stood at the left of a wide frame, black
         // on its right. Where the columns right of the 240 stay black for a second while those at
         // the left of a wide picture don't (a dark cave is black on both sides), the 240 are shown
-        // centred instead, until the wide columns have a picture again.)
-        if (wideExtra > 0)
+        // centred instead, until the wide columns have a picture again. Not a Game Boy game: the
+        // renderer draws its columns.)
+        if (wideExtra > 0 && !gb)
         {
             bool rightBlack = true, leftBlack = true;
             for (int y = 0; y < GbaH && (rightBlack || leftBlack); y += 4)
@@ -6396,7 +6419,7 @@ struct App
             if (narrowFrames == 60) fprintf(stderr, "[gba] the game draws 240 columns, not the wide picture: shown centred (#303)\n");
         }
         else narrowFrames = 0;
-        const int w = gb ? GbW : narrowFrames >= 60 ? GbaW : GbaW + 2 * wideExtra;
+        const int w = gb ? GbW + 2 * wideExtra : narrowFrames >= 60 ? GbaW : GbaW + 2 * wideExtra;
         const int H = gb ? GbH : GbaH;
         int ow, oh;
         SDL_GetRendererOutputSize(ren, &ow, &oh);
