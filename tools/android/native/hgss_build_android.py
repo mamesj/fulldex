@@ -9,17 +9,29 @@ linked by ld.lld with the Android kit (android-kit/hgss-<game>) into a shared li
 Android's own SDL2.
 
     hgss_build_android.py --rom PATH --work DIR --kit DIR --ndk DIR --clang EXE --lld EXE [--tgz F] [--jobs N] [--out DIR]
+                          [--hack]
+
+--hack: the ROM is a hack of HeartGold or SoulSilver whose code is the clean game's except for its Poke Mart lists
+(and anti-piracy patches, which the native game does not need), such as Sacred Gold and Storm Silver 1.05. The clean
+check is left out, the Poke Mart lists and badge shelf come from the ROM's ARM9 (tools/native/hacks/hgss/hgss_hack.py),
+and the game's other data comes from the ROM's files at run time.
 
 KIT: the folder holding hgss-heartgold/ and hgss-soulsilver/. The game is a folder: fulldex-native-heartgold.so (or
 -soulsilver: FullDex calls its ntr_main), firmware.bin, roms.txt.
 """
-import argparse, concurrent.futures, os, shutil, subprocess, sys
+import argparse, concurrent.futures, hashlib, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "plat"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "native"))                  # hgss_fixes.py
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "native", "hacks", "hgss"))   # hgss_hack.py
+import hgss_build
+import hgss_fixes
+import hgss_hack
 from hgss_build import check_rom, source, gen, code_fingerprint, step, fail, run
-from plat_build_android import TARGET, DEFS, ndk_parts, link_so
+from plat_build_android import TARGET, DEFS, ndk_parts, kit_inc_hash, link_so
+HGSS_DATA = HERE if os.path.exists(os.path.join(HERE, "hgss_sources_soulsilver.txt")) else os.path.dirname(os.path.abspath(hgss_build.__file__))
 
 
 def flags(tree, pin, K, game, ndk):
@@ -48,9 +60,10 @@ def flags(tree, pin, K, game, ndk):
 
 def compile_game(work, tree, pin, K, ndk, clang, game, jobs):
     step("compile")
-    srcs = [l.strip() for l in open(os.path.join(HERE, "hgss_sources_%s.txt" % game)) if l.strip()]
-    out = os.path.join(work, "obj_android_" + game); os.makedirs(out, exist_ok=True)
+    srcs = [l.strip() for l in open(os.path.join(HGSS_DATA, "hgss_sources_%s.txt" % game)) if l.strip()]
     fl = flags(tree, pin, K, game, ndk); log = os.path.join(work, "compile_android_%s.log" % game)
+    key = hashlib.sha1(("\0".join(fl) + "\0" + kit_inc_hash(K)).encode()).hexdigest()[:10]
+    out = os.path.join(work, "obj_android_%s_%s" % (game, key)); os.makedirs(out, exist_ok=True)
     def one(rel):
         src = os.path.join(tree, rel); obj = os.path.join(out, rel.replace("/", "_") + ".o")
         if os.path.exists(obj) and os.path.getmtime(obj) > os.path.getmtime(src):
@@ -70,19 +83,37 @@ def compile_game(work, tree, pin, K, ndk, clang, game, jobs):
     return objs
 
 
+def hack_rom(path):
+    """check_rom without the clean check: the game and header code of a hack's ROM (hgss_hack.hack_rom), and whether
+    its code outside the Poke Mart lists matches the clean game (hgss_hack.code_check: a warning, not a stop)"""
+    game, code = hgss_hack.hack_rom(path, hgss_build, fail)
+    known, text = hgss_hack.code_check(path)
+    print("hack code check: %s%s" % (text, "" if known else " (warning: built anyway)"), flush=True)
+    return game, code
+
+
+def patch_marts(tree, rom):
+    """Patch a hack's Poke Mart lists and badge shelf from the ROM's ARM9 (hgss_hack.patch_marts).
+    rom None restores the clean lists in a reused work folder."""
+    hgss_hack.patch_marts(tree, rom, fail)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rom", required=True); ap.add_argument("--work", required=True); ap.add_argument("--kit", required=True)
     ap.add_argument("--ndk", required=True); ap.add_argument("--clang", required=True); ap.add_argument("--lld", required=True)
     ap.add_argument("--tgz"); ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     ap.add_argument("--out", help="the folder to put the game's folder in")
+    ap.add_argument("--hack", action="store_true", help="the ROM is a hack: no clean check, its Poke Mart lists")
     a = ap.parse_args()
     work = os.path.abspath(a.work); os.makedirs(work, exist_ok=True)
-    game, code = check_rom(os.path.abspath(a.rom))
+    game, code = (hack_rom if a.hack else check_rom)(os.path.abspath(a.rom))
     K = os.path.join(os.path.abspath(a.kit), "hgss-" + game)
     if not os.path.exists(os.path.join(K, "lib", "order.txt")):
         fail("no Android kit at %s" % K)
     tree, pin = source(work, os.path.abspath(a.tgz) if a.tgz else None)
+    hgss_fixes.apply_all(tree, kit_dir=K, fail=fail)
+    patch_marts(tree, os.path.abspath(a.rom) if a.hack else None)
     gen(work, tree, pin)
     objs = compile_game(work, tree, pin, K, os.path.abspath(a.ndk), a.clang, game, a.jobs)
     step("link")
