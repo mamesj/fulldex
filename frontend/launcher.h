@@ -394,11 +394,19 @@ inline int PopupExtra() { return Popup3ds() ? 4 : PopupNativeDs() ? (PopupNative
 // launch with OpenGL (GameActivity.threeDsCanForceOpenGl, #323); set as the menu opens. Popup3ds and
 // PopupNativeDs are Windows' and never set with it.)
 inline bool& PopupGl() { static bool b = false; return b; }
-inline int PopupCount() { return PopupBase() + PopupExtra() + (PopupGl() ? 1 : 0); }
+// (Windows and Linux: a DS game built as a native PC game (Put On This PC) has Play (Native), item 0, then Play (Emulator),
+// item 13, and Put On This PC becomes Delete Native Build, item 9: the native build taken away, the game as it was before.
+// NativeBuiltHere: set by the launcher (pc_launcher.cpp), which knows where the native games are; PopupNativeBuilt: set as
+// the menu is drawn, as PopupNativeDs is.)
+inline std::function<bool(const Game&)>& NativeBuiltHere() { static std::function<bool(const Game&)> f; return f; }
+inline bool& PopupNativeBuilt() { static bool b = false; return b; }
+inline bool& PlayWithEmulatorOnce() { static bool b = false; return b; } // (Play (Emulator): the next start of a DS game in the emulator)
+inline int PopupCount() { return PopupBase() + PopupExtra() + (PopupGl() ? 1 : 0) + (PopupNativeBuilt() ? 1 : 0); }
 // The game's menu in the order shown: Play, Manage Saves, Add To Home, Rename, Change Picture, Add To
 // Tab, Remove Game (row -> what it is, PopupLabel's numbers).
 inline int PopupItem(int row)
 {
+    if (PopupNativeBuilt()) { if (row == 1) return 13; if (row > 1) row -= 1; }
     if (PopupGl()) { if (row == 1) return 12; if (row > 1) row -= 1; }
     if (const int x = PopupExtra()) { if (row >= 1 && row <= x) return x == 1 && Popup3ds() ? 11 : row + 7 + (x == 1 ? 1 : 0); if (row > x) row -= x; } // (Linux or a Mac: its one row is item 9; Linux, a 3DS game: HD Texture Pack, item 11)
     static const int order[] = { 0, 4, 1, 7, 2, 3, 5, 6 };
@@ -406,6 +414,12 @@ inline int PopupItem(int row)
 }
 inline std::string PopupLabel(const Game& g, int i)
 {
+    if (PopupNativeBuilt() && g.platform == DS)
+    {
+        if (i == 0) return "Play (Native)";
+        if (i == 13) return "Play (Emulator)";
+        if (i == 9) return "Delete Native Build";
+    }
     if (i == 8) return "Put On My Switch";
 #ifdef FULLDEX_NATIVE_PC_MAC
     if (i == 9) return "Put On This Mac";
@@ -9043,18 +9057,19 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
         // (from the Game Options button the menu sits under it, so the game need not be in the list shown)
         if (k >= 0 || ((Focus().banner == 2 || SpotOn()) && (!PhoneLook() || SpotOn())))
         {
-            static const int icons[] = { Glass::I_PLAY, Glass::I_POKEBALL, Glass::I_SPARKLE, Glass::I_WINDOW, Glass::I_SAVE, Glass::I_LAYERS, Glass::I_BACK, Glass::I_GLOBE, Glass::I_PAD, Glass::I_SCREENS, Glass::I_SCREENS, Glass::I_SPARKLE, Glass::I_PLAY };
+            static const int icons[] = { Glass::I_PLAY, Glass::I_POKEBALL, Glass::I_SPARKLE, Glass::I_WINDOW, Glass::I_SAVE, Glass::I_LAYERS, Glass::I_BACK, Glass::I_GLOBE, Glass::I_PAD, Glass::I_SCREENS, Glass::I_SCREENS, Glass::I_SPARKLE, Glass::I_PLAY, Glass::I_PLAY };
             const Game& g = games[mg];
 #ifdef _WIN32 // (SSR_N3DS_PC is set by n3ds.h, after this)
             // (Not for a ROM hack: the Switch and phone programs play only the games' own title ids.)
             Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack;
-            PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g); PopupNativePhone() = NativeDsPhoneBuildable(g);
+            PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g); PopupNativePhone() = NativeDsPhoneBuildable(g); PopupNativeBuilt() = PopupNativeDs() && NativeBuiltHere() && NativeBuiltHere()(g);
 #elif defined(FULLDEX_NATIVE_PC_LINUX)
             // (Linux since 1.9.1: the same rows as Windows)
             Popup3ds() = g.platform == N3DS && !g.comingSoon && !g.hack;
-            PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g); PopupNativePhone() = NativeDsPhoneBuildable(g);
+            PopupNativeDs() = NativeDsBuildable(g); PopupNativeIos() = NativeDsIosBuildable(g); PopupNativePhone() = NativeDsPhoneBuildable(g); PopupNativeBuilt() = PopupNativeDs() && NativeBuiltHere() && NativeBuiltHere()(g);
 #elif defined(FULLDEX_NATIVE_PC_MAC)
             PopupNativeDs() = NativeDsMacBuildable(g); // (Black and White)
+            PopupNativeBuilt() = false;
 #endif
             const int n = PopupCount(), rowH = (int)(44 * u), rg = (int)(4 * u), pad = (int)(8 * u), pw = (int)(250 * u);
             const int ph = n * rowH + (n - 1) * rg + 2 * pad;
@@ -9093,13 +9108,13 @@ inline void DrawGlass(Canvas& c, const std::vector<Game>& games, const View& v, 
             for (int i = 0; i < n; i++)
             {
                 const int ry = py + pad + i * (rowH + rg), rx = px + pad, rw = pw - 2 * pad;
-                const uint32_t ink = PopupItem(i) == 6 ? 0xFFF2A08Au : text;
+                const uint32_t ink = PopupItem(i) == 6 || (PopupItem(i) == 9 && PopupNativeBuilt() && g.platform == DS) ? 0xFFF2A08Au : text;
                 if (i == Focus().popup)
                 {
                     Glass::Glow(c, rx, ry, rw, rowH, 12 * u, u);
                     Glass::Round(c, rx, ry, rw, rowH, 12 * u, Menu::FrostChosen, Glass::ChosenEdge(), 1.5f * u);
                 }
-                Glass::DrawIcon(c, PopupItem(i) == 9 && g.platform == DS ? Glass::I_MONITOR : PopupItem(i) == 11 && g.platform == DS ? icons[9] : icons[PopupItem(i)], rx + 22 * u, ry + rowH * 0.5f, 9 * u, ink);
+                Glass::DrawIcon(c, PopupItem(i) == 9 && g.platform == DS ? (PopupNativeBuilt() ? icons[6] : Glass::I_MONITOR) : PopupItem(i) == 11 && g.platform == DS ? icons[9] : icons[PopupItem(i)], rx + 22 * u, ry + rowH * 0.5f, 9 * u, ink);
                 GT(c, rx + (int)(44 * u), ry + rowH * 0.5f, PopupLabel(g, PopupItem(i)), 17 * u, ink, true);
             }
         }
