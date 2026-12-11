@@ -363,22 +363,32 @@ static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *p
 
 // The touch screen put together on a thread of its own while this one does the top screen (SDL's threads: every
 // platform the simulator is built for). FULLDEX_COMPOSE_THREAD=0: both on this thread.
+// (FULLDEX_COMPOSE_ASYNC=1: both screens put together on the two threads while the frame goes on, and waited for at
+// the start of the next frame's work, before anything changes the layers they read; the layouts then pick from the
+// screens of the frame before. Off by default: on the Switch it took the 3 ms off this thread but the frame rate stayed
+// 40.5 (three cores for the game, this thread and the two workers), not worth a frame late in the layouts.)
 namespace FdR {
-static SDL_Thread *s_cwThread = nullptr;
-static SDL_sem *s_cwGo = nullptr, *s_cwDone = nullptr;
-static int s_cwScreen = 1; static uint32_t *s_cwOut = nullptr; static uint8_t *s_cwFl = nullptr; static const uint32_t *s_cwPx3d = nullptr;
-static int CwMain(void *) { for (;;) { SDL_SemWait(s_cwGo); FD_Compose(s_cwScreen, s_cwOut, s_cwFl, s_cwPx3d); SDL_SemPost(s_cwDone); } return 0; }
+struct Cw { SDL_Thread *thread = nullptr; SDL_sem *go = nullptr, *done = nullptr; int screen = 1; uint32_t *out = nullptr; uint8_t *fl = nullptr; const uint32_t *px3d = nullptr; bool busy = false; };
+static Cw s_cw[2];
+static int CwMain(void *p) { Cw &c = *(Cw *)p; for (;;) { SDL_SemWait(c.go); FD_Compose(c.screen, c.out, c.fl, c.px3d); SDL_SemPost(c.done); } return 0; }
 static bool CwReady() {
   static int tried = 0;
   if (!tried) {
     tried = 1;
     const char *e = getenv("FULLDEX_COMPOSE_THREAD");
     if (e && !strcmp(e, "0")) return false;
-    s_cwGo = SDL_CreateSemaphore(0); s_cwDone = SDL_CreateSemaphore(0);
-    if (s_cwGo && s_cwDone) s_cwThread = SDL_CreateThread(CwMain, "fdx-compose", nullptr);
+    for (int i = 0; i < 2; i++) {
+      s_cw[i].go = SDL_CreateSemaphore(0); s_cw[i].done = SDL_CreateSemaphore(0);
+      if (s_cw[i].go && s_cw[i].done) s_cw[i].thread = SDL_CreateThread(CwMain, i ? "fdx-compose1" : "fdx-compose0", &s_cw[i]);
+    }
   }
-  return s_cwThread != nullptr;
+  return s_cw[0].thread && s_cw[1].thread;
 }
+static void CwStart(int i, int screen, uint32_t *out, uint8_t *fl, const uint32_t *px3d) {
+  Cw &c = s_cw[i]; c.screen = screen; c.out = out; c.fl = fl; c.px3d = px3d; c.busy = true; SDL_SemPost(c.go);
+}
+static void CwWait(int i) { if (s_cw[i].busy) { SDL_SemWait(s_cw[i].done); s_cw[i].busy = false; } }
+static std::vector<uint32_t> s_pxNext[2]; static std::vector<uint8_t> s_flNext[2]; static bool s_asyncPending = false;
 } // namespace FdR
 
 // The view of a layout: false when the layouts are off (the caller draws as before).
@@ -430,8 +440,13 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
     bPhase = (bPhase + 1) % 7; bN = 0; bT0 = std::chrono::steady_clock::now();
   }
   const bool bNoTouch = bisect && (bPhase == 1 || bPhase == 4), bNo3d = bisect && (bPhase == 2 || bPhase == 4);
-  const bool bNoCompose = bisect && (bPhase == 3 || bPhase == 4), bFirst = bisect && bPhase == 6;
-  if (bisect && bPhase == 5) { s_fdViewOn = 0; return false; }
+  // (bFirst: the touch screen and the 3D alone drawn before the wide top. Both screens' layers share textures (a half
+  // each): sending the touch screen's after the big wide top was queued made the Switch's driver wait for that draw.
+  // Measured on the Switch with the 3D read a frame later it was slower (35.5 fps against 40.5), so the wide top
+  // comes first unless FULLDEX_SCENE_ORDER=1; bisect way 0 is that order too.)
+  static const bool wideFirst = !(getenv("FULLDEX_SCENE_ORDER") && !strcmp(getenv("FULLDEX_SCENE_ORDER"), "1")); /* (Switch 11 Dec: 40.5 fps wide first, 35.5 touch first) */
+  const bool bNoCompose = bisect && (bPhase == 3 || bPhase == 4), bFirst = bisect ? bPhase == 6 : !wideFirst;
+  if (bisect && bPhase == 5) { if (s_asyncPending) { CwWait(0); CwWait(1); s_asyncPending = false; } s_fdViewOn = 0; return false; }
   NtrView &V = *s_fdView;
   const float W = (float)FD_W3D;
   s_fdWinH = windowHeight;
@@ -459,6 +474,11 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
     readMode = (readMode + 1) % 4; rmN = 0; rmSkip = 0; rmRead = 0; rmT0 = std::chrono::steady_clock::now();
   }
   static Target s_small3dAB[2]; static GLsync s_fence3d[2] = {}; static int s_ab = 0; static bool s_abHave[2] = {}, s_px3dFresh = false;
+  if (s_asyncPending) { /* (last frame's screens: waited for before anything changes their layers or the 3D read into) */
+    CwWait(0); CwWait(1);
+    for (int i = 0; i < 2; i++) { s_px[i].swap(s_pxNext[i]); s_fl[i].swap(s_flNext[i]); }
+    s_asyncPending = false; s_havePx = true;
+  }
   if ((readMode == 1 || readMode == 2) && s_abHave[s_ab ^ 1]) { /* (last frame's 3D alone, before anything new is queued) */
     const int pv = s_ab ^ 1;
     bool ready = true;
@@ -521,15 +541,22 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   tMark(3);
   const bool have3d = readMode == 0 ? s_pbo3dN == 3 : (readMode != 3 && s_px3dFresh);
+  static const bool asyncOn = getenv("FULLDEX_COMPOSE_ASYNC") && !strcmp(getenv("FULLDEX_COMPOSE_ASYNC"), "1") && !getenv("FULLDEX_COMPOSE_CHECK");
   if (!bNoCompose) {
-    if (CwReady()) {
-      s_cwScreen = 1; s_cwOut = s_px[1].data(); s_cwFl = s_fl[1].data(); s_cwPx3d = have3d && screen3d == 1 ? s_px3d.data() : nullptr;
-      SDL_SemPost(s_cwGo);
-      FD_Compose(0, s_px[0].data(), s_fl[0].data(), have3d && screen3d == 0 ? s_px3d.data() : nullptr);
-      SDL_SemWait(s_cwDone);
-    } else for (int s = 0; s < 2; s++) FD_Compose(s, s_px[s].data(), s_fl[s].data(), have3d && s == screen3d ? s_px3d.data() : nullptr);
+    const uint32_t *p3[2] = { have3d && screen3d == 0 ? s_px3d.data() : nullptr, have3d && screen3d == 1 ? s_px3d.data() : nullptr };
+    if (CwReady() && asyncOn && s_havePx) {
+      for (int i = 0; i < 2; i++) {
+        if (s_pxNext[i].size() != 256 * 192) { s_pxNext[i].assign(256 * 192, 0); s_flNext[i].assign(256 * 192, 0x01); }
+        CwStart(i, i, s_pxNext[i].data(), s_flNext[i].data(), p3[i]);
+      }
+      s_asyncPending = true;
+    } else if (CwReady()) {
+      CwStart(1, 1, s_px[1].data(), s_fl[1].data(), p3[1]);
+      FD_Compose(0, s_px[0].data(), s_fl[0].data(), p3[0]);
+      CwWait(1);
+      s_havePx = true;
+    } else { for (int s = 0; s < 2; s++) FD_Compose(s, s_px[s].data(), s_fl[s].data(), p3[s]); s_havePx = true; }
   }
-  s_havePx = true;
   { /* (FULLDEX_COMPOSE_CHECK=1: each screen also read back from the graphics chip, waiting for it, and the pixels where the
      two differ counted, the 3D's aside: the processor's picture held against the graphics chip's) */
     static const bool check = getenv("FULLDEX_COMPOSE_CHECK") != nullptr;
@@ -629,10 +656,13 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   }
 
   if (times && ++tN == 120) {
-    char line[400];
+    char line[600];
     snprintf(line, sizeof line, "[fdx-scenes] layout %.2f ms, screens read %.2f ms a frame (top %.2f, touch %.2f, 3D %.2f, 3D read %.2f, put together %.2f)\n", tPick / tN, s_tAll / tN,
       s_tPart[0] / tN, s_tPart[1] / tN, s_tPart[2] / tN, s_tPart[3] / tN, s_tPart[4] / tN);
     snprintf(line + strlen(line) - 1, sizeof line - strlen(line) + 1, "; targets %.2f, engines %.2f, 3D readPixels %.2f\n", s_tDraw[0] / tN, s_tDraw[1] / tN, s_tDraw[2] / tN);
+    snprintf(line + strlen(line) - 1, sizeof line - strlen(line) + 1, "; DrawEngine: sprites %.2f, backgrounds %.2f, sprites sent %.2f, rest %.2f, draw %.2f\n",
+             s_fdDE[0] / tN, s_fdDE[1] / tN, s_fdDE[2] / tN, s_fdDE[3] / tN, s_fdDE[4] / tN);
+    for (double &d : s_fdDE) d = 0;
     s_tDraw[0] = s_tDraw[1] = s_tDraw[2] = 0;
     fputs(line, stderr);
     if (FILE *tf = fopen("fdx-scenes-times.txt", "a")) { fputs(line, tf); fclose(tf); } /* (the Switch keeps no stderr) */

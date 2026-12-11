@@ -40,6 +40,7 @@ DECL = """/* FULLDEX_SCENES: FullDex's layouts (fdx/ntr_render.h): the view draw
 static int s_fdViewOn = 0, s_fdQuadMode = 0, s_fdSunMoon = 0;
 static unsigned char s_fdDrop = 0;
 static unsigned s_fdFrameNo = 0;
+static double s_fdDE[5]; /* (DrawEngine's parts, ms: FULLDEX_SCENE_TIMES) */
 static void FD_ModeQuad(int mode) {
   const float k = FD_K();
   const float s0 = mode == 1 ? -k : 0.0f, s1 = mode == 1 ? 1.0f + k : 1.0f;
@@ -104,9 +105,25 @@ SHIFT_NEW = "      (g_fdLayoutWide && !g_fdShowBottom && g_fdStartMenuOpen && fd
 KEYS_OLD = "    FD_TestKeys(); /* FULLDEX_SHOT */\n"
 KEYS_NEW = KEYS_OLD + "    FD_ViewKeys(); /* FULLDEX_SCENES */\n"
 
+# (DrawEngine's parts timed for FULLDEX_SCENE_TIMES: the sprites made, the backgrounds, the sprites sent, the rest
+# before the draw, the draw; s_fdDE, written by fdx/ntr_render.h)
+DE0_OLD = "  // Draw the Sprites (FULLDEX_2DFAST: skip empty priority passes, clear/upload one half)\n"
+DE0_NEW = "  const Uint64 fdDe0 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES: DrawEngine's parts timed (s_fdDE) */\n" + DE0_OLD
+DE1_OLD = "  // Draw the BGs\n"
+DE1_NEW = "  const Uint64 fdDe1 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES */\n" + DE1_OLD
+DE2_OLD = "  // write all OAMs to the textures based on their priorities"
+DE2_NEW = "  const Uint64 fdDe2 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES */\n" + DE2_OLD
+DE3_OLD = "  // Setup the OBJWindow texture\n"
+DE3_NEW = "  const Uint64 fdDe3 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES */\n" + DE3_OLD
+DE4_OLD = "  glBindBuffer(GL_ARRAY_BUFFER, g2vertexBuffer);\n  DrawScreenQuad();\n"
+DE4_NEW = ("  const Uint64 fdDe4 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES */\n" + DE4_OLD +
+           "  { const double fdF = 1000.0 / (double)SDL_GetPerformanceFrequency(); const Uint64 fdDe5 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES */\n"
+           "    s_fdDE[0] += (fdDe1 - fdDe0) * fdF; s_fdDE[1] += (fdDe2 - fdDe1) * fdF; s_fdDE[2] += (fdDe3 - fdDe2) * fdF;\n"
+           "    s_fdDE[3] += (fdDe4 - fdDe3) * fdF; s_fdDE[4] += (fdDe5 - fdDe4) * fdF; }\n")
 MAIN_PAIRS = [(INI_DECL_OLD, INI_DECL_NEW), (INI_OLD, INI_NEW), (QUAD_OLD, QUAD_NEW), (BG_OLD, BG_NEW),
               (BD1_OLD, BD1_NEW), (BD2_OLD, BD2_NEW), (OBJ_OLD, OBJ_NEW), (WIN_OLD, WIN_NEW), (ONCE1_OLD, ONCE1_NEW), (ONCE2_OLD, ONCE2_NEW),
-              (BGFRAME_OLD, BGFRAME_NEW), (BGONCE_OLD, BGONCE_NEW), (DRAW1_OLD, DRAW1_NEW), (DRAW2_OLD, DRAW2_NEW), (KEYS_OLD, KEYS_NEW), (SHIFT_OLD, SHIFT_NEW)]
+              (BGFRAME_OLD, BGFRAME_NEW), (BGONCE_OLD, BGONCE_NEW), (DRAW1_OLD, DRAW1_NEW), (DRAW2_OLD, DRAW2_NEW), (KEYS_OLD, KEYS_NEW), (SHIFT_OLD, SHIFT_NEW),
+              (DE0_OLD, DE0_NEW), (DE1_OLD, DE1_NEW), (DE2_OLD, DE2_NEW), (DE3_OLD, DE3_NEW), (DE4_OLD, DE4_NEW)]
 
 # --- sim_Input.cpp ---
 TOUCH_OLD = "  const u32 * touchPanelCoords = SIM_GetTouchPanelCoords();\n"
