@@ -27,6 +27,8 @@ struct Target { GLuint fbo = 0, tex = 0; int w = 0, h = 0; };
 static Target s_small3d; /* the top screen's 3D alone (which pixels are 3D) */
 static std::vector<uint8_t> s_flNow[2];
 static Target s_extra[4]; /* HeartGold's and SoulSilver's Pokedex: its cover and pages as kept (screens 2 to 5) */
+static Target s_shoes; /* HeartGold's and SoulSilver's Running Shoes bar and its label (NtrView::kShoes) */
+static unsigned s_shoesMade = 0;
 static Target s_wide, s_wideVar, s_wide3d, s_small[2], s_var[2][4], s_sm, s_bars, s_weather[2]; /* s_sm: SUN AND MOON's words */
 static uint8_t s_varDrop[2][4];
 static int s_varCount[2];
@@ -281,6 +283,12 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
       NtrView *v = new NtrView();
       if (v->Init(code, ".", sunMoon) && FdR::Init()) s_fdView = v; else delete v;
       if (s_fdView && sunMoon) FdR::SmWordsMake();
+      if (s_fdView) { /* (the Running Shoes label's key: Y on a pad, else the keyboard's key for Y) */
+        std::string k = SDL_NumJoysticks() > 0 ? "Y" : SDL_GetKeyName((SDL_Keycode)s_SIM_config.padSettings.yKey);
+        for (char &c : k) c = (char)toupper((unsigned char)c);
+        if (k.empty() || k.size() > 10) k = "Y";
+        s_fdView->shoesKey = k;
+      }
     }
   }
   if (!s_fdView) return false;
@@ -398,10 +406,11 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
     char key[24]; snprintf(key, sizeof key, ",%u,", n);
     if (ref && shots && strstr((std::string(",") + shots + ",").c_str(), key) && s_havePx) {
       std::vector<uint32_t> out;
-      ScreenImage all[SmButtons::kScreen + 1] = {};
+      ScreenImage all[NtrView::kShoes + 1] = {};
       all[0] = screens[0]; all[1] = screens[1];
       for (int k = 2; k <= SmButtons::kScreen; k++) all[k].pixels = s_smPx.data();
       all[2].pixels = g_dexCover[0]; all[3].pixels = g_dexCover[1]; all[4].pixels = g_dexPages[0]; all[5].pixels = g_dexPages[1];
+      all[NtrView::kShoes].pixels = V.shoesPic.data();
       MergedCompose(sc, all, viewWidth, viewHeight, out);
       char fn[64]; snprintf(fn, sizeof fn, "ref-%05u.ppm", n);
       if (FILE *f = fopen(fn, "wb")) {
@@ -477,6 +486,22 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
       src[i] = &s_extra[k];
       continue;
     }
+    if (el.screen == NtrView::kShoes) {
+      if (s_shoesMade != V.shoesPicSerial || !s_shoes.tex) {
+        s_shoesMade = V.shoesPicSerial;
+        static std::vector<uint32_t> up(256 * 192);
+        for (int y = 0; y < 192; y++)
+          for (int x = 0; x < 256; x++) {
+            const uint32_t c = V.shoesPic[y * 256 + x];
+            up[(191 - y) * 256 + x] = 0xFF000000u | (c & 0xFF) << 16 | (c & 0xFF00) | (c >> 16 & 0xFF);
+          }
+        Make(s_shoes, 256, 192, false);
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, s_shoes.tex);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, up.data());
+      }
+      src[i] = &s_shoes;
+      continue;
+    }
     if (el.screen < 0 || el.screen > 1) continue;
     const uint8_t drop = el.drop & (LAYER_BG0 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP | LAYER_3D);
     if (i == 0 && whole0 && drop) { /* (the widened top without some layers: the save's strip, as in the X menu) */
@@ -531,7 +556,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   for (size_t i = 0; i < sc.items.size(); i++) {
     const Element &el = sc.items[i];
     if (i == 1 && whole0 && (sc.weatherObj || sc.weatherBg)) FD_ViewWeather(sc, wx, wy, unit);
-    if (el.screen > 5 && el.screen != SmButtons::kScreen) continue;
+    if (el.screen > 5 && el.screen != SmButtons::kScreen && el.screen != NtrView::kShoes) continue;
     const float w = el.sw * el.scale * el.stretchX, h = el.sh * el.scale;
     const float x = wx(el.dx), y = wy(el.dy), pw = w * unit, ph = h * unit;
     const float a = el.alpha / 255.0f;
@@ -623,6 +648,12 @@ extern "C" int FD_ViewTouch(int x, int y, int *tx, int *ty) {
   const float top = wh - s_fdViewRect[1] - s_fdViewRect[3];
   const float bx = 128 - W / 2 + (x - s_fdViewRect[0]) / unit, by = (y - top) / unit;
   int ox = 0, oy = 0;
+  if (s_fdView->ShoesHit(bx, by)) { /* (the Running Shoes bar under the X menu: a new press toggles it) */
+    static unsigned last = 0;
+    if (last + 2 < s_fdView->frame || !last) s_fdView->ShoesStart();
+    last = s_fdView->frame;
+    return 0;
+  }
   if (!MergedTouch(s_fdView->scene, bx, by, ox, oy)) return 0;
   *tx = std::clamp(ox, 0, 255); *ty = std::clamp(oy, 0, 191);
   return 1;
@@ -636,6 +667,19 @@ static void FD_ViewKeys() {
   static bool was = false;
   const uint32_t hide = s_fdView->Keys(held, FdR::s_havePx ? FdR::s_px[1].data() : nullptr, touching, tx, ty);
   s_reg_PAD_KEYINPUT = (u16)(s_reg_PAD_KEYINPUT | (hide & 0x3FF));
+  { /* (HeartGold's and SoulSilver's Running Shoes under the X menu: Y, and the steps that toggle it) */
+    vu16 *xy = (vu16 *)HW_BUTTON_XY_BUF;
+    bool hideY = false;
+    const uint32_t press = s_fdView->ShoesKeys(!(*xy & 0x800), hideY, touching, tx, ty);
+    if (hideY) *xy = (u16)(*xy | 0x800);
+    /* (the keys pressed for it are let go again after: the simulator's own keys only change on a key's event) */
+    static uint32_t pressed = 0;
+    if ((pressed & 2) && !(press & 2)) s_reg_PAD_KEYINPUT = (u16)(s_reg_PAD_KEYINPUT | 2);
+    if ((pressed & (1u << 10)) && !(press & (1u << 10))) *xy = (u16)(*xy | 0x400);
+    if (press & 2) s_reg_PAD_KEYINPUT = (u16)(s_reg_PAD_KEYINPUT & ~2);
+    if (press & (1u << 10)) *xy = (u16)(*xy & ~0x400);
+    pressed = press;
+  }
   if (touching) { s_tpData.x = (u16)tx; s_tpData.y = (u16)ty; s_tpData.touch = 1; s_tpData.validity = 0; }
   else if (was) s_tpData.touch = 0;
   was = touching;
