@@ -11,6 +11,7 @@
 #pragma once
 #include "ntr_view.h"
 #include "sm_words.h"
+#include <chrono>
 
 // (s_fdViewOn, s_fdDrop, s_fdQuadMode, s_fdFrameNo and s_fdSunMoon are declared with FD_BuildQuad: ntr_scenes.py)
 static NtrView *s_fdView = nullptr;
@@ -23,10 +24,13 @@ extern "C" void FD_Watch(const char *name, int *slot) { FD_WatchImpl(name, slot)
 
 namespace FdR {
 struct Target { GLuint fbo = 0, tex = 0; int w = 0, h = 0; };
+static Target s_small3d; /* the top screen's 3D alone (which pixels are 3D) */
+static std::vector<uint8_t> s_flNow[2];
+static Target s_extra[4]; /* HeartGold's and SoulSilver's Pokedex: its cover and pages as kept (screens 2 to 5) */
 static Target s_wide, s_wideVar, s_wide3d, s_small[2], s_var[2][4], s_sm, s_bars, s_weather[2]; /* s_sm: SUN AND MOON's words */
 static uint8_t s_varDrop[2][4];
 static int s_varCount[2];
-static GLuint s_pbo[2][2];
+static GLuint s_pbo[2][3]; /* [frame][top, touch, the top's 3D alone] */
 static bool s_pboFull[2] = {false, false};
 static int s_pboAt = 0;
 static std::vector<uint32_t> s_px[2];
@@ -149,13 +153,13 @@ void main() {
   u_flip = glGetUniformLocation(s_prog, "flip"); u_cut = glGetUniformLocation(s_prog, "cut");
   u_holes = glGetUniformLocation(s_prog, "holes"); u_holeN = glGetUniformLocation(s_prog, "holeN");
   glGenVertexArrays(1, &s_vao); glGenBuffers(1, &s_vbo);
-  glGenBuffers(4, &s_pbo[0][0]);
-  for (int i = 0; i < 2; i++) for (int s = 0; s < 2; s++) {
+  glGenBuffers(6, &s_pbo[0][0]);
+  for (int i = 0; i < 2; i++) for (int s = 0; s < 3; s++) {
     glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo[i][s]);
     glBufferData(GL_PIXEL_PACK_BUFFER, 256 * 192 * 4, NULL, GL_STREAM_READ);
   }
   glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-  for (int s = 0; s < 2; s++) { s_px[s].assign(256 * 192, 0); s_fl[s].assign(256 * 192, 0x01); }
+  for (int s = 0; s < 2; s++) { s_px[s].assign(256 * 192, 0); s_fl[s].assign(256 * 192, 0x01); s_flNow[s].assign(256 * 192, 0x01); }
   return true;
 }
 
@@ -245,6 +249,11 @@ static void FD_ViewWeather(const Scene &sc, WX wx, WY wy, float unit) {
   }
 }
 
+static const bool s_fdTimes = getenv("FULLDEX_SCENE_TIMES") != nullptr; /* (FULLDEX_SCENE_TIMES=1: the cost of each part) */
+static double s_tAll = 0, s_tPart[5];
+static std::chrono::steady_clock::time_point s_tMark;
+static void tMark(int k) { const auto n = std::chrono::steady_clock::now(); if (k >= 0) s_tPart[k] += std::chrono::duration<double, std::milli>(n - s_tMark).count(); s_tMark = n; }
+static void tAllAdd(double ms) { s_tAll += ms; }
 // The view of a layout: false when the layouts are off (the caller draws as before).
 static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, int windowHeight) {
   using namespace FdR;
@@ -281,15 +290,38 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   g_fdShowBottom = 0; /* (the layout says which screen shows) */
   s_fdViewRect[0] = viewX; s_fdViewRect[1] = windowHeight - viewY - viewHeight; s_fdViewRect[2] = viewWidth; s_fdViewRect[3] = viewHeight;
 
+  const auto tStart = std::chrono::steady_clock::now();
   // Both screens at 256x192, read back (the last frame's, through the pixel buffers) for the layouts.
+  // (The top screen is drawn once, widened, the view's size; its 256x192 is taken from that picture, each DS pixel's
+  // own colour: the 2D is drawn with nearest pixels. The touch screen is drawn at 256x192.)
   Make(s_small[0], 256, 192, false);
   Make(s_small[1], 256, 192, false);
+  tMark(-1);
+  Make(s_wide, viewWidth, viewHeight, true);
+  FD_DrawScreenTo(s_wide, 0, 1, 0);
+  if (s_fdTimes) glFinish(); tMark(0);
+  {
+    const float x0 = (W - 256) / 2 / W * viewWidth, x1 = x0 + 256 / W * viewWidth;
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, s_wide.fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, s_small[0].fbo);
+    glBlitFramebuffer((GLint)(x0 + 0.5f), 0, (GLint)(x1 + 0.5f), viewHeight, 0, 0, 256, 192, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  }
+  FD_DrawScreenTo(s_small[1], 1, 3, 0);
+  if (s_fdTimes) glFinish(); tMark(1);
   for (int s = 0; s < 2; s++) {
-    FD_DrawScreenTo(s_small[s], s, s ? 3 : 2, 0);
     glBindFramebuffer(GL_FRAMEBUFFER, s_small[s].fbo);
     glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo[s_pboAt][s]);
     glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, 0);
   }
+  if (V.hgss) { /* (which top pixels are 3D: HeartGold's and SoulSilver's X menu strip is told by it) */
+    Make(s_small3d, 256, 192, false);
+    FD_DrawScreenTo(s_small3d, 0, 2, 0x80 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP);
+    glBindFramebuffer(GL_FRAMEBUFFER, s_small3d.fbo);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo[s_pboAt][2]);
+    glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+  }
+  if (s_fdTimes) glFinish(); tMark(2);
   s_pboFull[s_pboAt] = true;
   const int prev = s_pboAt ^ 1;
   if (s_pboFull[prev]) {
@@ -307,9 +339,23 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
         s_havePx = true;
       }
     }
+    // (that frame's flags: its sprites, and the top's 3D where the 3D alone has the colour the screen shows)
+    for (int s = 0; s < 2; s++) s_fl[s] = s_flNow[s];
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo[prev][2]);
+    if (!V.hgss) ; else if (const uint8_t *p = (const uint8_t *)glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 256 * 192 * 4, GL_MAP_READ_BIT)) {
+      for (int y = 0; y < 192; y++) {
+        const uint8_t *row = p + (191 - y) * 256 * 4;
+        for (int x = 0; x < 256; x++) {
+          const uint32_t c = (uint32_t)row[x * 4] << 16 | (uint32_t)row[x * 4 + 1] << 8 | row[x * 4 + 2];
+          if (row[x * 4 + 3] > 8 && c == s_px[0][y * 256 + x] && s_fl[0][y * 256 + x] != 0x10) s_fl[0][y * 256 + x] = 0x40;
+        }
+      }
+      glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+    }
   }
   glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
   s_pboAt ^= 1;
+  tMark(3);
   // (Which pixels are sprites: the sprite pictures DrawEngine made on the processor; the rest the first background.)
   for (int s = 0; s < 2; s++) {
     const int mainTop = (int)(s_reg_GX_POWCNT >> 15) ? 1 : 0;
@@ -322,17 +368,23 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
       for (int x = 0; x < 256; x++) {
         bool obj = false;
         for (int k = 0; k < 4 && !obj; k++) obj = ((const u32 *)(buf[k] + off))[row + x] != 0;
-        s_fl[s][y * 256 + x] = obj ? 0x10 : 0x01;
+        s_flNow[s][y * 256 + x] = obj ? 0x10 : 0x01;
       }
     }
   }
+  tMark(4);
+  if (getenv("FULLDEX_SCENE_TIMES")) tAllAdd(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tStart).count());
   ScreenImage screens[2] = {};
   for (int s = 0; s < 2; s++) { screens[s].pixels = s_px[s].data(); screens[s].flags = s_fl[s].data(); }
   {
     const u32 mb = s_reg_GX_POWCNT >> 15 ? s_reg_GX_MASTER_BRIGHT : s_reg_GXS_DB_MASTER_BRIGHT;
     V.topFaded = ((mb >> 14) & 3) && (mb & 0x1F) >= 16;
   }
+  static const bool times = getenv("FULLDEX_SCENE_TIMES") != nullptr; /* (the layouts' cost, every 120 frames) */
+  static double tPick = 0, tAll = 0; static int tN = 0;
+  const auto t0 = std::chrono::steady_clock::now();
   const Scene &sc = V.Frame(W, screens, (s_reg_GX_POWCNT >> 15) != 0, s_fdUserBottom != 0);
+  if (times) tPick += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
   { // (FULLDEX_SCENE_REF=1 with FULLDEX_SHOT: at those frames the emulator's own compositor (merged.h) draws the same
     // layout from the same two screens, ref-<frame>.ppm, to hold the picture drawn here against)
     static unsigned n = 0;
@@ -344,6 +396,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
       ScreenImage all[SmButtons::kScreen + 1] = {};
       all[0] = screens[0]; all[1] = screens[1];
       for (int k = 2; k <= SmButtons::kScreen; k++) all[k].pixels = s_smPx.data();
+      all[2].pixels = g_dexCover[0]; all[3].pixels = g_dexCover[1]; all[4].pixels = g_dexPages[0]; all[5].pixels = g_dexPages[1];
       MergedCompose(sc, all, viewWidth, viewHeight, out);
       char fn[64]; snprintf(fn, sizeof fn, "ref-%05u.ppm", n);
       if (FILE *f = fopen(fn, "wb")) {
@@ -355,6 +408,12 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
     }
   }
 
+  if (times && ++tN == 120) {
+    fprintf(stderr, "[fdx-scenes] layout %.2f ms, screens read %.2f ms a frame (top %.2f, touch %.2f, 3D and reads %.2f, maps %.2f, flags %.2f)\n", tPick / tN, s_tAll / tN,
+      s_tPart[0] / tN, s_tPart[1] / tN, s_tPart[2] / tN, s_tPart[3] / tN, s_tPart[4] / tN);
+    for (double &d : s_tPart) d = 0;
+    tPick = tAll = 0; s_tAll = 0; tN = 0;
+  }
   // The top screen alone over the widened world (the overworld, a battle): drawn as before. (Otherwise the top
   // screen alone is the DS's picture at full height with bars beside it, as the emulator shows it.)
   const bool whole0 = !sc.items.empty() && sc.items[0].screen == 0 && sc.items[0].sx == 0 && sc.items[0].sw == 256 &&
@@ -364,11 +423,12 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   s_fdViewOn = !topOnly;
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   glViewport(viewX, viewY, viewWidth, viewHeight);
-  if (topOnly) {
-    g_fdShowBottom = 0;
+  if (topOnly) { /* (the widened top as drawn above, as the simulator drew it before) */
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, s_wide.fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBlitFramebuffer(0, 0, viewWidth, viewHeight, viewX, viewY, viewX + viewWidth, viewY + viewHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glUseProgram(g2shaderProgramID);
-    const int mainTop = (int)(s_reg_GX_POWCNT >> 15) ? 1 : 0;
-    DrawEngine(mainTop ? FALSE : TRUE);
     return true;
   }
 
@@ -385,7 +445,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
     return &s_var[s][i];
   };
   for (const Element &el : sc.items) if (el.screen == 0 && !el.drop) wantWide = true;
-  if (wantWide) { Make(s_wide, viewWidth, viewHeight, true); FD_DrawScreenTo(s_wide, 0, 1, 0); }
+  (void)wantWide; /* (s_wide: drawn above) */
   // (a hole in the first piece shows the world through it: the top screen's 3D alone, under it)
   const bool world = wantWide && !sc.items.empty() && sc.items[0].screen == 0 && sc.items[0].holeCount > 0;
   if (world) { Make(s_wide3d, viewWidth, viewHeight, true); FD_DrawScreenTo(s_wide3d, 0, 1, LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP); }
@@ -393,6 +453,25 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   for (size_t i = 0; i < sc.items.size(); i++) {
     const Element &el = sc.items[i];
     if (el.screen == SmButtons::kScreen) { src[i] = s_sm.tex ? &s_sm : nullptr; continue; }
+    if (el.screen >= 2 && el.screen <= 5) {
+      const int k = el.screen - 2;
+      static unsigned made[4];
+      if (made[k] != s_fdFrameNo) { /* (once a frame: the picture as main.cpp keeps it) */
+        made[k] = s_fdFrameNo;
+        const uint32_t *p = k < 2 ? g_dexCover[k] : g_dexPages[k - 2];
+        static std::vector<uint32_t> up(256 * 192);
+        for (int y = 0; y < 192; y++)
+          for (int x = 0; x < 256; x++) {
+            const uint32_t c = p[y * 256 + x];
+            up[(191 - y) * 256 + x] = 0xFF000000u | (c & 0xFF) << 16 | (c & 0xFF00) | (c >> 16 & 0xFF);
+          }
+        Make(s_extra[k], 256, 192, false);
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, s_extra[k].tex);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, up.data());
+      }
+      src[i] = &s_extra[k];
+      continue;
+    }
     if (el.screen < 0 || el.screen > 1) continue;
     const uint8_t drop = el.drop & (LAYER_BG0 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP | LAYER_3D);
     if (i == 0 && whole0 && drop) { /* (the widened top without some layers: the save's strip, as in the X menu) */
@@ -447,7 +526,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   for (size_t i = 0; i < sc.items.size(); i++) {
     const Element &el = sc.items[i];
     if (i == 1 && whole0 && (sc.weatherObj || sc.weatherBg)) FD_ViewWeather(sc, wx, wy, unit);
-    if (el.screen > 1 && el.screen != SmButtons::kScreen) continue;
+    if (el.screen > 5 && el.screen != SmButtons::kScreen) continue;
     const float w = el.sw * el.scale * el.stretchX, h = el.sh * el.scale;
     const float x = wx(el.dx), y = wy(el.dy), pw = w * unit, ph = h * unit;
     const float a = el.alpha / 255.0f;

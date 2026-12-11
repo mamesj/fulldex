@@ -28,7 +28,7 @@ MARK = "FULLDEX_SCENES"
 
 HEADERS = ["belowscreen.h", "bw1.h", "ds_hack_profiles.h", "funcwatch.h", "gamecode.h", "gen5strip.h", "merged.h",
            "ndsoverlays.h", "platinum.h", "regional_profiles.h", "scene_gen5.h", "scene_gen4battle.h",
-           "scene_settle.h", "sm_buttons.h"]
+           "scene_settle.h", "sm_buttons.h", "scene_gen4.h", "scene_gen4_env.h"]
 MELON = ["SsrEdge.h", "sha1/sha1.h", "sha1/sha1.hpp"]
 OWN = ["ntr_view.h", "ntr_render.h", "sm_words.h"]
 
@@ -64,7 +64,8 @@ QUAD_NEW = QUAD_OLD + "\n  if (s_fdQuadMode) { FD_ModeQuad(s_fdQuadMode); quadAr
 
 BG_OLD = "  bgMode = (u8)(dispcnt & 0x7);\n"
 BG_NEW = BG_OLD + ("  for (int fdB = 0; fdB < 4; fdB++) if (s_fdDrop & (1 << fdB)) bgEnabled[fdB] = 0; /* FULLDEX_SCENES */\n"
-                   "  if ((s_fdDrop & 0x40) && bg0as3d) bgEnabled[0] = 0; /* FULLDEX_SCENES: the 3D */\n")
+                   "  if ((s_fdDrop & 0x40) && bg0as3d) bgEnabled[0] = 0; /* FULLDEX_SCENES: the 3D */\n"
+                   "  if ((s_fdDrop & 0x80) && !bg0as3d) bgEnabled[0] = 0; /* FULLDEX_SCENES: the 3D alone */\n")
 BD1_OLD = "  backdropVec[3] = 1.0f;\n"
 BD1_NEW = "  backdropVec[3] = (s_fdDrop & 0x20) ? 0.0f : 1.0f; /* FULLDEX_SCENES */\n"
 BD2_OLD = "                     (float)backdropB / 255.0f, 1.0f);"

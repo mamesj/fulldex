@@ -22,6 +22,7 @@
 #include "scene_settle.h"
 #include "scene_gen5.h"
 #include "scene_gen4battle.h"
+#include "scene_gen4.h"
 #include "sm_buttons.h"
 
 // The game's side: FD_Watch(name, &slot) at the top of each watched function (slot: the game's own cache of the
@@ -29,6 +30,8 @@
 extern "C" void FD_Watch(const char* name, int* slot);
 // The game's code (CPUE, IPKE, IPGE): written by the fixes, weak (a game built without them has no layouts).
 extern "C" const char* FD_GameCode(void) __attribute__((weak));
+// HeartGold and SoulSilver: each application's overlay, "Name=section;..." (hgss_fixes.py), weak.
+extern "C" const char* FD_AppSections(void) __attribute__((weak));
 
 namespace NtrWatch
 {
@@ -57,14 +60,177 @@ struct NtrView
     std::unique_ptr<Gen5ScenePicker> picker;
     Scene scene;
     std::string lastLogged;
-    bool on = false;
+    bool on = false, hgss = false;
     unsigned seen[NtrWatch::kMax] = {};
+    // HeartGold and SoulSilver (scene_gen4.h, as main.cpp's pickScene and its work between frames)
+    Gen4ScenePicker g4;
+    std::vector<std::string> bottomApps; // (main.cpp's AutoFocus)
+    int focusPending = 0;
+    bool focusWant = false;
+    uint8_t topDrop = 0; // the layers left out of the top screen (main.cpp's rc_hide_layers: the X menu's strip)
+    std::vector<int> saveWrite;
+    std::vector<std::string> appSections;
+    bool HgssInit(const char* code)
+    {
+        hgss = true;
+        static const char* const focus[] = { "Task_StartMenu", "Task_StartMenu_WaitApp", "BattleInput_CheckTouch",
+            "TouchscreenListMenu_HandleInput", "sub_0203D264", "sub_0203D288", "sub_0203D2CC", "sub_0203D2EC", "sub_0203D304",
+            "TouchSaveApp_HandleSaveConfirmation", "ov27_0225C434", "ov31_0225D7A0", "TouchscreenHitbox_FindRectAtTouchHeld",
+            "TouchscreenHitbox_FindRectAtTouchNew", "TouchscreenHitbox_FindHitboxAtTouchNew", "TouchscreenHitbox_FindHitboxAtTouchHeld",
+            "TouchscreenHitbox_TouchHeldIsIn", "TouchscreenHitbox_TouchNewIsIn", "FieldMap_Main", "EvolutionScene_Task",
+            "HandleWriteSaveAsync_NormalData", "HandleWriteSaveAsync_PCBoxes", "Task_LeavesEffect" };
+        static const char* const sections[] = { "OVY_12", "OVY_108", "OVY_120", "OVY_29", "OVY_68", "OVY_40", "OVY_8",
+            "OVY_6", "OVY_7", "field", "touch_save_app" };
+        std::vector<std::string> names(std::begin(focus), std::end(focus));
+        for (const char* sname : sections) names.push_back(std::string("sec:") + sname);
+        const std::string table = FD_AppSections ? FD_AppSections() : "";
+        for (size_t at = 0; at < table.size();)
+        {
+            size_t end = table.find(';', at);
+            if (end == std::string::npos) end = table.size();
+            const std::string item = table.substr(at, end - at);
+            const size_t eq = item.find('=');
+            if (eq != std::string::npos)
+            {
+                const std::string n = item.substr(0, eq), sec = item.substr(eq + 1);
+                names.push_back("app:" + n);
+                names.push_back("appmain:" + n);
+                g4.apps.push_back({ n, sec == "main" ? std::string() : sec });
+                if (sec != "main" && std::find(appSections.begin(), appSections.end(), sec) == appSections.end())
+                {
+                    appSections.push_back(sec);
+                    names.push_back("sec:" + sec);
+                }
+            }
+            at = end + 1;
+        }
+        if ((int)names.size() > NtrWatch::kMax) names.resize(NtrWatch::kMax);
+        NtrWatch::Names() = names;
+        NtrWatch::Ready() = true;
+        funcWatch.LoadNames(names);
+        for (const std::string& sec : appSections) g4.sectionStreak.push_back({ sec, 0u });
+        g4.watch = &funcWatch;
+        g4.FindProbes();
+        for (const char* n : { "HandleWriteSaveAsync_NormalData", "HandleWriteSaveAsync_PCBoxes" }) saveWrite.push_back(funcWatch.Find(n));
+        for (const char* n : { "Bag", "PartyMenu", "NamingScreen", "Pokegear", "GearConfigure", "GearMap", "GearPhone", "GearRadio",
+                 "TownMap", "PCBox", "EasyChat", "VoltorbFlip", "Pokedex", "ScratchOffCards", "AlphPuzzle", "TrainerCard",
+                 "TrainerCardSignature", "BugContestSwapMon", "WirelessTradeSelectMon", "OptionsMenu", "MainMenu", "CheckSave",
+                 "DeleteSave", "ApricornBox", "PalPad", "BerryPots" })
+            bottomApps.push_back(n);
+        battleInput.reset(new Gen4BattleInput { funcWatch, pt, frame, g4.battleStripUntil, gameCode, battleSel,
+            battleFightOnly, battleMega, battleUnknown });
+        g4.gen4BattleInput = [this](float w, const ScreenImage* sc) { return (*battleInput)(w, sc); };
+        on = true;
+        fprintf(stderr, "[fdx-scenes] %s: %zu watched functions, %zu applications, layouts on\n", code, names.size(), g4.apps.size());
+        return true;
+    }
+
+    // main.cpp's work between two frames for pickScene, the pick, and what main.cpp does with the layout after it.
+    Scene HgssFrame(float viewWidth, const ScreenImage* screens, bool topOnEngineA, bool userFlip)
+    {
+        Gen4ScenePicker& e = g4;
+        e.frame = funcWatch.CurrentFrame();
+        e.topOnEngineA = topOnEngineA;
+        const uint32_t now = e.frame;
+        const uint32_t *top = screens[0].pixels, *bot = screens[1].pixels;
+        bool appBottom = false;
+        for (const std::string& a : bottomApps) if (e.appActive(a.c_str())) appBottom = true;
+        if (e.sectionActive("OVY_40")) appBottom = true;
+        const bool athlon = e.appActive("PokeathlonCourse") || e.appActive("PokeathlonUnkApp");
+        auto topTextBox = [&]() {
+            auto light = [](uint32_t c) { return ((c >> 16) & 0xFF) >= 0xD8 && ((c >> 8) & 0xFF) >= 0xD8 && (c & 0xFF) >= 0xD8; };
+            auto dark = [](uint32_t c) { return ((c >> 16) & 0xFF) < 0x70 && ((c >> 8) & 0xFF) < 0x70 && (c & 0xFF) < 0x70; };
+            int n = 0;
+            for (int y : { 160, 168, 176 }) for (int x = 16; x < 228; x++) n += light(top[y * 256 + x]);
+            return n >= 3 * 212 * 6 / 10 && dark(top[168 * 256 + 244]) && dark(top[168 * 256 + 248]);
+        };
+        if (athlon && !ScreenBlank(bot) && !topTextBox()) appBottom = true;
+        e.athlonNow = athlon;
+        e.appBottomNow = appBottom;
+        {
+            const unsigned last = e.ProbeLast(e.probeFieldMap);
+            e.fieldHeldByFade = last && last + 90 >= now && ScreenBlank(top) && !appBottom;
+        }
+        const bool fieldNow = (e.ProbeLast(e.probeFieldMap) + 1 >= now && e.ProbeLast(e.probeFieldMap)) || e.fieldHeldByFade;
+        for (auto& st : e.sectionStreak)
+        {
+            const int f = funcWatch.Find("sec:" + st.first);
+            const unsigned last = funcWatch.LastFrame(f);
+            if (!last || last + 3 < now) st.second = 0;
+            else if (last == now) st.second++;
+        }
+        if (e.sectionWithin("OVY_8", 0) && !e.sectionWithin("OVY_6", 0) && !e.sectionWithin("OVY_7", 0)) e.battleSubmenuLast = now;
+        { // (main.cpp's AutoFocus::Update)
+            const bool topBlank = ScreenBlank(top), botBlank = ScreenBlank(bot);
+            bool want = focusWant;
+            int hold = 12;
+            if (topBlank && botBlank) ;
+            else if (appBottom && !fieldNow) { want = true; hold = 1; }
+            else if (fieldNow && !topBlank) { want = false; hold = 1; }
+            else if (topBlank) { if (fieldNow) { want = false; hold = 1; } else { want = true; hold = 45; } }
+            else if (botBlank) want = false;
+            else
+            {
+                want = false;
+                for (const std::string& a : bottomApps) if (e.appRunning(a.c_str())) want = true;
+            }
+            if (want == focusWant) focusPending = 0;
+            else if (++focusPending >= hold) { focusWant = want; focusPending = 0; }
+        }
+        e.wantBottom = focusWant;
+        e.manualFlip = userFlip;
+        bool writing = false;
+        for (int f : saveWrite) { const unsigned last = funcWatch.LastFrame(f); if (last && last + 8 >= now) writing = true; }
+        e.fieldHeldBySave = writing && e.fieldActive();
+        Scene picked = e.Pick(false, viewWidth, screens);
+        // (A whole screen alone whose sides are one colour fills the view with that colour.)
+        if (picked.items.size() == 1 && !picked.wide && picked.bgScreen < 0)
+        {
+            const Element& el = picked.items[0];
+            if (el.screen >= 0 && el.screen < 2 && el.sx == 0 && el.sy == 0 && el.sw == 256 && el.sh == 192)
+            {
+                const uint32_t* px = screens[el.screen].pixels;
+                const uint32_t c0 = px[0] & 0xFFFFFF;
+                bool uniform = c0 != 0;
+                for (int y = 0; y < 192 && uniform; y++)
+                    for (int x : { 0, 1, 2, 3, 252, 253, 254, 255 })
+                        if ((px[y * 256 + x] & 0xFFFFFF) != c0) { uniform = false; break; }
+                if (uniform) { picked.bgScreen = el.screen; picked.bgX = 0; picked.bgY = 0; }
+            }
+        }
+        SceneAppHold(picked, frame, fieldNow, appBottom, false, false);
+        { // (the X menu's strip on the top screen left out while the menu is open: main.cpp's rc_hide_layers)
+            const uint8_t* tf = screens[0].flags;
+            auto is2D = [&](int x, int y) { const uint8_t c = LayerClass(tf[y * 256 + x]); return c != LAYER_3D && c != LAYER_BACKDROP; };
+            const bool strip = tf && e.sectionActive("field") && !e.sectionActive("OVY_12") && is2D(0, 152) && is2D(255, 152) &&
+                is2D(0, 189) && is2D(255, 189) && LayerClass(tf[170 * 256 + 128]) == LAYER_OBJ &&
+                LayerClass(tf[60 * 256 + 128]) == LAYER_3D && LayerClass(tf[100 * 256 + 20]) == LAYER_3D;
+            if (e.appActive("TownMap")) { e.lastFlyMapFrame = now ? now : 1; e.lastMenuishFrame = 0; e.menuReturn = 0; }
+            else
+            {
+                if (appBottom) e.lastFlyMapFrame = 0;
+                if (e.probeActive(e.probeStartMenu) || appBottom) e.lastMenuishFrame = now;
+            }
+            const bool flyReturn = e.lastFlyMapFrame && now >= e.lastFlyMapFrame && now - e.lastFlyMapFrame < 90;
+            if (e.probeActive(e.probeStartMenu) && e.fieldActive()) e.menuReturn = 0;
+            else if (!flyReturn && strip && e.lastMenuishFrame && now - e.lastMenuishFrame < 180) e.menuReturn = 30;
+            else if (e.menuReturn > 0) e.menuReturn--;
+            const bool menuOpen = !flyReturn && ((e.probeActive(e.probeStartMenu) && e.fieldActive()) || e.menuReturn > 0);
+            topDrop = menuOpen ? 0x18 : 0;
+        }
+        return picked;
+    }
 
     // code: the game's code; dir: a folder to write the ROM header PtFuncs reads the code from
     bool Init(const char* code, const std::string& dir, bool sunMoon)
     {
         if (!code || strlen(code) != 4) return false;
         gameCode = code;
+        if (!strcmp(code, "IPKE") || !strcmp(code, "IPGE"))
+        {
+            SmButtons::S().on = sunMoon;
+            return HgssInit(code);
+        }
         // (PtFuncs reads the code from a ROM: a header with it is enough, as eidos's fdx_rom_code_path.)
         const std::string hdr = dir + "/fulldex-native-code.bin";
         if (FILE* f = fopen(hdr.c_str(), "wb"))
@@ -122,8 +288,21 @@ struct NtrView
             const unsigned h = hits[i].load(std::memory_order_relaxed);
             if (h != seen[i]) { funcWatch.Entered(i); seen[i] = h; }
         }
-        frame++;
+        if (hgss) frame = funcWatch.CurrentFrame(); /* (one count of frames: the probes' and the strip's) */
+        else frame++;
         SmButtons::S().clock = frame;
+        if (hgss)
+        {
+            Scene picked = HgssFrame(viewWidth, screens, topOnEngineA, userFlip);
+            bool writing = false;
+            for (int f : saveWrite) { const unsigned last = funcWatch.LastFrame(f); if (last && last + 8 >= g4.frame) writing = true; }
+            const unsigned fm = funcWatch.LastFrame(g4.probeFieldMap);
+            SceneSettle(scene, picked, writing, (fm && fm + 1 >= g4.frame) || g4.fieldHeldByFade,
+                ScreenBlank(screens[0].pixels) && ScreenBlank(screens[1].pixels), false);
+            if (topDrop && !scene.items.empty() && scene.items[0].screen == 0) scene.items[0].drop |= topDrop;
+        }
+        else
+        {
         manualFlip = userFlip;
         wantBottom = false;
         picker->topOnEngineA = topOnEngineA;
@@ -131,6 +310,7 @@ struct NtrView
         SceneAppHold(picked, frame, false, false, pt.on, funcWatch.Ran(pt.field, 2) || funcWatch.Ran(bw2.field, 16));
         SceneSettle(scene, picked, funcWatch.Ran(bw2.saveWrite, 8) || funcWatch.Ran(bw2.saveCrc, 8), false,
             ScreenBlank(screens[0].pixels) && ScreenBlank(screens[1].pixels), pt.on);
+        }
         // (FULLDEX_SCENE_LOG=1: each new layout and its pieces, for the tests)
         static const bool log = getenv("FULLDEX_SCENE_LOG") != nullptr;
         if (log && lastLogged != scene.name)
@@ -156,6 +336,7 @@ struct NtrView
     uint32_t lastStripFrame = 0;
     bool smWasShown = false;
     int smTouch = 0, smX = 0, smY = 0, megaRow = 0;
+    uint32_t& StripUntil() { return hgss ? g4.battleStripUntil : battleStripUntil; }
     uint32_t Keys(uint32_t keys, const uint32_t* bottom, bool& touching, int& touchX, int& touchY)
     {
         enum { KEY_A = 0, KEY_B = 1, KEY_RIGHT = 4, KEY_LEFT = 5, KEY_UP = 6, KEY_DOWN = 7 };
@@ -251,7 +432,7 @@ struct NtrView
                 {
                     stripTouch = 4;
                     if (moves) lastMove = battleSel;
-                    if (!pt.on) battleStripUntil = (cmd && pick == 0) ? frame + 20 : 0;
+                    if (!pt.on) StripUntil() = (cmd && pick == 0) ? frame + 20 : 0;
                     stripTouchX = cmd ? cmdX[pick] : movX[pick];
                     stripTouchY = cmd ? cmdY[pick] : movY[pick];
                 }
@@ -259,7 +440,7 @@ struct NtrView
             if (moves && (edge & (1u << KEY_B)))
             {
                 stripTouch = 4;
-                if (!pt.on) battleStripUntil = frame + 20;
+                if (!pt.on) StripUntil() = frame + 20;
                 stripTouchX = 128;
                 stripTouchY = 172;
             }
