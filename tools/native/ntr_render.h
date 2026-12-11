@@ -384,6 +384,11 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   static double tPick = 0, tAll = 0; static int tN = 0;
   const auto t0 = std::chrono::steady_clock::now();
   const Scene &sc = V.Frame(W, screens, (s_reg_GX_POWCNT >> 15) != 0, s_fdUserBottom != 0);
+  { // (a screen played only by touch: the simulator's stick touch cursor on, as the emulator's comes on there)
+    static int wasOn = -1;
+    if (wasOn < 0) wasOn = s_SIM_config.useTouchCursor ? 1 : 0;
+    s_SIM_config.useTouchCursor = (wasOn || V.touchOnlyNow) ? 1 : 0;
+  }
   if (times) tPick += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
   { // (FULLDEX_SCENE_REF=1 with FULLDEX_SHOT: at those frames the emulator's own compositor (merged.h) draws the same
     // layout from the same two screens, ref-<frame>.ppm, to hold the picture drawn here against)

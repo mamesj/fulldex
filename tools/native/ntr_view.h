@@ -61,6 +61,10 @@ struct NtrView
     Scene scene;
     std::string lastLogged;
     bool on = false, hgss = false;
+    // A screen played only on the touch screen is up (main.cpp's touchOnlyNow: the stick's touch cursor comes on), and
+    // of those one shown with the touch screen large (touchLargeNow)
+    bool touchOnlyNow = false;
+    std::vector<int> touchOnlyFuncs, touchLargeFuncs;
     unsigned seen[NtrWatch::kMax] = {};
     // HeartGold and SoulSilver (scene_gen4.h, as main.cpp's pickScene and its work between frames)
     Gen4ScenePicker g4;
@@ -146,6 +150,7 @@ struct NtrView
         };
         if (athlon && !ScreenBlank(bot) && !topTextBox()) appBottom = true;
         e.athlonNow = athlon;
+        touchOnlyNow = athlon || e.appActive("AlphPuzzle") || e.appActive("TrainerCardSignature");
         e.appBottomNow = appBottom;
         {
             const unsigned last = e.ProbeLast(e.probeFieldMap);
@@ -252,7 +257,10 @@ struct NtrView
             if (!p.on) g.Find(none, names);
             b.Init(hdr, none, names);
         }
-        for (const char* n : { "VisualCompetition_Main", "MUSICAL_DRESSUP_SYS_Main" }) names.push_back(n);
+        // (main.cpp's g_touchOnlyFuncs and g_touchLargeFuncs: screens played only on the touch screen)
+        for (const char* n : { "VisualCompetition_Main", "MUSICAL_DRESSUP_SYS_Main", "PoffinBerrySelection_RunPoffinCookingApp",
+                 "Mining_GameTask", "CapsuleMenu_Main", "SignatureApp_Main", "TRCARD_SYS_StateWaitEditProc", "TrainerCard_Main" })
+            if (std::find(names.begin(), names.end(), n) == names.end()) names.push_back(n);
         if ((int)names.size() > NtrWatch::kMax) names.resize(NtrWatch::kMax);
         NtrWatch::Names() = names;
         NtrWatch::Ready() = true;
@@ -265,6 +273,11 @@ struct NtrView
         bw1.battleButtons = battleButtons;
         contestDressFunc = funcWatch.Find("VisualCompetition_Main");
         musicalDressFunc = funcWatch.Find("MUSICAL_DRESSUP_SYS_Main");
+        for (const char* n : { "PoffinBerrySelection_RunPoffinCookingApp", "Mining_GameTask", "VisualCompetition_Main", "CapsuleMenu_Main",
+                 "SignatureApp_Main", "MUSICAL_DRESSUP_SYS_Main", "TRCARD_SYS_StateWaitEditProc", "TrainerCard_Main" })
+            if (funcWatch.Find(n) >= 0) touchOnlyFuncs.push_back(funcWatch.Find(n));
+        for (const char* n : { "PoffinBerrySelection_RunPoffinCookingApp", "MUSICAL_DRESSUP_SYS_Main" })
+            if (funcWatch.Find(n) >= 0) touchLargeFuncs.push_back(funcWatch.Find(n));
         SmButtons::S().on = sunMoon;
         battleInput.reset(new Gen4BattleInput { funcWatch, pt, frame, battleStripUntil, gameCode, battleSel,
             battleFightOnly, battleMega, battleUnknown });
@@ -303,6 +316,9 @@ struct NtrView
         }
         else
         {
+        touchOnlyNow = touchLargeNow = false;
+        for (int f : touchOnlyFuncs) if (funcWatch.Ran(f, 2)) touchOnlyNow = true;
+        for (int f : touchLargeFuncs) if (funcWatch.Ran(f, 2)) touchLargeNow = true;
         manualFlip = userFlip;
         wantBottom = false;
         picker->topOnEngineA = topOnEngineA;

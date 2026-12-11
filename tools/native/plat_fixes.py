@@ -86,6 +86,9 @@ WATCH = (
     "ov5_021D7658", "ov5_021D9FF8", "ov5_021D9F0C", "ov5_021D79F0", "ov5_021D7E54", "ov5_021D8FF8", "ov5_021DA244",
     "ov5_021D8D08", "ov5_021D9464", "ov5_021DA8A0", "ov5_021D823C", "ov5_021D8948", "ov5_021DAC68", "ov5_021DAEC0",
     "ov5_021DAD38", "VisualCompetition_Main",
+    # the screens played only on the touch screen (main.cpp's g_touchOnlyFuncs): Poffin cooking, digging in the
+    # Underground, the Ball Capsules' seals, the Trainer Card's signature
+    "PoffinBerrySelection_RunPoffinCookingApp", "Mining_GameTask", "CapsuleMenu_Main", "SignatureApp_Main",
 )
 WATCH_MARK = "FULLDEX_WATCH"
 CODE_FILE = "src/applications/rowan_intro/rowan_intro_app.c"
