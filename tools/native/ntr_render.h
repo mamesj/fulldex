@@ -299,12 +299,21 @@ static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *p
     return 0xFF000000u | (u32)bl << 16 | (u32)g << 8 | (u32)r; };
   // (Row by row: each layer's row copied into a small buffer first, as the full-size layer buffers all line up in the
   // processor's cache and read side by side push one another out of it. Layers that are off are not read at all.)
-  static u32 rows[10][256];
+  static u32 rowsBoth[2][10][256]; /* (one set a screen: the two screens are put together on two threads) */
+  u32 (&rows)[10][256] = rowsBoth[screen & 1];
   u32 *L[5] = { rows[0], rows[1], rows[2], rows[3], nullptr }; /* the backgrounds (BG0: the 3D when it is), then the window */
   u32 *O[4] = { rows[5], rows[6], rows[7], rows[8] };
   bool objOn[4]; for (int j = 0; j < 4; j++) objOn[j] = (dispcnt & 0x1000) != 0;
   bool layerOn[4]; for (int n = 0; n < 4; n++) layerOn[n] = bgOn[n] && (n != 0 || !bg0as3d || use3d);
   const bool plain = !winOn && (bmode == 0 || !(bldcnt & 0x1F)) && mbMode == 0; /* (no window, no blending: the topmost wins) */
+  // (No window, no blending: the layers from the front, the first solid one wins: sprites of a priority in front of
+  // the backgrounds of the same priority, a lower background in front of a higher one of the same priority, as the
+  // back-to-front drawing below has them; usually one or two looked at instead of all eight.)
+  int front[8], nFront = 0;
+  for (int p = 0; p < 4; p++) {
+    if (objOn[p]) front[nFront++] = 4 + p;
+    for (int n = 0; n < 4; n++) if (layerOn[n] && pri[n] == p) front[nFront++] = n;
+  }
   for (int y = 0; y < 192; y++) {
     const size_t row = (size_t)(191 - y) * 256;
     for (int n = 0; n < 4; n++) if (layerOn[n]) memcpy(L[n], (n == 0 && bg0as3d) ? (const void *)(px3d + y * 256) : (const void *)(bg[n] + row), 1024);
@@ -315,13 +324,12 @@ static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *p
       auto layer = [&](int n) -> u32 { return layerOn[n] ? L[n][x] : 0; };
       u32 color = 0; int cur = 5, oamsDrawn = 0;
       if (plain) {
-        for (int k = 0; k < 4; k++) {
-          const int n = order[k];
-          for (int j = 3 - oamsDrawn; j > pri[n]; j--) { if (objOn[j] && opaque(O[j][x])) { color = O[j][x]; cur = 4; } oamsDrawn++; }
-          const u32 c = layer(n);
-          if (opaque(c)) { color = c; cur = n; }
+        for (int i = 0; i < nFront; i++) {
+          const int f = front[i];
+          const u32 c = f >= 4 ? O[f - 4][x] : L[f][x];
+          if (opaque(c)) { color = c; cur = f >= 4 ? 4 : f; break; }
         }
-        for (int j = 3 - oamsDrawn; j >= 0; j--) if (objOn[j] && opaque(O[j][x])) { color = O[j][x]; cur = 4; }
+        (void)oamsDrawn; (void)layer;
       } else {
         const bool inWin = winOn && opaque(L[4][x]);
         for (int k = 0; k < 4; k++) {
@@ -352,6 +360,26 @@ static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *p
     }
   }
 }
+
+// The touch screen put together on a thread of its own while this one does the top screen (SDL's threads: every
+// platform the simulator is built for). FULLDEX_COMPOSE_THREAD=0: both on this thread.
+namespace FdR {
+static SDL_Thread *s_cwThread = nullptr;
+static SDL_sem *s_cwGo = nullptr, *s_cwDone = nullptr;
+static int s_cwScreen = 1; static uint32_t *s_cwOut = nullptr; static uint8_t *s_cwFl = nullptr; static const uint32_t *s_cwPx3d = nullptr;
+static int CwMain(void *) { for (;;) { SDL_SemWait(s_cwGo); FD_Compose(s_cwScreen, s_cwOut, s_cwFl, s_cwPx3d); SDL_SemPost(s_cwDone); } return 0; }
+static bool CwReady() {
+  static int tried = 0;
+  if (!tried) {
+    tried = 1;
+    const char *e = getenv("FULLDEX_COMPOSE_THREAD");
+    if (e && !strcmp(e, "0")) return false;
+    s_cwGo = SDL_CreateSemaphore(0); s_cwDone = SDL_CreateSemaphore(0);
+    if (s_cwGo && s_cwDone) s_cwThread = SDL_CreateThread(CwMain, "fdx-compose", nullptr);
+  }
+  return s_cwThread != nullptr;
+}
+} // namespace FdR
 
 // The view of a layout: false when the layouts are off (the caller draws as before).
 static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, int windowHeight) {
@@ -415,6 +443,37 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   // (the wide top for the view, the touch screen at 256x192 for its pieces), then each screen and its per-pixel layers
   // put together on the processor (FD_Compose). The 3D alone is drawn small and read back into a ring of pixel buffers,
   // the one from two frames ago mapped, so neither the game nor the graphics chip waits for the other.
+  // (FULLDEX_3D_READ, how the 3D alone is read back (1 unless set): 0 into the ring of pixel buffers after it is drawn (the Switch's
+  // driver waits there for all the drawing before it), 1 last frame's read at the start of this frame's work, 2 the
+  // same only once its fence says the chip is done with it (else last frame's colours kept), 3 not read; "cycle":
+  // each in turn for 600 frames, the frame rate and the read's cost written to fdx-scenes-times.txt)
+  static const char *rmEnv = getenv("FULLDEX_3D_READ");
+  static const bool rmCycle = rmEnv && !strcmp(rmEnv, "cycle");
+  static int readMode = rmEnv && !rmCycle ? atoi(rmEnv) : 1; /* (1: on the Switch 26.6 fps with 0, 34.8 with 1, 11 Dec) */
+  static unsigned rmN = 0, rmSkip = 0; static double rmRead = 0;
+  static std::chrono::steady_clock::time_point rmT0 = std::chrono::steady_clock::now();
+  if (rmCycle && ++rmN == 600) {
+    const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - rmT0).count();
+    char line[160]; snprintf(line, sizeof line, "[fdx-scenes] 3D read %d: %.1f fps, read %.2f ms a frame, %u not ready\n", readMode, 600 / sec, rmRead / 600, rmSkip);
+    fputs(line, stderr); if (FILE *tf = fopen("fdx-scenes-times.txt", "a")) { fputs(line, tf); fclose(tf); }
+    readMode = (readMode + 1) % 4; rmN = 0; rmSkip = 0; rmRead = 0; rmT0 = std::chrono::steady_clock::now();
+  }
+  static Target s_small3dAB[2]; static GLsync s_fence3d[2] = {}; static int s_ab = 0; static bool s_abHave[2] = {}, s_px3dFresh = false;
+  if ((readMode == 1 || readMode == 2) && s_abHave[s_ab ^ 1]) { /* (last frame's 3D alone, before anything new is queued) */
+    const int pv = s_ab ^ 1;
+    bool ready = true;
+    if (readMode == 2 && s_fence3d[pv]) { const GLenum r = glClientWaitSync(s_fence3d[pv], 0, 0); ready = r == GL_ALREADY_SIGNALED || r == GL_CONDITION_SATISFIED; }
+    if (ready) {
+      static std::vector<uint32_t> rd(256 * 192);
+      const auto r0 = std::chrono::steady_clock::now();
+      glBindFramebuffer(GL_FRAMEBUFFER, s_small3dAB[pv].fbo);
+      glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, rd.data());
+      rmRead += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count();
+      for (int y = 0; y < 192; y++) memcpy(&s_px3d[y * 256], &rd[(191 - y) * 256], 256 * 4);
+      s_px3dFresh = true;
+      glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    } else rmSkip++;
+  }
   Make(s_small[1], 256, 192, false);
   tMark(-1);
   Make(s_wide, viewWidth, viewHeight, true);
@@ -427,14 +486,25 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   // as Platinum's title screen does with Giratina. No 3D there: no 3D alone to draw or read back.)
   const int screen3d = (s_reg_GX_POWCNT >> 15) ? 0 : 1;
   const bool top3d = ((s_reg_GX_DISPCNT >> 3) & 1) && ((s_reg_GX_DISPCNT >> 8) & 1);
-  if (!bNo3d && top3d) {
+  if (!bNo3d && top3d && (readMode == 1 || readMode == 2)) { /* (drawn now, read at the start of the next frame) */
+    Make(s_small3dAB[s_ab], 256, 192, false);
+    FD_DrawScreenTo(s_small3dAB[s_ab], screen3d, screen3d ? 3 : 2, 0x80 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP);
+    if (s_fence3d[s_ab]) glDeleteSync(s_fence3d[s_ab]);
+    s_fence3d[s_ab] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    s_abHave[s_ab] = true; s_ab ^= 1;
+  } else if (readMode == 1 || readMode == 2) s_abHave[0] = s_abHave[1] = false;
+  if (readMode != 0) s_pbo3dN = 0;
+  if (readMode == 3) s_px3dFresh = false;
+  if (!bNo3d && top3d && readMode == 0) {
+    { const auto r0 = std::chrono::steady_clock::now(); (void)r0; }
     Make(s_small3d, 256, 192, false);
     FD_DrawScreenTo(s_small3d, screen3d, screen3d ? 3 : 2, 0x80 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP);
     glBindFramebuffer(GL_FRAMEBUFFER, s_small3d.fbo);
     glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo3d[s_pbo3dAt]);
     { const auto r0 = std::chrono::steady_clock::now();
       glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, 0);
-      s_tDraw[2] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count(); }
+      const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count();
+      s_tDraw[2] += ms; rmRead += ms; }
     s_pbo3dAt = (s_pbo3dAt + 1) % 3;
     if (s_pbo3dN < 3) s_pbo3dN++;
   }
@@ -450,7 +520,15 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   tMark(3);
-  if (!bNoCompose) for (int s = 0; s < 2; s++) FD_Compose(s, s_px[s].data(), s_fl[s].data(), s_pbo3dN == 3 && s == screen3d ? s_px3d.data() : nullptr);
+  const bool have3d = readMode == 0 ? s_pbo3dN == 3 : (readMode != 3 && s_px3dFresh);
+  if (!bNoCompose) {
+    if (CwReady()) {
+      s_cwScreen = 1; s_cwOut = s_px[1].data(); s_cwFl = s_fl[1].data(); s_cwPx3d = have3d && screen3d == 1 ? s_px3d.data() : nullptr;
+      SDL_SemPost(s_cwGo);
+      FD_Compose(0, s_px[0].data(), s_fl[0].data(), have3d && screen3d == 0 ? s_px3d.data() : nullptr);
+      SDL_SemWait(s_cwDone);
+    } else for (int s = 0; s < 2; s++) FD_Compose(s, s_px[s].data(), s_fl[s].data(), have3d && s == screen3d ? s_px3d.data() : nullptr);
+  }
   s_havePx = true;
   { /* (FULLDEX_COMPOSE_CHECK=1: each screen also read back from the graphics chip, waiting for it, and the pixels where the
      two differ counted, the 3D's aside: the processor's picture held against the graphics chip's) */
