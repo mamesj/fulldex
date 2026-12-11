@@ -25,16 +25,16 @@ extern "C" void FD_Watch(const char *name, int *slot) { FD_WatchImpl(name, slot)
 namespace FdR {
 struct Target { GLuint fbo = 0, tex = 0; int w = 0, h = 0; };
 static Target s_small3d; /* the top screen's 3D alone (which pixels are 3D) */
-static std::vector<uint8_t> s_flNow[2];
 static Target s_extra[4]; /* HeartGold's and SoulSilver's Pokedex: its cover and pages as kept (screens 2 to 5) */
+static double s_tDraw[3]; /* (FULLDEX_SCENE_TIMES: targets made ready, engines drawn, the 3D read back) */
 static Target s_shoes; /* HeartGold's and SoulSilver's Running Shoes bar and its label (NtrView::kShoes) */
 static unsigned s_shoesMade = 0;
 static Target s_wide, s_wideVar, s_wide3d, s_small[2], s_var[2][4], s_sm, s_bars, s_weather[2]; /* s_sm: SUN AND MOON's words */
 static uint8_t s_varDrop[2][4];
 static int s_varCount[2];
-static GLuint s_pbo[2][3]; /* [frame][top, touch, the top's 3D alone] */
-static bool s_pboFull[2] = {false, false};
-static int s_pboAt = 0;
+static GLuint s_pbo3d[3]; /* the 3D alone, read back into a ring of three: the one two frames old is mapped */
+static int s_pbo3dAt = 0, s_pbo3dN = 0;
+static std::vector<uint32_t> s_px3d; /* (its colours, 0xAABBGGRR, the right way up) */
 static std::vector<uint32_t> s_px[2];
 static std::vector<uint8_t> s_fl[2];
 static bool s_havePx = false;
@@ -155,13 +155,11 @@ void main() {
   u_flip = glGetUniformLocation(s_prog, "flip"); u_cut = glGetUniformLocation(s_prog, "cut");
   u_holes = glGetUniformLocation(s_prog, "holes"); u_holeN = glGetUniformLocation(s_prog, "holeN");
   glGenVertexArrays(1, &s_vao); glGenBuffers(1, &s_vbo);
-  glGenBuffers(6, &s_pbo[0][0]);
-  for (int i = 0; i < 2; i++) for (int s = 0; s < 3; s++) {
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo[i][s]);
-    glBufferData(GL_PIXEL_PACK_BUFFER, 256 * 192 * 4, NULL, GL_STREAM_READ);
-  }
+  glGenBuffers(3, s_pbo3d);
+  for (int i = 0; i < 3; i++) { glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo3d[i]); glBufferData(GL_PIXEL_PACK_BUFFER, 256 * 192 * 4, NULL, GL_STREAM_READ); }
+  s_px3d.assign(256 * 192, 0);
   glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-  for (int s = 0; s < 2; s++) { s_px[s].assign(256 * 192, 0); s_fl[s].assign(256 * 192, 0x01); s_flNow[s].assign(256 * 192, 0x01); }
+  for (int s = 0; s < 2; s++) { s_px[s].assign(256 * 192, 0); s_fl[s].assign(256 * 192, 0x01); }
   return true;
 }
 
@@ -219,14 +217,19 @@ static void SmWordsMake() {
 static void FD_DrawScreenTo(FdR::Target &t, int screen, int mode, uint8_t drop) {
   const int mainTop = (int)(s_reg_GX_POWCNT >> 15) ? 1 : 0;
   const BOOL sub = (screen == 0) ? (mainTop ? FALSE : TRUE) : (mainTop ? TRUE : FALSE);
+  const auto t0 = std::chrono::steady_clock::now();
   glBindFramebuffer(GL_FRAMEBUFFER, t.fbo);
   glViewport(0, 0, t.w, t.h);
   glClearColor(0, 0, 0, 0);
   glClear(GL_COLOR_BUFFER_BIT);
   glUseProgram(g2shaderProgramID);
+  const auto t1 = std::chrono::steady_clock::now();
   s_fdQuadMode = mode; s_fdDrop = drop;
   DrawEngine(sub);
   s_fdQuadMode = 0; s_fdDrop = 0;
+  const auto t2 = std::chrono::steady_clock::now();
+  FdR::s_tDraw[0] += std::chrono::duration<double, std::milli>(t1 - t0).count(); /* (FULLDEX_SCENE_TIMES: the target made ready, the engine drawn) */
+  FdR::s_tDraw[1] += std::chrono::duration<double, std::milli>(t2 - t1).count();
 }
 
 // The weather beside the top screen (Scene::weatherObj, weatherBg): its sprites, and the dust of a sandstorm's
@@ -251,11 +254,105 @@ static void FD_ViewWeather(const Scene &sc, WX wx, WY wy, float unit) {
   }
 }
 
-static const bool s_fdTimes = getenv("FULLDEX_SCENE_TIMES") != nullptr; /* (FULLDEX_SCENE_TIMES=1: the cost of each part) */
+static const bool s_fdTimes = getenv("FULLDEX_SCENE_TIMES") != nullptr && strcmp(getenv("FULLDEX_SCENE_TIMES"), "2") != 0; /* (2: the processor time alone, no glFinish) */ /* (FULLDEX_SCENE_TIMES=1: the cost of each part) */
 static double s_tAll = 0, s_tPart[5];
 static std::chrono::steady_clock::time_point s_tMark;
 static void tMark(int k) { const auto n = std::chrono::steady_clock::now(); if (k >= 0) s_tPart[k] += std::chrono::duration<double, std::milli>(n - s_tMark).count(); s_tMark = n; }
 static void tAllAdd(double ms) { s_tAll += ms; }
+// The emulator's way (melonDS's SoftRenderer, which hands the layouts each screen and each pixel's layer as it draws):
+// a screen's 256x192 picture and its per-pixel layers put together on the processor from the layers DrawEngine made
+// this frame, by shaders/g2_fragment.glsl's own rules (layer order, sprite window, blending, master brightness),
+// instead of the screen being drawn again and read back from the graphics chip. Only the 3D is the graphics chip's:
+// its colours from a small read-back two frames old (px3d, 0xAABBGGRR as the layers are; null: none yet).
+static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *px3d) {
+  const int mainTop = (s_reg_GX_POWCNT >> 15) ? 1 : 0;
+  const bool sub = screen == 0 ? !mainTop : mainTop;
+  const size_t half = screen == 0 ? 192 * 256 : 0; /* (the top screen's rows are the buffers' upper half) */
+  const u32 dispcnt = sub ? s_reg_GXS_DB_DISPCNT : s_reg_GX_DISPCNT;
+  const bool bg0as3d = (dispcnt >> 3) & 1;
+  bool bgOn[4];
+  for (int n = 0; n < 4; n++) bgOn[n] = (dispcnt >> (8 + n)) & 1;
+  const u16 cnt[4] = { sub ? s_reg_G2S_DB_BG0CNT : s_reg_G2_BG0CNT, sub ? s_reg_G2S_DB_BG1CNT : s_reg_G2_BG1CNT,
+                       sub ? s_reg_G2S_DB_BG2CNT : s_reg_G2_BG2CNT, sub ? s_reg_G2S_DB_BG3CNT : s_reg_G2_BG3CNT };
+  int pri[4], order[4];
+  { int p[4]; for (int n = 0; n < 4; n++) p[n] = pri[n] = cnt[n] & 3;
+    for (int i = 0; i < 4; i++) { int best = 0, bp = 0; for (int j = 0; j < 4; j++) { if (p[j] == 0xFF) continue; if (p[j] >= bp) { best = j; bp = p[j]; } } order[i] = best; p[best] = 0xFF; } }
+  const int bldcnt = sub ? s_reg_G2S_DB_BLDCNT : s_reg_G2_BLDCNT, bldalpha = sub ? s_reg_G2S_DB_BLDALPHA : s_reg_G2_BLDALPHA;
+  const int bldy = sub ? s_reg_G2S_DB_BLDY : s_reg_G2_BLDY, winout = sub ? s_reg_G2S_DB_WINOUT : s_reg_G2_WINOUT;
+  const bool winOn = (dispcnt >> 15) & 1;
+  const int bmode = (bldcnt >> 6) & 3;
+  const int eva = std::min(16, bldalpha & 31), evb = std::min(16, (bldalpha >> 8) & 31), evy = std::min(16, bldy & 31);
+  const u32 mb = sub ? s_reg_GXS_DB_MASTER_BRIGHT : s_reg_GX_MASTER_BRIGHT;
+  const int mbMode = (mb >> 14) & 3, mbF = std::min(16, (int)(mb & 31));
+  u8 br, bgc, bb; SIM_u16ToRGB(sub ? *(u16 *)&s_HW_DB_BG_PLTT[0] : *(u16 *)&s_HW_BG_PLTT[0], &br, &bgc, &bb);
+  const u32 backdrop = 0xFF000000u | (u32)bb << 16 | (u32)bgc << 8 | br;
+  const u32 *bg[4] = { (const u32 *)(sub ? bg0stex : bg0tex) + half, (const u32 *)(sub ? bg1stex : bg1tex) + half,
+                       (const u32 *)(sub ? bg2stex : bg2tex) + half, (const u32 *)(sub ? bg3stex : bg3tex) + half };
+  const u32 *obj[4] = { (const u32 *)(sub ? oam0sTex : oam0Tex) + half, (const u32 *)(sub ? oam1sTex : oam1Tex) + half,
+                        (const u32 *)(sub ? oam2sTex : oam2Tex) + half, (const u32 *)(sub ? oam3sTex : oam3Tex) + half };
+  const u32 *win = (const u32 *)(sub ? objWindowsTex : objWindowTex) + half;
+  const bool use3d = bg0as3d && bgOn[0] && px3d && screen == 0;
+  auto opaque = [](u32 c) { return (c >> 24) >= 26; }; /* (the shader's alpha > 0.1) */
+  auto mix = [](u32 a, int fa, u32 b, int fb) -> u32 { /* a * fa/16 + b * fb/16, each channel at most 255 */
+    const int r = std::min(255, (int)((a & 255) * fa + (b & 255) * fb) >> 4), g = std::min(255, (int)(((a >> 8) & 255) * fa + ((b >> 8) & 255) * fb) >> 4);
+    const int bl = std::min(255, (int)(((a >> 16) & 255) * fa + ((b >> 16) & 255) * fb) >> 4);
+    return 0xFF000000u | (u32)bl << 16 | (u32)g << 8 | (u32)r; };
+  // (Row by row: each layer's row copied into a small buffer first, as the full-size layer buffers all line up in the
+  // processor's cache and read side by side push one another out of it. Layers that are off are not read at all.)
+  static u32 rows[10][256];
+  u32 *L[5] = { rows[0], rows[1], rows[2], rows[3], nullptr }; /* the backgrounds (BG0: the 3D when it is), then the window */
+  u32 *O[4] = { rows[5], rows[6], rows[7], rows[8] };
+  bool objOn[4]; for (int j = 0; j < 4; j++) objOn[j] = (dispcnt & 0x1000) != 0;
+  bool layerOn[4]; for (int n = 0; n < 4; n++) layerOn[n] = bgOn[n] && (n != 0 || !bg0as3d || use3d);
+  const bool plain = !winOn && (bmode == 0 || !(bldcnt & 0x1F)) && mbMode == 0; /* (no window, no blending: the topmost wins) */
+  for (int y = 0; y < 192; y++) {
+    const size_t row = (size_t)(191 - y) * 256;
+    for (int n = 0; n < 4; n++) if (layerOn[n]) memcpy(L[n], (n == 0 && bg0as3d) ? (const void *)(px3d + y * 256) : (const void *)(bg[n] + row), 1024);
+    for (int j = 0; j < 4; j++) if (objOn[j]) memcpy(O[j], obj[j] + row, 1024);
+    if (winOn) { L[4] = rows[4]; memcpy(L[4], win + row, 1024); }
+    uint32_t *po = out + y * 256; uint8_t *pf = fl + y * 256;
+    for (int x = 0; x < 256; x++) {
+      auto layer = [&](int n) -> u32 { return layerOn[n] ? L[n][x] : 0; };
+      u32 color = 0; int cur = 5, oamsDrawn = 0;
+      if (plain) {
+        for (int k = 0; k < 4; k++) {
+          const int n = order[k];
+          for (int j = 3 - oamsDrawn; j > pri[n]; j--) { if (objOn[j] && opaque(O[j][x])) { color = O[j][x]; cur = 4; } oamsDrawn++; }
+          const u32 c = layer(n);
+          if (opaque(c)) { color = c; cur = n; }
+        }
+        for (int j = 3 - oamsDrawn; j >= 0; j--) if (objOn[j] && opaque(O[j][x])) { color = O[j][x]; cur = 4; }
+      } else {
+        const bool inWin = winOn && opaque(L[4][x]);
+        for (int k = 0; k < 4; k++) {
+          const int n = order[k];
+          for (int j = 3 - oamsDrawn; j > pri[n]; j--) { if (objOn[j] && opaque(O[j][x])) { color = O[j][x]; cur = 4; } oamsDrawn++; }
+          if (winOn && !((winout >> (n + (inWin ? 8 : 0))) & 1)) continue;
+          const u32 c = layer(n);
+          if (!opaque(c)) continue;
+          const bool t1 = (bldcnt >> n) & 1;
+          if (bmode == 1 && t1) {
+            int fa = eva, fb = evb;
+            if (n == 0 && bg0as3d) { fa = (int)((c >> 24) * 16 + 127) / 255; fb = 16 - fa; }
+            if (cur < 4 && ((bldcnt >> (8 + cur)) & 1)) { color = mix(c, fa, layer(cur), fb); cur = n; }
+            else if (cur == 4 && ((bldcnt >> 12) & 1)) color = mix(c, fa, color, fb);
+            else if (cur == 5 && ((bldcnt >> 13) & 1)) color = mix(c, fa, backdrop, fb); /* (the shader leaves it the backdrop's) */
+            else { color = c; cur = n; }
+          } else if (bmode == 2 && t1) { color = mix(c, 16 - evy, 0xFFFFFFFFu, evy); cur = n; }
+          else if (bmode == 3 && t1) { color = mix(c, 16 - evy, 0, 0); cur = n; }
+          else { color = c | 0xFF000000u; cur = n; }
+        }
+        for (int j = 3 - oamsDrawn; j >= 0; j--) if (objOn[j] && opaque(O[j][x])) { color = O[j][x]; cur = 4; }
+      }
+      if (cur == 5) color = backdrop;
+      if (mbMode == 1) color = mix(color, 16 - mbF, 0xFFFFFFFFu, mbF);
+      else if (mbMode == 2) color = mix(color, 16 - mbF, 0, 0);
+      po[x] = (color & 255) << 16 | (color & 0xFF00) | ((color >> 16) & 255);
+      pf[x] = cur == 4 ? LAYER_OBJ : cur == 5 ? LAYER_BACKDROP : (cur == 0 && bg0as3d) ? LAYER_3D : (uint8_t)(1 << cur);
+    }
+  }
+}
+
 // The view of a layout: false when the layouts are off (the caller draws as before).
 static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, int windowHeight) {
   using namespace FdR;
@@ -299,84 +396,68 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   s_fdViewRect[0] = viewX; s_fdViewRect[1] = windowHeight - viewY - viewHeight; s_fdViewRect[2] = viewWidth; s_fdViewRect[3] = viewHeight;
 
   const auto tStart = std::chrono::steady_clock::now();
-  // Both screens at 256x192, read back (the last frame's, through the pixel buffers) for the layouts.
-  // (The top screen is drawn once, widened, the view's size; its 256x192 is taken from that picture, each DS pixel's
-  // own colour: the 2D is drawn with nearest pixels. The touch screen is drawn at 256x192.)
-  Make(s_small[0], 256, 192, false);
+  // Both screens for the layouts as the emulator has them: each engine's layers drawn once this frame by DrawEngine
+  // (the wide top for the view, the touch screen at 256x192 for its pieces), then each screen and its per-pixel layers
+  // put together on the processor (FD_Compose). The 3D alone is drawn small and read back into a ring of pixel buffers,
+  // the one from two frames ago mapped, so neither the game nor the graphics chip waits for the other.
   Make(s_small[1], 256, 192, false);
   tMark(-1);
   Make(s_wide, viewWidth, viewHeight, true);
   FD_DrawScreenTo(s_wide, 0, 1, 0);
   if (s_fdTimes) glFinish(); tMark(0);
-  {
-    const float x0 = (W - 256) / 2 / W * viewWidth, x1 = x0 + 256 / W * viewWidth;
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, s_wide.fbo);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, s_small[0].fbo);
-    glBlitFramebuffer((GLint)(x0 + 0.5f), 0, (GLint)(x1 + 0.5f), viewHeight, 0, 0, 256, 192, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-  }
   FD_DrawScreenTo(s_small[1], 1, 3, 0);
   if (s_fdTimes) glFinish(); tMark(1);
-  for (int s = 0; s < 2; s++) {
-    glBindFramebuffer(GL_FRAMEBUFFER, s_small[s].fbo);
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo[s_pboAt][s]);
-    glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, 0);
-  }
-  if (V.hgss) { /* (which top pixels are 3D: HeartGold's and SoulSilver's X menu strip is told by it) */
+  {
     Make(s_small3d, 256, 192, false);
     FD_DrawScreenTo(s_small3d, 0, 2, 0x80 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP);
     glBindFramebuffer(GL_FRAMEBUFFER, s_small3d.fbo);
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo[s_pboAt][2]);
-    glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo3d[s_pbo3dAt]);
+    { const auto r0 = std::chrono::steady_clock::now();
+      glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+      s_tDraw[2] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count(); }
+    s_pbo3dAt = (s_pbo3dAt + 1) % 3;
+    if (s_pbo3dN < 3) s_pbo3dN++;
   }
   if (s_fdTimes) glFinish(); tMark(2);
-  s_pboFull[s_pboAt] = true;
-  const int prev = s_pboAt ^ 1;
-  if (s_pboFull[prev]) {
-    for (int s = 0; s < 2; s++) {
-      glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo[prev][s]);
-      const uint8_t *p = (const uint8_t *)glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 256 * 192 * 4, GL_MAP_READ_BIT);
-      if (p) {
-        // (read bottom row first: turned the right way up, 0xRRGGBB)
-        for (int y = 0; y < 192; y++) {
-          const uint8_t *row = p + (191 - y) * 256 * 4;
-          uint32_t *out = &s_px[s][y * 256];
-          for (int x = 0; x < 256; x++) out[x] = (uint32_t)row[x * 4] << 16 | (uint32_t)row[x * 4 + 1] << 8 | row[x * 4 + 2];
-        }
-        glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
-        s_havePx = true;
-      }
-    }
-    // (that frame's flags: its sprites, and the top's 3D where the 3D alone has the colour the screen shows)
-    for (int s = 0; s < 2; s++) s_fl[s] = s_flNow[s];
-    glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo[prev][2]);
-    if (!V.hgss) ; else if (const uint8_t *p = (const uint8_t *)glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 256 * 192 * 4, GL_MAP_READ_BIT)) {
-      for (int y = 0; y < 192; y++) {
-        const uint8_t *row = p + (191 - y) * 256 * 4;
-        for (int x = 0; x < 256; x++) {
-          const uint32_t c = (uint32_t)row[x * 4] << 16 | (uint32_t)row[x * 4 + 1] << 8 | row[x * 4 + 2];
-          if (row[x * 4 + 3] > 8 && c == s_px[0][y * 256 + x] && s_fl[0][y * 256 + x] != 0x10) s_fl[0][y * 256 + x] = 0x40;
-        }
-      }
+  if (s_pbo3dN == 3) { /* (the oldest of the three: written two frames ago) */
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo3d[s_pbo3dAt]);
+    if (const uint32_t *p = (const uint32_t *)glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 256 * 192 * 4, GL_MAP_READ_BIT)) {
+      for (int y = 0; y < 192; y++) memcpy(&s_px3d[y * 256], p + (191 - y) * 256, 256 * 4);
       glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
     }
   }
   glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-  s_pboAt ^= 1;
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
   tMark(3);
-  // (Which pixels are sprites: the sprite pictures DrawEngine made on the processor; the rest the first background.)
-  for (int s = 0; s < 2; s++) {
-    const int mainTop = (int)(s_reg_GX_POWCNT >> 15) ? 1 : 0;
-    const bool sub = (s == 0) ? !mainTop : mainTop;
-    const int top = (s == 0);
-    u8 *buf[4] = { sub ? oam0sTex : oam0Tex, sub ? oam1sTex : oam1Tex, sub ? oam2sTex : oam2Tex, sub ? oam3sTex : oam3Tex };
-    const size_t off = top ? 4 * 256 * 192 : 0;
-    for (int y = 0; y < 192; y++) {
-      const size_t row = (size_t)((top ? 383 - y : 191 - y) - (top ? 192 : 0)) * 256;
-      for (int x = 0; x < 256; x++) {
-        bool obj = false;
-        for (int k = 0; k < 4 && !obj; k++) obj = ((const u32 *)(buf[k] + off))[row + x] != 0;
-        s_flNow[s][y * 256 + x] = obj ? 0x10 : 0x01;
+  for (int s = 0; s < 2; s++) FD_Compose(s, s_px[s].data(), s_fl[s].data(), s_pbo3dN == 3 ? s_px3d.data() : nullptr);
+  s_havePx = true;
+  { /* (FULLDEX_COMPOSE_CHECK=1: each screen also read back from the graphics chip, waiting for it, and the pixels where the
+     two differ counted, the 3D's aside: the processor's picture held against the graphics chip's) */
+    static const bool check = getenv("FULLDEX_COMPOSE_CHECK") != nullptr;
+    static long diff[2], seen = 0;
+    if (check) {
+      Make(s_small[0], 256, 192, false);
+      const float x0 = (W - 256) / 2 / W * viewWidth, x1 = x0 + 256 / W * viewWidth;
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, s_wide.fbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, s_small[0].fbo);
+      glBlitFramebuffer((GLint)(x0 + 0.5f), 0, (GLint)(x1 + 0.5f), viewHeight, 0, 0, 256, 192, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+      static std::vector<uint8_t> rb(256 * 192 * 4);
+      for (int sc = 0; sc < 2; sc++) {
+        glBindFramebuffer(GL_FRAMEBUFFER, s_small[sc].fbo);
+        glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, rb.data());
+        for (int y = 0; y < 192; y++)
+          for (int x = 0; x < 256; x++) {
+            const uint8_t *q = &rb[((191 - y) * 256 + x) * 4];
+            const uint32_t g = (uint32_t)q[0] << 16 | (uint32_t)q[1] << 8 | q[2], c = s_px[sc][y * 256 + x];
+            if (s_fl[sc][y * 256 + x] == LAYER_3D) continue;
+            int d = 0; for (int k = 0; k < 24; k += 8) d = std::max(d, std::abs((int)((g >> k) & 255) - (int)((c >> k) & 255)));
+            if (d > 8) diff[sc]++;
+          }
+      }
+      glBindFramebuffer(GL_FRAMEBUFFER, 0);
+      if (++seen == 60) {
+        char line[160]; snprintf(line, sizeof line, "[fdx-scenes] put together vs drawn: top %ld, touch %ld pixels differ a frame\n", diff[0] / seen, diff[1] / seen);
+        fputs(line, stderr); if (FILE *tf = fopen("fdx-scenes-times.txt", "a")) { fputs(line, tf); fclose(tf); }
+        diff[0] = diff[1] = 0; seen = 0;
       }
     }
   }
@@ -423,8 +504,13 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   }
 
   if (times && ++tN == 120) {
-    fprintf(stderr, "[fdx-scenes] layout %.2f ms, screens read %.2f ms a frame (top %.2f, touch %.2f, 3D and reads %.2f, maps %.2f, flags %.2f)\n", tPick / tN, s_tAll / tN,
+    char line[400];
+    snprintf(line, sizeof line, "[fdx-scenes] layout %.2f ms, screens read %.2f ms a frame (top %.2f, touch %.2f, 3D %.2f, 3D read %.2f, put together %.2f)\n", tPick / tN, s_tAll / tN,
       s_tPart[0] / tN, s_tPart[1] / tN, s_tPart[2] / tN, s_tPart[3] / tN, s_tPart[4] / tN);
+    snprintf(line + strlen(line) - 1, sizeof line - strlen(line) + 1, "; targets %.2f, engines %.2f, 3D readPixels %.2f\n", s_tDraw[0] / tN, s_tDraw[1] / tN, s_tDraw[2] / tN);
+    s_tDraw[0] = s_tDraw[1] = s_tDraw[2] = 0;
+    fputs(line, stderr);
+    if (FILE *tf = fopen("fdx-scenes-times.txt", "a")) { fputs(line, tf); fclose(tf); } /* (the Switch keeps no stderr) */
     for (double &d : s_tPart) d = 0;
     tPick = tAll = 0; s_tAll = 0; tN = 0;
   }

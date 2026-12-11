@@ -77,6 +77,12 @@ ONCE1_NEW = ("  static unsigned fdObjFrame[2] = {~0u, ~0u}; /* FULLDEX_SCENES: a
              "  const bool fdObjAgain = fdObjFrame[isSub] == s_fdFrameNo; fdObjFrame[isSub] = s_fdFrameNo;\n"
              "  if (!fdObjAgain) {\n" + ONCE1_OLD)
 ONCE2_OLD = "\n  int drawnOAMs = 0;\n"
+BGONCE_OLD = "      G2SIM_DrawBG(bgOrder[i], bgMode, bg0as3d, isSub);\n"
+BGONCE_NEW = ("      if (fdBgAgain) { glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[bgOrder[i]]); glBindTexture(GL_TEXTURE_2D, s_bgTextureId[bgOrder[i]]); } else"
+              " /* FULLDEX_SCENES: a screen's backgrounds drawn once a frame, its textures used again */\n" + BGONCE_OLD)
+BGFRAME_OLD = "  // Draw the BGs\n"
+BGFRAME_NEW = ("  static unsigned fdBgFrame[2] = {~0u, ~0u}; /* FULLDEX_SCENES: drawn with all its layers this frame already */\n"
+               "  const bool fdBgAgain = fdBgFrame[isSub] == s_fdFrameNo; if (!s_fdDrop) fdBgFrame[isSub] = s_fdFrameNo;\n" + BGFRAME_OLD)
 ONCE2_NEW = "\n  } /* FULLDEX_SCENES */\n  int drawnOAMs = 0;\n"
 
 INCLUDE_ANCHOR = "/* FULLDEX_PROF */\n"
@@ -95,7 +101,7 @@ KEYS_NEW = KEYS_OLD + "    FD_ViewKeys(); /* FULLDEX_SCENES */\n"
 
 MAIN_PAIRS = [(INI_DECL_OLD, INI_DECL_NEW), (INI_OLD, INI_NEW), (QUAD_OLD, QUAD_NEW), (BG_OLD, BG_NEW),
               (BD1_OLD, BD1_NEW), (BD2_OLD, BD2_NEW), (OBJ_OLD, OBJ_NEW), (ONCE1_OLD, ONCE1_NEW), (ONCE2_OLD, ONCE2_NEW),
-              (DRAW1_OLD, DRAW1_NEW), (DRAW2_OLD, DRAW2_NEW), (KEYS_OLD, KEYS_NEW), (SHIFT_OLD, SHIFT_NEW)]
+              (BGFRAME_OLD, BGFRAME_NEW), (BGONCE_OLD, BGONCE_NEW), (DRAW1_OLD, DRAW1_NEW), (DRAW2_OLD, DRAW2_NEW), (KEYS_OLD, KEYS_NEW), (SHIFT_OLD, SHIFT_NEW)]
 
 # --- sim_Input.cpp ---
 TOUCH_OLD = "  const u32 * touchPanelCoords = SIM_GetTouchPanelCoords();\n"
