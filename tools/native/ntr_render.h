@@ -11,6 +11,7 @@
 #pragma once
 #include "ntr_view.h"
 #include "sm_words.h"
+#include "touch_hint.h"
 #include <chrono>
 #include <string>
 #include <utility>
@@ -123,7 +124,7 @@ out vec2 vUv;
 out vec2 vLocal;
 void main() { vUv = uv; vLocal = pos; gl_Position = vec4(pos, 0.0, 1.0); }
 )";
-  // mode 0: a picture (src: its rectangle in the texture's pixels; keys left out), 1: a plain rectangle (radius:
+  // mode 0: a picture (src: its rectangle in the texture's pixels; keys left out), 3: the same with its own cover, 1: a plain rectangle (radius:
   // its corners; size: its size in window pixels), 2: an outline round a rectangle (radius, width in u_cut.x)
   const std::string fs = ver + R"(
 in vec2 vUv;
@@ -147,7 +148,7 @@ uniform vec4 holes[2]; // mode 0: texture pixel rectangles left out (x0, y0, x1,
 uniform int holeN;
 float box(vec2 p, vec2 h, float r) { vec2 q = abs(p) - h + vec2(r); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 void main() {
-  if (mode == 0) {
+  if (mode == 0 || mode == 3) {
     vec2 tsz = vec2(textureSize(tex, 0));
     vec2 sp = vUv * tsz;  // source pixel
     if (sp.x >= cut.x && sp.y <= cut.y) discard;
@@ -161,7 +162,7 @@ void main() {
       if (keyTol > 0.0 && keyN > 0 && all(lessThanEqual(abs(rgb - keys[0]), vec3(keyTol)))) discard;
       if (keyGrey > 0.0) { float hi = max(rgb.r, max(rgb.g, rgb.b)), lo = min(rgb.r, min(rgb.g, rgb.b)); if (hi <= keyGrey && hi - lo <= 28.0) discard; }
     }
-    color = vec4(c.rgb, alpha);
+    color = vec4(c.rgb, mode == 3 ? c.a * alpha : alpha);
     return;
   }
   vec2 p = gl_FragCoord.xy - (size.xy + size.zw * 0.5);
@@ -249,6 +250,93 @@ static void SmWordsMake() {
   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
 }
 } // namespace FdR
+
+// The card for a screen played only by touch (touch_hint.h): how the stick's touch cursor is used, FullDex's glass card
+// (main.cpp's achievement card) with each control as a chip, for five seconds from when such a screen comes up, where
+// there is no touch screen to tap instead (on the Switch: docked). At the bottom of the game's view, sliding up and
+// fading in as the achievement card does, fading out over its last half second. The card's and the chips' rounded
+// shapes are drawn here; the letters and the icon come from touch_hint.h (720p and 1080p), in the game's language.
+// FULLDEX_TOUCH_HINT=0: never, 1: wherever; FULLDEX_TOUCH_HINT_AT=n: also at frame n (for the tests).
+static unsigned s_hintUntil = 0;
+static const TouchHint *s_hintMade = nullptr;
+static FdR::Target s_hintPic;
+static bool FD_TouchHintWanted() {
+  const char *e = getenv("FULLDEX_TOUCH_HINT");
+  if (e && *e) return *e != '0';
+#if defined(SDK_BUILD_NX)
+  return appletGetOperationMode() == AppletOperationMode_Console;
+#else
+  return SDL_GetNumTouchDevices() == 0;
+#endif
+}
+static void FD_TouchHintDraw() {
+  using namespace FdR;
+  if (s_fdFrameNo >= s_hintUntil || !s_prog) return;
+  const float vx = s_fdViewRect[0], vw = s_fdViewRect[2], vh = s_fdViewRect[3], vtop = s_fdWinH - s_fdViewRect[1] - vh; /* (window pixels, y down) */
+  if (vh <= 0) return;
+  const float k = std::max(0.5f, vh / 720.0f); /* (the card's sizes are at 720p, as main.cpp's: max(0.5, outH / 720)) */
+  const float want = k < 1.25f ? 1.0f : 1.5f;
+  const char *lang = getenv("FULLDEX_LANG");
+  const TouchHint *h = nullptr;
+  for (const TouchHint &c : kTouchHints) if (c.scale == want && (!h || (lang && !strncmp(lang, c.lang, 2)))) h = &c;
+  if (!h) return;
+  if (s_hintMade != h) { // (the ink as a picture: the heading's in the accent, the chips' their own, the rest white)
+    s_hintMade = h;
+    std::vector<uint8_t> cov((size_t)h->w * h->h, 0);
+    for (int i = 0, at = 0; i < h->coverLen && at < h->w * h->h; i++) {
+      if (h->cover[i] == 0 && i + 1 < h->coverLen) { at += h->cover[++i]; continue; }
+      cov[at++] = h->cover[i];
+    }
+    std::vector<uint32_t> px((size_t)h->w * h->h, 0);
+    for (int y = 0; y < h->h; y++)
+      for (int x = 0; x < h->w; x++) {
+        const uint8_t a = cov[(size_t)y * h->w + x]; /* (the colour kept where there is no ink too: no dark fringe when scaled) */
+        uint32_t c = kTouchHintActInk;
+        if (y < h->headBottom) c = kTouchHintAccent;
+        for (const int *r : h->chip) if (x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]) c = kTouchHintChipInk;
+        /* (RGBA bytes, the top row last, t up) */
+        px[(size_t)(h->h - 1 - y) * h->w + x] = (uint32_t)a << 24 | (c & 0xFF) << 16 | (c & 0xFF00) | (c >> 16 & 0xFF);
+      }
+    Make(s_hintPic, h->w, h->h, true);
+    glBindTexture(GL_TEXTURE_2D, s_hintPic.tex);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, h->w, h->h, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+  }
+  const float f = k / h->scale; /* (the picture's pixels to the window's) */
+  const unsigned e = 300 - (s_hintUntil - s_fdFrameNo), left = s_hintUntil - s_fdFrameNo;
+  float fade = 1.0f;
+  if (e < 13) fade = e / 13.0f;                 /* (in over 220 ms, as the achievement card) */
+  else if (left < 30) fade = left / 30.0f;      /* (out over 500 ms) */
+  const float lift = e < 13 ? (13 - e) / 13.0f * 18.0f * vh / 240.0f : 0.0f;
+  const float cw = std::round(h->w * f), ch = std::round(h->h * f);
+  const float cx = std::round(vx + (vw - cw) / 2), cy = std::round(vtop + vh - ch - 28 * k + lift);
+  const float line = std::max(1.0f, k);
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glViewport((GLint)s_fdViewRect[0], (GLint)s_fdViewRect[1], (GLsizei)s_fdViewRect[2], (GLsizei)s_fdViewRect[3]);
+  glUseProgram(s_prog);
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  // (a rounded rectangle, filled, and its outline inside its edge: Glass::Round)
+  auto round = [&](float x, float y, float w, float hh, float r, uint32_t fill, float fa, float oa) {
+    glUniform1i(u_mode, 1); glUniform3f(u_col, ((fill >> 16) & 0xFF) / 255.0f, ((fill >> 8) & 0xFF) / 255.0f, (fill & 0xFF) / 255.0f);
+    glUniform1f(u_alpha, fa * fade); glUniform4f(u_size, x, s_fdWinH - y - hh, w, hh); glUniform1f(u_radius, r);
+    Quad(x - 2, y - 2, w + 4, hh + 4, 0, 0, 1, 1);
+    glUniform1i(u_mode, 2); glUniform3f(u_col, 1, 1, 1); glUniform1f(u_alpha, oa * fade);
+    glUniform4f(u_size, x + line, s_fdWinH - y - hh + line, w - 2 * line, hh - 2 * line); glUniform1f(u_radius, std::max(0.0f, r - line));
+    glUniform2f(u_cut, line, 0);
+    Quad(x - 2, y - 2, w + 4, hh + 4, 0, 0, 1, 1);
+  };
+  round(cx, cy, cw, ch, 20 * k, 0x1E222B, 0xEB / 255.0f, 0x3D / 255.0f);
+  for (const int *r : h->chip) {
+    const float rh = std::round(r[3] * f);
+    round(cx + std::round(r[0] * f), cy + std::round(r[1] * f), std::round(r[2] * f), rh, rh / 2, 0x0E1219, 1.0f, 0x30 / 255.0f);
+  }
+  glUniform1i(u_mode, 3); glUniform1f(u_alpha, fade); glUniform1i(u_keyN, 0); glUniform1f(u_keyTol, 0); glUniform1f(u_keyGrey, 0);
+  glUniform1f(u_keyRing, 0); glUniform1i(u_holeN, 0); glUniform2f(u_cut, 1e9f, -1e9f); glUniform1i(u_tex, 0);
+  glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, s_hintPic.tex);
+  Quad(cx, cy, cw, ch, 0, 1, 1, 0);
+  glUseProgram(g2shaderProgramID);
+  glBindVertexArray(g2vertexArray);
+}
 
 // DrawEngine for one screen (0 top, 1 touch) into target t, drawn with quad mode `mode`, without the layers `drop`.
 static void FD_DrawScreenTo(FdR::Target &t, int screen, int mode, uint8_t drop) {
@@ -821,6 +909,7 @@ static bool FD_ViewFrameInner(int viewX, int viewY, int viewWidth, int viewHeigh
 static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, int windowHeight) {
   s_tvA = s_tvB = s_tvC = std::chrono::steady_clock::now(); s_lastRedraw = 0;
   const bool r = FD_ViewFrameInner(viewX, viewY, viewWidth, viewHeight, windowHeight);
+  if (r) FD_TouchHintDraw();
   const auto d = std::chrono::steady_clock::now();
   auto ms = [](std::chrono::steady_clock::duration x) { return std::chrono::duration<double, std::milli>(x).count(); };
   s_lastMake = ms(s_tvB - s_tvA); s_lastPick = ms(s_tvC - s_tvB); s_lastPieces = ms(d - s_tvC);
@@ -1095,6 +1184,15 @@ static bool FD_ViewFrameInner(int viewX, int viewY, int viewWidth, int viewHeigh
     if (user < 0 || (s_SIM_config.useTouchCursor ? 1 : 0) != wrote) user = s_SIM_config.useTouchCursor ? 1 : 0;
     wrote = (user || V.touchOnlyNow) ? 1 : 0;
     s_SIM_config.useTouchCursor = wrote;
+    static bool wasOnly = false; /* (the hint, as such a screen comes up) */
+    if (V.touchOnlyNow && !wasOnly) {
+      const bool want = FD_TouchHintWanted();
+      if (want) s_hintUntil = s_fdFrameNo + 300;
+      fprintf(stderr, "[fdx-scenes] frame %u: a screen played only by touch, the hint %s\n", s_fdFrameNo, want ? "shown" : "not wanted here");
+    }
+    wasOnly = V.touchOnlyNow;
+    static const unsigned testAt = getenv("FULLDEX_TOUCH_HINT_AT") ? (unsigned)atoi(getenv("FULLDEX_TOUCH_HINT_AT")) : 0; /* (for the tests: the hint at that frame) */
+    if (testAt && s_fdFrameNo == testAt) s_hintUntil = s_fdFrameNo + 300;
   }
   if (times) tPick += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
   { // (FULLDEX_SCENE_REF=1 with FULLDEX_SHOT: at those frames the emulator's own compositor (merged.h) draws the same
