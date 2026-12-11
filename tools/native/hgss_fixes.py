@@ -322,6 +322,9 @@ def patch_watch(tree, fail=None):
     if missing:
         print("hgss fixes: not in this source (left out): %s" % ", ".join(sorted(missing)), flush=True)
     main_c = os.path.join(tree, "src", "main.c")
+    if not os.path.exists(main_c):  # (no src/main.c: no FD_GameCode, the layouts stay off)
+        print("hgss fixes: no src/main.c, FD_GameCode left out", flush=True)
+        return changed
     with open(main_c, encoding="utf-8") as f:
         s = f.read()
     if "FD_GameCode" not in s:
