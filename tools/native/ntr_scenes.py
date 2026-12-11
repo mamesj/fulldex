@@ -175,6 +175,85 @@ INPUT_PAIRS = [(TOUCH_DECL_OLD, TOUCH_DECL_NEW), (TOUCH_OLD, TOUCH_NEW)]
 OLD_MARK = "FULLDEX_SCENES: the screen the game is in"
 
 
+# --- fs/src/fs_file.c (FULLDEX_ROMFILE's reads of the game's files from the player's ROM) ---
+# One handle on the ROM for every file, and the ROM's parts kept in memory once read (128 KB blocks, at most 32 MB,
+# the least recently used given up first): each file the game opened opened the 128 MB ROM on the SD card again and
+# read it from there, 38 ms of the game's frame on the Switch when the X menu opened. FULLDEX_ROMCACHE=0: as before.
+ROMREAD_OLD = """static long FD_RomRead(void *c, char *buf, size_t n) {
+  FdRomWin *w = (FdRomWin *)c;
+  if (w->pos >= (long)w->size) return 0;
+  if (n > w->size - (size_t)w->pos) n = w->size - (size_t)w->pos;
+  if (fseek(w->f, (long)w->off + w->pos, SEEK_SET) != 0) return -1;
+  size_t r = fread(buf, 1, n, w->f);
+  w->pos += (long)r;
+  return (long)r;
+}
+"""
+ROMREAD_NEW = """/* FULLDEX_ROMCACHE (tools/native/ntr_scenes.py): one handle on the ROM for every file, its parts kept in memory */
+#include <time.h>
+#define FD_RC_BLOCK (128u * 1024u)
+#define FD_RC_MAX 256
+typedef struct { unsigned blk, stamp, len; unsigned char *data; } FdRcEnt;
+static FdRcEnt s_fdRc[FD_RC_MAX];
+static int s_fdRcN = 0, s_fdRcOn = -1;
+static unsigned s_fdRcClock = 0;
+static FILE *s_fdRcF = NULL;
+static volatile char s_fdRcLock = 0;
+static int FD_RcOn(void) {
+  if (s_fdRcOn < 0) { const char *e = getenv("FULLDEX_ROMCACHE"); s_fdRcOn = !(e && !strcmp(e, "0")); }
+  return s_fdRcOn;
+}
+static FdRcEnt *FD_RcGet(unsigned blk) { /* (the lock held) */
+  for (int i = 0; i < s_fdRcN; i++)
+    if (s_fdRc[i].blk == blk) { s_fdRc[i].stamp = ++s_fdRcClock; return &s_fdRc[i]; }
+  if (!s_fdRcF && !(s_fdRcF = fopen(s_fdRomPath, "rb"))) return NULL;
+  FdRcEnt *e;
+  if (s_fdRcN < FD_RC_MAX) { e = &s_fdRc[s_fdRcN++]; e->data = NULL; }
+  else { e = &s_fdRc[0]; for (int i = 1; i < FD_RC_MAX; i++) if (s_fdRc[i].stamp < e->stamp) e = &s_fdRc[i]; }
+  if (!e->data && !(e->data = (unsigned char *)malloc(FD_RC_BLOCK))) { e->blk = ~0u; e->len = 0; return NULL; }
+  e->blk = blk; e->stamp = ++s_fdRcClock; e->len = 0;
+  if (fseek(s_fdRcF, (long)blk * (long)FD_RC_BLOCK, SEEK_SET) == 0) e->len = (unsigned)fread(e->data, 1, FD_RC_BLOCK, s_fdRcF);
+  if (!e->len) { e->blk = ~0u; return NULL; }
+  return e;
+}
+static long FD_RomRead(void *c, char *buf, size_t n) {
+  FdRomWin *w = (FdRomWin *)c;
+  if (w->pos >= (long)w->size) return 0;
+  if (n > w->size - (size_t)w->pos) n = w->size - (size_t)w->pos;
+  if (w->f) { /* FULLDEX_ROMCACHE=0: straight from the ROM, as before */
+    if (fseek(w->f, (long)w->off + w->pos, SEEK_SET) != 0) return -1;
+    size_t r = fread(buf, 1, n, w->f);
+    w->pos += (long)r;
+    return (long)r;
+  }
+  while (__atomic_test_and_set(&s_fdRcLock, __ATOMIC_ACQUIRE)) { struct timespec ts = { 0, 50000 }; nanosleep(&ts, NULL); }
+  size_t done = 0;
+  while (done < n) {
+    const unsigned abs = w->off + (unsigned)w->pos, o = abs % FD_RC_BLOCK;
+    FdRcEnt *e = FD_RcGet(abs / FD_RC_BLOCK);
+    if (!e || o >= e->len) break;
+    size_t k = e->len - o;
+    if (k > n - done) k = n - done;
+    memcpy(buf + done, e->data + o, k);
+    done += k; w->pos += (long)k;
+  }
+  __atomic_clear(&s_fdRcLock, __ATOMIC_RELEASE);
+  return done ? (long)done : -1;
+}
+"""
+ROMCLOSE_OLD = "static int FD_RomClose(void *c) { FdRomWin *w = (FdRomWin *)c; fclose(w->f); free(w); return 0; }\n"
+ROMCLOSE_NEW = "static int FD_RomClose(void *c) { FdRomWin *w = (FdRomWin *)c; if (w->f) fclose(w->f); free(w); return 0; } /* FULLDEX_ROMCACHE */\n"
+ROMOPEN_OLD = """    w->f = fopen(s_fdRomPath, "rb");
+    if (!w->f) { free(w); return NULL; }
+"""
+ROMOPEN_NEW = """    w->f = FD_RcOn() ? NULL : fopen(s_fdRomPath, "rb"); /* FULLDEX_ROMCACHE: the shared handle when on */
+    if (!FD_RcOn() && !w->f) { free(w); return NULL; }
+"""
+ROMOPEN2_OLD = "    if (!r) { fclose(w->f); free(w); }\n"
+ROMOPEN2_NEW = "    if (!r) { if (w->f) fclose(w->f); free(w); } /* FULLDEX_ROMCACHE */\n"
+FS_PAIRS = [(ROMREAD_OLD, ROMREAD_NEW), (ROMCLOSE_OLD, ROMCLOSE_NEW), (ROMOPEN_OLD, ROMOPEN_NEW), (ROMOPEN2_OLD, ROMOPEN2_NEW)]
+
+
 def patch(path, pairs, extra=None, check=False):
     s = open(path, encoding="utf-8", newline="").read()
     if OLD_MARK in s:
@@ -234,6 +313,9 @@ def main():
             s = s.replace(INCLUDE_ANCHOR, INCLUDE + INCLUDE_ANCHOR)
         open(main_cpp, "w", encoding="utf-8", newline="").write(s)
     patch(input_cpp, INPUT_PAIRS, None, check)
+    fs_c = os.path.join(p, "..", "fs", "src", "fs_file.c")
+    if os.path.exists(fs_c) and "FULLDEX_ROMFILE" in open(fs_c, encoding="utf-8", errors="replace").read():
+        patch(fs_c, FS_PAIRS, None, check)
     if not check:
         copy_headers(src)
         print("%s: FullDex's layouts in fdx/" % src)
