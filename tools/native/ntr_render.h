@@ -262,7 +262,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   if (!g_fdLayoutWide) return false;
   if (!s_fdViewTried) {
     s_fdViewTried = true;
-    const char *code = FD_GameCode ? FD_GameCode() : nullptr;
+    const char *code = FD_GameCode();
     if (!code) fprintf(stderr, "[fdx-scenes] the game has no FD_GameCode (built without the fixes): layouts off\n");
     else if (!getenv("FULLDEX_NO_SCENES")) {
       // (BATTLE BUTTONS: FullDex's own setting, ssrecomp.cfg beside the save as eidos reads it, or the ini's)

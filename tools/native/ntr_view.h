@@ -31,9 +31,11 @@
 // function's number here, -1 at first). The names are those the layouts look up (NtrView::Init).
 extern "C" void FD_Watch(const char* name, int* slot);
 // The game's code (CPUE, IPKE, IPGE): written by the fixes, weak (a game built without them has no layouts).
-extern "C" const char* FD_GameCode(void) __attribute__((weak));
+// (A weak definition here, not a weak reference: Apple's linker refuses a weak reference nothing defines, and the
+// game's own, written by the fixes, takes its place wherever it is there.)
+extern "C" __attribute__((weak)) const char* FD_GameCode(void) { return nullptr; }
 // HeartGold and SoulSilver: each application's overlay, "Name=section;..." (hgss_fixes.py), weak.
-extern "C" const char* FD_AppSections(void) __attribute__((weak));
+extern "C" __attribute__((weak)) const char* FD_AppSections(void) { return nullptr; }
 
 namespace NtrWatch
 {
@@ -89,7 +91,8 @@ struct NtrView
             "OVY_6", "OVY_7", "field", "touch_save_app" };
         std::vector<std::string> names(std::begin(focus), std::end(focus));
         for (const char* sname : sections) names.push_back(std::string("sec:") + sname);
-        const std::string table = FD_AppSections ? FD_AppSections() : "";
+        const char* sectionsTable = FD_AppSections();
+        const std::string table = sectionsTable ? sectionsTable : "";
         for (size_t at = 0; at < table.size();)
         {
             size_t end = table.find(';', at);
