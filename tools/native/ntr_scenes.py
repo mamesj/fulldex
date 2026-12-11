@@ -41,6 +41,12 @@ static int s_fdViewOn = 0, s_fdQuadMode = 0, s_fdSunMoon = 0;
 static unsigned char s_fdDrop = 0;
 static unsigned s_fdFrameNo = 0;
 static double s_fdDE[5]; /* (DrawEngine's parts, ms: FULLDEX_SCENE_TIMES) */
+static void FD_DrawBG(u8 bgNum, u8 bgMode, u8 bg03D, u8 isSub); /* (fdx/ntr_render.h: G2SIM_DrawBG, text layers faster) */
+static void FD_ViewFrameEarly(); /* (fdx/ntr_render.h: before the frame's 3D is sent) */
+static void FD_TexHalfSend(int key, bool top, const void *src); /* (fdx/ntr_render.h: sent where it changed) */
+static void FD_EngineTextures(int isSub); /* (fdx/ntr_render.h: each engine its own layer and sprite textures) */
+static int s_fdNoGL = 0; /* (DrawEngine makes the screen's layers on the processor only: nothing sent or drawn) */
+static void FD_UploadBG(u8 bgNum, u8 isSub); static bool FD_BGSent(u8 bgNum, u8 isSub); /* (fdx/ntr_render.h) */
 static void FD_ModeQuad(int mode) {
   const float k = FD_K();
   const float s0 = mode == 1 ? -k : 0.0f, s1 = mode == 1 ? 1.0f + k : 1.0f;
@@ -81,8 +87,10 @@ ONCE1_NEW = ("  static unsigned fdObjFrame[2] = {~0u, ~0u}; /* FULLDEX_SCENES: a
              "  if (!fdObjAgain) {\n" + ONCE1_OLD)
 ONCE2_OLD = "\n  int drawnOAMs = 0;\n"
 BGONCE_OLD = "      G2SIM_DrawBG(bgOrder[i], bgMode, bg0as3d, isSub);\n"
-BGONCE_NEW = ("      if (fdBgAgain) { glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[bgOrder[i]]); glBindTexture(GL_TEXTURE_2D, s_bgTextureId[bgOrder[i]]); } else"
-              " /* FULLDEX_SCENES: a screen's backgrounds drawn once a frame, its textures used again */\n" + BGONCE_OLD)
+BGONCE_NEW = ("      if (fdBgAgain) { if (!s_fdNoGL && !FD_BGSent(bgOrder[i], isSub)) FD_UploadBG(bgOrder[i], isSub); /* (made earlier without being sent) */\n"
+              "        else { glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[bgOrder[i]]); glBindTexture(GL_TEXTURE_2D, s_bgTextureId[bgOrder[i]]); } } else"
+              " /* FULLDEX_SCENES: a screen's backgrounds drawn once a frame, its textures used again */\n"
+              "      FD_DrawBG(bgOrder[i], bgMode, bg0as3d, isSub); /* FULLDEX_SCENES: text layers a tile row at a time (fdx/ntr_render.h) */\n")
 BGFRAME_OLD = "  // Draw the BGs\n"
 BGFRAME_NEW = ("  static unsigned fdBgFrame[2] = {~0u, ~0u}; /* FULLDEX_SCENES: drawn with all its layers this frame already */\n"
                "  const bool fdBgAgain = fdBgFrame[isSub] == s_fdFrameNo; if (!s_fdDrop) fdBgFrame[isSub] = s_fdFrameNo;\n" + BGFRAME_OLD)
@@ -90,6 +98,28 @@ WIN_OLD = "  if (fdUsed[isSub][4]) {\n    glBindTexture(GL_TEXTURE_2D, objWindow
 WIN_NEW = (WIN_OLD + "\n    static unsigned fdWinUp[2] = {~0u, ~0u}; /* FULLDEX_SCENES: sent once a frame */\n"
            "    if (fdWinUp[isSub] != s_fdFrameNo && ((fdWinUp[isSub] = s_fdFrameNo), true))")
 ONCE2_NEW = "\n  } /* FULLDEX_SCENES */\n  int drawnOAMs = 0;\n"
+
+
+BOOT_OLD = '  if (g_fdFrameNo <= 4 || g_fdFrameNo % 600 == 0) { char b[48]; snprintf(b, sizeof b, "frame %u", g_fdFrameNo); FD_Boot(b); }\n'
+BOOT_NEW = ('  if (g_fdFrameNo <= 4 || g_fdFrameNo % 600 == 0) { char b[48]; snprintf(b, sizeof b, "frame %u", g_fdFrameNo);'
+            ' if (g_fdFrameNo <= 4) FD_Boot(b); else FD_WriteLater(nullptr, b); }'
+            ' /* FULLDEX_SCENES: the line every 600 frames written by a thread of its own (fdx/ntr_render.h): its fsync on the SD card missed frames */\n')
+SLOW0_OLD = "  if (fdLastEnd) fdAcc[9] += fdG0 - fdLastEnd;\n"
+SLOW0_NEW = SLOW0_OLD + "  if (fdLastEnd) FD_SlowPart(0, fdG0 - fdLastEnd); /* FULLDEX_SCENES: slow-frame lines (FULLDEX_SCENE_TIMES) */\n"
+SLOW1_OLD = "  fdAcc[12] += fdNs() - fdW0;\n"
+SLOW1_NEW = "  FD_SlowPart(1, fdNs() - fdW0); /* FULLDEX_SCENES */\n" + SLOW1_OLD
+SLOW2_OLD = "  fdAcc[8] += fdNs() - fd3;\n"
+SLOW2_NEW = "  FD_SlowPart(2, fdNs() - fd3); /* FULLDEX_SCENES */\n" + SLOW2_OLD
+SLOW3_OLD = "    fdAcc[7] += fdNs() - fdT;\n"
+SLOW3_NEW = "    FD_SlowPart(3, fdNs() - fdT); /* FULLDEX_SCENES */\n" + SLOW3_OLD
+DEIN_OLD = "static void DrawEngine(BOOL isSub) {\n"
+DEIN_NEW = DEIN_OLD + "  FD_EngineTextures(isSub ? 1 : 0); /* FULLDEX_SCENES: each engine its own layer and sprite textures */\n"
+OBJUP_OLD = ("      glTexSubImage2D(GL_TEXTURE_2D, 0, 0, fdTop ? SIM_NDS_SCREEN_HEIGHT : 0, SIM_NDS_SCREEN_WIDTH,\n"
+             "                      SIM_NDS_SCREEN_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, (void *)(fdObjBuf[i] + fdOff));")
+OBJUP_NEW = "      FD_TexHalfSend(4 + i, fdTop, (const void *)(fdObjBuf[i] + fdOff)); /* FULLDEX_SCENES: the rows that changed */"
+WINUP_OLD = ("    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, fdTop ? SIM_NDS_SCREEN_HEIGHT : 0, SIM_NDS_SCREEN_WIDTH,\n"
+             "                    SIM_NDS_SCREEN_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, (void *)(fdWinBuf + fdOff));")
+WINUP_NEW = "    FD_TexHalfSend(8, fdTop, (const void *)(fdWinBuf + fdOff)); /* FULLDEX_SCENES: the rows that changed */"
 
 INCLUDE_ANCHOR = "/* FULLDEX_PROF */\n"
 INCLUDE = '#include "fdx/ntr_render.h" /* FULLDEX_SCENES */\n'
@@ -112,7 +142,8 @@ DE0_NEW = "  const Uint64 fdDe0 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES
 DE1_OLD = "  // Draw the BGs\n"
 DE1_NEW = "  const Uint64 fdDe1 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES */\n" + DE1_OLD
 DE2_OLD = "  // write all OAMs to the textures based on their priorities"
-DE2_NEW = "  const Uint64 fdDe2 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES */\n" + DE2_OLD
+DE2_NEW = ("  const Uint64 fdDe2 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES */\n"
+           "  if (s_fdNoGL) return; /* FULLDEX_SCENES: the layers made on the processor, nothing sent or drawn */\n" + DE2_OLD)
 DE3_OLD = "  // Setup the OBJWindow texture\n"
 DE3_NEW = "  const Uint64 fdDe3 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES */\n" + DE3_OLD
 DE4_OLD = "  glBindBuffer(GL_ARRAY_BUFFER, g2vertexBuffer);\n  DrawScreenQuad();\n"
@@ -120,10 +151,12 @@ DE4_NEW = ("  const Uint64 fdDe4 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENE
            "  { const double fdF = 1000.0 / (double)SDL_GetPerformanceFrequency(); const Uint64 fdDe5 = SDL_GetPerformanceCounter(); /* FULLDEX_SCENES */\n"
            "    s_fdDE[0] += (fdDe1 - fdDe0) * fdF; s_fdDE[1] += (fdDe2 - fdDe1) * fdF; s_fdDE[2] += (fdDe3 - fdDe2) * fdF;\n"
            "    s_fdDE[3] += (fdDe4 - fdDe3) * fdF; s_fdDE[4] += (fdDe5 - fdDe4) * fdF; }\n")
+EARLY_OLD = "  g3State.GetGlRenderer()->FlushFrame(); /* FULLDEX_G3BATCH, render thread */\n"
+EARLY_NEW = "  FD_ViewFrameEarly(); /* FULLDEX_SCENES: last frame's 3D alone read before this frame's 3D is sent */\n" + EARLY_OLD
 MAIN_PAIRS = [(INI_DECL_OLD, INI_DECL_NEW), (INI_OLD, INI_NEW), (QUAD_OLD, QUAD_NEW), (BG_OLD, BG_NEW),
-              (BD1_OLD, BD1_NEW), (BD2_OLD, BD2_NEW), (OBJ_OLD, OBJ_NEW), (WIN_OLD, WIN_NEW), (ONCE1_OLD, ONCE1_NEW), (ONCE2_OLD, ONCE2_NEW),
+              (BD1_OLD, BD1_NEW), (BD2_OLD, BD2_NEW), (OBJ_OLD, OBJ_NEW), (WIN_OLD, WIN_NEW), (OBJUP_OLD, OBJUP_NEW), (WINUP_OLD, WINUP_NEW), (DEIN_OLD, DEIN_NEW), (SLOW0_OLD, SLOW0_NEW), (SLOW1_OLD, SLOW1_NEW), (SLOW2_OLD, SLOW2_NEW), (SLOW3_OLD, SLOW3_NEW), (BOOT_OLD, BOOT_NEW), (ONCE1_OLD, ONCE1_NEW), (ONCE2_OLD, ONCE2_NEW),
               (BGFRAME_OLD, BGFRAME_NEW), (BGONCE_OLD, BGONCE_NEW), (DRAW1_OLD, DRAW1_NEW), (DRAW2_OLD, DRAW2_NEW), (KEYS_OLD, KEYS_NEW), (SHIFT_OLD, SHIFT_NEW),
-              (DE0_OLD, DE0_NEW), (DE1_OLD, DE1_NEW), (DE2_OLD, DE2_NEW), (DE3_OLD, DE3_NEW), (DE4_OLD, DE4_NEW)]
+              (DE0_OLD, DE0_NEW), (DE1_OLD, DE1_NEW), (DE2_OLD, DE2_NEW), (DE3_OLD, DE3_NEW), (DE4_OLD, DE4_NEW), (EARLY_OLD, EARLY_NEW)]
 
 # --- sim_Input.cpp ---
 TOUCH_OLD = "  const u32 * touchPanelCoords = SIM_GetTouchPanelCoords();\n"

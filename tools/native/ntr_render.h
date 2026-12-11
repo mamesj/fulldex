@@ -12,6 +12,43 @@
 #include "ntr_view.h"
 #include "sm_words.h"
 #include <chrono>
+#include <string>
+#include <utility>
+#include <vector>
+
+// Lines for files on the SD card written by a thread of their own, never by the game's or the drawing thread: on the
+// Switch an fsync or even a plain append there can take 100 ms or more, a frame or several missed (the boot trace's
+// line every 600 frames was a stutter every 10 seconds). file nullptr: a line of the boot trace (FD_Boot).
+static SDL_mutex *s_lwMu = nullptr; static SDL_sem *s_lwSem = nullptr; static SDL_SpinLock s_lwInit = 0;
+static std::vector<std::pair<std::string, std::string>> s_lwQ; static bool s_lwOk = false;
+static int FD_LaterThread(void *) {
+  SDL_SetThreadPriority(SDL_THREAD_PRIORITY_LOW);
+  for (;;) {
+    SDL_SemWait(s_lwSem);
+    std::vector<std::pair<std::string, std::string>> q;
+    SDL_LockMutex(s_lwMu); q.swap(s_lwQ); SDL_UnlockMutex(s_lwMu);
+    for (auto &e : q) {
+      if (e.first.empty()) FD_Boot(e.second.c_str());
+      else if (FILE *f = fopen(e.first.c_str(), "a")) { fputs(e.second.c_str(), f); fclose(f); }
+    }
+  }
+  return 0;
+}
+static void FD_WriteLater(const char *file, const char *text) {
+  SDL_AtomicLock(&s_lwInit);
+  if (!s_lwSem) {
+    s_lwMu = SDL_CreateMutex(); s_lwSem = SDL_CreateSemaphore(0);
+    SDL_Thread *t = s_lwMu && s_lwSem ? SDL_CreateThread(FD_LaterThread, "fdx-write", nullptr) : nullptr;
+    if (t) { SDL_DetachThread(t); s_lwOk = true; }
+  }
+  SDL_AtomicUnlock(&s_lwInit);
+  if (!s_lwOk) { /* (no thread: written here, as before) */
+    if (!file) FD_Boot(text); else if (FILE *f = fopen(file, "a")) { fputs(text, f); fclose(f); }
+    return;
+  }
+  SDL_LockMutex(s_lwMu); s_lwQ.emplace_back(file ? file : "", text); SDL_UnlockMutex(s_lwMu);
+  SDL_SemPost(s_lwSem);
+}
 
 // (s_fdViewOn, s_fdDrop, s_fdQuadMode, s_fdFrameNo and s_fdSunMoon are declared with FD_BuildQuad: ntr_scenes.py)
 static NtrView *s_fdView = nullptr;
@@ -264,7 +301,8 @@ static void tAllAdd(double ms) { s_tAll += ms; }
 // this frame, by shaders/g2_fragment.glsl's own rules (layer order, sprite window, blending, master brightness),
 // instead of the screen being drawn again and read back from the graphics chip. Only the 3D is the graphics chip's:
 // its colours from a small read-back two frames old (px3d, 0xAABBGGRR as the layers are; null: none yet).
-static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *px3d) {
+// (y0, y1: the rows put together, so a screen can be split between threads; slot: whose scratch rows, one a thread)
+static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *px3d, int y0 = 0, int y1 = 192, int slot = -1) {
   const int mainTop = (s_reg_GX_POWCNT >> 15) ? 1 : 0;
   const bool sub = screen == 0 ? !mainTop : mainTop;
   const size_t half = screen == 0 ? 192 * 256 : 0; /* (the top screen's rows are the buffers' upper half) */
@@ -299,8 +337,8 @@ static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *p
     return 0xFF000000u | (u32)bl << 16 | (u32)g << 8 | (u32)r; };
   // (Row by row: each layer's row copied into a small buffer first, as the full-size layer buffers all line up in the
   // processor's cache and read side by side push one another out of it. Layers that are off are not read at all.)
-  static u32 rowsBoth[2][10][256]; /* (one set a screen: the two screens are put together on two threads) */
-  u32 (&rows)[10][256] = rowsBoth[screen & 1];
+  static u32 rowsBoth[3][10][256]; /* (one set a thread: the screens are put together on up to three) */
+  u32 (&rows)[10][256] = rowsBoth[slot >= 0 ? slot % 3 : screen & 1];
   u32 *L[5] = { rows[0], rows[1], rows[2], rows[3], nullptr }; /* the backgrounds (BG0: the 3D when it is), then the window */
   u32 *O[4] = { rows[5], rows[6], rows[7], rows[8] };
   bool objOn[4]; for (int j = 0; j < 4; j++) objOn[j] = (dispcnt & 0x1000) != 0;
@@ -314,7 +352,7 @@ static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *p
     if (objOn[p]) front[nFront++] = 4 + p;
     for (int n = 0; n < 4; n++) if (layerOn[n] && pri[n] == p) front[nFront++] = n;
   }
-  for (int y = 0; y < 192; y++) {
+  for (int y = std::max(0, y0); y < std::min(192, y1); y++) {
     const size_t row = (size_t)(191 - y) * 256;
     for (int n = 0; n < 4; n++) if (layerOn[n]) memcpy(L[n], (n == 0 && bg0as3d) ? (const void *)(px3d + y * 256) : (const void *)(bg[n] + row), 1024);
     for (int j = 0; j < 4; j++) if (objOn[j]) memcpy(O[j], obj[j] + row, 1024);
@@ -368,9 +406,27 @@ static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *p
 // screens of the frame before. Off by default: on the Switch it took the 3 ms off this thread but the frame rate stayed
 // 40.5 (three cores for the game, this thread and the two workers), not worth a frame late in the layouts.)
 namespace FdR {
-struct Cw { SDL_Thread *thread = nullptr; SDL_sem *go = nullptr, *done = nullptr; int screen = 1; uint32_t *out = nullptr; uint8_t *fl = nullptr; const uint32_t *px3d = nullptr; bool busy = false; };
+struct Cw { SDL_Thread *thread = nullptr; SDL_sem *go = nullptr, *done = nullptr; int screen = 1; uint32_t *out = nullptr; uint8_t *fl = nullptr; const uint32_t *px3d = nullptr; bool busy = false; int y0 = 0, y1 = 192, slot = -1; bool jobs = false; };
 static Cw s_cw[2];
-static int CwMain(void *p) { Cw &c = *(Cw *)p; for (;;) { SDL_SemWait(c.go); FD_Compose(c.screen, c.out, c.fl, c.px3d); SDL_SemPost(c.done); } return 0; }
+// (Both screens put together as six strips of 64 rows, taken in turn by this thread and the two workers as each is
+// free: the battle's touch screen alone was 6.3 ms on one core. slot: the thread's own scratch rows.)
+static SDL_atomic_t s_jobNext; static uint32_t *s_jobOut[2]; static uint8_t *s_jobFl[2]; static const uint32_t *s_jobP3[2];
+static void RunJobs(int slot) {
+  for (;;) {
+    const int j = SDL_AtomicAdd(&s_jobNext, 1);
+    if (j >= 6) return;
+    const int sc = j / 3, y0 = (j % 3) * 64;
+    FD_Compose(sc, s_jobOut[sc], s_jobFl[sc], s_jobP3[sc], y0, y0 + 64, slot);
+  }
+}
+static int CwMain(void *p) {
+  Cw &c = *(Cw *)p;
+#if defined(SDK_BUILD_NX)
+  /* (each on a core of its own: left to the default both ran on core 0, one after the other (the drawing thread is on
+     core 1, the game on 0 and mostly waiting): the touch screen's on core 2, the top's other half on core 0) */
+  { const int core = &c == &s_cw[1] ? 2 : 0; svcSetThreadCoreMask(CUR_THREAD_HANDLE, core, 1u << core); }
+#endif
+  for (;;) { SDL_SemWait(c.go); if (c.jobs) RunJobs(&c == &s_cw[1] ? 2 : 1); else FD_Compose(c.screen, c.out, c.fl, c.px3d, c.y0, c.y1, c.slot); SDL_SemPost(c.done); } return 0; }
 static bool CwReady() {
   static int tried = 0;
   if (!tried) {
@@ -384,16 +440,412 @@ static bool CwReady() {
   }
   return s_cw[0].thread && s_cw[1].thread;
 }
-static void CwStart(int i, int screen, uint32_t *out, uint8_t *fl, const uint32_t *px3d) {
-  Cw &c = s_cw[i]; c.screen = screen; c.out = out; c.fl = fl; c.px3d = px3d; c.busy = true; SDL_SemPost(c.go);
+static void CwStart(int i, int screen, uint32_t *out, uint8_t *fl, const uint32_t *px3d, int y0 = 0, int y1 = 192, int slot = -1) {
+  Cw &c = s_cw[i]; c.screen = screen; c.out = out; c.fl = fl; c.px3d = px3d; c.y0 = y0; c.y1 = y1; c.slot = slot; c.jobs = false; c.busy = true; SDL_SemPost(c.go);
 }
+static void CwStartJobs(int i) { Cw &c = s_cw[i]; c.jobs = true; c.busy = true; SDL_SemPost(c.go); }
 static void CwWait(int i) { if (s_cw[i].busy) { SDL_SemWait(s_cw[i].done); s_cw[i].busy = false; } }
 static std::vector<uint32_t> s_pxNext[2]; static std::vector<uint8_t> s_flNext[2]; static bool s_asyncPending = false;
 } // namespace FdR
 
-// The view of a layout: false when the layouts are off (the caller draws as before).
-static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, int windowHeight) {
+// How the 3D alone is read back (FULLDEX_3D_READ, 1 unless set): 0 into the ring of pixel buffers after it is drawn (the
+// Switch's driver waits there for all the drawing before it: 26.6 fps), 1 last frame's, read at the start of the frame
+// before the frame's 3D is sent (FD_ViewFrameEarly), 2 the same only once its fence says the chip is done with it, 3 not
+// read; "cycle": each in turn for 600 frames, the frame rate and the read's cost written to fdx-scenes-times.txt.
+namespace FdR {
+static bool TfInit(); static void TfCollect();
+static int readMode = -1; static bool rmCycle = false;
+static unsigned rmN = 0, rmSkip = 0; static double rmRead = 0;
+static std::chrono::steady_clock::time_point rmT0;
+static Target s_small3dAB[2]; static GLsync s_fence3d[2] = {}; static int s_ab = 0; static bool s_abHave[2] = {}, s_px3dFresh = false;
+static bool s_readEarly = false;
+static void ReadModeInit() {
+  if (readMode >= 0) return;
+  const char *e = getenv("FULLDEX_3D_READ");
+  rmCycle = e && !strcmp(e, "cycle");
+  readMode = e && !rmCycle ? atoi(e) : 4;
+  if (readMode == 4 && !TfInit()) readMode = 1;
+  rmT0 = std::chrono::steady_clock::now();
+}
+static void AsyncJoin() { /* (screens put together in the background: waited for before their layers or the 3D change) */
+  if (!s_asyncPending) return;
+  CwWait(0); CwWait(1);
+  for (int i = 0; i < 2; i++) { s_px[i].swap(s_pxNext[i]); s_fl[i].swap(s_flNext[i]); }
+  s_asyncPending = false; s_havePx = true;
+}
+static void Read3dLast() { /* (last frame's 3D alone into s_px3d; mode 4: the newest finished copy) */
+  if (readMode == 4) { TfCollect(); return; }
+  if (!((readMode == 1 || readMode == 2) && s_abHave[s_ab ^ 1])) return;
+  const int pv = s_ab ^ 1;
+  bool ready = true;
+  if (readMode == 2 && s_fence3d[pv]) { const GLenum r = glClientWaitSync(s_fence3d[pv], 0, 0); ready = r == GL_ALREADY_SIGNALED || r == GL_CONDITION_SATISFIED; }
+  if (!ready) { rmSkip++; return; }
+  static std::vector<uint32_t> rd(256 * 192);
+  GLint was = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &was);
+  const auto r0 = std::chrono::steady_clock::now();
+  glBindFramebuffer(GL_FRAMEBUFFER, s_small3dAB[pv].fbo);
+  glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, rd.data());
+  rmRead += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count();
+  for (int y = 0; y < 192; y++) memcpy(&s_px3d[y * 256], &rd[(191 - y) * 256], 256 * 4);
+  s_px3dFresh = true;
+  glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)was);
+}
+} // namespace FdR
+
+// (Read mode 4, the default where it builds: the graphics chip itself copies the 3D alone into a buffer (a point a
+// pixel, transform feedback: OpenGL 3, every platform), a fence after it, and the buffer is read a frame or more later
+// once the fence says the copy is done: nothing waits. On the Switch glReadPixels waits for all the drawing before it
+// (and at the start of a frame for the last frame's: 9 ms), so no read of the graphics chip is made each frame at all.
+// FULLDEX_3D_TF_CHECK=1: the same picture also read with glReadPixels and the pixels that differ counted.)
+namespace FdR {
+static GLuint s_tfProg = 0, s_tfVao = 0, s_tfBuf[3] = {}; static GLint s_tfSrc = -1;
+static GLsync s_tfFence[3] = {}; static unsigned s_tfSeq[3] = {}, s_tfNext = 1, s_tfGot = 0; static int s_tfAt = 0;
+static bool s_tfTried = false, s_tfOk = false;
+static std::vector<uint32_t> s_tfCheck[3]; static unsigned long s_tfChecked = 0, s_tfDiffer = 0;
+static bool TfInit() {
+  if (s_tfTried) return s_tfOk;
+  s_tfTried = true;
+  if (getenv("FULLDEX_3D_TF") && !strcmp(getenv("FULLDEX_3D_TF"), "0")) return false;
+  const std::string vs = Version() + R"(
+#ifdef GL_ES
+precision highp int;
+precision highp sampler2D;
+#endif
+uniform sampler2D u_src;
+flat out uint v_col;
+void main() {
+  ivec2 p = ivec2(gl_VertexID % 256, gl_VertexID / 256);
+  uvec4 c = uvec4(texelFetch(u_src, p, 0) * 255.0 + 0.5);
+  v_col = c.r | (c.g << 8) | (c.b << 16) | (c.a << 24);
+  gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
+}
+)";
+  const std::string fs = Version() + "out vec4 fdTfOut;\nvoid main() { fdTfOut = vec4(0.0); }\n";
+  const GLuint v = Shader(GL_VERTEX_SHADER, vs), f = Shader(GL_FRAGMENT_SHADER, fs);
+  GLint okv = 0, okf = 0; glGetShaderiv(v, GL_COMPILE_STATUS, &okv); glGetShaderiv(f, GL_COMPILE_STATUS, &okf);
+  if (!okv || !okf) { fprintf(stderr, "[fdx-scenes] 3D copy shader did not build: the 3D read as before\n"); return false; }
+  s_tfProg = glCreateProgram(); glAttachShader(s_tfProg, v); glAttachShader(s_tfProg, f);
+  const char *names[1] = { "v_col" };
+  glTransformFeedbackVaryings(s_tfProg, 1, names, GL_INTERLEAVED_ATTRIBS);
+  glLinkProgram(s_tfProg);
+  GLint ok = 0; glGetProgramiv(s_tfProg, GL_LINK_STATUS, &ok);
+  if (!ok) { char log[512]; glGetProgramInfoLog(s_tfProg, sizeof log, NULL, log); fprintf(stderr, "[fdx-scenes] 3D copy did not link (%s): the 3D read as before\n", log); return false; }
+  s_tfSrc = glGetUniformLocation(s_tfProg, "u_src");
+  glGenVertexArrays(1, &s_tfVao);
+  GLint wasBuf = 0; glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &wasBuf);
+  glGenBuffers(3, s_tfBuf);
+  for (int i = 0; i < 3; i++) { glBindBuffer(GL_ARRAY_BUFFER, s_tfBuf[i]); glBufferData(GL_ARRAY_BUFFER, 256 * 192 * 4, NULL, GL_STREAM_READ); }
+  glBindBuffer(GL_ARRAY_BUFFER, (GLuint)wasBuf);
+  s_tfOk = true;
+  fprintf(stderr, "[fdx-scenes] 3D copied by the graphics chip (transform feedback), read when done\n");
+  return true;
+}
+static void TfCapture(GLuint tex) { /* (after the 3D alone was drawn into tex this frame) */
+  const int slot = s_tfAt;
+  if (s_tfFence[slot]) { glDeleteSync(s_tfFence[slot]); s_tfFence[slot] = 0; } /* (not read in three frames: written over) */
+  GLint wasProg = 0, wasVao = 0, wasTex = 0, wasActive = 0;
+  glGetIntegerv(GL_CURRENT_PROGRAM, &wasProg); glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &wasVao);
+  glGetIntegerv(GL_ACTIVE_TEXTURE, &wasActive); glActiveTexture(GL_TEXTURE0); glGetIntegerv(GL_TEXTURE_BINDING_2D, &wasTex);
+  glUseProgram(s_tfProg); glBindVertexArray(s_tfVao);
+  glBindTexture(GL_TEXTURE_2D, tex); glUniform1i(s_tfSrc, 0);
+  glEnable(GL_RASTERIZER_DISCARD);
+  glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER, 0, s_tfBuf[slot]);
+  glBeginTransformFeedback(GL_POINTS);
+  glDrawArrays(GL_POINTS, 0, 256 * 192);
+  glEndTransformFeedback();
+  glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER, 0, 0);
+  glDisable(GL_RASTERIZER_DISCARD);
+  s_tfFence[slot] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+  s_tfSeq[slot] = s_tfNext++;
+  static const bool check = getenv("FULLDEX_3D_TF_CHECK") != nullptr;
+  if (check) { /* (the same picture read the old way, waiting, to hold the copy against) */
+    GLint was = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &was);
+    GLuint fb = 0; glGenFramebuffers(1, &fb); glBindFramebuffer(GL_FRAMEBUFFER, fb);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
+    s_tfCheck[slot].resize(256 * 192);
+    glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, s_tfCheck[slot].data());
+    glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)was); glDeleteFramebuffers(1, &fb);
+  }
+  glBindTexture(GL_TEXTURE_2D, (GLuint)wasTex); glActiveTexture((GLenum)wasActive);
+  glUseProgram((GLuint)wasProg); glBindVertexArray((GLuint)wasVao);
+  s_tfAt = (slot + 1) % 3;
+}
+static void TfCollect() { /* (the newest copy the chip has finished, if any: nothing waits) */
+  int best = -1;
+  for (int i = 0; i < 3; i++) {
+    if (!s_tfFence[i] || s_tfSeq[i] <= s_tfGot) continue;
+    const GLenum r = glClientWaitSync(s_tfFence[i], 0, 0);
+    if (r != GL_ALREADY_SIGNALED && r != GL_CONDITION_SATISFIED) continue;
+    if (best < 0 || s_tfSeq[i] > s_tfSeq[best]) best = i;
+  }
+  if (best < 0) { rmSkip++; return; }
+  GLint wasBuf = 0; glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &wasBuf);
+  glBindBuffer(GL_ARRAY_BUFFER, s_tfBuf[best]);
+  const auto r0 = std::chrono::steady_clock::now();
+  if (const uint32_t *p = (const uint32_t *)glMapBufferRange(GL_ARRAY_BUFFER, 0, 256 * 192 * 4, GL_MAP_READ_BIT)) {
+    for (int y = 0; y < 192; y++) memcpy(&s_px3d[y * 256], p + (191 - y) * 256, 256 * 4);
+    if (!s_tfCheck[best].empty()) {
+      for (int k = 0; k < 256 * 192; k++) if (p[k] != s_tfCheck[best][k]) s_tfDiffer++;
+      if (++s_tfChecked % 300 == 0) {
+        char line[128]; snprintf(line, sizeof line, "[fdx-scenes] 3D copy check: %lu pictures, %lu pixels differ\n", s_tfChecked, s_tfDiffer);
+        fputs(line, stderr); FD_WriteLater("fdx-scenes-times.txt", line);
+      }
+    }
+    glUnmapBuffer(GL_ARRAY_BUFFER);
+    s_px3dFresh = true;
+  }
+  rmRead += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count();
+  glBindBuffer(GL_ARRAY_BUFFER, (GLuint)wasBuf);
+  s_tfGot = s_tfSeq[best];
+  for (int i = 0; i < 3; i++) if (s_tfFence[i] && s_tfSeq[i] <= s_tfGot) { glDeleteSync(s_tfFence[i]); s_tfFence[i] = 0; }
+}
+} // namespace FdR
+
+// At the start of the render frame, before the frame's 3D is sent to the graphics chip: last frame's 3D alone read back
+// then, so the read waits for nothing new (after the 3D was sent it waited for it: 3.1 ms a frame on the Switch).
+static void FD_ViewFrameEarly() {
   using namespace FdR;
+  if (!s_fdView || !g_fdLayoutWide) return;
+  ReadModeInit();
+  AsyncJoin();
+  Read3dLast();
+  s_readEarly = true;
+}
+
+// libsim's G2SIM_DrawBG with its text layers (16 colours, and 256 colours without extended palettes) made a tile row at a
+// time, a row of a tile that is all transparent passed over with one read: the same pixels (FULLDEX_BG_CHECK=1 makes both
+// and counts the pixels that differ), libsim's line-by-line making being about half of DrawEngine's time on the Switch.
+// Every other layer, and FULLDEX_BG_FAST=0: libsim's own.
+static void FD_TextLines(u8 bgNum, u8 isSub) {
+  u32 ofs; u16 bgcnt; u8 *pixelBuf;
+  switch (bgNum) {
+  case 0: ofs = isSub ? s_reg_G2S_DB_BG0OFS : s_reg_G2_BG0OFS; bgcnt = isSub ? s_reg_G2S_DB_BG0CNT : s_reg_G2_BG0CNT; pixelBuf = isSub ? bg0stex : bg0tex; break;
+  case 1: ofs = isSub ? s_reg_G2S_DB_BG1OFS : s_reg_G2_BG1OFS; bgcnt = isSub ? s_reg_G2S_DB_BG1CNT : s_reg_G2_BG1CNT; pixelBuf = isSub ? bg1stex : bg1tex; break;
+  case 2: ofs = isSub ? s_reg_G2S_DB_BG2OFS : s_reg_G2_BG2OFS; bgcnt = isSub ? s_reg_G2S_DB_BG2CNT : s_reg_G2_BG2CNT; pixelBuf = isSub ? bg2stex : bg2tex; break;
+  default: ofs = isSub ? s_reg_G2S_DB_BG3OFS : s_reg_G2_BG3OFS; bgcnt = isSub ? s_reg_G2S_DB_BG3CNT : s_reg_G2_BG3CNT; pixelBuf = isSub ? bg3stex : bg3tex; break;
+  }
+  const u32 dispcnt = isSub ? s_reg_GXS_DB_DISPCNT : s_reg_GX_DISPCNT;
+  const u8 *bgvram = isSub ? (const u8 *)s_HW_DB_BG_VRAM : (const u8 *)s_HW_BG_VRAM;
+  const u32 bgvrammask = isSub ? 0x1FFFF : 0x7FFFF;
+  const u16 *pal = isSub ? (const u16 *)&s_HW_DB_BG_PLTT[0] : (const u16 *)&s_HW_BG_PLTT[0];
+  const u32 widexmask = (bgcnt & 0x4000) ? 0x100 : 0;
+  u32 tilesetaddr, tilemapbase;
+  if (isSub) { tilesetaddr = ((bgcnt & 0x003C) << 12); tilemapbase = ((bgcnt & 0x1F00) << 3); }
+  else { tilesetaddr = ((dispcnt & 0x07000000) >> 8) + ((bgcnt & 0x003C) << 12); tilemapbase = ((dispcnt & 0x38000000) >> 11) + ((bgcnt & 0x1F00) << 3); }
+  const bool c256 = (bgcnt & 0x0080) != 0;
+  const bool win0 = (dispcnt >> 13) & 1;
+  const u16 w0h = isSub ? s_reg_G2S_DB_WIN0H : s_reg_G2_WIN0H, w0v = isSub ? s_reg_G2S_DB_WIN0V : s_reg_G2_WIN0V;
+  const u16 winIn = isSub ? s_reg_G2S_DB_WININ : s_reg_G2_WININ, winOut = isSub ? s_reg_G2S_DB_WINOUT : s_reg_G2_WINOUT;
+  const u32 wR = w0h & 0xFF, wL = (w0h >> 8) & 0xFF, wB = w0v & 0xFF, wT = (w0v >> 8) & 0xFF;
+  const bool passIn = (winIn >> bgNum) & 1, passOut = (winOut >> bgNum) & 1;
+  FD_InitRgbaLut();
+  const bool top = (s_reg_GX_POWCNT >> 15) ? !isSub : isSub;
+  for (u32 line = 0; line < 192; line++) {
+    const u32 yoff = line + ((ofs >> 16) & 0x1ff);
+    u32 tm = tilemapbase;
+    if (bgcnt & 0x8000) { tm += ((yoff & 0x1F8) << 3); if (bgcnt & 0x4000) tm += ((yoff & 0x100) << 3); }
+    else tm += ((yoff & 0xF8) << 3);
+    const u32 fineY = yoff & 7;
+    u32 *row = (u32 *)pixelBuf + (top ? (383 - line) : (191 - line)) * 256;
+    const bool inV = line >= wT && line < wB;
+    u32 xpos = ofs & 0x1ff;
+    int i = 0;
+    while (i < 256) {
+      u16 tile; memcpy(&tile, &bgvram[(tm + ((xpos & 0xF8) >> 2) + ((xpos & widexmask) << 3)) & bgvrammask], 2);
+      const u32 ty = (tile & 0x0800) ? 7 - fineY : fineY;
+      const int at = (int)(xpos & 7);
+      int n = 8 - at; if (n > 256 - i) n = 256 - i;
+      const bool hf = (tile & 0x0400) != 0;
+      if (!c256) {
+        u32 bits; memcpy(&bits, &bgvram[(tilesetaddr + ((tile & 0x03FF) << 5) + (ty << 2)) & bgvrammask], 4);
+        if (bits) {
+          const u16 *cp = pal + ((tile & 0xF000) >> 8);
+          for (int k = 0; k < n; k++) {
+            const u32 t = (u32)(at + k), tx = hf ? 7 - t : t;
+            const u32 c = (bits >> (tx * 4)) & 0xF;
+            if (!c) continue;
+            const int x = i + k;
+            if (win0 && !((inV && (u32)x >= wL && (u32)x < wR) ? passIn : passOut)) continue;
+            row[x] = g_fdRgba[cp[c] & 0x7FFF];
+          }
+        }
+      } else {
+        uint64_t bits; memcpy(&bits, &bgvram[(tilesetaddr + ((tile & 0x03FF) << 6) + (ty << 3)) & bgvrammask], 8);
+        if (bits) {
+          for (int k = 0; k < n; k++) {
+            const u32 t = (u32)(at + k), tx = hf ? 7 - t : t;
+            const u32 c = (u32)(bits >> (tx * 8)) & 0xFF;
+            if (!c) continue;
+            const int x = i + k;
+            if (win0 && !((inV && (u32)x >= wL && (u32)x < wR) ? passIn : passOut)) continue;
+            row[x] = g_fdRgba[pal[c] & 0x7FFF];
+          }
+        }
+      }
+      i += n; xpos += (u32)n;
+    }
+  }
+}
+// (A layer or sprite picture sent to the graphics chip only where it changed: what was sent is kept here, each half of
+// each texture (0-3 backgrounds, 4-7 sprites, 8 the sprite window), and only the rows from the first to the last that
+// differ are sent. A menu that stays still sends nothing. FULLDEX_SEND_ALL=1: every row sent each time as before.
+// The texture must be bound.)
+// (Each engine draws with its own set of layer and sprite textures (set 0 the main engine's: the ones libsim made; set
+// 1 the sub engine's, made here the same way), so a screen's pictures are never sent into a texture the other screen has
+// just drawn from in the same frame: on the Switch that waits for the graphics chip to finish that drawing.
+// FULLDEX_ENGINE_TEX=0: both engines share libsim's as before (each its half).)
+static GLuint s_engTex[2][10]; static bool s_engTexMade = false, s_engTexOn = true; static int s_engSet = 0;
+static void FD_EngineTextures(int isSub) {
+  if (!s_engTexMade) {
+    s_engTexMade = true;
+    s_engTexOn = !(getenv("FULLDEX_ENGINE_TEX") && !strcmp(getenv("FULLDEX_ENGINE_TEX"), "0"));
+    for (int i = 0; i < 4; i++) s_engTex[0][i] = s_bgTextureId[i];
+    for (int i = 0; i < 5; i++) s_engTex[0][4 + i] = s_objTextureId[i];
+    s_engTex[0][9] = objWindowTextureId;
+    if (s_engTexOn) {
+      GLint wasActive = 0, wasTex = 0;
+      glGetIntegerv(GL_ACTIVE_TEXTURE, &wasActive); glActiveTexture(GL_TEXTURE0); glGetIntegerv(GL_TEXTURE_BINDING_2D, &wasTex);
+      glGenTextures(10, s_engTex[1]);
+      for (int i = 0; i < 10; i++) { /* (as libsim makes its own) */
+        glBindTexture(GL_TEXTURE_2D, s_engTex[1][i]);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SIM_NDS_SCREEN_WIDTH, SIM_NDS_SCREEN_HEIGHT * 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+      }
+      glBindTexture(GL_TEXTURE_2D, (GLuint)wasTex); glActiveTexture((GLenum)wasActive);
+    }
+  }
+  s_engSet = s_engTexOn && isSub ? 1 : 0;
+  for (int i = 0; i < 4; i++) s_bgTextureId[i] = s_engTex[s_engSet][i];
+  for (int i = 0; i < 5; i++) s_objTextureId[i] = s_engTex[s_engSet][4 + i];
+  objWindowTextureId = s_engTex[s_engSet][9];
+}
+static std::vector<uint32_t> s_sentPic[2][9][2]; static bool s_sentOk[2][9][2] = {}; /* (per texture set) */
+static unsigned long s_sentRows = 0, s_sentSkip = 0;
+static void FD_TexHalfSend(int key, bool top, const void *srcv) {
+  static const bool all = getenv("FULLDEX_SEND_ALL") != nullptr;
+  const uint32_t *src = (const uint32_t *)srcv;
+  const int base = top ? SIM_NDS_SCREEN_HEIGHT : 0;
+  std::vector<uint32_t> &was = s_sentPic[s_engSet][key][top ? 1 : 0];
+  int y0 = 0, y1 = 191;
+  if (!all && s_sentOk[s_engSet][key][top ? 1 : 0]) {
+    while (y0 < 192 && !memcmp(src + y0 * 256, was.data() + y0 * 256, 256 * 4)) y0++;
+    if (y0 == 192) { s_sentSkip++; return; }
+    while (y1 > y0 && !memcmp(src + y1 * 256, was.data() + y1 * 256, 256 * 4)) y1--;
+  }
+  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, base + y0, SIM_NDS_SCREEN_WIDTH, y1 - y0 + 1, GL_RGBA, GL_UNSIGNED_BYTE, src + y0 * 256);
+  s_sentRows += y1 - y0 + 1;
+  if (all) return;
+  if (was.size() != 256 * 192) was.assign(256 * 192, 0);
+  memcpy(was.data() + y0 * 256, src + y0 * 256, (size_t)(y1 - y0 + 1) * 256 * 4);
+  s_sentOk[s_engSet][key][top ? 1 : 0] = true;
+}
+static void FD_TexSentLost(int key) { s_sentOk[s_engSet][key][0] = s_sentOk[s_engSet][key][1] = false; } /* (written another way: sent whole next time) */
+
+// (Which layers were sent to the graphics chip this frame: the touch screen's are made on the processor every frame for
+// the layouts, and sent only when a piece shows that screen.)
+static unsigned s_bgSentFrame[2][4] = { { ~0u, ~0u, ~0u, ~0u }, { ~0u, ~0u, ~0u, ~0u } };
+static bool FD_BGSent(u8 bgNum, u8 isSub) { return s_bgSentFrame[isSub ? 1 : 0][bgNum & 3] == s_fdFrameNo; }
+static void FD_UploadBG(u8 bgNum, u8 isSub) {
+  u8 *buf = isSub ? (bgNum == 0 ? bg0stex : bgNum == 1 ? bg1stex : bgNum == 2 ? bg2stex : bg3stex)
+                  : (bgNum == 0 ? bg0tex : bgNum == 1 ? bg1tex : bgNum == 2 ? bg2tex : bg3tex);
+  const bool top = (s_reg_GX_POWCNT >> 15) ? !isSub : isSub;
+  glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[bgNum]);
+  glBindTexture(GL_TEXTURE_2D, s_bgTextureId[bgNum]);
+  FD_TexHalfSend(bgNum & 3, top, (u32 *)buf + (top ? 192 * 256 : 0));
+  s_bgSentFrame[isSub ? 1 : 0][bgNum & 3] = s_fdFrameNo;
+}
+static void FD_DrawBG(u8 bgNum, u8 bgMode, u8 bg03D, u8 isSub) {
+  static const bool fast = !(getenv("FULLDEX_BG_FAST") && !strcmp(getenv("FULLDEX_BG_FAST"), "0"));
+  static const bool check = getenv("FULLDEX_BG_CHECK") != nullptr;
+  const u32 dispcnt = isSub ? s_reg_GXS_DB_DISPCNT : s_reg_GX_DISPCNT;
+  u16 bgcnt;
+  switch (bgNum) {
+  case 0: bgcnt = isSub ? s_reg_G2S_DB_BG0CNT : s_reg_G2_BG0CNT; break;
+  case 1: bgcnt = isSub ? s_reg_G2S_DB_BG1CNT : s_reg_G2_BG1CNT; break;
+  case 2: bgcnt = isSub ? s_reg_G2S_DB_BG2CNT : s_reg_G2_BG2CNT; break;
+  default: bgcnt = isSub ? s_reg_G2S_DB_BG3CNT : s_reg_G2_BG3CNT; break;
+  }
+  /* (as G2SIM_DrawBG picks: BG0 text in modes 0-5 unless the main engine's 3D, BG1 in 0-5, BG2 in 0-1, BG3 in 0) */
+  const bool text = (bgNum == 0 && bgMode <= 5 && !(bg03D && !isSub)) || (bgNum == 1 && bgMode <= 5) || (bgNum == 2 && bgMode <= 1) ||
+                    (bgNum == 3 && bgMode == 0);
+  const bool extpal256 = (bgcnt & 0x0080) && (dispcnt & 0x40000000);
+  const bool shown = isSub ? s_SIM_DBG_BGSenable[bgNum] : s_SIM_DBG_BGenable[bgNum];
+  if (!fast || !text || extpal256 || !shown) { /* (libsim's: made and sent) */
+    G2SIM_DrawBG(bgNum, bgMode, bg03D, isSub); s_bgSentFrame[isSub ? 1 : 0][bgNum & 3] = s_fdFrameNo; FD_TexSentLost(bgNum & 3); return;
+  }
+  u8 *buf = isSub ? (bgNum == 0 ? bg0stex : bgNum == 1 ? bg1stex : bgNum == 2 ? bg2stex : bg3stex)
+                  : (bgNum == 0 ? bg0tex : bgNum == 1 ? bg1tex : bgNum == 2 ? bg2tex : bg3tex);
+  const bool top = (s_reg_GX_POWCNT >> 15) ? !isSub : isSub;
+  u32 *half = (u32 *)buf + (top ? 192 * 256 : 0);
+  if (check) { /* (both made from the same layer, every pixel compared; libsim's kept) */
+    static std::vector<u32> before(192 * 256), mine(192 * 256);
+    static unsigned long layers = 0, differ = 0;
+    memcpy(before.data(), half, 192 * 256 * 4);
+    FD_TextLines(bgNum, isSub);
+    memcpy(mine.data(), half, 192 * 256 * 4);
+    memcpy(half, before.data(), 192 * 256 * 4);
+    G2SIM_DrawBG(bgNum, bgMode, bg03D, isSub); s_bgSentFrame[isSub ? 1 : 0][bgNum & 3] = s_fdFrameNo; FD_TexSentLost(bgNum & 3);
+    for (int k = 0; k < 192 * 256; k++) if (half[k] != mine[k]) differ++;
+    if (++layers % 2000 == 0) {
+      char line[128]; snprintf(line, sizeof line, "[fdx-scenes] bg check: %lu layers, %lu pixels differ\n", layers, differ);
+      fputs(line, stderr); FD_WriteLater("fdx-scenes-times.txt", line);
+    }
+    return;
+  }
+  FD_TextLines(bgNum, isSub);
+  if (s_fdNoGL) return; /* (made, not sent: FD_UploadBG sends it if a piece needs this screen) */
+  FD_UploadBG(bgNum, isSub);
+}
+
+// The view of a layout: false when the layouts are off (the caller draws as before).
+// (FULLDEX_SCENE_TIMES: a part of a frame over 20 ms written to fdx-scenes-times.txt (sim_main's parts: 0 the game, 1 the
+// game waiting for the drawing thread, 2 the 3D sent, 3 the swap), the first 300)
+static void FD_SlowPart(int which, Uint64 ns) {
+  static const bool on = getenv("FULLDEX_SCENE_TIMES") != nullptr;
+  static int n = 0;
+  if (!on || ns < 20000000ull || n >= 300 || s_fdFrameNo < 600) return;
+  n++;
+  static const char *names[4] = { "the game", "waiting for the drawing", "the 3D sent", "the swap" };
+  char line[128]; snprintf(line, sizeof line, "[fdx-scenes] slow part near frame %u: %s took %.1f ms\n", s_fdFrameNo, names[which & 3], ns / 1e6);
+  FD_WriteLater("fdx-scenes-times.txt", line);
+}
+
+// (FULLDEX_SCENE_TIMES: the last frame's parts, for the slow-frame lines: making the screens, picking the scene,
+// drawing the pieces, and whether the wide top had to be drawn again)
+static double s_lastMake = 0, s_lastPick = 0, s_lastPieces = 0; static int s_lastRedraw = 0;
+static std::chrono::steady_clock::time_point s_tvA, s_tvB, s_tvC;
+static bool FD_ViewFrameInner(int viewX, int viewY, int viewWidth, int viewHeight, int windowHeight);
+static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, int windowHeight) {
+  s_tvA = s_tvB = s_tvC = std::chrono::steady_clock::now(); s_lastRedraw = 0;
+  const bool r = FD_ViewFrameInner(viewX, viewY, viewWidth, viewHeight, windowHeight);
+  const auto d = std::chrono::steady_clock::now();
+  auto ms = [](std::chrono::steady_clock::duration x) { return std::chrono::duration<double, std::milli>(x).count(); };
+  s_lastMake = ms(s_tvB - s_tvA); s_lastPick = ms(s_tvC - s_tvB); s_lastPieces = ms(d - s_tvC);
+  return r;
+}
+static bool FD_ViewFrameInner(int viewX, int viewY, int viewWidth, int viewHeight, int windowHeight) {
+  using namespace FdR;
+  // (FULLDEX_SCENE_TIMES: each frame that came over 25 ms after the one before (a missed vsync) written to
+  // fdx-scenes-times.txt with the scene the frame before showed, the first 200 after frame 600)
+  static const char *s_lastScene = "";
+  {
+    static const bool slowLog = getenv("FULLDEX_SCENE_TIMES") != nullptr;
+    static std::chrono::steady_clock::time_point last; static bool have = false; static int slowN = 0;
+    const auto now = std::chrono::steady_clock::now();
+    if (slowLog && have && s_fdFrameNo > 600 && slowN < 200) {
+      const double iv = std::chrono::duration<double, std::milli>(now - last).count();
+      if (iv > 25) {
+        slowN++;
+        char line[220]; snprintf(line, sizeof line, "[fdx-scenes] slow frame %u: %.1f ms after the last (scene %s; it took %.1f ms making the screens, %.1f picking, %.1f the pieces%s)\n",
+                                 s_fdFrameNo, iv, s_lastScene, s_lastMake, s_lastPick, s_lastPieces, s_lastRedraw ? ", the wide top drawn again" : "");
+        FD_WriteLater("fdx-scenes-times.txt", line);
+      }
+    }
+    last = now; have = true;
+  }
   if (!g_fdLayoutWide) return false;
   if (!s_fdViewTried) {
     s_fdViewTried = true;
@@ -436,7 +888,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   if (bisect && ++bN == 600) {
     const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - bT0).count();
     char line[96]; snprintf(line, sizeof line, "[fdx-scenes] bisect way %d: %.1f fps\n", bPhase, 600 / s);
-    fputs(line, stderr); if (FILE *tf = fopen("fdx-scenes-times.txt", "a")) { fputs(line, tf); fclose(tf); }
+    fputs(line, stderr); FD_WriteLater("fdx-scenes-times.txt", line);
     bPhase = (bPhase + 1) % 7; bN = 0; bT0 = std::chrono::steady_clock::now();
   }
   const bool bNoTouch = bisect && (bPhase == 1 || bPhase == 4), bNo3d = bisect && (bPhase == 2 || bPhase == 4);
@@ -446,7 +898,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   // comes first unless FULLDEX_SCENE_ORDER=1; bisect way 0 is that order too.)
   static const bool wideFirst = !(getenv("FULLDEX_SCENE_ORDER") && !strcmp(getenv("FULLDEX_SCENE_ORDER"), "1")); /* (Switch 11 Dec: 40.5 fps wide first, 35.5 touch first) */
   const bool bNoCompose = bisect && (bPhase == 3 || bPhase == 4), bFirst = bisect ? bPhase == 6 : !wideFirst;
-  if (bisect && bPhase == 5) { if (s_asyncPending) { CwWait(0); CwWait(1); s_asyncPending = false; } s_fdViewOn = 0; return false; }
+  if (bisect && bPhase == 5) { AsyncJoin(); s_fdViewOn = 0; return false; }
   NtrView &V = *s_fdView;
   const float W = (float)FD_W3D;
   s_fdWinH = windowHeight;
@@ -458,54 +910,54 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   // (the wide top for the view, the touch screen at 256x192 for its pieces), then each screen and its per-pixel layers
   // put together on the processor (FD_Compose). The 3D alone is drawn small and read back into a ring of pixel buffers,
   // the one from two frames ago mapped, so neither the game nor the graphics chip waits for the other.
-  // (FULLDEX_3D_READ, how the 3D alone is read back (1 unless set): 0 into the ring of pixel buffers after it is drawn (the Switch's
-  // driver waits there for all the drawing before it), 1 last frame's read at the start of this frame's work, 2 the
-  // same only once its fence says the chip is done with it (else last frame's colours kept), 3 not read; "cycle":
-  // each in turn for 600 frames, the frame rate and the read's cost written to fdx-scenes-times.txt)
-  static const char *rmEnv = getenv("FULLDEX_3D_READ");
-  static const bool rmCycle = rmEnv && !strcmp(rmEnv, "cycle");
-  static int readMode = rmEnv && !rmCycle ? atoi(rmEnv) : 1; /* (1: on the Switch 26.6 fps with 0, 34.8 with 1, 11 Dec) */
-  static unsigned rmN = 0, rmSkip = 0; static double rmRead = 0;
-  static std::chrono::steady_clock::time_point rmT0 = std::chrono::steady_clock::now();
+  ReadModeInit();
   if (rmCycle && ++rmN == 600) {
     const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - rmT0).count();
     char line[160]; snprintf(line, sizeof line, "[fdx-scenes] 3D read %d: %.1f fps, read %.2f ms a frame, %u not ready\n", readMode, 600 / sec, rmRead / 600, rmSkip);
-    fputs(line, stderr); if (FILE *tf = fopen("fdx-scenes-times.txt", "a")) { fputs(line, tf); fclose(tf); }
-    readMode = (readMode + 1) % 4; rmN = 0; rmSkip = 0; rmRead = 0; rmT0 = std::chrono::steady_clock::now();
+    fputs(line, stderr); FD_WriteLater("fdx-scenes-times.txt", line);
+    readMode = (readMode + 1) % 5; if (readMode == 4 && !TfInit()) readMode = 0;
+    rmN = 0; rmSkip = 0; rmRead = 0; rmT0 = std::chrono::steady_clock::now();
   }
-  static Target s_small3dAB[2]; static GLsync s_fence3d[2] = {}; static int s_ab = 0; static bool s_abHave[2] = {}, s_px3dFresh = false;
-  if (s_asyncPending) { /* (last frame's screens: waited for before anything changes their layers or the 3D read into) */
-    CwWait(0); CwWait(1);
-    for (int i = 0; i < 2; i++) { s_px[i].swap(s_pxNext[i]); s_fl[i].swap(s_flNext[i]); }
-    s_asyncPending = false; s_havePx = true;
-  }
-  if ((readMode == 1 || readMode == 2) && s_abHave[s_ab ^ 1]) { /* (last frame's 3D alone, before anything new is queued) */
-    const int pv = s_ab ^ 1;
-    bool ready = true;
-    if (readMode == 2 && s_fence3d[pv]) { const GLenum r = glClientWaitSync(s_fence3d[pv], 0, 0); ready = r == GL_ALREADY_SIGNALED || r == GL_CONDITION_SATISFIED; }
-    if (ready) {
-      static std::vector<uint32_t> rd(256 * 192);
-      const auto r0 = std::chrono::steady_clock::now();
-      glBindFramebuffer(GL_FRAMEBUFFER, s_small3dAB[pv].fbo);
-      glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, rd.data());
-      rmRead += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count();
-      for (int y = 0; y < 192; y++) memcpy(&s_px3d[y * 256], &rd[(191 - y) * 256], 256 * 4);
-      s_px3dFresh = true;
-      glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    } else rmSkip++;
-  }
+  AsyncJoin();
+  if (!s_readEarly) Read3dLast(); /* (when the frame's start had no hook: read here) */
+  s_readEarly = false;
   Make(s_small[1], 256, 192, false);
   tMark(-1);
   Make(s_wide, viewWidth, viewHeight, true);
+  // (The wide top drawn once a frame at the view's size: without the layers last frame's scene left out of it (the X
+  // menu's widened top without the save's strip), so that scene does not draw the whole wide top a second time, which
+  // made the Switch's graphics chip miss every other frame (45 fps). A scene that wants other layers draws them again
+  // (the frame a scene changes). FULLDEX_WIDE_PREDICT=0, the compose check or a bisect: the whole wide top, as before.)
+  static uint8_t s_wideDropPred = 0;
+  static const bool widePredOn = !(getenv("FULLDEX_WIDE_PREDICT") && !strcmp(getenv("FULLDEX_WIDE_PREDICT"), "0")) && !getenv("FULLDEX_COMPOSE_CHECK");
+  const uint8_t wd = widePredOn && !bisect ? s_wideDropPred : 0;
   if (bFirst) FD_DrawScreenTo(s_small[1], 1, 3, 0);
-  if (!bFirst) FD_DrawScreenTo(s_wide, 0, 1, 0);
+  if (!bFirst) FD_DrawScreenTo(s_wide, 0, 1, wd);
   if (s_fdTimes) glFinish(); tMark(0);
-  if (!bNoTouch && !bFirst) FD_DrawScreenTo(s_small[1], 1, 3, 0);
+  // (The touch screen made on the processor only, for the layouts and putting together: sent and drawn below when a
+  // piece shows it. FULLDEX_TOUCH_LAZY=0, the compose check or a bisect: drawn here as before.)
+  static const bool touchLazyOn = !(getenv("FULLDEX_TOUCH_LAZY") && !strcmp(getenv("FULLDEX_TOUCH_LAZY"), "0")) && !getenv("FULLDEX_COMPOSE_CHECK");
+  bool touchPending = false;
+  if (!bNoTouch && !bFirst) {
+    if (touchLazyOn && !bisect) {
+      glUseProgram(g2shaderProgramID);
+      const auto e0 = std::chrono::steady_clock::now();
+      const int mainTop = (int)(s_reg_GX_POWCNT >> 15) ? 1 : 0;
+      s_fdNoGL = 1; DrawEngine(mainTop ? TRUE : FALSE); s_fdNoGL = 0;
+      FdR::s_tDraw[1] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - e0).count();
+      touchPending = true;
+    } else FD_DrawScreenTo(s_small[1], 1, 3, 0);
+  }
   if (s_fdTimes) glFinish(); tMark(1);
   // (The 3D is the main engine's, on whichever screen the game shows that engine: the touch screen when it swaps them,
   // as Platinum's title screen does with Giratina. No 3D there: no 3D alone to draw or read back.)
   const int screen3d = (s_reg_GX_POWCNT >> 15) ? 0 : 1;
   const bool top3d = ((s_reg_GX_DISPCNT >> 3) & 1) && ((s_reg_GX_DISPCNT >> 8) & 1);
+  if (!bNo3d && top3d && readMode == 4) { /* (drawn now, copied by the chip into a buffer read once it is done) */
+    Make(s_small3d, 256, 192, false);
+    FD_DrawScreenTo(s_small3d, screen3d, screen3d ? 3 : 2, 0x80 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP);
+    TfCapture(s_small3d.tex);
+  }
   if (!bNo3d && top3d && (readMode == 1 || readMode == 2)) { /* (drawn now, read at the start of the next frame) */
     Make(s_small3dAB[s_ab], 256, 192, false);
     FD_DrawScreenTo(s_small3dAB[s_ab], screen3d, screen3d ? 3 : 2, 0x80 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP);
@@ -529,7 +981,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
     if (s_pbo3dN < 3) s_pbo3dN++;
   }
   if (s_fdTimes) glFinish(); tMark(2);
-  if (bFirst) FD_DrawScreenTo(s_wide, 0, 1, 0);
+  if (bFirst) FD_DrawScreenTo(s_wide, 0, 1, wd);
   if (s_pbo3dN == 3 && !bNo3d && top3d) { /* (the oldest of the three: written two frames ago) */
     glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo3d[s_pbo3dAt]);
     if (const uint32_t *p = (const uint32_t *)glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 256 * 192 * 4, GL_MAP_READ_BIT)) {
@@ -551,9 +1003,20 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
       }
       s_asyncPending = true;
     } else if (CwReady()) {
-      CwStart(1, 1, s_px[1].data(), s_fl[1].data(), p3[1]);
-      FD_Compose(0, s_px[0].data(), s_fl[0].data(), p3[0]);
-      CwWait(1);
+      // (the screens in strips on this thread and the two workers (RunJobs). FULLDEX_COMPOSE_SPLIT=0: the touch screen
+      // on a worker and the top here, as before.)
+      static const bool split = !(getenv("FULLDEX_COMPOSE_SPLIT") && !strcmp(getenv("FULLDEX_COMPOSE_SPLIT"), "0"));
+      if (split) {
+        for (int i = 0; i < 2; i++) { s_jobOut[i] = s_px[i].data(); s_jobFl[i] = s_fl[i].data(); s_jobP3[i] = p3[i]; }
+        SDL_AtomicSet(&s_jobNext, 0);
+        CwStartJobs(0); CwStartJobs(1);
+        RunJobs(0);
+        CwWait(0); CwWait(1);
+      } else {
+        CwStart(1, 1, s_px[1].data(), s_fl[1].data(), p3[1], 0, 192, 1);
+        FD_Compose(0, s_px[0].data(), s_fl[0].data(), p3[0], 0, 192, 0);
+        CwWait(1);
+      }
       s_havePx = true;
     } else { for (int s = 0; s < 2; s++) FD_Compose(s, s_px[s].data(), s_fl[s].data(), p3[s]); s_havePx = true; }
   }
@@ -606,7 +1069,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
       glBindFramebuffer(GL_FRAMEBUFFER, 0);
       if (++seen == 60) {
         char line[160]; snprintf(line, sizeof line, "[fdx-scenes] put together vs drawn: top %ld, touch %ld pixels differ a frame\n", diff[0] / seen, diff[1] / seen);
-        fputs(line, stderr); if (FILE *tf = fopen("fdx-scenes-times.txt", "a")) { fputs(line, tf); fclose(tf); }
+        fputs(line, stderr); FD_WriteLater("fdx-scenes-times.txt", line);
         diff[0] = diff[1] = 0; seen = 0;
       }
     }
@@ -622,7 +1085,10 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   static const bool times = getenv("FULLDEX_SCENE_TIMES") != nullptr; /* (the layouts' cost, every 120 frames) */
   static double tPick = 0, tAll = 0; static int tN = 0;
   const auto t0 = std::chrono::steady_clock::now();
+  s_tvB = std::chrono::steady_clock::now();
   const Scene &sc = V.Frame(W, screens, (s_reg_GX_POWCNT >> 15) != 0, s_fdUserBottom != 0);
+  s_tvC = std::chrono::steady_clock::now();
+  s_lastScene = sc.name;
   { // (a screen played only by touch: the simulator's stick touch cursor on, as the emulator's comes on there)
     // (the player's own setting kept: a value other than the one written here is theirs, changed in the menus)
     static int user = -1, wrote = -1;
@@ -665,7 +1131,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
     for (double &d : s_fdDE) d = 0;
     s_tDraw[0] = s_tDraw[1] = s_tDraw[2] = 0;
     fputs(line, stderr);
-    if (FILE *tf = fopen("fdx-scenes-times.txt", "a")) { fputs(line, tf); fclose(tf); } /* (the Switch keeps no stderr) */
+    FD_WriteLater("fdx-scenes-times.txt", line); /* (the Switch keeps no stderr) */
     for (double &d : s_tPart) d = 0;
     tPick = tAll = 0; s_tAll = 0; tN = 0;
   }
@@ -679,6 +1145,8 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   glViewport(viewX, viewY, viewWidth, viewHeight);
   if (topOnly) { /* (the widened top as drawn above, as the simulator drew it before) */
+    if (wd) { FD_DrawScreenTo(s_wide, 0, 1, 0); s_lastRedraw = 1; } /* (drawn without some layers for last frame's scene: all of them now) */
+    s_wideDropPred = 0;
     glBindFramebuffer(GL_READ_FRAMEBUFFER, s_wide.fbo);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     glBlitFramebuffer(0, 0, viewWidth, viewHeight, viewX, viewY, viewX + viewWidth, viewY + viewHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
@@ -690,9 +1158,13 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   // The pictures the pieces come from: the wide top, each screen without the layers a piece leaves out.
   bool wantWide = false;
   s_varCount[0] = s_varCount[1] = 0;
+  auto touchPic = [&]() -> Target * { /* (the touch screen as drawn: sent and drawn the first time a piece needs it) */
+    if (touchPending) { FD_DrawScreenTo(s_small[1], 1, 3, 0); touchPending = false; }
+    return &s_small[1];
+  };
   auto variant = [&](int s, uint8_t drop) -> Target * {
     for (int i = 0; i < s_varCount[s]; i++) if (s_varDrop[s][i] == drop) return &s_var[s][i];
-    if (s_varCount[s] >= 4) return &s_small[s];
+    if (s_varCount[s] >= 4) return s ? touchPic() : &s_small[s];
     const int i = s_varCount[s]++;
     s_varDrop[s][i] = drop;
     Make(s_var[s][i], 256, 192, false);
@@ -703,8 +1175,41 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   (void)wantWide; /* (s_wide: drawn above) */
   // (a hole in the first piece shows the world through it: the top screen's 3D alone, under it)
   const bool world = wantWide && !sc.items.empty() && sc.items[0].screen == 0 && sc.items[0].holeCount > 0;
-  if (world) { Make(s_wide3d, viewWidth, viewHeight, true); FD_DrawScreenTo(s_wide3d, 0, 1, LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP); }
+  int worldBox[4] = { 0, 0, 0, 0 }; /* (the holes' box in the view's pixels, y up: 0 wide when not cut) */
+  if (world) {
+    Make(s_wide3d, viewWidth, viewHeight, true);
+    // (Only the holes of the first piece show it, the rest of it under that piece: drawn there alone (a scissor round
+    // them, 2 pixels more each way), not over the whole view a second time a frame, which the Switch's graphics chip
+    // could not keep up with (Platinum's X menu at 43 fps). FULLDEX_HOLE_SCISSOR=0: all of it, as before.)
+    static const bool holeScissor = !(getenv("FULLDEX_HOLE_SCISSOR") && !strcmp(getenv("FULLDEX_HOLE_SCISSOR"), "0"));
+    const Element &e0 = sc.items[0];
+    const float hk = (float)viewWidth / W, hl = 128 - W / 2, hv = (float)viewHeight / 192.0f;
+    float bx0 = 1e9f, by0 = 1e9f, bx1 = -1e9f, by1 = -1e9f;
+    for (int h = 0; h < std::min(e0.holeCount, 2); h++) {
+      bx0 = std::min(bx0, (e0.holes[h][0] - hl) * hk); bx1 = std::max(bx1, (e0.holes[h][2] - hl) * hk);
+      by0 = std::min(by0, viewHeight - e0.holes[h][3] * hv); by1 = std::max(by1, viewHeight - e0.holes[h][1] * hv);
+    }
+    const int sx0 = std::max(0, (int)std::floor(bx0) - 2), sy0 = std::max(0, (int)std::floor(by0) - 2);
+    const int sx1 = std::min(viewWidth, (int)std::ceil(bx1) + 2), sy1 = std::min(viewHeight, (int)std::ceil(by1) + 2);
+    const bool cut = holeScissor && sx1 > sx0 && sy1 > sy0;
+    if (cut) { worldBox[0] = sx0; worldBox[1] = sy0; worldBox[2] = sx1 - sx0; worldBox[3] = sy1 - sy0; }
+    if (cut) { glEnable(GL_SCISSOR_TEST); glScissor(sx0, sy0, sx1 - sx0, sy1 - sy0); }
+    FD_DrawScreenTo(s_wide3d, 0, 1, LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP);
+    if (cut) glDisable(GL_SCISSOR_TEST);
+  }
   std::vector<Target *> src(sc.items.size(), nullptr);
+  // (the whole wide top for a piece that wants it: s_wide if it was drawn whole, else drawn whole once, into s_wide when
+  // the first piece did not take s_wide as it is, otherwise into s_wideVar)
+  bool wideWhole = wd == 0, item0Wide = false; uint8_t wideDropNow = 0; Target *wholeT = nullptr;
+  auto wholeWide = [&]() -> Target * {
+    if (wideWhole) return &s_wide;
+    if (!wholeT) {
+      if (item0Wide) { Make(s_wideVar, viewWidth, viewHeight, true); FD_DrawScreenTo(s_wideVar, 0, 1, 0); wholeT = &s_wideVar; }
+      else { FD_DrawScreenTo(s_wide, 0, 1, 0); wideWhole = true; wholeT = &s_wide; }
+      s_lastRedraw = 1;
+    }
+    return wholeT;
+  };
   for (size_t i = 0; i < sc.items.size(); i++) {
     const Element &el = sc.items[i];
     if (el.screen == SmButtons::kScreen) { src[i] = s_sm.tex ? &s_sm : nullptr; continue; }
@@ -746,10 +1251,13 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
     if (el.screen < 0 || el.screen > 1) continue;
     const uint8_t drop = el.drop & (LAYER_BG0 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP | LAYER_3D);
     if (i == 0 && whole0 && drop) { /* (the widened top without some layers: the save's strip, as in the X menu) */
-      Make(s_wideVar, viewWidth, viewHeight, true); FD_DrawScreenTo(s_wideVar, 0, 1, drop); src[i] = &s_wideVar; continue;
+      wideDropNow = drop;
+      if (drop == wd) { src[i] = &s_wide; item0Wide = true; continue; } /* (drawn so above) */
+      Make(s_wideVar, viewWidth, viewHeight, true); FD_DrawScreenTo(s_wideVar, 0, 1, drop); src[i] = &s_wideVar; s_lastRedraw = 1; continue;
     }
-    src[i] = drop ? variant(el.screen, drop) : el.screen == 0 ? &s_wide : &s_small[1];
+    src[i] = drop ? variant(el.screen, drop) : el.screen == 0 ? wholeWide() : touchPic();
   }
+  s_wideDropPred = wideDropNow;
 
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   glViewport(viewX, viewY, viewWidth, viewHeight);
@@ -775,7 +1283,10 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   if (world) {
     glUniform1i(u_mode, 0); glUniform1f(u_alpha, 1); glUniform1i(u_keyN, 0); glUniform1f(u_keyTol, 0); glUniform1f(u_keyGrey, 0); glUniform1f(u_keyRing, 0);
     glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, s_wide3d.tex);
+    /* (only the holes' box of it shows: the first piece covers the rest) */
+    if (worldBox[2] > 0) { glEnable(GL_SCISSOR_TEST); glScissor(viewX + worldBox[0], viewY + worldBox[1], worldBox[2], worldBox[3]); }
     Quad(wx(left), wy(0), W * unit, 192 * unit, 0, 1, 1, 0);
+    if (worldBox[2] > 0) glDisable(GL_SCISSOR_TEST);
   }
   // (A screen alone at full height: the bars beside it in colours from its edges, MergedNarrowBars.)
   if (sc.softBars && s_havePx && !whole0) {
