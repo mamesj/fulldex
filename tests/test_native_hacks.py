@@ -69,6 +69,7 @@ class TestHgssFixes(unittest.TestCase):
              "static void LoadBgVramChar(u8 bgId, const void *data, u32 offset, u32 size) {\n"
              "    DC_FlushRange(data, size);\n}\n"),
             ("src/wireless_manager.c", "struct { u8 systemBuffer[0xF00]; };\n"),
+            ("src/main.c", "int main(void) { return 0; }\n"),
             ("src/application/main_menu/mystery_gift_beacon.c", "struct { u8 wmBuffer[0xF00]; };\n"),
             ("include/wifi_setup/wifi_setup_access_points.h", "struct { u8 wmWork[0xF00]; };\n"),
             ("include/wifi_setup/wifi_setup_share.h", "struct { u8 wmWork[0xF00]; };\n"),
@@ -104,6 +105,7 @@ class TestHgssFixes(unittest.TestCase):
             self.hf.apply_all(tree, kit_dir=kit)
 
             self.assertIn("SND_HEAP_SIZE + 0x80000", _rd(os.path.join(tree, "src/sound.c")))
+            self.assertIn("FD_GameCode", _rd(os.path.join(tree, "src/main.c")))
             self.assertIn("(size + 3) / 4", _rd(os.path.join(tree, "port/fd_hg_pc.c")))
             self.assertIn("Sprite_Delete(cutIn->monSprite);",
                           _rd(os.path.join(tree, "src/field/field_move_cut_in.c")))

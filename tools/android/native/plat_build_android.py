@@ -24,6 +24,8 @@ import argparse, concurrent.futures, glob, hashlib, json, os, shutil, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "native"))                  # plat_fixes.py
+import plat_fixes
 import plat_build
 from plat_build import check_rom, source, gen          # (the same ROM check, source and headers as the Switch's)
 from hgss_build import code_fingerprint, step, fail, run
@@ -298,6 +300,7 @@ def main():
     code = (hack_rom if a.hack else check_rom)(os.path.abspath(a.rom))
     tree = source(work, os.path.abspath(a.tgz) if a.tgz else None, os.path.abspath(a.metang_tgz) if a.metang_tgz else None)
     apply_hack(tree, os.path.abspath(a.rom) if a.hack else None)
+    plat_fixes.apply_all(tree, fail=fail)
     gen(tree)
     objs = compile_game(work, tree, kit, os.path.abspath(a.ndk), a.clang, a.jobs)
     step("link")
