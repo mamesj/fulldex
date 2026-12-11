@@ -18,6 +18,7 @@
 - **X and Y: battle buttons light only the one you're on, and Outlines off takes the outlines out of battles too** (#262). The two bottom-left buttons no longer stay lit, and with Outlines off the black lines are gone from battles as well as the overworld.
 - **Native HeartGold and SoulSilver on phones: steadier, and ROM hacks** (PR #344 by Tripp Lyons). Fixes for phones' 64-bit builds (music that didn't load, an opponent's HP bar after a switch, a crash after Fly) and Put On My Phone builds Sacred Gold, Storm Silver and Renegade Platinum natively. Build the game again with Put On My Phone to get them.
 - **DS games: smoother fast forward and battles** (PR #345 by Tripp Lyons), with less work done again on frames that don't change.
+- **Native HeartGold, SoulSilver and Platinum: the emulator's single-screen layouts, and a steady 60 fps on the Switch.** Native builds now lay the screens out as FullDex's emulated DS games do: the wide overworld, the menus, Bag, Pokedex, Town Map, the Underground and battles, the screens played only by touch, and the Running Shoes bar under HeartGold's and SoulSilver's X menu. On the Switch they hold 60 fps in the overworld, the menus and battles, and the game no longer pauses for a moment on battle moves, the X menu and the Running Shoes while it reads its files; loading a save is faster too. Build the game again to get them.
 
 ## FullDex 1.9.1 (9 December 2026)
 
