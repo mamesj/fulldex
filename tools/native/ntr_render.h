@@ -291,7 +291,7 @@ static void FD_Compose(int screen, uint32_t *out, uint8_t *fl, const uint32_t *p
   const u32 *obj[4] = { (const u32 *)(sub ? oam0sTex : oam0Tex) + half, (const u32 *)(sub ? oam1sTex : oam1Tex) + half,
                         (const u32 *)(sub ? oam2sTex : oam2Tex) + half, (const u32 *)(sub ? oam3sTex : oam3Tex) + half };
   const u32 *win = (const u32 *)(sub ? objWindowsTex : objWindowTex) + half;
-  const bool use3d = bg0as3d && bgOn[0] && px3d && screen == 0;
+  const bool use3d = bg0as3d && bgOn[0] && px3d && !sub; /* (px3d: given for the main engine's screen alone) */
   auto opaque = [](u32 c) { return (c >> 24) >= 26; }; /* (the shader's alpha > 0.1) */
   auto mix = [](u32 a, int fa, u32 b, int fb) -> u32 { /* a * fa/16 + b * fb/16, each channel at most 255 */
     const int r = std::min(255, (int)((a & 255) * fa + (b & 255) * fb) >> 4), g = std::min(255, (int)(((a >> 8) & 255) * fa + ((b >> 8) & 255) * fb) >> 4);
@@ -423,12 +423,13 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   if (s_fdTimes) glFinish(); tMark(0);
   if (!bNoTouch && !bFirst) FD_DrawScreenTo(s_small[1], 1, 3, 0);
   if (s_fdTimes) glFinish(); tMark(1);
-  // (no 3D on the top screen: no 3D alone to draw or read back)
-  const u32 topCnt = (s_reg_GX_POWCNT >> 15) ? s_reg_GX_DISPCNT : s_reg_GXS_DB_DISPCNT;
-  const bool top3d = ((topCnt >> 3) & 1) && ((topCnt >> 8) & 1);
+  // (The 3D is the main engine's, on whichever screen the game shows that engine: the touch screen when it swaps them,
+  // as Platinum's title screen does with Giratina. No 3D there: no 3D alone to draw or read back.)
+  const int screen3d = (s_reg_GX_POWCNT >> 15) ? 0 : 1;
+  const bool top3d = ((s_reg_GX_DISPCNT >> 3) & 1) && ((s_reg_GX_DISPCNT >> 8) & 1);
   if (!bNo3d && top3d) {
     Make(s_small3d, 256, 192, false);
-    FD_DrawScreenTo(s_small3d, 0, 2, 0x80 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP);
+    FD_DrawScreenTo(s_small3d, screen3d, screen3d ? 3 : 2, 0x80 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP);
     glBindFramebuffer(GL_FRAMEBUFFER, s_small3d.fbo);
     glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo3d[s_pbo3dAt]);
     { const auto r0 = std::chrono::steady_clock::now();
@@ -449,7 +450,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   tMark(3);
-  if (!bNoCompose) for (int s = 0; s < 2; s++) FD_Compose(s, s_px[s].data(), s_fl[s].data(), s_pbo3dN == 3 ? s_px3d.data() : nullptr);
+  if (!bNoCompose) for (int s = 0; s < 2; s++) FD_Compose(s, s_px[s].data(), s_fl[s].data(), s_pbo3dN == 3 && s == screen3d ? s_px3d.data() : nullptr);
   s_havePx = true;
   { /* (FULLDEX_COMPOSE_CHECK=1: each screen also read back from the graphics chip, waiting for it, and the pixels where the
      two differ counted, the 3D's aside: the processor's picture held against the graphics chip's) */
@@ -464,14 +465,38 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
       for (int sc = 0; sc < 2; sc++) {
         glBindFramebuffer(GL_FRAMEBUFFER, s_small[sc].fbo);
         glReadPixels(0, 0, 256, 192, GL_RGBA, GL_UNSIGNED_BYTE, rb.data());
+        long here = 0;
         for (int y = 0; y < 192; y++)
           for (int x = 0; x < 256; x++) {
             const uint8_t *q = &rb[((191 - y) * 256 + x) * 4];
             const uint32_t g = (uint32_t)q[0] << 16 | (uint32_t)q[1] << 8 | q[2], c = s_px[sc][y * 256 + x];
             if (s_fl[sc][y * 256 + x] == LAYER_3D) continue;
             int d = 0; for (int k = 0; k < 24; k += 8) d = std::max(d, std::abs((int)((g >> k) & 255) - (int)((c >> k) & 255)));
-            if (d > 8) diff[sc]++;
+            if (d > 8) { diff[sc]++; here++; }
           }
+        // (FULLDEX_COMPOSE_DUMP=1: the first 4 frames with over 500 pixels differing, both pictures as cmp-<frame>-<screen>-{cpu,gpu}.ppm)
+        static const bool dump = getenv("FULLDEX_COMPOSE_DUMP") != nullptr;
+        static int dumped = 0;
+        if (dump && here > 500 && dumped < 4) {
+          dumped++;
+          for (int w = 0; w < 2; w++) {
+            char fn[64]; snprintf(fn, sizeof fn, "cmp-%05u-%d-%s.ppm", s_fdFrameNo, sc, w ? "gpu" : "cpu");
+            if (FILE *f = fopen(fn, "wb")) {
+              fprintf(f, "P6 256 192 255\n");
+              for (int y = 0; y < 192; y++)
+                for (int x = 0; x < 256; x++) {
+                  const uint8_t *q = &rb[((191 - y) * 256 + x) * 4];
+                  const uint32_t c = s_px[sc][y * 256 + x];
+                  const unsigned char rgb[3] = { w ? q[0] : (unsigned char)(c >> 16), w ? q[1] : (unsigned char)(c >> 8), w ? q[2] : (unsigned char)c };
+                  fwrite(rgb, 1, 3, f);
+                }
+              fclose(f);
+            }
+          }
+          const u32 dc = sc == 1 ? ((s_reg_GX_POWCNT >> 15) ? s_reg_GXS_DB_DISPCNT : s_reg_GX_DISPCNT) : 0;
+          fprintf(stderr, "[fdx-scenes] frame %u: screen %d differs in %ld pixels (dispcnt %08x bldcnt %04x/%04x mb %08x/%08x)\n", s_fdFrameNo, sc, here,
+                  (unsigned)dc, s_reg_G2_BLDCNT, s_reg_G2S_DB_BLDCNT, (unsigned)s_reg_GX_MASTER_BRIGHT, (unsigned)s_reg_GXS_DB_MASTER_BRIGHT);
+        }
       }
       glBindFramebuffer(GL_FRAMEBUFFER, 0);
       if (++seen == 60) {
