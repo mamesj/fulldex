@@ -389,6 +389,21 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
     }
   }
   if (!s_fdView) return false;
+  // (FULLDEX_SCENE_BISECT=1, for timing on a device: every 600 frames the next way of making the screens, and the frame
+  // rate of each written to fdx-scenes-times.txt. 0 all, 1 no touch screen, 2 no 3D alone, 3 not put together, 4 the
+  // wide top alone, 5 the layouts off (as before them), 6 the touch screen and the 3D drawn before the wide top)
+  static const bool bisect = getenv("FULLDEX_SCENE_BISECT") != nullptr;
+  static int bPhase = 0; static unsigned bN = 0;
+  static std::chrono::steady_clock::time_point bT0 = std::chrono::steady_clock::now();
+  if (bisect && ++bN == 600) {
+    const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - bT0).count();
+    char line[96]; snprintf(line, sizeof line, "[fdx-scenes] bisect way %d: %.1f fps\n", bPhase, 600 / s);
+    fputs(line, stderr); if (FILE *tf = fopen("fdx-scenes-times.txt", "a")) { fputs(line, tf); fclose(tf); }
+    bPhase = (bPhase + 1) % 7; bN = 0; bT0 = std::chrono::steady_clock::now();
+  }
+  const bool bNoTouch = bisect && (bPhase == 1 || bPhase == 4), bNo3d = bisect && (bPhase == 2 || bPhase == 4);
+  const bool bNoCompose = bisect && (bPhase == 3 || bPhase == 4), bFirst = bisect && bPhase == 6;
+  if (bisect && bPhase == 5) { s_fdViewOn = 0; return false; }
   NtrView &V = *s_fdView;
   const float W = (float)FD_W3D;
   s_fdWinH = windowHeight;
@@ -403,11 +418,15 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   Make(s_small[1], 256, 192, false);
   tMark(-1);
   Make(s_wide, viewWidth, viewHeight, true);
-  FD_DrawScreenTo(s_wide, 0, 1, 0);
+  if (bFirst) FD_DrawScreenTo(s_small[1], 1, 3, 0);
+  if (!bFirst) FD_DrawScreenTo(s_wide, 0, 1, 0);
   if (s_fdTimes) glFinish(); tMark(0);
-  FD_DrawScreenTo(s_small[1], 1, 3, 0);
+  if (!bNoTouch && !bFirst) FD_DrawScreenTo(s_small[1], 1, 3, 0);
   if (s_fdTimes) glFinish(); tMark(1);
-  {
+  // (no 3D on the top screen: no 3D alone to draw or read back)
+  const u32 topCnt = (s_reg_GX_POWCNT >> 15) ? s_reg_GX_DISPCNT : s_reg_GXS_DB_DISPCNT;
+  const bool top3d = ((topCnt >> 3) & 1) && ((topCnt >> 8) & 1);
+  if (!bNo3d && top3d) {
     Make(s_small3d, 256, 192, false);
     FD_DrawScreenTo(s_small3d, 0, 2, 0x80 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_OBJ | LAYER_BACKDROP);
     glBindFramebuffer(GL_FRAMEBUFFER, s_small3d.fbo);
@@ -419,7 +438,8 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
     if (s_pbo3dN < 3) s_pbo3dN++;
   }
   if (s_fdTimes) glFinish(); tMark(2);
-  if (s_pbo3dN == 3) { /* (the oldest of the three: written two frames ago) */
+  if (bFirst) FD_DrawScreenTo(s_wide, 0, 1, 0);
+  if (s_pbo3dN == 3 && !bNo3d && top3d) { /* (the oldest of the three: written two frames ago) */
     glBindBuffer(GL_PIXEL_PACK_BUFFER, s_pbo3d[s_pbo3dAt]);
     if (const uint32_t *p = (const uint32_t *)glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 256 * 192 * 4, GL_MAP_READ_BIT)) {
       for (int y = 0; y < 192; y++) memcpy(&s_px3d[y * 256], p + (191 - y) * 256, 256 * 4);
@@ -429,7 +449,7 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   tMark(3);
-  for (int s = 0; s < 2; s++) FD_Compose(s, s_px[s].data(), s_fl[s].data(), s_pbo3dN == 3 ? s_px3d.data() : nullptr);
+  if (!bNoCompose) for (int s = 0; s < 2; s++) FD_Compose(s, s_px[s].data(), s_fl[s].data(), s_pbo3dN == 3 ? s_px3d.data() : nullptr);
   s_havePx = true;
   { /* (FULLDEX_COMPOSE_CHECK=1: each screen also read back from the graphics chip, waiting for it, and the pixels where the
      two differ counted, the 3D's aside: the processor's picture held against the graphics chip's) */
@@ -474,9 +494,11 @@ static bool FD_ViewFrame(int viewX, int viewY, int viewWidth, int viewHeight, in
   const auto t0 = std::chrono::steady_clock::now();
   const Scene &sc = V.Frame(W, screens, (s_reg_GX_POWCNT >> 15) != 0, s_fdUserBottom != 0);
   { // (a screen played only by touch: the simulator's stick touch cursor on, as the emulator's comes on there)
-    static int wasOn = -1;
-    if (wasOn < 0) wasOn = s_SIM_config.useTouchCursor ? 1 : 0;
-    s_SIM_config.useTouchCursor = (wasOn || V.touchOnlyNow) ? 1 : 0;
+    // (the player's own setting kept: a value other than the one written here is theirs, changed in the menus)
+    static int user = -1, wrote = -1;
+    if (user < 0 || (s_SIM_config.useTouchCursor ? 1 : 0) != wrote) user = s_SIM_config.useTouchCursor ? 1 : 0;
+    wrote = (user || V.touchOnlyNow) ? 1 : 0;
+    s_SIM_config.useTouchCursor = wrote;
   }
   if (times) tPick += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
   { // (FULLDEX_SCENE_REF=1 with FULLDEX_SHOT: at those frames the emulator's own compositor (merged.h) draws the same

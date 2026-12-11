@@ -71,7 +71,9 @@ BD1_NEW = "  backdropVec[3] = (s_fdDrop & 0x20) ? 0.0f : 1.0f; /* FULLDEX_SCENES
 BD2_OLD = "                     (float)backdropB / 255.0f, 1.0f);"
 BD2_NEW = "                     (float)backdropB / 255.0f, (s_fdDrop & 0x20) ? 0.0f : 1.0f); /* FULLDEX_SCENES */"
 OBJ_OLD = "    if (fdUsed[isSub][i]) {\n      glBindTexture(GL_TEXTURE_2D, s_objTextureId[i]);"
-OBJ_NEW = "    if (fdUsed[isSub][i] && !(s_fdDrop & 0x10)) { /* FULLDEX_SCENES */\n      glBindTexture(GL_TEXTURE_2D, s_objTextureId[i]);"
+OBJ_NEW = ("    if (fdUsed[isSub][i] && !(s_fdDrop & 0x10)) { /* FULLDEX_SCENES */\n      glBindTexture(GL_TEXTURE_2D, s_objTextureId[i]);\n"
+           "      static unsigned fdObjUp[2][4] = {{~0u, ~0u, ~0u, ~0u}, {~0u, ~0u, ~0u, ~0u}}; /* FULLDEX_SCENES: sent once a frame (a screen drawn again keeps them) */\n"
+           "      if (fdObjUp[isSub][i] != s_fdFrameNo && ((fdObjUp[isSub][i] = s_fdFrameNo), true))")
 ONCE1_OLD = "  memset(fdUsed[isSub], 0, 5);\n"
 ONCE1_NEW = ("  static unsigned fdObjFrame[2] = {~0u, ~0u}; /* FULLDEX_SCENES: a screen drawn again this frame keeps its sprites */\n"
              "  const bool fdObjAgain = fdObjFrame[isSub] == s_fdFrameNo; fdObjFrame[isSub] = s_fdFrameNo;\n"
@@ -83,6 +85,9 @@ BGONCE_NEW = ("      if (fdBgAgain) { glActiveTexture(GL_TEXTURE0 + s_bgTexUnits
 BGFRAME_OLD = "  // Draw the BGs\n"
 BGFRAME_NEW = ("  static unsigned fdBgFrame[2] = {~0u, ~0u}; /* FULLDEX_SCENES: drawn with all its layers this frame already */\n"
                "  const bool fdBgAgain = fdBgFrame[isSub] == s_fdFrameNo; if (!s_fdDrop) fdBgFrame[isSub] = s_fdFrameNo;\n" + BGFRAME_OLD)
+WIN_OLD = "  if (fdUsed[isSub][4]) {\n    glBindTexture(GL_TEXTURE_2D, objWindowTextureId);"
+WIN_NEW = (WIN_OLD + "\n    static unsigned fdWinUp[2] = {~0u, ~0u}; /* FULLDEX_SCENES: sent once a frame */\n"
+           "    if (fdWinUp[isSub] != s_fdFrameNo && ((fdWinUp[isSub] = s_fdFrameNo), true))")
 ONCE2_NEW = "\n  } /* FULLDEX_SCENES */\n  int drawnOAMs = 0;\n"
 
 INCLUDE_ANCHOR = "/* FULLDEX_PROF */\n"
@@ -100,7 +105,7 @@ KEYS_OLD = "    FD_TestKeys(); /* FULLDEX_SHOT */\n"
 KEYS_NEW = KEYS_OLD + "    FD_ViewKeys(); /* FULLDEX_SCENES */\n"
 
 MAIN_PAIRS = [(INI_DECL_OLD, INI_DECL_NEW), (INI_OLD, INI_NEW), (QUAD_OLD, QUAD_NEW), (BG_OLD, BG_NEW),
-              (BD1_OLD, BD1_NEW), (BD2_OLD, BD2_NEW), (OBJ_OLD, OBJ_NEW), (ONCE1_OLD, ONCE1_NEW), (ONCE2_OLD, ONCE2_NEW),
+              (BD1_OLD, BD1_NEW), (BD2_OLD, BD2_NEW), (OBJ_OLD, OBJ_NEW), (WIN_OLD, WIN_NEW), (ONCE1_OLD, ONCE1_NEW), (ONCE2_OLD, ONCE2_NEW),
               (BGFRAME_OLD, BGFRAME_NEW), (BGONCE_OLD, BGONCE_NEW), (DRAW1_OLD, DRAW1_NEW), (DRAW2_OLD, DRAW2_NEW), (KEYS_OLD, KEYS_NEW), (SHIFT_OLD, SHIFT_NEW)]
 
 # --- sim_Input.cpp ---
