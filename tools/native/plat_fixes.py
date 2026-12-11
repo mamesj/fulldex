@@ -6,11 +6,13 @@ These apply to clean Platinum builds and ROM hacks alike:
     YES / NO, and touch the Poke Ball's button). A layout without the touch screen (a phone's single screen) left a
     new game stuck there. Now A answers YES and B answers NO, and A presses the Poke Ball's button, as FullDex's
     emulated Platinum has done since 1.x (A and B on the introduction's touch-only question). Touching still works.
-  - patch_scene_ticks: the screens FullDex's single screen shows otherwise than the top screen alone tell the view
-    they are up (g_fdSceneTick[k], every frame their main function runs; tools/native/ntr_scenes.py): the Pokedex,
-    the Trainer Card and the PC boxes both screens, naming the question above the keyboard (frontend/scene_gen5.h).
+  - patch_watch: the game functions FullDex's single-screen layouts watch (frontend/platinum.h) tell the simulator they
+    ran (FD_Watch at their top, a weak symbol: a simulator from before the layouts has none, and the game still links
+    and plays), and FD_GameCode says the game is Platinum; the simulator then lays out each screen as FullDex's
+    emulated Platinum does (tools/native/ntr_scenes.py).
 """
 import os
+import re
 import sys
 
 INTRO = "src/applications/rowan_intro/rowan_intro_app.c"
@@ -69,36 +71,84 @@ def patch_intro_buttons(tree, fail=_fail):
     return True
 
 
-# (file, function, scene: 1 both screens, 2 naming, 3 the touch screen alone, 4 the Pokedex; ntr_scenes.py)
-SCENES = (
-    ("src/applications/pokedex/pokedex_main.c", "PokedexMain_Main", 4),
-    ("src/applications/trainer_case/main.c", "TrainerCaseApp_Main", 1),
-    ("src/applications/pc_boxes/box_app_manager.c", "BoxAppMan_Main", 1),
-    ("src/applications/naming_screen.c", "NamingScreen_Main", 2),
+# The functions FullDex's layouts watch in Platinum (frontend/platinum.h, PtFuncs::Init: the names it finds), each told
+# to the simulator as it runs (FD_Watch, tools/native/ntr_view.h). A name the source does not have is left out.
+WATCH = (
+    "FieldMap_Main", "StartMenu_Main", "PokedexMain_Main", "PartyMenu_Main", "BagApplication_Main",
+    "TrainerCaseApp_Main", "OptionsMenu_Main", "PokemonSummaryScreen_Main", "TownMap_Main", "BoxAppMan_Main",
+    "NamingScreen_Main", "TitleScreen_Main", "MainMenu_Main", "RowanIntro_Main", "ChooseStarter_Main",
+    "JournalController_Main", "MoveReminder_Main", "Evolution_Main", "EggHatch_Main", "HallOfFameManager_Main",
+    "EndCreditsApp_Main", "Battle_Main", "BattleSystem_MenuInput", "BattleBagTask_Tick", "BattlePartyTask_Tick",
+    "BattleSubscreen_DrawActionMenu", "BattleSubscreen_DrawFirstBattleMenu", "BattleSubscreen_DrawMoveSelectMenu",
+    "BattleSubscreen_DrawPalParkMenu", "BattleSubscreen_DrawYesNoMenu", "BattleSubscreen_DrawForgetMoveMenu",
+    "BattleSubscreen_DrawGiveUpMoveMenu", "BattleSubscreen_DrawStopMenu", "BattleSubscreen_DrawUseNextMonMenu",
+    "BattleSubscreen_DrawSwitchMonMenu", "BattleSubscreen_DrawTargetSelectMenu", "SaveData_CardSave_Main",
+    "ov5_021D7658", "ov5_021D9FF8", "ov5_021D9F0C", "ov5_021D79F0", "ov5_021D7E54", "ov5_021D8FF8", "ov5_021DA244",
+    "ov5_021D8D08", "ov5_021D9464", "ov5_021DA8A0", "ov5_021D823C", "ov5_021D8948", "ov5_021DAC68", "ov5_021DAEC0",
+    "ov5_021DAD38", "VisualCompetition_Main",
 )
-SCENE_MARK = "FULLDEX_SCENES"
+WATCH_MARK = "FULLDEX_WATCH"
+CODE_FILE = "src/applications/rowan_intro/rowan_intro_app.c"
+CODE = 'const char *FD_GameCode(void) { return "CPUE"; } /* FULLDEX_WATCH: the layouts are Platinum\'s (US code: every language) */'
 
 
-def patch_scene_ticks(tree, fail=_fail):
-    """g_fdSceneTick[k]++ at the top of each screen's main function; True when a file changed"""
+def _definitions(tree):
+    """{name: (file, line index of the opening brace)} for the watched functions defined in src/"""
+    found = {}
+    pat = re.compile(r"^(?:static\s+)?(?:inline\s+)?[A-Za-z_][\w\s\*]*?\b(%s)\s*\(([^;]*)$" % "|".join(sorted(set(WATCH))))
+    for d, _, files in os.walk(os.path.join(tree, "src")):
+        for fn in files:
+            if not fn.endswith(".c"):
+                continue
+            p = os.path.join(d, fn)
+            with open(p, encoding="utf-8", errors="replace") as f:
+                lines = f.read().split("\n")
+            for i, l in enumerate(lines):
+                m = pat.match(l)
+                if not m or m.group(1) in found:
+                    continue
+                # (the opening brace: at the end of the parameter list's last line, or alone below it)
+                j = i
+                while j < len(lines) and ")" not in lines[j] and j < i + 12:
+                    j += 1
+                if j < len(lines) and lines[j].rstrip().endswith("{"):
+                    found[m.group(1)] = (p, j)
+                elif j + 1 < len(lines) and lines[j + 1].strip() == "{":
+                    found[m.group(1)] = (p, j + 1)
+    return found
+
+
+def patch_watch(tree, fail=_fail):
+    """FD_Watch at the top of each watched function, and FD_GameCode; True when a file changed"""
     changed = False
-    for rel, fn, k in SCENES:
-        p = os.path.join(tree, rel)
-        if not os.path.isfile(p):
-            fail("plat_fixes: no %s" % rel)
-        with open(p, encoding="utf-8") as f:
+    found = _definitions(tree)
+    missing = [n for n in WATCH if n not in found]
+    if missing:
+        print("plat fixes: not in this source (left out): %s" % ", ".join(missing), flush=True)
+    by_file = {}
+    for name, (p, i) in found.items():
+        by_file.setdefault(p, []).append((i, name))
+    for p, at in by_file.items():
+        with open(p, encoding="utf-8", errors="replace") as f:
             lines = f.read().split("\n")
-        if any(SCENE_MARK in l and fn in l for l in lines):
-            continue
-        at = [i for i, l in enumerate(lines) if (fn + "(") in l and not l.rstrip().endswith(";") and i + 1 < len(lines) and lines[i + 1] == "{"]
-        if len(at) != 1:
-            fail("plat_fixes: %s's %s is not the expected Platinum source" % (rel, fn))
-        i = at[0]
-        lines.insert(i + 2, "    if (g_fdSceneTick) g_fdSceneTick[%d]++; /* %s: %s */" % (k, SCENE_MARK, fn))
-        # (weak: a kit's simulator from before the scenes has none, and the game still links and plays)
-        lines.insert(i, "extern int g_fdSceneTick[8] __attribute__((weak)); /* %s */" % SCENE_MARK)
+        done = False
+        for i, name in sorted(at, reverse=True):
+            if any(WATCH_MARK in l and ('"%s"' % name) in l for l in lines[i + 1:i + 3]):
+                continue
+            lines.insert(i + 1, '    { static int fdw = -1; if (FD_Watch) FD_Watch("%s", &fdw); } /* %s */' % (name, WATCH_MARK))
+            done = True
+        if done:
+            if not any(WATCH_MARK in l and "extern" in l for l in lines[:3]):
+                lines.insert(0, "extern void FD_Watch(const char *name, int *slot) __attribute__((weak)); /* %s */" % WATCH_MARK)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("\n".join(lines))
+            changed = True
+    p = os.path.join(tree, CODE_FILE)
+    with open(p, encoding="utf-8") as f:
+        s = f.read()
+    if "FD_GameCode" not in s:
         with open(p, "w", encoding="utf-8") as f:
-            f.write("\n".join(lines))
+            f.write(s.rstrip("\n") + "\n\n" + CODE + "\n")
         changed = True
     return changed
 
@@ -109,8 +159,8 @@ def apply_all(tree, fail=_fail):
     if patch_intro_buttons(tree, fail=fail):
         print("plat fixes: introduction's YES / NO and Poke Ball on A and B", flush=True)
         changed = True
-    if patch_scene_ticks(tree, fail=fail):
-        print("plat fixes: the screens FullDex's single screen shows otherwise (Pokedex, Trainer Card, PC boxes, naming)", flush=True)
+    if patch_watch(tree, fail=fail):
+        print("plat fixes: the functions FullDex's single-screen layouts watch", flush=True)
         changed = True
     if changed:
         done = os.path.join(tree, "build_nx", ".done")

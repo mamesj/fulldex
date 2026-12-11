@@ -1,153 +1,180 @@
 #!/usr/bin/env python3
-"""ntr_scenes.py -- FullDex's single-screen scenes in libntr's simulator (sim_main.cpp, FULLDEX_WIDE), for the native
-DS games built on libntr (Platinum, HeartGold, SoulSilver). Idempotent.
+"""ntr_scenes.py -- FullDex's single-screen layouts in libntr's simulator, for the native DS games built on libntr
+(Platinum, HeartGold, SoulSilver). Idempotent.
 
-The game tells which screen it is in (tools/native/plat_fixes.py and the HeartGold / SoulSilver fixes bump
-g_fdSceneTick[k] from the screen's main function, every frame it runs), and the view shows what FullDex's emulated
-games show there (frontend/scene_gen5.h, main.cpp):
-  FD_SCENE_BOTH   (1) both screens side by side, the touch screen touchable (Pokedex, Trainer Card, PC boxes)
-  FD_SCENE_NAMING (2) the top screen's message box above the touch screen's keyboard (naming), even in a battle
-  FD_SCENE_TOUCH  (3) the touch screen alone (screens played only on it)
-  FD_SCENE_DEX    (4) the Pokedex: its list beside SEARCH / SWITCH / CHECK (the ball dropped, B QUIT moved into the
-                      header) while the touch screen shows those three buttons, both screens side by side on its pages
-                      (frontend/scene_gen5.h's ptDexBtns, the buttons told by their colours as PtFuncs::DexListButtons)
-Otherwise as before: the top screen, the touch screen in a battle's commands and its Bag and party, and the right
-stick click to swap.
+The layouts are the emulator's own (frontend/scene_gen5.h, scene_gen4battle.h, scene_settle.h: main.cpp's
+pickSceneBw2 and gen4BattleInput, made into headers by make_scene_gen5.py and make_scene_gen4battle.py), chosen from
+the game functions that ran (the game tells them: FD_Watch, put in by plat_fixes.py) and the two screens, as eidos's
+native Black and White do (host/fdx_view.cpp). tools/native/ntr_view.h runs them; tools/native/ntr_render.h draws
+the layout with the simulator's OpenGL (the pieces of each screen, plain rectangles, their outlines). Both and the
+FullDex headers they need are copied into the simulator (libraries/sim/src/fdx/), so the simulator builds on its own.
 
-    ntr_scenes.py SIM_MAIN_CPP [--check]
+What this changes in the simulator:
+  sim_main.cpp   the layout drawn instead of the top screen alone, the battle strip's keys, DrawEngine able to leave
+                 layers out and to draw a screen again in one frame without making its sprites again
+  sim_Input.cpp  a touch goes where the layout put the touch screen
+
+    ntr_scenes.py SIM_DIR [--check]    (SIM_DIR: subprojects/libntr/libraries/sim, or its src/sim_main.cpp)
 """
+import os
+import re
+import shutil
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+FRONT = os.path.join(ROOT, "frontend")
 MARK = "FULLDEX_SCENES"
 
-DECL_OLD = "static int s_fdUserBottom = 0, s_fdInBattle = 0; /* FULLDEX_BATTLE */\n"
-DECL_NEW = DECL_OLD + """/* FULLDEX_SCENES: the screen the game is in (g_fdSceneTick[k] bumped every frame by it: plat_fixes.py), the view
-   for it: 0 the top screen, 1 the touch screen, 2 both side by side, 3 the top's message box above the touch screen */
-extern "C" { int g_fdSceneTick[8] = {0}; }
-static int s_fdView = 0;
-static bool s_fdDexList = false; /* the Pokedex's touch screen shows its list's three buttons (read back after drawing) */
-static float s_fdTouchRect[4] = {0, 0, 0, 0}; /* the touch screen's place in the view (x, y, w, h; view units) */
-"""
+HEADERS = ["belowscreen.h", "bw1.h", "ds_hack_profiles.h", "funcwatch.h", "gamecode.h", "gen5strip.h", "merged.h",
+           "ndsoverlays.h", "platinum.h", "regional_profiles.h", "scene_gen5.h", "scene_gen4battle.h",
+           "scene_settle.h", "sm_buttons.h"]
+MELON = ["SsrEdge.h", "sha1/sha1.h", "sha1/sha1.hpp"]
+OWN = ["ntr_view.h", "ntr_render.h", "sm_words.h"]
 
-TOGGLE_OLD = "    g_fdShowBottom = s_fdUserBottom || (s_fdInBattle && (ai > 0 || as > 0));\n  }\n"
-TOGGLE_NEW = TOGGLE_OLD + """  { /* FULLDEX_SCENES: which of the game's screens ran in the last frames */
-    static int last[8], age[8];
-    for (int k = 1; k < 8; k++) { age[k] = (g_fdSceneTick[k] != last[k]) ? 6 : (age[k] > 0 ? age[k] - 1 : 0); last[k] = g_fdSceneTick[k]; }
-    s_fdView = s_fdUserBottom ? 1 : age[2] ? 3 : g_fdShowBottom ? 1 : age[3] ? 1 : age[4] ? (s_fdDexList ? 4 : 2) : age[1] ? 2 : 0;
-    if (s_fdUserBottom && (age[1] || age[2] || age[4])) s_fdView = 0; /* (the swap shows the top screen alone there) */
-    g_fdShowBottom = s_fdView == 1;
-  }
-"""
-
-QUAD_OLD = """static SIM::G3::RenderVertex s_fdQuad[6];
-static void FD_BuildQuad() {"""
-QUAD_NEW = """static SIM::G3::RenderVertex s_fdQuad[24];
-static int s_fdQuadCount = 6;
-/* FULLDEX_SCENES: a piece of a screen (0 top, 1 touch; sx, sy, sw, sh in its pixels) at x, y, w, h of the view
-   (FD_W3D x 192, y down) */
-static void FD_Piece(int at, int screen, float sx, float sy, float sw, float sh, float x, float y, float w, float h) {
-  const float W = (float)FD_W3D, H = 192.0f, base = screen ? 0.5f : 1.0f;
-  const float x0 = x / W * 2 - 1, x1 = (x + w) / W * 2 - 1, y0 = 1 - (y + h) / H * 2, y1 = 1 - y / H * 2;
-  const float s0 = sx / 256.0f, s1 = (sx + sw) / 256.0f, t0 = base - (sy + sh) / 192.0f * 0.5f, t1 = base - sy / 192.0f * 0.5f;
-  const float v[6][4] = {{x0, y0, s0, t0}, {x0, y1, s0, t1}, {x1, y0, s1, t0}, {x1, y0, s1, t0}, {x1, y1, s1, t1}, {x0, y1, s0, t1}};
+# --- sim_main.cpp ---
+DECL_ANCHOR = 'extern "C" void FD_QuitToLauncher(void);'
+DECL = """/* FULLDEX_SCENES: FullDex's layouts (fdx/ntr_render.h): the view drawing this frame, the layers DrawEngine leaves
+   out, the picture DrawScreenQuad makes (1 the wide top, 2 the top at 256x192, 3 the touch screen at 256x192), the
+   render frame's number (DrawEngine makes a screen's sprites once a frame) */
+static int s_fdViewOn = 0, s_fdQuadMode = 0, s_fdSunMoon = 0;
+static unsigned char s_fdDrop = 0;
+static unsigned s_fdFrameNo = 0;
+static void FD_ModeQuad(int mode) {
+  const float k = FD_K();
+  const float s0 = mode == 1 ? -k : 0.0f, s1 = mode == 1 ? 1.0f + k : 1.0f;
+  const float t0 = mode == 3 ? 0.0f : 0.5f, t1 = mode == 3 ? 0.5f : 1.0f;
+  const float v[6][4] = {{-1, -1, s0, t0}, {-1, 1, s0, t1}, {1, -1, s1, t0}, {1, -1, s1, t0}, {1, 1, s1, t1}, {-1, 1, s0, t1}};
   for (int i = 0; i < 6; i++) {
-    s_fdQuad[at + i] = {};
-    s_fdQuad[at + i].x = v[i][0]; s_fdQuad[at + i].y = v[i][1]; s_fdQuad[at + i].z = 1.0f;
-    s_fdQuad[at + i].s = v[i][2]; s_fdQuad[at + i].t = v[i][3];
+    s_fdQuad[i] = {};
+    s_fdQuad[i].x = v[i][0]; s_fdQuad[i].y = v[i][1]; s_fdQuad[i].z = 1.0f;
+    s_fdQuad[i].s = v[i][2]; s_fdQuad[i].t = v[i][3];
   }
 }
-static void FD_Layout() {
-  const float W = (float)FD_W3D, H = 192.0f;
-  if (s_fdView == 2) {        /* both screens side by side */
-    const float k = W / 512.0f < 1.0f ? W / 512.0f : 1.0f, w = 256 * k, h = 192 * k, x = (W - 2 * w) / 2, y = (H - h) / 2;
-    FD_Piece(0, 0, 0, 0, 256, 192, x, y, w, h);
-    FD_Piece(6, 1, 0, 0, 256, 192, x + w, y, w, h);
-    s_fdQuadCount = 12;
-    s_fdTouchRect[0] = x + w; s_fdTouchRect[1] = y; s_fdTouchRect[2] = w; s_fdTouchRect[3] = h;
-  } else if (s_fdView == 3) { /* the question above the keyboard */
-    const float k = H / 240.0f, w = 256 * k, x = (W - w) / 2;
-    FD_Piece(0, 0, 0, 144, 256, 48, x, 0, w, 48 * k);
-    FD_Piece(6, 1, 0, 0, 256, 192, x, 48 * k, w, 192 * k);
-    s_fdQuadCount = 12;
-    s_fdTouchRect[0] = x; s_fdTouchRect[1] = 48 * k; s_fdTouchRect[2] = w; s_fdTouchRect[3] = 192 * k;
-  } else if (s_fdView == 4) { /* the Pokedex list beside its buttons (scene_gen5.h: listW 253, btnW 140, B QUIT 114..166) */
-    const float k = W / 393.0f < 1.0f ? W / 393.0f : 1.0f, L = W / 2 - 393 * k / 2, dy = 96 - 96 * k, bx = L + 253 * k - k;
-    FD_Piece(0, 0, 0, 0, 253, 192, L, dy, 253 * k, 192 * k);          /* the list */
-    FD_Piece(6, 0, 251, 0, 2, 16, bx, dy, 141 * k, 16 * k);           /* its header's grey across the buttons' top */
-    FD_Piece(12, 1, 0, 16, 140, 176, bx, dy + 16 * k, 140 * k, 176 * k); /* SEARCH, SWITCH, CHECK */
-    FD_Piece(18, 1, 114, 0, 52, 16, bx + 10 * k, dy, 52 * k, 16 * k);  /* B QUIT */
-    s_fdQuadCount = 24;
-    s_fdTouchRect[0] = bx; s_fdTouchRect[1] = dy; s_fdTouchRect[2] = 256 * k; s_fdTouchRect[3] = 192 * k;
-  } else {
-    s_fdQuadCount = 6;
-    s_fdTouchRect[0] = (W - 256) / 2; s_fdTouchRect[1] = 0; s_fdTouchRect[2] = 256; s_fdTouchRect[3] = 192;
-  }
-}
-static void FD_BuildQuad() {
-  FD_Layout(); /* FULLDEX_SCENES */
-  if (s_fdQuadCount > 6) return;"""
-
-DRAW_OLD = "if (g_fdLayoutWide) { FD_BuildQuad(); quadArray = s_fdQuad; arrayCount = 6; } /* FULLDEX_WIDE */"
-DRAW_NEW = "if (g_fdLayoutWide) { FD_BuildQuad(); quadArray = s_fdQuad; arrayCount = s_fdQuadCount; } /* FULLDEX_WIDE */ /* FULLDEX_SCENES */"
-
-TOUCH_OLD = """      if (g_fdShowBottom) {
-        const int w = (int)(viewWidth * 256.0f / FD_W3D);"""
-TOUCH_NEW = """      if (s_fdView >= 2) { /* FULLDEX_SCENES: the touch screen where the scene put it */
-        FD_Layout();
-        const float W = (float)FD_W3D;
-        s_TouchPanelCoords[0] = viewX + (int)(s_fdTouchRect[0] / W * viewWidth);
-        s_TouchPanelCoords[1] = viewY + (int)(s_fdTouchRect[1] / 192.0f * viewHeight);
-        s_TouchPanelCoords[2] = viewX + (int)((s_fdTouchRect[0] + s_fdTouchRect[2]) / W * viewWidth);
-        s_TouchPanelCoords[3] = viewY + (int)((s_fdTouchRect[1] + s_fdTouchRect[3]) / 192.0f * viewHeight);
-      } else if (g_fdShowBottom) {
-        const int w = (int)(viewWidth * 256.0f / FD_W3D);"""
-
-DRAWBOTH_OLD = """    const bool fdDrawMain = !g_fdLayoutWide || (fdMainTop == fdWantTop);
-    const bool fdDrawSub = !g_fdLayoutWide || (fdMainTop != fdWantTop);"""
-DRAWBOTH_NEW = """    const bool fdDrawMain = !g_fdLayoutWide || s_fdView >= 2 || (fdMainTop == fdWantTop); /* FULLDEX_SCENES: both drawn */
-    const bool fdDrawSub = !g_fdLayoutWide || s_fdView >= 2 || (fdMainTop != fdWantTop);"""
-
-READ_OLD = """  glBindBuffer(GL_ARRAY_BUFFER, g2vertexBuffer);
-  DrawScreenQuad();
-"""
-READ_NEW = READ_OLD + """  if (g_fdLayoutWide && (s_fdView == 2 || s_fdView == 4)) { /* FULLDEX_SCENES: the Pokedex's touch screen, its buttons' colours */
-    GLint vp[4]; glGetIntegerv(GL_VIEWPORT, vp);
-    auto at = [&](int x, int y, int *r, int *g, int *b) {
-      const float vx = s_fdTouchRect[0] + x / 256.0f * s_fdTouchRect[2], vy = s_fdTouchRect[1] + y / 192.0f * s_fdTouchRect[3];
-      unsigned char c[4] = {0, 0, 0, 0};
-      glReadPixels(vp[0] + (int)(vx / FD_W3D * vp[2]), vp[1] + (int)((192.0f - vy) / 192.0f * vp[3]), 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, c);
-      *r = c[0]; *g = c[1]; *b = c[2];
-    };
-    int r, g, b; bool list = false;
-    at(60, 42, &r, &g, &b);
-    if (g > 140 && g > r + 20 && b < 160) { at(60, 88, &r, &g, &b);
-      if (b > 140 && g > 140 && r < 140) { at(60, 160, &r, &g, &b); list = g > 140 && g > r + 20 && b < 160; } }
-    s_fdDexList = list;
-  }
 """
 
-PAIRS = [(DECL_OLD, DECL_NEW), (TOGGLE_OLD, TOGGLE_NEW), (QUAD_OLD, QUAD_NEW), (DRAW_OLD, DRAW_NEW), (TOUCH_OLD, TOUCH_NEW),
-         (DRAWBOTH_OLD, DRAWBOTH_NEW), (READ_OLD, READ_NEW)]
+INI_OLD = """      if (!strncmp(line, "Fps60=", 6)) g_fdInterpOn = atoi(line + 6) ? 1 : 0; /* FULLDEX_INTERP */"""
+INI_NEW = INI_OLD + """
+      if (!strncmp(line, "SunMoonButtons=", 15)) s_fdSunMoonIni = atoi(line + 15); /* FULLDEX_SCENES */"""
+INI_DECL_OLD = "static void FD_LoadWideSettings() {"
+INI_DECL_NEW = "static int s_fdSunMoonIni = 0; /* FULLDEX_SCENES */\n" + INI_DECL_OLD
+
+QUAD_OLD = "if (g_fdLayoutWide) { FD_BuildQuad(); quadArray = s_fdQuad; arrayCount = 6; } /* FULLDEX_WIDE */"
+QUAD_NEW = QUAD_OLD + "\n  if (s_fdQuadMode) { FD_ModeQuad(s_fdQuadMode); quadArray = s_fdQuad; arrayCount = 6; } /* FULLDEX_SCENES */"
+
+BG_OLD = "  bgMode = (u8)(dispcnt & 0x7);\n"
+BG_NEW = BG_OLD + ("  for (int fdB = 0; fdB < 4; fdB++) if (s_fdDrop & (1 << fdB)) bgEnabled[fdB] = 0; /* FULLDEX_SCENES */\n"
+                   "  if ((s_fdDrop & 0x40) && bg0as3d) bgEnabled[0] = 0; /* FULLDEX_SCENES: the 3D */\n")
+BD1_OLD = "  backdropVec[3] = 1.0f;\n"
+BD1_NEW = "  backdropVec[3] = (s_fdDrop & 0x20) ? 0.0f : 1.0f; /* FULLDEX_SCENES */\n"
+BD2_OLD = "                     (float)backdropB / 255.0f, 1.0f);"
+BD2_NEW = "                     (float)backdropB / 255.0f, (s_fdDrop & 0x20) ? 0.0f : 1.0f); /* FULLDEX_SCENES */"
+OBJ_OLD = "    if (fdUsed[isSub][i]) {\n      glBindTexture(GL_TEXTURE_2D, s_objTextureId[i]);"
+OBJ_NEW = "    if (fdUsed[isSub][i] && !(s_fdDrop & 0x10)) { /* FULLDEX_SCENES */\n      glBindTexture(GL_TEXTURE_2D, s_objTextureId[i]);"
+ONCE1_OLD = "  memset(fdUsed[isSub], 0, 5);\n"
+ONCE1_NEW = ("  static unsigned fdObjFrame[2] = {~0u, ~0u}; /* FULLDEX_SCENES: a screen drawn again this frame keeps its sprites */\n"
+             "  const bool fdObjAgain = fdObjFrame[isSub] == s_fdFrameNo; fdObjFrame[isSub] = s_fdFrameNo;\n"
+             "  if (!fdObjAgain) {\n" + ONCE1_OLD)
+ONCE2_OLD = "\n  int drawnOAMs = 0;\n"
+ONCE2_NEW = "\n  } /* FULLDEX_SCENES */\n  int drawnOAMs = 0;\n"
+
+INCLUDE_ANCHOR = "/* FULLDEX_PROF */\n"
+INCLUDE = '#include "fdx/ntr_render.h" /* FULLDEX_SCENES */\n'
+
+DRAW1_OLD = "    if (fdDrawMain) DrawEngine(FALSE);\n"
+DRAW1_NEW = ("    s_fdFrameNo++; s_fdSunMoon = s_fdSunMoonIni; /* FULLDEX_SCENES: the layout, or as before */\n"
+             "    const bool fdScenes = FD_ViewFrame(viewX, viewY, viewWidth, viewHeight, windowHeight);\n"
+             "    if (!fdScenes && fdDrawMain) DrawEngine(FALSE);\n")
+DRAW2_OLD = "    if (fdDrawSub) DrawEngine(TRUE);\n"
+DRAW2_NEW = "    if (!fdScenes && fdDrawSub) DrawEngine(TRUE);\n"
+SHIFT_OLD = "      (g_fdLayoutWide && !g_fdShowBottom && g_fdStartMenuOpen && fdMainTop) ? FD_K() : 0.0f); }"
+SHIFT_NEW = "      (g_fdLayoutWide && !g_fdShowBottom && g_fdStartMenuOpen && fdMainTop && !s_fdQuadMode) ? FD_K() : 0.0f); } /* FULLDEX_SCENES */"
+KEYS_OLD = "    FD_TestKeys(); /* FULLDEX_SHOT */\n"
+KEYS_NEW = KEYS_OLD + "    FD_ViewKeys(); /* FULLDEX_SCENES */\n"
+
+MAIN_PAIRS = [(INI_DECL_OLD, INI_DECL_NEW), (INI_OLD, INI_NEW), (QUAD_OLD, QUAD_NEW), (BG_OLD, BG_NEW),
+              (BD1_OLD, BD1_NEW), (BD2_OLD, BD2_NEW), (OBJ_OLD, OBJ_NEW), (ONCE1_OLD, ONCE1_NEW), (ONCE2_OLD, ONCE2_NEW),
+              (DRAW1_OLD, DRAW1_NEW), (DRAW2_OLD, DRAW2_NEW), (KEYS_OLD, KEYS_NEW), (SHIFT_OLD, SHIFT_NEW)]
+
+# --- sim_Input.cpp ---
+TOUCH_OLD = "  const u32 * touchPanelCoords = SIM_GetTouchPanelCoords();\n"
+TOUCH_NEW = """  { /* FULLDEX_SCENES: where the layout put the touch screen (fdx/ntr_render.h; -1: no layouts, as before) */
+    int fdTx = 0, fdTy = 0;
+    const int fdT = FD_ViewTouch(x, y, &fdTx, &fdTy);
+    if (fdT > 0) { s_tpData.x = (u16)fdTx; s_tpData.y = (u16)fdTy; return; }
+    if (fdT == 0) { s_tpData.validity = 0; s_tpData.touch = 0; return; }
+  }
+""" + TOUCH_OLD
+TOUCH_DECL_OLD = "extern TPData s_tpData;\n"
+TOUCH_DECL_NEW = TOUCH_DECL_OLD + 'extern "C" int FD_ViewTouch(int x, int y, int *tx, int *ty); /* FULLDEX_SCENES */\n'
+INPUT_PAIRS = [(TOUCH_DECL_OLD, TOUCH_DECL_NEW), (TOUCH_OLD, TOUCH_NEW)]
+
+# (an earlier version of this tool: its changes taken out first)
+OLD_MARK = "FULLDEX_SCENES: the screen the game is in"
+
+
+def patch(path, pairs, extra=None, check=False):
+    s = open(path, encoding="utf-8", newline="").read()
+    if OLD_MARK in s:
+        sys.exit("%s: has the first version's scenes: start from the file without them (%s.pre-scenes)" % (path, path))
+    todo = [(o, n) for o, n in pairs if n not in s]
+    bad = [o.strip().splitlines()[0] for o, _ in todo if s.count(o) != 1]
+    if bad:
+        sys.exit("%s: not the expected source (%s)" % (path, "; ".join(bad)))
+    if extra and extra[1] not in s:
+        if s.count(extra[0]) != 1:
+            sys.exit("%s: not the expected source (%s)" % (path, extra[0].strip()))
+    if check:
+        print("%s: ok" % path)
+        return
+    for o, n in todo:
+        s = s.replace(o, n)
+    if extra and extra[1] not in s:
+        a, ins, before = extra
+        s = s.replace(a, ins + a) if before else s.replace(a, a + ins)
+    open(path, "w", encoding="utf-8", newline="").write(s)
+    print("%s: %d changes" % (path, len(todo)))
+
+
+def copy_headers(src_dir):
+    fdx = os.path.join(src_dir, "fdx")
+    os.makedirs(fdx, exist_ok=True)
+    for h in HEADERS:
+        s = open(os.path.join(FRONT, h), encoding="utf-8").read()
+        s = s.replace("#include <SDL.h>", "#include <SDL2/SDL.h>")
+        open(os.path.join(fdx, h), "w", encoding="utf-8", newline="\n").write(s)
+    for h in OWN:
+        shutil.copyfile(os.path.join(HERE, h), os.path.join(fdx, h))
+    for h in MELON:
+        d = os.path.join(src_dir, "melonDS", "src", os.path.dirname(h))
+        os.makedirs(d, exist_ok=True)
+        shutil.copyfile(os.path.join(ROOT, "melonDS", "src", h), os.path.join(src_dir, "melonDS", "src", h))
 
 
 def main():
-    path = sys.argv[1]
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
     check = "--check" in sys.argv
-    s = open(path, encoding="utf-8", newline="").read()
-    todo = [(old, new) for old, new in PAIRS if new not in s]
-    if not todo:
-        print("%s: scenes already in" % path)
-        return 0
-    bad = [old.strip().splitlines()[0] for old, _ in todo if s.count(old) != 1]
-    if bad:
-        sys.exit("%s: not the expected sim_main.cpp (%s)" % (path, "; ".join(bad)))
-    if check:
-        print("%s: ok (%d to change)" % (path, len(todo)))
-        return 0
-    for old, new in todo:
-        s = s.replace(old, new)
-    open(path, "w", encoding="utf-8", newline="").write(s)
-    print("%s: scenes (%d changes)" % (path, len(todo)))
+    p = args[0]
+    if p.endswith(".cpp"):
+        p = os.path.dirname(os.path.dirname(p))
+    src = os.path.join(p, "src")
+    main_cpp, input_cpp = os.path.join(src, "sim_main.cpp"), os.path.join(src, "sim_Input.cpp")
+    patch(main_cpp, MAIN_PAIRS, None, check)
+    s = open(main_cpp, encoding="utf-8", newline="").read()
+    if not check:
+        if DECL not in s:
+            if s.count(DECL_ANCHOR) != 1:
+                sys.exit("%s: no %s" % (main_cpp, DECL_ANCHOR))
+            s = s.replace(DECL_ANCHOR, DECL + DECL_ANCHOR)
+        if INCLUDE not in s:
+            if s.count(INCLUDE_ANCHOR) != 1:
+                sys.exit("%s: no %s" % (main_cpp, INCLUDE_ANCHOR.strip()))
+            s = s.replace(INCLUDE_ANCHOR, INCLUDE + INCLUDE_ANCHOR)
+        open(main_cpp, "w", encoding="utf-8", newline="").write(s)
+    patch(input_cpp, INPUT_PAIRS, None, check)
+    if not check:
+        copy_headers(src)
+        print("%s: FullDex's layouts in fdx/" % src)
     return 0
 
 
