@@ -10,6 +10,7 @@ on:
   push:
     paths:
       - tools/mac/mac_ntr_kit.py
+      - tools/mac/ntr_layout.py
       - tools/mac/ntr_gles.py
       - tools/mac/ntr_ios.py
       - tools/mac/fd_apple.c

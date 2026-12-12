@@ -12,6 +12,7 @@ only, as the game uses FullDex for iPhone's own SDL2). OUT_DIR: the kit (lib/, o
 kit's plat/ folder, with SDL2 (a Mac's) and enet in lib/; for ios also lib/undefined.txt, what the archives take
 from iOS (names only).
 """
+import ntr_layout
 import argparse, concurrent.futures, json, os, shutil, subprocess, sys, tarfile, urllib.request
 
 SDL2_URL = "https://github.com/libsdl-org/SDL/releases/download/release-2.30.11/SDL2-2.30.11.tar.gz"
@@ -141,21 +142,35 @@ arch_defs = (["-DSDK_AARCH64", "-DSDK_BUILD_IOS", "-DSIM_GLES", "-DFD_TOUCHPAD",
 def flags(u):
     f = [x for x in u["flags"] if x not in ("cc", "c++", "-DSDK_X86", "-DSDK_CODE_X86", "-fno-sanitize=undefined")]
     return [t(x) for x in f] + arch_defs + ([] if ANDROID else ["-DSDK_BUILD_MACOS"]) + ["-Wno-everything"]
-objd = os.path.join(work, "obj-" + a.arch)
+# Keep old objects compiled with the smaller VRAM declarations out of this kit.
+objd = os.path.join(work, "obj-io-" + a.arch)
 os.makedirs(objd, exist_ok=True)
 log = os.path.join(work, "compile-%s.log" % a.arch)
+# Compile a private copy so repeated builds always start with the original definitions.
+vars_unit, = [u for u in spec["units"] if u["src"].endswith("/sim_vars.c")]
+vars_c, io_asm = ntr_layout.prepare(os.path.dirname(os.path.dirname(sim)), apple=not ANDROID)
+vars_path = os.path.join(objd, "sim_vars.c")
+io_path = os.path.join(objd, "ntr_io.s")
+io_obj = os.path.join(objd, "ntr_io.o")
+with open(vars_path, "w") as f:
+    f.write(vars_c)
+with open(io_path, "w") as f:
+    f.write(io_asm)
+run(cc + ["-c", io_path, "-o", io_obj])
+
 def one(u):
     o = os.path.join(objd, u["obj"].replace("/", "_"))
-    if os.path.exists(o):
+    if u is not vars_unit and os.path.exists(o):
         return u, 0, "", o
     # (C++: libc++'s newest parts without their macOS 13.3 availability marks; the debug window that uses them is off)
     # (an iPhone's too: the debug window's std::format wants iOS 16.3's libc++; on an older iOS the game's framework
     # does not load and the emulator plays the game, as it does for a ROM the framework was not made from)
     c = (CLANGXX + ["-std=c++17", "-D_LIBCPP_DISABLE_AVAILABILITY"]) if u["lang"] == "c++" else CLANG
-    r = subprocess.run(c + TGT + flags(u) + ["-c", t("@S/" + u["src"]), "-o", o],
+    src = vars_path if u is vars_unit else t("@S/" + u["src"])
+    r = subprocess.run(c + TGT + flags(u) + ["-c", src, "-o", o],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
     return u, r.returncode, r.stdout, o
-bad, by = [], {}
+bad, by = [], {vars_unit["archive"]: [io_obj]}
 with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex, open(log, "w") as lg:
     for n, (u, rc, msg, o) in enumerate(ex.map(one, spec["units"] + spec["extra"]), 1):
         if msg:
