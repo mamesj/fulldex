@@ -30,7 +30,7 @@ import hgss_build
 import hgss_fixes
 import hgss_hack
 from hgss_build import check_rom, source, gen, code_fingerprint, step, fail, run
-from plat_build_android import TARGET, DEFS, ndk_parts, kit_inc_hash, link_so
+from plat_build_android import TARGET, DEFS, ndk_parts, kit_inc_hash, link_so, wide_kit
 HGSS_DATA = HERE if os.path.exists(os.path.join(HERE, "hgss_sources_soulsilver.txt")) else os.path.dirname(os.path.abspath(hgss_build.__file__))
 
 
@@ -56,6 +56,33 @@ def flags(tree, pin, K, game, ndk):
     f += ["-include", os.path.join(tree, "port", "fd_hg_prefix.h"), "-fsigned-char", "-fms-extensions",
           "-fno-strict-aliasing", "-fwrapv"]
     return f
+
+
+def patch_game(tree):
+    """FullDex's changes to the game's code for Android, made in the tree hgss_build.source laid out.
+
+    The game's main loop waits for two vblanks a frame: the first after the frame's work, the second after its 3D
+    buffer swap request and print tasks. It sets sprites, scroll and palettes for the next picture only after the
+    second wait (its vblank callback), so the two vblanks show nearly the same picture, and libsim drew all of the 2D
+    and FullDex's view composed it for each. After the first wait the game now tells libsim (FD_RepeatNextVBlank, the
+    Android kit's sim_main.cpp) that the next vblank shows the picture again. Text a print task writes between the two
+    waits then shows a vblank later.
+    """
+    p = os.path.join(tree, "src", "main.c")
+    with open(p) as f:
+        s = f.read()
+    if "FULLDEX_DRAW_ONCE" in s:
+        return
+    decl = "FS_EXTERN_OVERLAY(intro_title);\n"
+    first = ("            if (!gSystem.frameCounter) {\n"
+             "                OS_WaitIrq(TRUE, OS_IE_VBLANK);\n"
+             "                gSystem.vblankCounter++;\n")
+    if s.count(decl) != 1 or s.count(first) != 1:
+        fail("src/main.c is not as FullDex's Android changes expect (the main loop's first vblank wait)")
+    s = s.replace(decl, "void FD_RepeatNextVBlank(void); /* FULLDEX_DRAW_ONCE: libsim, the Android kit */\n\n" + decl)
+    s = s.replace(first, first + "                FD_RepeatNextVBlank(); /* the next vblank shows this picture again */\n")
+    with open(p, "w") as f:
+        f.write(s)
 
 
 def compile_game(work, tree, pin, K, ndk, clang, game, jobs):
@@ -112,6 +139,8 @@ def main():
     if not os.path.exists(os.path.join(K, "lib", "order.txt")):
         fail("no Android kit at %s" % K)
     tree, pin = source(work, os.path.abspath(a.tgz) if a.tgz else None)
+    if wide_kit(K):
+        patch_game(tree)
     hgss_fixes.apply_all(tree, kit_dir=K, fail=fail)
     patch_marts(tree, os.path.abspath(a.rom) if a.hack else None)
     gen(work, tree, pin)

@@ -213,6 +213,11 @@ def ppw_glue(work):
     return glue
 
 
+def wide_kit(kit):
+    """True for source-built kits that export the wide renderer and DS register layout."""
+    return os.path.isfile(os.path.join(kit, "wide-kit"))
+
+
 def compile_game(work, tree, kit, ndk, clang, jobs):
     step("compile")
     clangxx = os.path.join(os.path.dirname(clang), "clang++" + EXE)
@@ -279,6 +284,14 @@ def link_so(work, objs, kit, ndk, clang, lld, name, log, extra=()):
          n["unwind"], n["builtins"]] +
         [os.path.join(n["api"], l) for l in ("libc.so", "libm.so", "libdl.so", "liblog.so")] +
         [os.path.join(n["api"], "crtend_so.o")], log)
+    kit_script = os.path.join(HERE, "build_android_ntr_kit.py")
+    if wide_kit(kit):
+        r = subprocess.run([sys.executable, kit_script, "--check-hw-layout", made, kit, ndk],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+        for line in r.stdout.splitlines():
+            print(line, flush=True)
+        if r.returncode:
+            fail("DS register layout check failed on %s" % made)
     strip = os.path.join(os.path.dirname(clang), "llvm-strip" + EXE)
     if os.path.exists(strip):
         run([strip, "--strip-unneeded", made], log)
