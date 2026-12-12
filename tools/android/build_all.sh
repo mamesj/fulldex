@@ -205,7 +205,7 @@ if [ -n "$KIT" ]; then
     done
     for f in "$KIT"/jniLibs/arm64-v8a/*.so; do FILES+=("lib/arm64-v8a/$(basename "$f")=$f"); done
     while IFS= read -r -d '' f; do FILES+=("assets/${f#"$KIT/assets/"}=$f"); done < <(find "$KIT/assets/cc" "$KIT/assets/titles" -type f -print0 | sort -z)
-    mapfile -t KIT_JAVA < <(find "$KIT/java" tools/android/n3ds/java -name '*.java')
+    mapfile -t KIT_JAVA < <(find "$KIT/java" tools/android/n3ds/java tools/android/n3ds/airx -name '*.java')
     echo "3DS: Omega Ruby / Alpha Sapphire kit from $KIT"
 fi
 
@@ -216,6 +216,27 @@ mkdir -p "$W/classes" "$W/dex"
 # The manifest (SSR_ANDROID_MANIFEST for another, e.g. a test app's), with the kit's part merged in.
 MANIFEST="${SSR_ANDROID_MANIFEST:-tools/android/allgames/AndroidManifest.xml}"
 if [ -n "$KIT" ]; then
+    for i in "${!FILES[@]}"; do
+        if [[ "${FILES[i]}" == lib/arm64-v8a/libpocketnative.so=* ]]; then
+            python3 tools/android/n3ds/dialogue.py "${FILES[i]#*=}" "$W/libpocketnative.so"
+            FILES[i]="lib/arm64-v8a/libpocketnative.so=$W/libpocketnative.so"
+        fi
+    done
+    # Keep the external kit unchanged. Both graphics activities share this base.
+    for i in "${!KIT_JAVA[@]}"; do
+        if [[ "${KIT_JAVA[i]}" == */omeganx/GameActivity.java ]]; then
+            python3 - "${KIT_JAVA[i]}" "$W/GameActivity.java" <<'PY'
+import pathlib, re, sys
+src = pathlib.Path(sys.argv[1]).read_text()
+src, n = re.subn(r'(\bclass\s+GameActivity\s+extends\s+)(?:android\.app\.)?NativeActivity\b',
+                 r'\1UltraSunActivity', src)
+if n != 1:
+    sys.exit("Unrecognized 3DS kit GameActivity base class")
+pathlib.Path(sys.argv[2]).write_text(src)
+PY
+            KIT_JAVA[i]="$W/GameActivity.java"
+        fi
+    done
     python3 - "$MANIFEST" "$KIT/AndroidManifest-snippet.xml" "$W/AndroidManifest.xml" <<'PY'
 import re, sys
 app = open(sys.argv[1], encoding='utf-8').read()
