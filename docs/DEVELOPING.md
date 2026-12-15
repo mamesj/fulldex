@@ -556,3 +556,21 @@ implying it passed.
 - `tools/pc/README.txt`: the PC/Steam Deck download instructions.
 - `CHANGELOG.md`: release history.
 - `.github/ISSUE_TEMPLATE/`: bug and feature forms.
+
+### Stage a Native Builder release
+
+Put the finished packages for one version in a dedicated staging directory, then run:
+
+```sh
+bash tools/native/stage_builder_release.sh path/to/staging 1.9.3
+```
+
+Staging checks every kit for standalone archives and verifies the Windows
+builder entry points. It copies both cache refresh helpers
+into the staging directory and includes them in `SHA256SUMS.txt`.
+
+Before publishing, extract the staged kits to a fresh directory and run the
+launcher builder with a local test ROM. Keep ROMs and generated game code off CI
+and out of release assets. Upload the staged packages, both refresh helpers and
+the checksum manifest to the versioned Native Builder GitHub release. Link to
+that release from the app release notes when it changes builder versions.

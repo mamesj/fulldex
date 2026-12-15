@@ -779,6 +779,12 @@ inline bool NativeHaveTools(const std::string& appDir)
     if (!std::filesystem::is_regular_file(W(t + "/hgss/hgss_build.py"), ec)) return false;
     if (!std::filesystem::is_regular_file(W(t + "/plat/plat_build.py"), ec)) return false;
     if (const char* e = getenv("FULLDEX_NATIVE_TOOLS")) if (*e) return true;
+    for (const char* f : { "/switch-kit/plat/lib/libsim.a", "/switch-kit/hgss/lib/heartgold/libsim.a", "/switch-kit/hgss/lib/soulsilver/libsim.a" }) {
+        std::ifstream archive(std::filesystem::path(W(t + f)), std::ios::binary);
+        char magic[8];
+        if (!archive.read(magic, sizeof(magic)) || std::string(magic, sizeof(magic)) != "!<arch>\n")
+            return false;
+    }
     std::ifstream f(std::filesystem::path(W(t + "/fulldex-tools.txt")));
     std::string got;
     std::getline(f, got);
