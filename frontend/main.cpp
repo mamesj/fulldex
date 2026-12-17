@@ -9632,6 +9632,8 @@ int main(int argc, char** argv)
     auto runFrames = [&]() {
         const double t0 = perfNow();
         int filled = 0;
+        // (A song the game was playing before a state was loaded: found in the players.)
+        if (ffMusicWanted && (emuSpeed > 1 || emuTapSlow)) gameMusic.Seed();
         if (ffMusicWanted && (emuSpeed > 1 || emuTapSlow) && gameMusic.musicOn && !gameMusic.streamChannels)
         {
             // (Another song, or the song stopped: the copy ends, and a new one starts a few frames
