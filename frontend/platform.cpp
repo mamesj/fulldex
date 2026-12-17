@@ -149,7 +149,10 @@ void Semaphore_Wait(Semaphore* sema)
 bool Semaphore_TryWait(Semaphore* sema, int timeout_ms)
 {
     std::unique_lock<std::mutex> lk(sema->m);
-    if (!sema->cv.wait_for(lk, std::chrono::milliseconds(timeout_ms), [&] { return sema->count > 0; }))
+    // Fast forward polls the rasterizer without waiting. A zero-duration
+    // condition-variable wait still enters the timed-wait machinery.
+    if (timeout_ms <= 0 ? sema->count <= 0
+                        : !sema->cv.wait_for(lk, std::chrono::milliseconds(timeout_ms), [&] { return sema->count > 0; }))
         return false;
     sema->count--;
     return true;
@@ -182,7 +185,10 @@ void WriteNDSSave(const u8* savedata, u32 savelen, u32, u32, void*)
 {
     Host::SaveDirty(savedata, savelen);
 }
-void WriteGBASave(const u8*, u32, u32, u32, void*) {}
+void WriteGBASave(const u8* savedata, u32 savelen, u32, u32, void* userdata)
+{
+    Host::GbaSaveDirty(savedata, savelen, userdata);
+}
 // The firmware the game changed (the Nintendo Wi-Fi Connection settings, DNS among them): kept
 // in Host::FirmwarePath, written whole to a .tmp beside it and then put in its place.
 void WriteFirmware(const Firmware& fw, u32, u32, void*)

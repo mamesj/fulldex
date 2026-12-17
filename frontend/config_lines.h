@@ -19,6 +19,9 @@ inline bool ForEach(const std::string& path, Visit visit)
         if (ec || present) return false;
         return true; // (A genuinely missing settings file can be created.)
     }
+    // (macOS can open a directory as a stream and report EOF without a read error.)
+    std::error_code ec;
+    if (std::filesystem::is_directory(file, ec) || ec) return false;
     std::string line;
     while (std::getline(input, line))
     {

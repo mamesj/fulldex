@@ -50,7 +50,13 @@ set(ENABLE_OGLRENDERER ${SSR_GPU3D} CACHE BOOL "" FORCE)
 option(SSR_JIT "Build melonDS's JIT in (for --jit)" OFF)
 set(ENABLE_JIT ${SSR_JIT} CACHE BOOL "" FORCE)
 set(ENABLE_GDBSTUB OFF CACHE BOOL "" FORCE)
-set(ENABLE_LTO_RELEASE OFF CACHE BOOL "" FORCE)
+# (Android arm64 only: on x86_64, LTO left the thread-local variables needing __tls_get_addr, which
+# Android does not have, and the link failed.)
+if(ANDROID AND ANDROID_ABI STREQUAL "arm64-v8a")
+    set(ENABLE_LTO_RELEASE ON CACHE BOOL "" FORCE)
+else()
+    set(ENABLE_LTO_RELEASE OFF CACHE BOOL "" FORCE)
+endif()
 add_subdirectory(melonDS EXCLUDE_FROM_ALL)
 # The Switch: the DS hardware (melonDS's core) at -O3, not the release type's -O2. Its emulation
 # thread is what limits busy places there (HeartGold's Goldenrod, #257).
@@ -114,15 +120,21 @@ target_include_directories(rcheevos PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/frontend
 # SDK's decoder (public domain; frontend/thirdparty/lzma, as mGBA carries it).
 add_library(romhacks_lzma OBJECT frontend/romhacks_lzma.c frontend/thirdparty/lzma/LzmaDec.c frontend/thirdparty/lzma/Lzma2Dec.c)
 target_include_directories(romhacks_lzma PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/frontend/thirdparty/lzma")
+# zstd's decoder (frontend/thirdparty/zstd, BSD), for Azahar's compressed 3DS dumps (frontend/z3ds.cpp).
+add_library(zstd_decoder OBJECT frontend/thirdparty/zstd/zstddeclib.c)
+target_compile_definitions(zstd_decoder PRIVATE ZSTD_LEGACY_SUPPORT=0 ZSTD_DISABLE_ASM=1)
 
 set(SSRECOMP_SOURCES
     frontend/main.cpp
     $<TARGET_OBJECTS:romhacks_lzma>
+    $<TARGET_OBJECTS:zstd_decoder>
+    frontend/z3ds.cpp
     frontend/achievements.cpp
     frontend/achievements_http.cpp
     frontend/cloud_saves.cpp
     frontend/cloud_autosync.cpp
     frontend/hub_link.cpp
+    frontend/web_companion.cpp
     frontend/launcher_fonts.cpp
     frontend/launcher_cjk.cpp
     frontend/trade_evolutions.cpp
@@ -161,6 +173,16 @@ if(ANDROID OR SSR_SWITCH)
             string(REGEX REPLACE "^## v([0-9.]+).*" "\\1" SSR_VERSION "${SSR_VERSION}")
         endif()
     endif()
+    # (FullDex's own number, frontend/version.h, over the changelog's last "## v" heading, which
+    # stopped at v0.4.2 when the releases became "## FullDex 1.x": bug reports and the Homebrew
+    # Menu said 0.4.2.)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/frontend/version.h")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS frontend/version.h)
+        file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/frontend/version.h" _fulldex_version REGEX "^#define FULLDEX_VERSION \"")
+        if(_fulldex_version)
+            string(REGEX REPLACE "^#define FULLDEX_VERSION \"([^\"]+)\".*" "\\1" SSR_VERSION "${_fulldex_version}")
+        endif()
+    endif()
 endif()
 
 if(ANDROID)
@@ -172,6 +194,10 @@ if(ANDROID)
     target_include_directories(ssrecomp PRIVATE melonDS/src frontend runtime "${SSR_GENERATED_DIR}")
     target_compile_definitions(ssrecomp PRIVATE SSR_NO_PNG SSR_VERSION="${SSR_VERSION}" SSR_PHONE)
     target_link_libraries(ssrecomp PRIVATE core SDL2::SDL2 android log)
+    # (Every call between the translation units that run a frame goes through the PLT: 4% of
+    # the emulation thread's samples in a profile of fast forward on the Air X. Nothing here is
+    # meant to be interposed on, so bind them at link time.)
+    target_link_options(ssrecomp PRIVATE -Wl,-Bsymbolic-functions)
     if(SSR_GPU3D)
         target_link_libraries(ssrecomp PRIVATE EGL GLESv3)
     endif()
@@ -458,6 +484,16 @@ endif()
 target_link_libraries(ssrecomp PRIVATE rcheevos)
 if(ANDROID)
     target_link_options(ssrecomp PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
+    # (Platinum, HeartGold and SoulSilver played natively: Put On My Phone's libraries, frontend/native_ios.h)
+    target_compile_definitions(ssrecomp PRIVATE SSR_ANDROID_NATIVE_DS=1)
+    # (Black and White too, with eidos's host from the native DS kit, SSR_ANDROID_DS_KIT: the ios-native-ds-kit unpacked)
+    set(SSR_ANDROID_DS_KIT "" CACHE PATH "The unpacked native DS kit (ios-native-ds-kit), empty for none")
+    if(SSR_ANDROID_DS_KIT)
+        set(SSR_IOS_DS_FRONTEND "${CMAKE_CURRENT_SOURCE_DIR}/frontend" CACHE PATH "" FORCE)
+        add_subdirectory("${SSR_ANDROID_DS_KIT}" "${CMAKE_BINARY_DIR}/android-native-ds")
+        target_compile_definitions(ssrecomp PRIVATE SSR_ANDROID_NATIVE_BW=1)
+        target_link_libraries(ssrecomp PRIVATE eidos_ios)
+    endif()
 endif()
 if(WIN32)
     target_link_libraries(ssrecomp PRIVATE winhttp)
@@ -470,7 +506,49 @@ elseif(APPLE)
         # The list upright, a game sideways (frontend/ios_orient.mm). UIKit is iOS only.
         target_sources(ssrecomp PRIVATE frontend/ios_orient.mm)
         set_source_files_properties(frontend/ios_orient.mm PROPERTIES LANGUAGE CXX COMPILE_FLAGS "-x objective-c++")
+        # Add ROMs: iOS's own file picker (frontend/ios_import.mm).
+        target_sources(ssrecomp PRIVATE frontend/ios_import.mm)
+        set_source_files_properties(frontend/ios_import.mm PROPERTIES LANGUAGE CXX COMPILE_FLAGS "-x objective-c++")
+        target_link_libraries(ssrecomp PRIVATE "-framework UniformTypeIdentifiers" "-framework PhotosUI")
         target_link_libraries(ssrecomp PRIVATE "-framework UIKit" "-framework GameController" "-framework AVFoundation")
+        # The 3DS games (frontend/n3ds.h): oras-apple's iOS engine kit, unpacked (lib/libomega_ios.a,
+        # include/omega_ios.h; tools/ios/build_all.sh puts its MoltenVK.framework and titles in the app).
+        set(SSR_IOS_3DS_KIT "" CACHE PATH "The unpacked iOS engine kit (the 3DS games), empty for none")
+        if(SSR_IOS_3DS_KIT)
+            if(NOT EXISTS "${SSR_IOS_3DS_KIT}/lib/libomega_ios.a")
+                message(FATAL_ERROR "SSR_IOS_3DS_KIT: no lib/libomega_ios.a in ${SSR_IOS_3DS_KIT}")
+            endif()
+            target_compile_definitions(ssrecomp PRIVATE SSR_IOS_3DS=1)
+            target_include_directories(ssrecomp PRIVATE "${SSR_IOS_3DS_KIT}/include")
+            target_link_libraries(ssrecomp PRIVATE "${SSR_IOS_3DS_KIT}/lib/libomega_ios.a"
+                "-framework Metal" "-framework QuartzCore" "-framework IOSurface" "-framework CoreFoundation" "-framework Security")
+        endif()
+        # The DS games played natively (frontend/native_ios.h): eidos's host from the native DS kit
+        # (SSR_IOS_DS_KIT, unpacked: Black and White); each game's own code comes from the player's PC
+        # (Put On My iPhone) as a framework of the app.
+        set(SSR_IOS_DS_KIT "" CACHE PATH "The unpacked native DS kit (ios-native-ds-kit), empty for none")
+        if(SSR_IOS_DS_KIT)
+            set(SSR_IOS_DS_FRONTEND "${CMAKE_CURRENT_SOURCE_DIR}/frontend" CACHE PATH "" FORCE)
+            add_subdirectory("${SSR_IOS_DS_KIT}" "${CMAKE_BINARY_DIR}/ios-native-ds")
+            target_compile_definitions(ssrecomp PRIVATE SSR_IOS_NATIVE_DS=1)
+            target_link_libraries(ssrecomp PRIVATE eidos_ios)
+            # (Platinum, HeartGold and SoulSilver's frameworks use this program's SDL2: all of it linked in and seen by them)
+            if(TARGET SDL2-static)
+                target_link_libraries(ssrecomp PRIVATE "-Wl,-force_load,$<TARGET_FILE:SDL2-static>"
+                    "-Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/tools/ios/ntr_exports.txt")
+            endif()
+        endif()
+    else()
+        # The DS games played natively on a Mac (frontend/native_ios.h): the same kit (SSR_MAC_DS_KIT, the
+        # ios-native-ds-kit unpacked), its host built for the Mac; each game's code a bundle in ds/native,
+        # built from the player's ROM (Put On This Mac).
+        set(SSR_MAC_DS_KIT "" CACHE PATH "The unpacked native DS kit (ios-native-ds-kit), empty for none")
+        if(SSR_MAC_DS_KIT)
+            set(SSR_IOS_DS_FRONTEND "${CMAKE_CURRENT_SOURCE_DIR}/frontend" CACHE PATH "" FORCE)
+            add_subdirectory("${SSR_MAC_DS_KIT}" "${CMAKE_BINARY_DIR}/mac-native-ds")
+            target_compile_definitions(ssrecomp PRIVATE SSR_MAC_NATIVE_DS=1)
+            target_link_libraries(ssrecomp PRIVATE eidos_ios)
+        endif()
     endif()
 elseif(SSR_SWITCH)
     # (devkitPro's libcurl, with its TLS library, from the portlibs.)

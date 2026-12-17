@@ -117,6 +117,11 @@ int main()
 
     Check(SteamShortcuts::AddGame(black) == "ADDED TO STEAM", "adds the first game to Steam");
     Check(fs::exists(vdf), "creates shortcuts.vdf");
+    {
+        std::vector<uint8_t> raw;
+        Check(SteamShortcuts::ReadAll(vdf.string(), raw) && raw.size() >= 2 && raw[raw.size() - 2] == 0x08 && raw[raw.size() - 1] == 0x08,
+              "new shortcuts.vdf ends with two 0x08 terminators");
+    }
     Vdf::Node root;
     Check(Load(vdf, root), "reads the new shortcuts.vdf");
     Check(Entries(root).size() == 1, "the new file has one entry");
@@ -135,6 +140,11 @@ int main()
     root = Vdf::Node();
     Check(Load(vdf, root) && Entries(root).size() == 2, "both games are in the file");
     Check(SteamShortcuts::RemoveGame(black) == "REMOVED FROM STEAM", "removes one game");
+    {
+        const uint32_t blackId = SteamShortcuts::AppId(app.string(), blackTitle);
+        const fs::path portrait = config / "grid" / (std::to_string(blackId) + "p.png");
+        Check(!fs::exists(portrait), "removing a game cleans up its <appid>p.png portrait art");
+    }
     Check(!SteamShortcuts::HasGame(black.rom), "the removed game is gone from the menu state");
     Check(SteamShortcuts::HasGame(white2.rom), "the other game remains");
     root = Vdf::Node();

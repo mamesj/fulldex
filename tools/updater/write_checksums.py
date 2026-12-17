@@ -3,6 +3,13 @@
 import argparse, hashlib, re
 from pathlib import Path
 
+def sha256_file(path):
+    h=hashlib.sha256()
+    with path.open('rb') as f:
+        for chunk in iter(lambda: f.read(1024*1024), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
 def write(directory, builds):
     directory=Path(directory); dest=directory/'SHA256SUMS.txt'
     previous={}; versions={}
@@ -23,7 +30,7 @@ def write(directory, builds):
     for asset in sorted(directory.iterdir()):
         if not asset.is_file() or not asset.name.startswith('pokemon-ds-wide-'): continue
         if not asset.name.endswith(('.zip','.tar.gz','.AppImage','.apk','.ipa')): continue
-        digest=hashlib.file_digest(asset.open('rb'),'sha256').hexdigest()
+        digest=sha256_file(asset)
         lines.append(digest+'  '+asset.name)
         epoch=supplied.get(asset.name)
         if epoch is None and previous.get(asset.name)==digest: epoch=versions.get(asset.name)

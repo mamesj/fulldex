@@ -24,6 +24,7 @@
 #include "GPU3D_WideGpu.h"
 
 extern bool rc_wide_draw_skip; // ssrecomp: GPU.cpp
+extern bool rc_wide_render_skip; // ssrecomp: GPU.cpp
 
 namespace melonDS
 {
@@ -143,6 +144,7 @@ struct WideBuffer
     u32* Pixels = nullptr; // Own's, or the graphics chip renderer's memory
     int W = 0, H = 0;
     bool OnGpu = false;
+    bool TransparentRear = false;
 };
 
 struct WideVertex
@@ -175,6 +177,7 @@ struct WideAccess
         WideBuffer& b = Bufs[Next];
         b.Pixels = gpu ? WideGpuCurrent->Target(Next, W, H) : nullptr;
         b.OnGpu = b.Pixels != nullptr;
+        b.TransparentRear = false;
         // (As the graphics chip renderers' Target: memory given up when the picture grows is freed a few pictures
         // later, as one can still be on its way to the screen, #129.)
         static std::vector<std::pair<std::vector<u32>, u32>> retired;
@@ -204,6 +207,7 @@ struct WideAccess
         Wide.Front = b.Pixels;
         Wide.FrontW = b.W;
         Wide.FrontH = b.H;
+        Wide.FrontTransparentRear = b.TransparentRear;
         Wide.FrontSerial++;
         Next = (Next + 1) % 3;
     }
@@ -235,6 +239,8 @@ struct WideAccess
     static inline int PendingSlot = 0;
     static inline bool SentOk = false; // the graphics chip took the picture (set by its job, see Draw)
     static inline u64 LateFrames = 0; // frames that went on without the graphics chip's picture (see OnRender)
+    static inline u64 KeptFrames = 0; // of those, frames that had something new to draw (see OnRender)
+    static inline int KeptRun = 0;    // such frames in a row
 
     // Ends the drawing threads (at the end of the program; a new pool is made if needed).
     static void Shutdown()
@@ -323,8 +329,14 @@ struct WideAccess
         // object entered or left), the search skips ahead a little; an unmatched polygon is
         // drawn at its new position.
         auto sameKind = [](const RawPolygon& a, const RawPolygon& b) {
-            return a.PolygonMode == b.PolygonMode && a.PolygonAttr == b.PolygonAttr &&
-                a.TexParam == b.TexParam && a.TexPalette == b.TexPalette;
+            if (a.PolygonMode != b.PolygonMode || a.TexParam != b.TexParam || a.TexPalette != b.TexPalette) return false;
+            if (a.PolygonAttr == b.PolygonAttr) return true;
+            // (Fading translucent particles, such as HGSS's battle-intro grass blades or move
+            // particles, step their 5-bit alpha in bits 16..20 and rotate their 6-bit translucent
+            // Polygon ID in bits 24..29 each frame so overlapping particles blend cleanly.)
+            const int aa = (int)((a.PolygonAttr >> 16) & 31), ab = (int)((b.PolygonAttr >> 16) & 31);
+            if (aa == 0 || ab == 0 || (aa == 31 && ab == 31) || std::abs(aa - ab) > 8) return false;
+            return (a.PolygonAttr & ~0x3F1F0000u) == (b.PolygonAttr & ~0x3F1F0000u);
         };
         // How a polygon moved between the two frames: the mean movement of its vertices in
         // clip space relative to depth (1024 = the full screen width). Returns false if any
@@ -402,13 +414,88 @@ struct WideAccess
                         if (n > best)
                         {
                             best = n;
-                            sceneX = bx * 2 - 128;
-                            sceneY = by * 2 - 128;
+                            if (n >= 4)
+                            {
+                                sceneX = bx * 2 - 128;
+                                sceneY = by * 2 - 128;
+                            }
                         }
                     }
                 }
             }
         }
+
+        // The same movement in clip space, before the division by depth. While the camera only
+        // moves (it does not turn), every vertex of the still scene moves by the same amount
+        // there, near the camera or far from it; across the screen a building's roof moves
+        // further than the ground below it, and the ground at the bottom of the picture further
+        // than at the top, which the screen-space limits below have no room for when running
+        // (Black and White's cities: buildings and curbs split on every in-between frame). A
+        // polygon that moved by just that is the same one in its new place, whatever its depth,
+        // where a neighbouring tile or tree of the same kind is a whole tile off. (The median of
+        // the pairings that moved as the scene did; SSR_PAIR_SCREEN_ONLY=1 leaves it out.)
+        static const bool screenOnly = getenv("SSR_PAIR_SCREEN_ONLY") != nullptr;
+        bool haveClip = false;
+        s64 clipMove[4] = { 0, 0, 0, 0 };
+        if (!rawPrev.empty() && !screenOnly)
+        {
+            static thread_local std::vector<s64> moves[4];
+            for (std::vector<s64>& m : moves) m.clear();
+            const size_t np = rawPrev.size(), nc = rawCur.size();
+            const size_t step = nc > 150 ? nc / 150 : 1;
+            for (size_t i = 0; i < nc && moves[0].size() < 4096; i += step)
+            {
+                const RawPolygon& cur = rawCur[i];
+                const int nverts = (cur.PolygonMode & 0x1) ? 4 : 3;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    const s64 centre = pass == 0 ? (s64)i : (s64)i + (s64)np - (s64)nc;
+                    if (pass == 1 && np == nc) break;
+                    const s64 lo = std::max<s64>(0, centre - 48), hi = std::min<s64>((s64)np, centre + 48);
+                    for (s64 k = lo; k < hi; k++)
+                    {
+                        s64 mx, my;
+                        if (!sameKind(rawPrev[k], cur) || !movement(rawPrev[k], cur, nverts, mx, my)) continue;
+                        if (mx - sceneX > 2 || sceneX - mx > 2 || my - sceneY > 2 || sceneY - my > 2) continue;
+                        for (int c = 0; c < 4; c++)
+                        {
+                            s64 sum = 0;
+                            for (int v = 0; v < nverts; v++)
+                                sum += (s64)cur.Vertices[v].Position[c] - rawPrev[k].Vertices[v].Position[c];
+                            moves[c].push_back(sum / nverts);
+                        }
+                    }
+                }
+            }
+            if (moves[0].size() >= 16)
+            {
+                haveClip = true;
+                for (int c = 0; c < 4; c++)
+                {
+                    const auto mid = moves[c].begin() + (std::ptrdiff_t)(moves[c].size() / 2);
+                    std::nth_element(moves[c].begin(), mid, moves[c].end());
+                    clipMove[c] = *mid;
+                }
+            }
+        }
+        // Whether b is a, moved with the still scene (see clipMove). (Room for the DS's rounding:
+        // a little, and more with depth, about half a DS pixel on screen.)
+        auto movedWithScene = [&haveClip, &clipMove](const RawPolygon& a, const RawPolygon& b, int nverts) -> bool {
+            if (!haveClip) return false;
+            for (int i = 0; i < nverts; i++)
+            {
+                s64 wa = a.Vertices[i].Position[3], wb = b.Vertices[i].Position[3];
+                if (wa < 0) wa = -wa;
+                if (wb < 0) wb = -wb;
+                const s64 room = 64 + (wa > wb ? wa : wb) / 256;
+                for (int c = 0; c < 4; c++)
+                {
+                    const s64 d = (s64)b.Vertices[i].Position[c] - a.Vertices[i].Position[c] - clipMove[c];
+                    if (d > room || d < -room) return false;
+                }
+            }
+            return true;
+        };
 
         out.Partner.assign(rawCur.size(), -1);
         out.KeepStrip.assign(rawCur.size(), 1);
@@ -418,7 +505,10 @@ struct WideAccess
         static const bool dbgPairOn = getenv("SSR_PAIR_DEBUG") != nullptr;
         const bool dbgPair = dbgPairOn && debug;
         s64 dbgOff = 0;
-        if (dbgPair) fprintf(stderr, "[pair] --- frame, scene motion %lld,%lld\n", (long long)sceneX, (long long)sceneY);
+        if (dbgPair) fprintf(stderr, "[pair] --- frame, scene motion %lld,%lld, clip %s%lld,%lld,%lld,%lld\n", (long long)sceneX,
+            (long long)sceneY, haveClip ? "" : "(none) ", (long long)clipMove[0], (long long)clipMove[1], (long long)clipMove[2],
+            (long long)clipMove[3]);
+        u32 dbgCount[5] = { 0, 0, 0, 0, 0 }, dbgBehind = 0, dbgBeyond = 0; // (see how, below)
         for (size_t ci = 0; ci < rawCur.size(); ci++)
         {
             const RawPolygon& cur = rawCur[ci];
@@ -443,33 +533,86 @@ struct WideAccess
             // same kind was paired with it and drawn halfway towards where it had been.
             static const bool loose = getenv("SSR_PAIR_LOOSE") != nullptr;
             const s64 speed = (sceneX < 0 ? -sceneX : sceneX) + (sceneY < 0 ? -sceneY : sceneY);
-            const s64 limit = loose ? INT64_MAX : nverts * (12 + speed / 2);
+            // Small scenes with no global camera motion (e.g. battle intros and particle effects
+            // where actors slide in opposite directions) need room for independent per-sprite velocity
+            // while remaining bounded by movement()'s per-vertex cap.
+            const bool smallFree = !haveClip && rawCur.size() <= 32;
+            const s64 refX = smallFree ? 0 : sceneX, refY = smallFree ? 0 : sceneY;
+            const s64 limit = loose ? INT64_MAX : nverts * (smallFree ? 80 : 12 + speed / 2);
+            const s64 inOrderLimit = nverts * (smallFree ? 80 : 40);
             // First the polygon that follows the last partner: within an object the two
             // lists run in step, and that also pairs what moves by itself (a windmill's
             // blades, a walking person) and what is so close to the camera that it moves
             // unlike the rest. A neighbouring tile or model is further off than this allows.
+            // (For SSR_PAIR_DEBUG: 1 moved with the still scene, 2 in order, 3 searched, 4 moved
+            // with the still scene, found outside the search.)
+            int how = 0;
             if (ia < rawPrev.size() && !loose)
             {
                 s64 mx, my;
-                if (sameKind(rawPrev[ia], cur) && movement(rawPrev[ia], cur, nverts, mx, my) &&
-                    unlike(rawPrev[ia], cur, nverts, sceneX, sceneY) <= nverts * 40)
+                if (sameKind(rawPrev[ia], cur))
                 {
-                    bestMove = 0;
-                    bestIndex = ia;
+                    if (movedWithScene(rawPrev[ia], cur, nverts)) how = 1;
+                    else if (movement(rawPrev[ia], cur, nverts, mx, my) &&
+                             unlike(rawPrev[ia], cur, nverts, refX, refY) <= inOrderLimit) how = 2;
+                    if (how)
+                    {
+                        bestMove = 0;
+                        bestIndex = ia;
+                    }
                 }
             }
             for (size_t k = ia; bestMove < 0 && k < rawPrev.size() && k < ia + 512; k++)
             {
+                if (!sameKind(rawPrev[k], cur)) continue;
+                // (The same polygon moved with the still scene, at any depth: taken at once, also
+                // when so near the camera that it crossed more than movement allows.)
+                if (!loose && movedWithScene(rawPrev[k], cur, nverts))
+                {
+                    bestMove = 0;
+                    bestIndex = k;
+                    how = 1;
+                    break;
+                }
                 s64 mx, my;
-                if (!sameKind(rawPrev[k], cur) || !movement(rawPrev[k], cur, nverts, mx, my)) continue;
-                s64 m = unlike(rawPrev[k], cur, nverts, sceneX, sceneY);
+                if (!movement(rawPrev[k], cur, nverts, mx, my)) continue;
+                s64 m = unlike(rawPrev[k], cur, nverts, refX, refY);
                 if (m > limit) continue;
                 if (bestMove < 0 || m < bestMove)
                 {
                     bestMove = m;
                     bestIndex = k;
+                    how = 3;
                     if (m <= nverts * 6) break; // within a pixel or so per vertex of the scene's movement
                 }
+            }
+            // None in the search: one that moved with the still scene anywhere else in the list.
+            // (The lists can differ by more than the search covers. On a roof above a forest in
+            // White, 20 to 90 polygons a frame were left unpaired while moving, each with an
+            // exact partner the search had passed over, and the trees jittered, drawn at their
+            // new place among the others drawn halfway. Only an exact match is taken here, so a
+            // look-alike elsewhere cannot be.)
+            if (bestMove < 0 && !loose && haveClip)
+                for (size_t k = 0; k < rawPrev.size(); k++)
+                    if ((k < ia || k >= ia + 512) && sameKind(rawPrev[k], cur) && movedWithScene(rawPrev[k], cur, nverts))
+                    {
+                        bestMove = 0;
+                        bestIndex = k;
+                        how = 4;
+                        break;
+                    }
+            if (dbgPair)
+            {
+                dbgCount[how]++;
+                // Unpaired: was there a polygon that moved with the still scene, behind where the
+                // search starts or beyond where it ends?
+                if (bestMove < 0)
+                    for (size_t k = 0; k < rawPrev.size(); k++)
+                        if (sameKind(rawPrev[k], cur) && movedWithScene(rawPrev[k], cur, nverts))
+                        {
+                            (k < ia ? dbgBehind : dbgBeyond)++;
+                            break;
+                        }
             }
             if (bestMove >= 0)
             {
@@ -491,6 +634,10 @@ struct WideAccess
             out.KeepStrip[ci] = keepStrip ? 1 : 0;
             if (prev) out.Matched++;
         }
+        if (dbgPair)
+            fprintf(stderr, "[pair] summary: %zu polygons: %u with the still scene, %u of them outside the search, %u in order, "
+                "%u searched, %u unpaired (a still partner behind the search %u, beyond it %u)\n", rawCur.size(),
+                dbgCount[1] + dbgCount[4], dbgCount[4], dbgCount[2], dbgCount[3], dbgCount[0], dbgBehind, dbgBeyond);
     }
 
     // ZOOM OUT: the vertical clip coordinate is multiplied by YNum / 4096 as the horizontal one is by
@@ -498,6 +645,63 @@ struct WideAccess
     static inline s64 YNum = 4096;
     // LOOK AROUND: the view's offset in 4096ths of half the picture (WideState::LookX/LookY), set with YNum.
     static inline s64 LookXq = 0, LookYq = 0;
+
+    // Neighboring tree cards on Route 32 overlap on the same tilted plane. The DS
+    // computes the same depth across each scanline, so the first opaque polygon wins.
+    // Triangle rasterizers can round the two interpolations differently as the camera
+    // moves. Separate those ties within one step of the DS vertex Z (0x200).
+    static void OrderCoplanarCards(Polygon** list, u32 count)
+    {
+        struct Band
+        {
+            s32 top, bottom, bottomZ, topZ, left, right;
+        };
+        auto band = [](const Polygon& p, Band& b) {
+            if (p.NumVertices != 4 || p.WBuffer || p.Degenerate || p.Translucent ||
+                !p.TexParam || (p.Attr & (1 << 14)) || p.Type != 0 || p.IsShadow || p.IsShadowMask) return false;
+            b.top = p.Vertices[p.VTop]->HiresPosition[1];
+            b.bottom = p.Vertices[p.VBottom]->HiresPosition[1];
+            b.bottomZ = p.FinalZ[p.VBottom];
+            b.topZ = p.FinalZ[p.VTop];
+            if (b.top >= b.bottom || b.bottomZ == b.topZ) return false;
+            b.left = b.right = p.Vertices[0]->HiresPosition[0];
+            for (unsigned v = 0; v < 4; v++)
+            {
+                const auto& pos = p.Vertices[v]->HiresPosition;
+                if (!(pos[1] == b.top && p.FinalZ[v] == b.topZ) &&
+                    !(pos[1] == b.bottom && p.FinalZ[v] == b.bottomZ)) return false;
+                b.left = std::min(b.left, pos[0]);
+                b.right = std::max(b.right, pos[0]);
+            }
+            return true;
+        };
+        for (u32 i = 0; i < count;)
+        {
+            Band row;
+            if (!band(*list[i], row)) { i++; continue; }
+            u32 end = i + 1;
+            bool overlaps = false;
+            for (; end < count; end++)
+            {
+                Band next;
+                if (list[end]->TexParam != list[i]->TexParam || list[end]->TexPalette != list[i]->TexPalette ||
+                    list[end]->Attr != list[i]->Attr || !band(*list[end], next) ||
+                    row.top != next.top || row.bottom != next.bottom ||
+                    row.bottomZ != next.bottomZ || row.topZ != next.topZ) break;
+                overlaps |= next.left < row.right && next.right > row.left;
+                row.left = std::min(row.left, next.left);
+                row.right = std::max(row.right, next.right);
+            }
+            if (overlaps)
+            {
+                const u32 step = std::min(64u, 511u / (end - i));
+                for (u32 j = i + 1; j < end; j++)
+                    for (u32 v = 0; v < 4; v++)
+                        list[j]->FinalZ[v] = std::min(0xFFFFFF, list[j]->FinalZ[v] + (s32)((j - i) * step));
+            }
+            i = end;
+        }
+    }
 
     // Submits the recorded frame again into the given buffers. With `interpolate`, every
     // vertex is first moved halfway back towards where the same polygon was in the
@@ -508,7 +712,7 @@ struct WideAccess
     static void Replay(GPU3D& g, bool interpolate, s64 xnum, s64 xden, Vertex* vram, Polygon* pram,
         Polygon** list, u32& numPolys, u32& matched, const std::vector<GPU3D::RawPolygon>& rawCur,
         const std::vector<GPU3D::RawPolygon>& rawPrev, u32 polyLimit = 2048, u32 vertLimit = 6144,
-        const Pairing* pairing = nullptr)
+        const Pairing* pairing = nullptr, int battleEntryWidth = 0)
     {
         const u32 savedPolyLimit = g.PolygonLimit, savedVertLimit = g.VertexLimit;
         g.PolygonLimit = polyLimit;
@@ -609,6 +813,22 @@ struct WideAccess
 
             if (xnum != xden)
             {
+                // In HGSS's entry animation, polygon ID 1 draws the opponent and its
+                // shadow as textured quads. Move those before clipping and shading so the
+                // grass still passes in front of them and the trainer at its original X.
+                if (battleEntryWidth && nverts == 4 && (cur.PolygonAttr >> 24 & 63) == 1 &&
+                    ((cur.PolygonAttr >> 16) & 31) == 31 && (cur.TexParam >> 26 & 7))
+                {
+                    Vertex* v = g.TempVertexBuffer;
+                    const s64 w = v[0].Position[3];
+                    if (w > 0 && v[1].Position[3] == w && v[2].Position[3] == w && v[3].Position[3] == w)
+                    {
+                        const s64 xSum = (s64)v[0].Position[0] + v[1].Position[0] + v[2].Position[0] + v[3].Position[0];
+                        const int center = 128 + (int)(xSum * 32 / w);
+                        const s32 dx = (s32)(BattleEntryOffset(center, battleEntryWidth) * w / 128);
+                        for (int i = 0; i < 4; i++) v[i].Position[0] += dx;
+                    }
+                }
                 // A quad that exactly fills the DS's view (its corners on the corners of the
                 // view, at one depth) is a layer drawn in front of the camera on purpose: the
                 // weathers' scrolling backgrounds (Black 2's sandstorm haze, blizzard, rain;
@@ -660,7 +880,17 @@ struct WideAccess
             }
 
             g.PolygonMode = cur.PolygonMode;
-            g.CurPolygonAttr = cur.PolygonAttr;
+            u32 polyAttr = cur.PolygonAttr;
+            if (interpolate && pr->Partner[ci] >= 0)
+            {
+                const u32 pa = rawPrev[pr->Partner[ci]].PolygonAttr;
+                if (pa != polyAttr && (pa & ~0x001F0000u) == (polyAttr & ~0x001F0000u))
+                {
+                    const u32 a0 = (pa >> 16) & 31, a1 = (polyAttr >> 16) & 31;
+                    polyAttr = (polyAttr & ~0x001F0000u) | (((a0 + a1) / 2) << 16);
+                }
+            }
+            g.CurPolygonAttr = polyAttr;
             g.TexParam = cur.TexParam;
             g.TexPalette = cur.TexPalette;
             memcpy(g.Viewport, cur.Viewport, sizeof(g.Viewport));
@@ -682,6 +912,7 @@ struct WideAccess
                     list[io++] = poly;
             }
             std::stable_sort(list, list + ((g.FlushAttributes & 0x1) ? g.NumOpaquePolygons : g.NumPolygons), YSort);
+            if (xnum != xden) OrderCoplanarCards(list, g.NumOpaquePolygons);
         }
         g.PolygonLimit = savedPolyLimit;
         g.VertexLimit = savedVertLimit;
@@ -744,6 +975,7 @@ struct WideAccess
         static inline std::vector<GPU3D::RawPolygon> Cur, Prev;
         static inline s64 XNum = 1, XDen = 1;
         static inline float View = 256;
+        static inline int BattleEntryWidth = 0;
         static inline std::thread Thread;
         static inline std::mutex Mutex;
         static inline std::condition_variable Wake, Done;
@@ -780,13 +1012,13 @@ struct WideAccess
             else if (which == 1)
             {
                 Replay(*Jobs[1].Engine, true, XNum, XDen, VtxInterp.data(), PolyInterp.data(), ListInterp.data(), NumInterp, matched,
-                    Cur, Prev, MaxPolygons, MaxVertices, &Shared);
+                    Cur, Prev, MaxPolygons, MaxVertices, &Shared, BattleEntryWidth);
                 ExtendToEdges(ListInterp.data(), NumInterp, View, true);
             }
             else
             {
                 Replay(*Jobs[2].Engine, false, XNum, XDen, VtxReal.data(), PolyReal.data(), ListReal.data(), NumReal, matched,
-                    Cur, Prev, MaxPolygons, MaxVertices);
+                    Cur, Prev, MaxPolygons, MaxVertices, nullptr, BattleEntryWidth);
                 ExtendToEdges(ListReal.data(), NumReal, View, false);
             }
         }
@@ -818,6 +1050,7 @@ struct WideAccess
             XNum = xnum;
             XDen = xden;
             View = view;
+            BattleEntryWidth = Wide.BattleEntryWidth;
             NumInterp = 0;
             {
                 std::lock_guard<std::mutex> lock(Mutex);
@@ -918,6 +1151,11 @@ struct WideAccess
         LookXq = zoom > 1 ? (s64)(Wide.LookX * 4096.0f) : 0;
         LookYq = zoom > 1 ? (s64)(Wide.LookY * 4096.0f) : 0;
         Dirty = true;
+        // (Fast forward: a frame whose picture is never shown, the wide draw skipped as well
+        // (rc_wide_render_skip), would have its lists built here and thrown away: at 4x that is
+        // fifteen frames of a picture. The raw lists still go round in the flush, so the next
+        // build sees what has changed.)
+        if (rc_wide_render_skip) return;
         if (ListsOnHelper())
         {
             ListHelper::Start(g, interpolate, xnum, xden, view);
@@ -926,13 +1164,13 @@ struct WideAccess
         ListHelper::Stop();
         u32 matched;
         Replay(g, false, xnum, xden, VtxReal.data(), PolyReal.data(), ListReal.data(), NumReal, matched, g.RawCurrent,
-            g.RawPrevious, MaxPolygons, MaxVertices);
+            g.RawPrevious, MaxPolygons, MaxVertices, nullptr, Wide.BattleEntryWidth);
         ExtendToEdges(ListReal.data(), NumReal, view, false);
         NumInterp = 0;
         if (interpolate)
         {
             Replay(g, true, xnum, xden, VtxInterp.data(), PolyInterp.data(), ListInterp.data(), NumInterp, matched,
-                g.RawCurrent, g.RawPrevious, MaxPolygons, MaxVertices);
+                g.RawCurrent, g.RawPrevious, MaxPolygons, MaxVertices, nullptr, Wide.BattleEntryWidth);
             ExtendToEdges(ListInterp.data(), NumInterp, view, true);
         }
     }
@@ -953,10 +1191,27 @@ struct WideAccess
     // to the view's edge, it ran on down it as a long rail.)
     static bool IsLayer(const Polygon* poly, s32 w0, s32 w1, s32 farW)
     {
-        if ((s64)w1 * 10 >= (s64)farW * 9) return (s64)w0 * 6 >= (s64)w1 * 5;
+        s32 x0 = INT32_MAX, x1 = INT32_MIN, y0 = INT32_MAX, y1 = INT32_MIN, s0 = INT32_MAX, s1 = INT32_MIN, t0 = INT32_MAX, t1 = INT32_MIN;
+        if ((s64)w1 * 10 >= (s64)farW * 9)
+        {
+            if ((s64)w0 * 6 < (s64)w1 * 5) return false;
+            // (Not a picture cut out by its transparent parts, drawn solid, under a quarter of the
+            // view wide: a tree, not a layer. In White, looking down on a forest from a rooftop,
+            // every treetop at the top of the view was as far as the furthest thing there, and
+            // as one went out at the left side it was continued to the view's edge, the tree
+            // drawn wide. A haze is drawn see-through, and a sky's layers are wider or solid.)
+            const u32 fmt = (poly->TexParam >> 26) & 7, alpha = (poly->Attr >> 16) & 31;
+            const bool cutOut = fmt == 1 || fmt == 6 || (fmt >= 2 && fmt <= 4 && (poly->TexParam & (1 << 29)));
+            if (!cutOut || alpha != 31) return true;
+            for (u32 v = 0; v < poly->NumVertices; v++)
+            {
+                x0 = std::min(x0, poly->Vertices[v]->HiresPosition[0]);
+                x1 = std::max(x1, poly->Vertices[v]->HiresPosition[0]);
+            }
+            return x1 - x0 >= 256 * 16 / 4;
+        }
         if (!poly->Translucent || (s64)w1 * 2 < farW) return false;
         if (!((poly->TexParam >> 26) & 7)) return true;
-        s32 x0 = INT32_MAX, x1 = INT32_MIN, y0 = INT32_MAX, y1 = INT32_MIN, s0 = INT32_MAX, s1 = INT32_MIN, t0 = INT32_MAX, t1 = INT32_MIN;
         for (u32 v = 0; v < poly->NumVertices; v++)
         {
             const Vertex* p = poly->Vertices[v];
@@ -1080,6 +1335,27 @@ struct WideAccess
                 if (p[1] == b.y0) { b.tl = std::min(b.tl, p[0]); b.tr = std::max(b.tr, p[0]); }
                 if (p[1] == b.y1) { b.bl = std::min(b.bl, p[0]); b.br = std::max(b.br, p[0]); }
             }
+        }
+        // A picture laid over the DS's whole view, a quad at one depth with W 1 (orthographic, in front of
+        // everything) from the DS screen's left edge to its right edge or further: Boundless Black 2's
+        // terrains glowing over the whole battle as they start (the electric one's yellow, as wide as the
+        // DS's view), Headlong Rush's dust (from its left edge to the wide view's right). It covers the
+        // whole wide view, its ends at the DS screen's edges moved out to the view's: it stopped there,
+        // the battle plain beside it, on one side or both. (Not a polygon the rules below look at.) Its
+        // ends may be a little past the DS screen's edges, up to 24 DS pixels: Team Plasma's battle intros
+        // draw the black above and below their band 16 pixels past both, and with only the band's blue
+        // behind it moved out, the blue showed beside the black, down the sides of the view.
+        const s32 overhang = (dsRight - dsLeft) * 24 / 256;
+        for (u32 i = 0; i < count; i++)
+        {
+            Box& b = boxes[i];
+            if (b.x1 < b.x0 || b.w0 != 4096 || b.w1 != 4096) continue;
+            const bool atLeft = b.x0 <= dsLeft + 2 && b.x0 >= dsLeft - overhang, atRight = b.x1 >= dsRight - 2 && b.x1 <= dsRight + overhang;
+            if (!(atLeft || b.x0 <= 0) || !(atRight || b.x1 >= full) || !(atLeft || atRight)) continue;
+            const s32 nearX = (b.x0 + b.x1) / 2;
+            if (atLeft) Continue(list[i], 1, nearX, dsLeft + 3, 0, false, 2);
+            if (atRight) Continue(list[i], 2, nearX, dsRight - 3, full, false, 2);
+            b.x1 = b.x0 - 1;
         }
         // The furthest W in the picture: a sky's layers are about as far as anything.
         s32 farW = 0;
@@ -1444,16 +1720,30 @@ struct WideAccess
         // emulation waiting for it, the last picture stays on show for one more frame, and this
         // one is shown at the next call, by when it has had two frames. (Where the graphics chip
         // keeps up nothing changes. SSR_WIDE_NO_LATE=1 always waits.)
+        // A frame with something new to draw, too, for at most two frames in a row (KeptRun): where the
+        // graphics chip takes longer than a frame (Boundless Black 2's lookout, 1280x720 at 460 MHz
+        // handheld: 16 to 18 ms), waiting held the emulation, and the game and its music, to its pace.
+        // Now the emulation goes on; what changed is drawn once the graphics chip is free (Dirty and
+        // NeedReal stay set), the picture beside the DS screen a frame or two older meanwhile.
         static const bool noLate = getenv("SSR_WIDE_NO_LATE") != nullptr;
-        if (!noLate && Drawing && DrawingOnWideGpu && WideGpuCurrent && !showingInterp && !Dirty && !NeedReal &&
+        const bool nothingNew = !showingInterp && !Dirty && !NeedReal;
+        if (!noLate && Drawing && DrawingOnWideGpu && WideGpuCurrent && (nothingNew || KeptRun < 2) &&
             Wide.FrontW == Wide.Width && Wide.FrontH == Wide.Height &&
             (WideGpuSendOnThread() ? WideGpuSendBusy(1) || WideGpuSendBusy(2) : !WideGpuCurrent->Done(PendingSlot)))
         {
-            if (++LateFrames % 300 == 0)
+            if (!nothingNew)
+            {
+                KeptRun++;
+                if (++KeptFrames % 300 == 0)
+                    fprintf(stderr, "[wide] %llu frames went on with the last picture, with a new one waiting, while the graphics chip finished the one before\n",
+                        (unsigned long long)KeptFrames);
+            }
+            else if (++LateFrames % 300 == 0)
                 fprintf(stderr, "[wide] %llu frames went on with the last picture while the graphics chip finished the next\n",
                     (unsigned long long)LateFrames);
             return;
         }
+        KeptRun = 0;
         Wait();
         if (PendingPublish)
         {
@@ -1534,6 +1824,7 @@ struct WideAccess
                 }
                 WideGpuBuild(gpu, listCopy.data(), (u32)listCopy.size(), W, H, frame, WideGpuCurrent->TakesAtlas());
                 SentOk = WideGpuCurrent->Submit(frame, slot);
+                Bufs[slot].TransparentRear = SentOk && frame.ClearColor[3] == 0.0f;
                 // (Waited for on the other sending thread: the emulation then only waits for that
                 // job, in Wait.)
                 if (SentOk && WideGpuSendOnThread()) WideGpuSend(2, [slot] { WideGpuCurrent->Fetch(slot); });
@@ -1789,6 +2080,16 @@ struct WideAccess
 
                     const double xmin = std::min({ (double)a.X, (double)b.X, (double)c.X });
                     const double xmax = std::max({ (double)a.X, (double)b.X, (double)c.X });
+                    // On a card tilted only vertically, depth is constant across a
+                    // scanline. Evaluate it once, before the texture weights are pulled
+                    // in from the edges. Otherwise even the two halves of a quad can
+                    // disagree about depth where neighboring tree canopies overlap.
+                    const WideVertex* rowTop = &a;
+                    const WideVertex* rowBottom = a.Y == b.Y ? &c : &b;
+                    const bool rowDepth = !wbuffer && ((a.Y == b.Y && a.Z == b.Z) ||
+                        (a.Y == c.Y && a.Z == c.Z) || (b.Y == c.Y && b.Z == c.Z));
+                    if (rowTop->Y > rowBottom->Y) std::swap(rowTop, rowBottom);
+                    const double dzdy = rowDepth ? (rowBottom->Z - rowTop->Z) / (double)(rowBottom->Y - rowTop->Y) : 0;
                     const int y0 = std::max(t.Y0, rowA), y1 = std::min(t.Y1, rowB - 1);
                     for (int y = y0; y <= y1; y++)
                     {
@@ -1816,6 +2117,7 @@ struct WideAccess
                         if (x1 >= Wl) x1 = Wl - 1;
                         if (x1 < x0) continue;
 
+                        const s32 lineZ = rowDepth ? (s32)(rowTop->Z + (std::clamp(py, (double)rowTop->Y, (double)rowBottom->Y) - rowTop->Y) * dzdy) : 0;
                         u32* color = backData + (size_t)y * Wl;
                         s32* depth = depthData + (size_t)y * Wl;
                         u8* pattr = attrData + (size_t)y * Wl;
@@ -1852,7 +2154,8 @@ struct WideAccess
                             VI ok = (qs > 0) & (LaneIndex() < n);
                             const VF iq = 1.0f / qs;
                             // In W-buffer mode the stored depth is W; the vertices carry it scaled.
-                            const VI z = wbuffer ? __builtin_convertvector(wScale * iq, VI) : __builtin_convertvector(w0 * aZ + w1 * bZ + w2 * cZ, VI);
+                            const VI z = wbuffer ? __builtin_convertvector(wScale * iq, VI) :
+                                rowDepth ? VI{} + lineZ : __builtin_convertvector(w0 * aZ + w1 * bZ + w2 * cZ, VI);
                             VI dz;
                             memcpy(&dz, depth + xb, sizeof(dz));
                             if (depthEqual)

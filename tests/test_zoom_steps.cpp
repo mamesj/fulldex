@@ -6,7 +6,7 @@
 int main()
 {
     DsZoom camera;
-    const float requested[]={1.0f,1.1f,1.2f,1.3f,1.4f,1.5f,2.0f};
+    const float requested[]={1.0f,1.1f,1.2f,1.3f,1.4f,1.5f};
     for(int pass=0;pass<2;pass++)
         for(float factor:requested)
         {
@@ -16,6 +16,12 @@ int main()
             camera.Cycle();
         }
     assert(camera.level==0);
+    // Legacy saved zoom_level=6 (former 2.0x) must clamp cleanly to 1.5x and wrap back to 1.0x.
+    camera.level=6;
+    assert(std::fabs(camera.Factor(camera.level)-1.5f)<0.0001f);
+    for(int frame=0;frame<240;frame++)camera.Update(false,0,0,false,1.0f/60);
+    assert(std::fabs(camera.zoom-1.5f)<0.0021f);
+    assert(camera.Cycle()==0);
     camera.level=3;
     for(int frame=0;frame<240;frame++)camera.Update(false,1,-1,false,1.0f/60);
     assert(camera.lookX>0 && camera.lookY>0);

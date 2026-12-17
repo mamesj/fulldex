@@ -144,6 +144,40 @@ inline std::string Title(const Launcher::Game& g)
     if (g.platform != Launcher::DS && !g.name.empty()) return Launcher::TitleCase(g.name); // (a GBA game)
     return "Pokemon DS " + g.code;
 }
+inline std::string SafeFileName(const std::string& raw, const std::string& fallback)
+{
+    std::string out;
+    for (unsigned char c : raw)
+    {
+        if (c < 0x20 || c == '<' || c == '>' || c == ':' || c == '"' || c == '/' || c == '\\' || c == '|' || c == '?' || c == '*')
+        {
+            if (!out.empty() && out.back() != ' ') out += ' ';
+        }
+        else if (c == ' ')
+        {
+            if (!out.empty() && out.back() != ' ') out += ' ';
+        }
+        else out += (char)c;
+    }
+    while (!out.empty() && (out.back() == ' ' || out.back() == '.')) out.pop_back();
+    return out.empty() ? fallback : out;
+}
+inline std::string ShortcutKey(const Launcher::Game& g)
+{
+    if (!g.hack) return g.code;
+    char suffix[16];
+    snprintf(suffix, sizeof suffix, "%08x", Crc32((const uint8_t*)g.rom.data(), g.rom.size()));
+    return g.code + "-" + suffix;
+}
+inline std::string ShortcutName(const Launcher::Game& g)
+{
+    const std::string base = SafeFileName(Title(g), "Pokemon DS " + g.code);
+    if (!g.customName.empty()) return SafeFileName(g.customName, base);
+    if (!g.hack) return base;
+    const std::string hackName = g.name.empty() ? std::string() : SafeFileName(g.name, "");
+    if (hackName.empty() || LauncherText::Lower(hackName) == LauncherText::Lower(base)) return base + " (" + ShortcutKey(g) + ")";
+    return hackName;
+}
 
 #ifdef _WIN32
 inline std::wstring Wide(const std::string& s)
@@ -278,12 +312,12 @@ inline std::string DesktopArg(const std::string& value)
     return DesktopValue(out);
 }
 
-// Creation, lookup and removal must agree: a hack's game code can name the original's shortcut.
+// Creation, lookup and removal must agree: ROM hacks target their own ROM path (--rom) and key.
 inline bool Supported(const Launcher::Game& g)
 {
     if (!g.known || g.platform == Launcher::N3DS) return false;
 #if defined(_WIN32) || defined(__APPLE__)
-    return !g.hack;
+    return !g.hack || !g.rom.empty();
 #else
     return !g.rom.empty();
 #endif
@@ -318,15 +352,18 @@ inline int Make(const std::string& dir, const std::vector<Launcher::Game>& games
     for (const Launcher::Game& g : games)
     {
         if (g.platform == Launcher::N3DS) continue; // (3DS games: their own programs, n3ds.h)
-        if (!Supported(g) || !done.insert(g.code).second) continue; // (the games, not hacks of them)
+        const std::string keyId = ShortcutKey(g);
+        if (!Supported(g) || !done.insert(keyId).second) continue;
+        const std::string name = ShortcutName(g);
         IShellLinkW* link = nullptr;
         if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_IShellLinkW, (void**)&link))) break;
         link->SetPath(exe);
-        link->SetArguments((L"--game " + Wide(g.code)).c_str());
+        const std::wstring args = g.hack ? (L"--rom \"" + Wide(g.rom) + L"\"") : (L"--game " + Wide(g.code));
+        link->SetArguments(args.c_str());
         link->SetWorkingDirectory(Wide(dir).c_str());
-        link->SetDescription(Wide(Title(g) + " (Pokémon Fulldex)").c_str());
+        link->SetDescription(Wide(name + " (Pokémon Fulldex)").c_str());
         const std::vector<uint8_t> ico = Ico(g);
-        const std::string icoPath = iconDir + "/" + g.code + ".ico";
+        const std::string icoPath = iconDir + "/" + keyId + ".ico";
         if (!ico.empty() && WriteFile(icoPath, ico)) link->SetIconLocation(Wide(icoPath).c_str(), 0);
         // (The game's own taskbar name, as the program takes when started with --game: SetAppId.)
         IPropertyStore* props = nullptr;
@@ -334,7 +371,7 @@ inline int Make(const std::string& dir, const std::vector<Launcher::Game>& games
         {
             // PKEY_AppUserModel_ID
             static const PROPERTYKEY key = { { 0x9F4C2855, 0x9F79, 0x4B39, { 0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3 } }, 5 };
-            const std::wstring id = AppId(g.code);
+            const std::wstring id = AppId(keyId);
             PROPVARIANT v;
             PropVariantInit(&v);
             v.vt = VT_LPWSTR;
@@ -350,11 +387,11 @@ inline int Make(const std::string& dir, const std::vector<Launcher::Game>& games
         IPersistFile* file = nullptr;
         if (SUCCEEDED(link->QueryInterface(IID_IPersistFile, (void**)&file)))
         {
-            if (SUCCEEDED(file->Save((desk + L"\\" + Wide(Title(g)) + L".lnk").c_str(), TRUE))) made++;
+            if (SUCCEEDED(file->Save((desk + L"\\" + Wide(name) + L".lnk").c_str(), TRUE))) made++;
             file->Release();
         }
         link->Release();
-        fprintf(stderr, "[launcher] desktop shortcut for %s\n", g.code.c_str());
+        fprintf(stderr, "[launcher] desktop shortcut for %s\n", keyId.c_str());
     }
     if (SUCCEEDED(init)) CoUninitialize();
     // Explorer redraws the desktop with the new icons.
@@ -377,19 +414,25 @@ inline int Make(const std::string& dir, const std::vector<Launcher::Game>& games
     const std::string desk = home + "/Desktop";
     struct stat st;
     const bool hasDesk = stat(desk.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
-    // (The program's path in single quotes for the script, each quote in it as '\''.)
-    std::string quoted = "'";
-    for (char c : std::string(exe)) quoted += c == '\'' ? std::string("'\\''") : std::string(1, c);
-    quoted += "'";
+    auto shQuote = [](const std::string& s) {
+        std::string q = "'";
+        for (char c : s) q += c == '\'' ? std::string("'\\''") : std::string(1, c);
+        q += "'";
+        return q;
+    };
+    const std::string quoted = shQuote(exe);
     for (const Launcher::Game& g : games)
     {
         if (g.platform == Launcher::N3DS) continue; // (3DS games: their own programs, n3ds.h)
-        if (!Supported(g) || !done.insert(g.code).second) continue; // (the games, not hacks of them)
-        std::string lower = g.code;
+        const std::string keyId = ShortcutKey(g);
+        if (!Supported(g) || !done.insert(keyId).second) continue;
+        const std::string name = ShortcutName(g);
+        std::string lower = keyId;
         for (char& c : lower) c = (char)tolower((unsigned char)c);
         // The app is a shell script that starts the program on the game; the program, inside
         // its own .app, still uses the current Fulldex data folders.
-        const std::string script = "#!/bin/sh\nexec " + quoted + " --game " + g.code + "\n";
+        const std::string script = g.hack ? ("#!/bin/sh\nexec " + quoted + " --rom " + shQuote(g.rom) + "\n")
+                                          : ("#!/bin/sh\nexec " + quoted + " --game " + g.code + "\n");
         const std::string plist =
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
             "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
@@ -397,7 +440,7 @@ inline int Make(const std::string& dir, const std::vector<Launcher::Game>& games
             "    <key>CFBundleExecutable</key><string>launch</string>\n"
             "    <key>CFBundleIconFile</key><string>icon</string>\n"
             "    <key>CFBundleIdentifier</key><string>io.github.mamesj.pokemonds." + lower + "</string>\n"
-            "    <key>CFBundleName</key><string>" + XmlText(Title(g)) + "</string>\n"
+            "    <key>CFBundleName</key><string>" + XmlText(name) + "</string>\n"
             "    <key>CFBundlePackageType</key><string>APPL</string>\n"
             "    <key>LSApplicationCategoryType</key><string>public.app-category.games</string>\n"
             "    <key>LSMinimumSystemVersion</key><string>11.0</string>\n"
@@ -407,7 +450,7 @@ inline int Make(const std::string& dir, const std::vector<Launcher::Game>& games
         for (const std::string& base : { apps, desk })
         {
             if (base == desk && !hasDesk) continue;
-            const std::string app = base + "/" + Title(g) + ".app";
+            const std::string app = base + "/" + name + ".app";
             for (const char* sub : { "", "/Contents", "/Contents/MacOS", "/Contents/Resources" })
                 mkdir((app + sub).c_str(), 0755);
             ok = WriteFile(app + "/Contents/Info.plist", std::vector<uint8_t>(plist.begin(), plist.end())) && ok;
@@ -416,7 +459,7 @@ inline int Make(const std::string& dir, const std::vector<Launcher::Game>& games
             if (!icns.empty()) WriteFile(app + "/Contents/Resources/icon.icns", icns);
         }
         if (ok) made++;
-        fprintf(stderr, "[launcher] shortcut for %s\n", g.code.c_str());
+        fprintf(stderr, "[launcher] shortcut for %s\n", keyId.c_str());
     }
     where = hasDesk ? "ON YOUR DESKTOP AND IN YOUR APPS" : "IN YOUR APPS";
 #else
@@ -531,15 +574,16 @@ inline bool Exists(const std::string& dir, const Launcher::Game& g)
     if (FAILED(SHGetKnownFolderPath(FOLDERID_Desktop, 0, nullptr, &desktop))) return false;
     const std::wstring desk = desktop;
     CoTaskMemFree(desktop);
-    const std::wstring lnk = desk + L"\\" + Wide(Title(g)) + L".lnk";
+    const std::wstring lnk = desk + L"\\" + Wide(ShortcutName(g)) + L".lnk";
     return GetFileAttributesW(lnk.c_str()) != INVALID_FILE_ATTRIBUTES;
 #elif defined(__APPLE__)
     const char* home = getenv("HOME");
     if (!home || !*home) return false;
     const std::string h = home;
+    const std::string name = ShortcutName(g);
     std::error_code ec;
-    return std::filesystem::exists(std::filesystem::u8path(h + "/Applications/" + Title(g) + ".app"), ec) ||
-           std::filesystem::exists(std::filesystem::u8path(h + "/Desktop/" + Title(g) + ".app"), ec);
+    return std::filesystem::exists(std::filesystem::u8path(h + "/Applications/" + name + ".app"), ec) ||
+           std::filesystem::exists(std::filesystem::u8path(h + "/Desktop/" + name + ".app"), ec);
 #else
     (void)dir;
     const std::string file = "pokemon-ds-wide-" + Lower(LinuxShortcutId(g)) + ".desktop";
@@ -558,7 +602,7 @@ inline bool Remove(const std::string& dir, const Launcher::Game& g, std::string&
     if (FAILED(SHGetKnownFolderPath(FOLDERID_Desktop, 0, nullptr, &desktop))) { where = "NO DESKTOP FOLDER"; return false; }
     const std::wstring desk = desktop;
     CoTaskMemFree(desktop);
-    const std::wstring link = desk + L"\\" + Wide(Title(g)) + L".lnk";
+    const std::wstring link = desk + L"\\" + Wide(ShortcutName(g)) + L".lnk";
     if (!DeleteFileW(link.c_str()))
     {
         const DWORD error = GetLastError();
@@ -568,16 +612,17 @@ inline bool Remove(const std::string& dir, const Launcher::Game& g, std::string&
             return false;
         }
     }
-    DeleteFileW(Wide(dir + "/shortcut-icons/" + g.code + ".ico").c_str());
+    DeleteFileW(Wide(dir + "/shortcut-icons/" + ShortcutKey(g) + ".ico").c_str());
     where = "FROM YOUR DESKTOP";
 #elif defined(__APPLE__)
     const char* home = getenv("HOME");
     if (!home || !*home) { where = "NO HOME FOLDER"; return false; }
     const std::string h = home;
+    const std::string name = ShortcutName(g);
     std::error_code ec;
-    std::filesystem::remove_all(std::filesystem::u8path(h + "/Applications/" + Title(g) + ".app"), ec);
+    std::filesystem::remove_all(std::filesystem::u8path(h + "/Applications/" + name + ".app"), ec);
     if (ec) { where = "COULD NOT REMOVE THE APP SHORTCUT"; return false; }
-    std::filesystem::remove_all(std::filesystem::u8path(h + "/Desktop/" + Title(g) + ".app"), ec);
+    std::filesystem::remove_all(std::filesystem::u8path(h + "/Desktop/" + name + ".app"), ec);
     if (ec) { where = "COULD NOT REMOVE THE DESKTOP SHORTCUT"; return false; }
     where = "FROM YOUR APPS AND DESKTOP";
 #else

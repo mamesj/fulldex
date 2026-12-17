@@ -147,6 +147,21 @@ def c_str(s):
     # (The menus' font has capitals, digits and : - + . / < > ! ( ) only: see Shown in cheats.h.)
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
+def fix_hgss_lines(fam, disp, lines):
+    """Fix 3 known pointer/offset bugs in DeadSkullzJr's HG/SS libretro-database codes."""
+    if fam != "HGSS":
+        return lines
+    if disp == "Wild Shiny Encounters":
+        # ARM routine loads [SaveData]+0x84/0x86 (TID/SID); upstream mistakenly shifted 0x02111880 to 0x0211186C (-0x14).
+        return re.sub(r'00006073 (021118[0-9A-F]{2})', lambda m: f"00006073 {int(m.group(1), 16) + 0x14:08X}", lines)
+    if disp == "No Wild Encounters":
+        # Uses the non-SaveBlock pointer 0x02111938; upstream mistakenly added +0xCFE0 to 0x1DE4 -> 0xEDC4.
+        return lines.replace("2000EDC4 00000000", "20001DE4 00000000")
+    if disp == "Complete National Pokedex":
+        # Bottom loop missed the +0xCFE0 shift used by the B211186C base pointer above it.
+        return lines.replace("000012CC FFFFFFFF", "0000E2AC FFFFFFFF").replace("0000130C FFFFFFFF", "0000E2EC FFFFFFFF")
+    return lines
+
 def main(db, out_path):
     games = []
     for gc, fn, fam in FILES:
@@ -160,6 +175,7 @@ def main(db, out_path):
             w = hit["code"].split("+")
             assert len(w) % 2 == 0 and all(re.fullmatch("[0-9A-Fa-f]{8}", x) for x in w), (gc, disp)
             lines = "\n".join(w[i].upper() + " " + w[i + 1].upper() for i in range(0, len(w), 2))
+            lines = fix_hgss_lines(fam, disp, lines)
             codes.append((disp, note(disp, hit["code"]), lines, hit["desc"]))
         assert len(codes) >= 14, (gc, len(codes))
         for disp, nt, _, _ in codes:

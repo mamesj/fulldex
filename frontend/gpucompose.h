@@ -5,9 +5,11 @@
 #pragma once
 
 #include <chrono>
+#include <cstdio>
 #include <vector>
 #include <SDL.h>
 #include "merged.h"
+#include "widezc.h"
 
 class GpuCompositor
 {
@@ -27,6 +29,25 @@ public:
         else if (scene.bgColor) bg = scene.bgColor & 0xFFFFFF;
         const bool useWide = scene.wide && !scene.narrow && wide && wide->pixels && wide->w > 0 && wide->h > 0;
         const MergedView v = MergedMakeView(outW, outH);
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+        // (SSR_WIDE_ZEROCOPY: the world's picture only in its texture. The piece over the world
+        // leaves out its backdrop where the world has something, MergedWideCovers, which reads
+        // the picture: read back first when that piece has any backdrop. The frontend does this
+        // before the frame is drawn, widezc.h; this is in case it did not.)
+        WideImage zcWide;
+        if (useWide && wide->zcTex && wide->zcStale && !wide->placed && GpuTopHasBackdrop(scene, screens))
+        {
+            zcWide = *wide;
+            zcWide.zcStale = false;
+            if (!GpuReadTexture(R, static_cast<SDL_Texture*>(wide->zcTex), const_cast<uint32_t*>(wide->pixels), wide->w, wide->h))
+            {
+                static int reported = 0;
+                if (reported++ < 5) fprintf(stderr, "[wide] zero copy: the picture could not be read back: %s\n", SDL_GetError());
+            }
+            wide = &zcWide;
+            WideReadBacks++;
+        }
+#endif
 
         SDL_SetRenderDrawBlendMode(R, SDL_BLENDMODE_NONE);
         SDL_SetRenderDrawColor(R, useWide ? 0 : (bg >> 16) & 0xFF, useWide ? 0 : (bg >> 8) & 0xFF, useWide ? 0 : bg & 0xFF, 255);
@@ -39,6 +60,10 @@ public:
             const bool held = scene.wide && scene.narrow && wide && MergedHeldWorld(*wide, screens[scene.items[0].screen], outW, outH);
             if (held) DrawWide(scene, screens, outW, outH, v, smooth, *wide);
             DrawNarrowBars(scene, screens[scene.items[0].screen], outW, outH, v, scene.wide && scene.narrow, held);
+            // (Otherwise the 3D in front of the picture over the bars: WideImage::liveOver.)
+            if (!held && scene.wide && scene.narrow && wide && wide->liveOver && !wide->held && !wide->placed && !wide->centerOnly && wide->pixels &&
+                wide->w > 0 && wide->h > 0)
+                DrawLiveOver(outW, outH, v, smooth, *wide);
         }
 
         int slot = 0;
@@ -53,8 +78,8 @@ public:
             // (Over the world, its backdrop where the world has something is left out: see
             // MergedWideCovers.)
             const bool overWorld = useWide && isFirst && !wide->placed;
-            if (el.wideOnly && !useWide) continue;
-            if (!useWide) el.holeCount = 0;
+            if (el.wideOnly && (!useWide || wide->centerOnly)) continue;
+            if (!useWide || wide->centerOnly) el.holeCount = 0;
             const float s = v.unit * el.scale;
             SDL_Rect dst;
             dst.x = (int)(v.originX + el.dx * v.unit);
@@ -135,7 +160,7 @@ public:
             if (!overWorld && cached.hasSig && cached.sig == sig)
             {
                 SDL_SetTextureBlendMode(tex, plain ? SDL_BLENDMODE_NONE : (!nearest && slotIndex < (int)CachedPremul.size() && CachedPremul[slotIndex]) ? Premultiplied : SDL_BLENDMODE_BLEND);
-                DrawPiece(tex, dst, el, sharp ? slotIndex : -1);
+                DrawPiece(tex, dst, el, sharp ? slotIndex : -1, &sig);
                 if (sharp) DrawCrisp(el, src, dst, slotIndex, keyed);
                 continue;
             }
@@ -158,22 +183,24 @@ public:
                 Buf.resize((size_t)el.sw * el.sh);
                 const uint32_t al = el.alpha;
                 bool worldMapReady = false;
-                auto worldCovers = [&](int x, int y) {
-                    // (Only backdrop pixels need the mapping. Build it once if any occur;
-                    // each column/row then reuses exactly the original sample coordinate.)
+                auto worldPixel = [&](int x, int y) -> uint32_t {
+                    // (Only backdrop pixels, and see-through 3D over a picture, need the mapping. Build it once if
+                    // any occur; each column/row then reuses exactly the original sample coordinate.)
                     if (!worldMapReady)
                     {
                         WorldColumns.resize(el.sw); WorldRows.resize(el.sh);
                         for (int i = 0; i < el.sw; i++)
-                            WorldColumns[i] = (int)std::floor(MergedWideX(v.originX + (el.sx + i + 0.5f) * v.unit, wide->w, outW, outH));
+                            WorldColumns[i] = (int)std::floor(MergedWideX(v.originX + (el.sx + i + 0.5f) * v.unit, wide->w, outW, outH, wide->centerOnly));
                         for (int i = 0; i < el.sh; i++)
-                            WorldRows[i] = (int)((v.originY + (el.sy + i + 0.5f) * v.unit) * wide->h / outH);
+                            WorldRows[i] = wide->centerOnly
+                                ? (int)((el.sy + i + 0.5f) * wide->h / 192.0f)
+                                : (int)((v.originY + (el.sy + i + 0.5f) * v.unit) * wide->h / outH);
                         worldMapReady = true;
                     }
                     const int wx = WorldColumns[x], wy = WorldRows[y];
-                    return wx >= 0 && wx < wide->w && wy >= 0 && wy < wide->h &&
-                        (wide->pixels[(size_t)wy * wide->w + wx] >> 24) != 0;
+                    return wx >= 0 && wx < wide->w && wy >= 0 && wy < wide->h ? wide->pixels[(size_t)wy * wide->w + wx] : 0u;
                 };
+                auto worldCovers = [&](int x, int y) { return (worldPixel(x, y) >> 24) != 0; };
                 for (int y = 0; y < el.sh; y++)
                 {
                     const int sy = el.sy + y;
@@ -184,7 +211,8 @@ public:
                     {
                         uint32_t c = row[x] & 0xFFFFFF;
                         bool skip = el.Skips(el.sx + x, sy) ||
-                            (el.drop && frow && (LayerClass(frow[x]) & el.drop)) ||
+                            (el.drop && frow && (LayerClass(frow[x]) & el.drop) &&
+                                !(overWorld && wide->liveOver && MergedKeepSeeThrough(*wide, frow[x], worldPixel(x, y), el.sx + x, sy))) ||
                             (overWorld && frow && LayerClass(frow[x]) == LAYER_BACKDROP &&
                                 worldCovers(x, y)) ||
                             (spriteKey && LayerClass(frow[x]) == LAYER_OBJ && std::min(x, el.sw - 1 - x) < el.dropSpriteCorner &&
@@ -205,7 +233,7 @@ public:
             cached.hasSig = uploaded && !overWorld; // (A failed upload retries next frame.)
             (overWorld ? UnderWorldMs : UploadMs) += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tu).count();
             Uploads++;
-            DrawPiece(tex, dst, el, sharp ? slotIndex : -1);
+            DrawPiece(tex, dst, el, sharp ? slotIndex : -1, cached.hasSig ? &sig : nullptr);
             if (sharp) DrawCrisp(el, src, dst, slotIndex, keyed);
         }
         if (!useWide && scene.edgeFill && !scene.items.empty() && scene.items[0].screen >= 0)
@@ -292,7 +320,8 @@ private:
             SDL_RenderCopy(R, t, nullptr, &dst);
     }
 
-    void DrawPiece(SDL_Texture* tex, const SDL_Rect& dst, const Element& el, int sharpSlot = -1)
+    // sig: the piece's Signature, when its texture holds just that (nullptr: a piece uploaded anew every frame).
+    void DrawPiece(SDL_Texture* tex, const SDL_Rect& dst, const Element& el, int sharpSlot = -1, const uint64_t* sig = nullptr)
     {
         // SHARP PIXELS AT AN UNEVEN SCALE (MergedSharp): the piece is first blown up a whole
         // number of times with nearest pixels, into a texture of its own, and that is drawn
@@ -310,12 +339,22 @@ private:
                 x.t = SDL_CreateTexture(R, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, tw * k, th * k);
                 x.w = tw * k;
                 x.h = th * k;
+                x.hasSig = false;
             }
             SDL_BlendMode mode = SDL_BLENDMODE_BLEND;
             SDL_GetTextureBlendMode(tex, &mode);
             SDL_Texture* was = SDL_GetRenderTarget(R);
-            if (x.t && SDL_SetRenderTarget(R, x.t) == 0)
+            // Reuse the integer-upscaled target when the piece's signature is unchanged, avoiding
+            // a render-target switch per static UI piece on tiled mobile GPUs.
+            if (x.t && sig && x.hasSig && x.sig == *sig)
             {
+                SDL_SetTextureScaleMode(x.t, SDL_ScaleModeLinear);
+                SDL_SetTextureBlendMode(x.t, mode);
+                tex = x.t;
+            }
+            else if (x.t && SDL_SetRenderTarget(R, x.t) == 0)
+            {
+                x.hasSig = false;
                 SDL_SetTextureScaleMode(tex, SDL_ScaleModeNearest);
                 SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
                 const bool copied = SDL_RenderCopy(R, tex, nullptr, nullptr) == 0;
@@ -327,6 +366,7 @@ private:
                     SDL_SetTextureScaleMode(x.t, SDL_ScaleModeLinear);
                     SDL_SetTextureBlendMode(x.t, mode);
                     tex = x.t;
+                    if (sig) { x.sig = *sig; x.hasSig = true; }
                 }
             }
         }
@@ -383,33 +423,116 @@ private:
         return Make(Slots[i], w, h);
     }
 
+    void DrawBackdropWing(const Scene& scene, const ScreenImage& top, const WideImage& wide,
+        int outW, int outH, const MergedView& v, bool smooth, int side, bool handled[192])
+    {
+        if (!scene.keepWideOverBackdrop || !wide.transparentRear) return;
+        const int wingStart = side ? std::max(0, (int)(v.originX + 255 * v.unit)) : 0;
+        const int wingEnd = side ? outW : std::min(outW, (int)std::ceil(v.originX + v.unit - 0.5f));
+        const int seam = side ? (int)(v.originX + 256 * v.unit) : (int)std::ceil(v.originX - 0.5f);
+        const int width = wingEnd - wingStart;
+        if ((side ? seam >= outW : seam <= 0) || width <= 0) return;
+
+        BackdropWing.clear();
+        BackdropCoverage.resize(width);
+        for (int y = 0; y < 192; ++y)
+        {
+            if (!top.edgeFlat || !(top.edgeFlat[y * 2 + side] & melonDS::SsrEdge3DGap)) continue;
+            const auto c = MergedEdgeContinuation(scene, top, y, side);
+            const int col = MergedEdgeColumn(top, y, side);
+            if (!MergedBackdropGap(scene, top, wide, y, col, side, c) || MergedBlankRow(top, y)) continue;
+            const MergedWingCoverage coverage(wide, v, outW, outH, y, smooth);
+            const int start = side && col == 255 ? seam : wingStart;
+            const int end = !side && col == 0 ? seam : wingEnd;
+            int covered = 0;
+            for (int x = start; x < end; ++x)
+            {
+                BackdropCoverage[x - wingStart] = coverage.Opaque(x);
+                covered += BackdropCoverage[x - wingStart];
+            }
+            if (!covered) continue;
+            handled[y] = true;
+            if (covered == end - start) continue;
+            for (int x = start; x < end; ++x)
+            {
+                if (BackdropCoverage[x - wingStart]) continue;
+                if (BackdropWing.empty()) BackdropWing.assign((size_t)width * 192, 0);
+                BackdropWing[(size_t)y * width + x - wingStart] = 0xFF000000u | c.rgb;
+            }
+        }
+
+        // Reuse a small texture spanning only the margin. A fully covered wing needs no upload.
+        if (!BackdropWing.empty())
+        {
+            SDL_Texture* tex = Make(BackdropWingTex[side], width, 192);
+            const SDL_Rect dst = { wingStart, (int)v.originY, width, (int)(192 * v.unit + 0.5f) };
+            if (!tex || SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND) != 0 ||
+                SDL_SetTextureScaleMode(tex, SDL_ScaleModeNearest) != 0 ||
+                SDL_UpdateTexture(tex, nullptr, BackdropWing.data(), width * 4) != 0 ||
+                SDL_RenderCopy(R, tex, nullptr, &dst) != 0)
+            {
+                std::fill_n(handled, 192, false);
+                return;
+            }
+        }
+    }
+
     // The widescreen 3D picture with the game's fade, and the continuation of whatever 2D
     // reaches the left or right edge of the top screen (a wipe closing in, a flash).
     void DrawWide(const Scene& scene, const ScreenImage screens[2], int outW, int outH, const MergedView& v, bool smooth,
         const WideImage& wide)
     {
-        SDL_Texture* tex = Make(WideTex, wide.w, wide.h);
-        if (!tex) return;
-        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
-        SDL_SetTextureScaleMode(tex, smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
-        const int fillX0 = (int)std::floor(MergedWideX(v.originX, wide.w, outW, outH));
-        const int fillX1 = (int)std::ceil(MergedWideX(v.originX + 256 * v.unit, wide.w, outW, outH));
-        // (A game can publish its world every other frame. Keep the uploaded picture while
-        // the producer's serial and the hole-fill boundaries stay the same. Fades and 2D
-        // pieces still draw every frame; untracked/battle pictures always upload.)
-        if (wide.placed || !wide.serial || !WideTex.hasSig || WideTex.sig != wide.serial ||
-            fillX0 != WideFillX0 || fillX1 != WideFillX1)
+        const int fillX0 = (int)std::floor(MergedWideX(v.originX, wide.w, outW, outH, wide.centerOnly));
+        const int fillX1 = (int)std::ceil(MergedWideX(v.originX + 256 * v.unit, wide.w, outW, outH, wide.centerOnly));
+        const uint32_t* px = nullptr;
+        // (Not with the 3D in front of a picture (liveOver): its see-through pixels are changed here first.)
+        if (wide.zcTex && !wide.placed && !wide.liveOver)
+        {
+            // (zcStale: every row has something drawn at both ends, so there is nothing to fill.)
+            px = wide.zcStale ? wide.pixels : MergedFillWideHoles(wide, fillX0, fillX1, WideFilled);
+        }
+        SDL_Texture* tex = nullptr;
+        if (px && px == wide.pixels)
         {
             const auto t0 = std::chrono::steady_clock::now();
-            const uint32_t* px = wide.placed ? wide.pixels
-                : MergedFillWideHoles(wide, fillX0, fillX1, WideFilled);
-            const bool uploaded = SDL_UpdateTexture(tex, nullptr, px, wide.w * 4) == 0;
-            WideTex.hasSig = uploaded && !wide.placed && wide.serial != 0;
-            WideTex.sig = wide.serial;
-            WideFillX0 = fillX0; WideFillX1 = fillX1;
+            // (SSR_WIDE_ZEROCOPY: drawn by the graphics chip into this texture, nothing to upload.
+            // Bound once by hand and let go of, so that SDL binds it again for its draw: what
+            // another context drew into a texture is seen where it is bound after that finished.)
+            tex = static_cast<SDL_Texture*>(wide.zcTex);
+            SDL_GL_BindTexture(tex, nullptr, nullptr);
+            SDL_GL_UnbindTexture(tex);
+            WideZeroCopies++;
             WideUploadMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-            WideUploads++;
         }
+        else
+        {
+            tex = Make(WideTex, wide.w, wide.h);
+            if (!tex) return;
+            // (A game can publish its world every other frame. Keep the uploaded picture while
+            // the producer's serial and the hole-fill boundaries stay the same. Fades and 2D
+            // pieces still draw every frame; untracked/battle pictures always upload.)
+            if (wide.placed || !wide.serial || !WideTex.hasSig || WideTex.sig != wide.serial ||
+                fillX0 != WideFillX0 || fillX1 != WideFillX1 || wide.liveOver)
+            {
+                const auto t0 = std::chrono::steady_clock::now();
+                if (!px) px = wide.placed ? wide.pixels : MergedFillWideHoles(wide, fillX0, fillX1, WideFilled);
+                // (With the 3D in front of a picture, its see-through pixels over black: MergedSeeThroughOverBlack.)
+                if (wide.liveOver && !wide.placed)
+                {
+                    WideOver.resize((size_t)wide.w * wide.h);
+                    for (size_t i = 0; i < WideOver.size(); i++) WideOver[i] = MergedSeeThroughOverBlack(px[i]);
+                    px = WideOver.data();
+                }
+                const bool uploaded = SDL_UpdateTexture(tex, nullptr, px, wide.w * 4) == 0;
+                WideTex.hasSig = uploaded && !wide.placed && wide.serial != 0 && !wide.liveOver;
+                WideTex.sig = wide.serial;
+                WideFillX0 = fillX0; WideFillX1 = fillX1;
+                WideUploadMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                WideUploads++;
+            }
+        }
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
+        SDL_SetTextureScaleMode(tex, smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
         if (wide.placed)
         {
             // The widened top screen, at its place in the view.
@@ -421,15 +544,24 @@ private:
         int k = 255;
         if (wide.fadeMode == 2) k = 255 * (16 - wide.fade) / 16;
         SDL_SetTextureColorMod(tex, k, k, k);
-        int x0, x1;
-        MergedViewColumns(outW, outH, x0, x1);
-        const SDL_Rect worldRect = { x0, 0, x1 - x0, outH };
+        SDL_Rect worldRect;
+        if (wide.centerOnly)
+        {
+            worldRect = { (int)std::lround(v.originX), (int)std::lround(v.originY),
+                (int)std::lround(256 * v.unit), (int)std::lround(192 * v.unit) };
+        }
+        else
+        {
+            int x0, x1;
+            MergedViewColumns(outW, outH, x0, x1);
+            worldRect = { x0, 0, x1 - x0, outH };
+        }
         SDL_RenderCopy(R, tex, nullptr, &worldRect);
         if (wide.fadeMode == 1 && wide.fade)
         {
             SDL_SetRenderDrawBlendMode(R, SDL_BLENDMODE_BLEND);
             SDL_SetRenderDrawColor(R, 255, 255, 255, 255 * wide.fade / 16);
-            SDL_RenderFillRect(R, nullptr);
+            SDL_RenderFillRect(R, wide.centerOnly ? &worldRect : nullptr);
         }
 
         const ScreenImage& top = screens[scene.items[0].screen];
@@ -445,11 +577,13 @@ private:
                 if (!MergedBlankRow(top, y)) { y++; continue; }
                 int e = y;
                 while (e < 192 && MergedBlankRow(top, e)) e++;
-                const SDL_Rect r = { 0, y0 + (int)(y * v.unit), outW, (int)(e * v.unit + 0.5f) - (int)(y * v.unit) };
+                const SDL_Rect r = { wide.centerOnly ? worldRect.x : 0, y0 + (int)(y * v.unit),
+                    wide.centerOnly ? worldRect.w : outW, (int)(e * v.unit + 0.5f) - (int)(y * v.unit) };
                 SDL_RenderFillRect(R, &r);
                 y = e;
             }
         }
+        if (wide.centerOnly) return;
         // Each row's continuation is rgb * eva / 16 + world * evb / 16 (see EdgeContinuation):
         // drawn premultiplied, with evb / 16 as the alpha that the world below is multiplied
         // by. Where the renderer can't blend that way, the usual blending comes close.
@@ -458,13 +592,16 @@ private:
                 SDL_BLENDFACTOR_ZERO, SDL_BLENDFACTOR_ONE, SDL_BLENDOPERATION_ADD);
         for (int side = 0; side < 2; side++)
         {
+            bool backdropHandled[192] = {};
+            DrawBackdropWing(scene, top, wide, outW, outH, v, smooth, side, backdropHandled);
             // A 16-pixel-wide texture per side, repeated outwards from the screen's edge: a
             // row that goes on as a pattern has its 16 edge pixels in it, any other row its
             // one colour 16 times.
             bool any = false, anyInner = false;
             for (int y = 0; y < 192; y++)
             {
-                const EdgeContinuation c = MergedEdgeContinuation(scene, top, y, side);
+                const EdgeContinuation c = backdropHandled[y] ? EdgeContinuation{0, 0, 16}
+                    : MergedEdgeContinuation(scene, top, y, side);
                 any |= !c.none();
                 // (Continued from the next column in: the outermost column, the 3D world alone,
                 // is covered by the same, or a slit shows at the screen's edge. Elsewhere: left as it is.)
@@ -581,6 +718,30 @@ private:
     }
 
     // The bars beside a 4:3 picture on a wide view (MergedNarrowBars): a colour per row.
+    // The 3D drawn now beside a 4:3 picture, over the bars there as over the picture: blended by its alpha (where
+    // it draws nothing, the bars). As it is: not with the holes beside the world filled, which would be opaque.
+    void DrawLiveOver(int outW, int outH, const MergedView& v, bool smooth, const WideImage& wide)
+    {
+        SDL_Texture* tex = Make(LiveTex, wide.w, wide.h);
+        if (!tex || SDL_UpdateTexture(tex, nullptr, wide.pixels, wide.w * 4) != 0) return;
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureScaleMode(tex, smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+        const int k = wide.fadeMode == 2 ? 255 * (16 - wide.fade) / 16 : 255;
+        SDL_SetTextureColorMod(tex, k, k, k);
+        int x0, x1;
+        MergedViewColumns(outW, outH, x0, x1);
+        const SDL_Rect worldRect = { x0, 0, x1 - x0, outH };
+        const int left = (int)v.originX, right = (int)(v.originX + 256 * v.unit);
+        const SDL_Rect sides[2] = { { x0, 0, left - x0, outH }, { right, 0, x1 - right, outH } };
+        for (const SDL_Rect& clip : sides)
+        {
+            if (clip.w <= 0) continue;
+            SDL_RenderSetClipRect(R, &clip);
+            SDL_RenderCopy(R, tex, nullptr, &worldRect);
+        }
+        SDL_RenderSetClipRect(R, nullptr);
+    }
+
     void DrawNarrowBars(const Scene& scene, const ScreenImage& top, int outW, int outH, const MergedView& v, bool calm, bool held = false)
     {
         uint32_t bars[2][192];
@@ -694,6 +855,9 @@ public:
     // Time spent handing the widescreen picture to the renderer (for the frontend's timing line).
     double WideUploadMs = 0;
     unsigned WideUploads = 0;
+    // (SSR_WIDE_ZEROCOPY: pictures drawn from the graphics chip's texture without an upload, and
+    // read back here for the piece over the world.)
+    unsigned WideZeroCopies = 0, WideReadBacks = 0;
     // (For SSR_EMU_PROF: the pieces' signatures, the piece under the world, the other pieces
     // that were uploaded, and how many were.)
     double SignatureMs = 0, UnderWorldMs = 0, UploadMs = 0;
@@ -708,14 +872,17 @@ private:
     std::vector<uint8_t> CrispAny;
     std::vector<uint32_t> CrispBuf;
     std::vector<bool> CachedPremul; // (each slot's last blend mode, for a texture not uploaded again)
-    Tex WideTex, EdgeTex[2], EdgeInTex[2], FillTex[2], CoverTex[2], NarrowTex[2], WeatherTex[2];
+    Tex WideTex, LiveTex, EdgeTex[2], EdgeInTex[2], FillTex[2], CoverTex[2], NarrowTex[2], WeatherTex[2];
+    Tex BackdropWingTex[2];
+    std::vector<uint32_t> BackdropWing;
+    std::vector<uint8_t> BackdropCoverage;
     int WideFillX0 = 0, WideFillX1 = 0;
     uint32_t Fill[16 * 192];
     uint32_t Cover[2 * 192];
     Tex BoxTex;
     std::vector<uint32_t> BoxBuf;
     std::vector<SDL_Rect> Spans;
-    std::vector<uint32_t> Buf, WideFilled;
+    std::vector<uint32_t> Buf, WideFilled, WideOver;
     std::vector<int> WorldColumns, WorldRows;
     uint32_t Edge[16 * 192];
     uint32_t EdgeIn[192]; // the screen's own outermost column, where a row is continued from the next one in

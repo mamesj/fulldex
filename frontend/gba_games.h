@@ -2,6 +2,7 @@
 // The GBA games in the all-games list (launcher.h), from Pokemon GBA Widescreen built in
 // (embed.h, SSR_GBA): each as a Launcher::Game of the GBA section, with its box art.
 #ifdef SSR_GBA
+#include <cstring>
 #include <dirent.h>
 #include <map>
 #include <string>
@@ -35,6 +36,24 @@ inline std::string CodeOf(const std::string& key)
     if (key == "sapphirees") return "AXPS";
     if (key == "sapphireit") return "AXPI";
     if (key == "sapphirejp") return "AXPJ";
+    // (Emerald's, FireRed's and LeafGreen's other languages, #161, by their own codes too: without
+    // them the list called Spanish Emerald and FireRed, and the rest, ROM hacks (#327).)
+    if (key == "emeraldfr") return "BPEF";
+    if (key == "emeraldde") return "BPED";
+    if (key == "emeraldes") return "BPES";
+    if (key == "emeraldit") return "BPEI";
+    if (key == "emeraldjp") return "BPEJ";
+    if (key == "fireredfr") return "BPRF";
+    if (key == "fireredde") return "BPRD";
+    if (key == "fireredes") return "BPRS";
+    if (key == "fireredit") return "BPRI";
+    if (key == "leafgreenfr") return "BPGF";
+    if (key == "leafgreende") return "BPGD";
+    if (key == "leafgreenes") return "BPGS";
+    if (key == "leafgreenit") return "BPGI";
+    // (Game Boy: Red, Blue, Yellow, Green, Gold, Silver, Crystal in their languages)
+    for (const char* gb : { "red", "blue", "yellow", "green", "gold", "silver", "crystal" })
+        if (key.rfind(gb, 0) == 0 && key.size() <= strlen(gb) + 2) return "GB-" + key;
     return "GBA-" + key;
 }
 
@@ -76,7 +95,7 @@ inline void AddWithGbaFolder(const std::string& roms, const std::string& saves, 
     const size_t before = games.size();
     Add(roms, saves, games, artCache);
     const size_t mine = games.size();
-    std::vector<std::string> subs;
+    std::vector<std::string> subs, gbSubs;
     if (DIR* d = opendir(roms.c_str()))
     {
         while (dirent* e = readdir(d))
@@ -84,8 +103,9 @@ inline void AddWithGbaFolder(const std::string& roms, const std::string& saves, 
             std::string n = e->d_name;
             for (char& ch : n) ch = (char)tolower((unsigned char)ch);
             struct stat st;
-            if (n == "gba" && stat((roms + "/" + e->d_name).c_str(), &st) == 0 && S_ISDIR(st.st_mode))
-                subs.push_back(roms + "/" + e->d_name);
+            if (stat((roms + "/" + e->d_name).c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) continue;
+            if (n == "gba") subs.push_back(roms + "/" + e->d_name);
+            else if (n == "gb" || n == "gbc") gbSubs.push_back(roms + "/" + e->d_name);
         }
         closedir(d);
     }
@@ -97,6 +117,8 @@ inline void AddWithGbaFolder(const std::string& roms, const std::string& saves, 
             for (size_t j = before; j < mine; j++)
                 if (games[j].code == games[i].code) games[i].where = "IN GBA FOLDER";
     }
+    for (const std::string& sub : gbSubs)
+        Add(sub, saves, games, artCache);
 }
 
 }

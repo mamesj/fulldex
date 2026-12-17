@@ -55,26 +55,9 @@ inline std::string FindLog(const std::string& baseDir)
     return (fs::u8path(baseDir) / "game.log").u8string();
 }
 
-// The last `lines` lines of a file, reading at most the end of it (a log can be very long).
-inline std::string Tail(const std::string& path, int lines, std::size_t maxBytes = 96 * 1024)
+inline std::string TailLines(const std::string& text, int lines)
 {
-    if (lines <= 0) return {};
-    std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
-    if (!in) return {};
-    in.seekg(0, std::ios::end);
-    const std::streamoff size = in.tellg();
-    if (size <= 0) return {};
-    std::streamoff start = size > (std::streamoff)maxBytes ? size - (std::streamoff)maxBytes : 0;
-    if (start > 0)
-    {
-        in.seekg(start);
-        std::string cut;
-        std::getline(in, cut); // (the first line was cut in half: drop it)
-        start = in.tellg();
-        if (start < 0) start = 0;
-    }
-    in.seekg(start);
-    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (lines <= 0 || text.empty()) return {};
     std::vector<std::string> all;
     std::size_t pos = 0;
     while (pos < text.size())
@@ -94,6 +77,68 @@ inline std::string Tail(const std::string& path, int lines, std::size_t maxBytes
         if (i + 1 < all.size()) out += '\n';
     }
     return out;
+}
+
+// Reads the last `lines` lines from an already-open read/write FILE* (e.g. stderr on the
+// Switch, where Horizon OS locks a file open for writing against a second open), leaving
+// the stream positioned at the end for further writes (#352).
+inline std::string TailStream(FILE* f, int lines, std::size_t maxBytes = 96 * 1024)
+{
+    if (!f || lines <= 0) return {};
+    std::fflush(f);
+    if (std::fseek(f, 0, SEEK_END) != 0) return {};
+    const long size = std::ftell(f);
+    if (size <= 0) return {};
+    const long start = size > (long)maxBytes ? size - (long)maxBytes : 0;
+    if (std::fseek(f, start, SEEK_SET) != 0)
+    {
+        std::clearerr(f);
+        std::fseek(f, 0, SEEK_END);
+        return {};
+    }
+    std::string text((std::size_t)(size - start), '\0');
+    const std::size_t got = std::fread(&text[0], 1, text.size(), f);
+    text.resize(got);
+    std::clearerr(f);
+    std::fseek(f, 0, SEEK_END);
+    if (start > 0)
+    {
+        const std::size_t nl = text.find('\n');
+        if (nl != std::string::npos) text.erase(0, nl + 1);
+    }
+    return TailLines(text, lines);
+}
+
+// The last `lines` lines of a file, reading at most the end of it (a log can be very long).
+inline std::string Tail(const std::string& path, int lines, std::size_t maxBytes = 96 * 1024)
+{
+    if (lines <= 0) return {};
+    std::fflush(stderr);
+    std::ifstream in(std::filesystem::u8path(path), std::ios::binary);
+    if (!in)
+    {
+        if (!RecordedLog().empty() && path == RecordedLog()) return TailStream(stderr, lines, maxBytes);
+        return {};
+    }
+    in.seekg(0, std::ios::end);
+    const std::streamoff size = in.tellg();
+    if (size <= 0)
+    {
+        if (!RecordedLog().empty() && path == RecordedLog()) return TailStream(stderr, lines, maxBytes);
+        return {};
+    }
+    std::streamoff start = size > (std::streamoff)maxBytes ? size - (std::streamoff)maxBytes : 0;
+    if (start > 0)
+    {
+        in.seekg(start);
+        std::string cut;
+        std::getline(in, cut); // (the first line was cut in half: drop it)
+        start = in.tellg();
+        if (start < 0) start = 0;
+    }
+    in.seekg(start);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    return TailLines(text, lines);
 }
 
 // One home folder taken out of `text`, however the path was written: either slash (and doubled
@@ -182,6 +227,40 @@ inline std::string Build(const std::string& logPath, const std::vector<std::pair
     const std::string tail = Tail(logPath, lines);
     out += tail.empty() ? "(the log is empty or not there yet)\n" : tail;
     if (out.empty() || out.back() != '\n') out += '\n';
+    {
+        // (After quitting a game back to the launcher, that session's log is kept as
+        // game-previous.log beside game.log; include it so Report A Bug from the launcher
+        // carries the session that just ran (#352).)
+        namespace fs = std::filesystem;
+        const fs::path logP = fs::u8path(logPath);
+        if (logP.filename() == "game.log")
+        {
+            const std::string prev = Tail((logP.parent_path() / "game-previous.log").u8string(), lines);
+            if (!prev.empty())
+            {
+                out += "--- last " + std::to_string(lines) + " lines of game-previous.log ---\n" + prev;
+                if (out.back() != '\n') out += '\n';
+            }
+        }
+    }
+    {
+        // (crash.txt: the last time FullDex stopped unexpectedly, with its time made readable.)
+        std::ifstream in(std::filesystem::u8path(logPath).parent_path() / "crash.txt", std::ios::binary);
+        std::string line, crash;
+        while (in && std::getline(in, line))
+        {
+            if (line == "shown") continue;
+            if (line.rfind("time ", 0) == 0)
+            {
+                const std::time_t t = (std::time_t)std::strtoll(line.c_str() + 5, nullptr, 10);
+                char when[64] = "";
+                if (const std::tm* tm = std::localtime(&t)) std::strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", tm);
+                line = std::string("time ") + when;
+            }
+            crash += line + "\n";
+        }
+        if (!crash.empty()) out += "--- crash.txt (the last unexpected close) ---\n" + crash;
+    }
     Redact(out);
     return out;
 }

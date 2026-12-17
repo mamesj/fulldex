@@ -31,6 +31,29 @@ fi
 ART="${2:-}"; [ -n "$ART" ] && ART="$(cd "$ART" && pwd)"
 ICON="${3:-}"
 TARGET="${SSR_IOS_TARGET:-device}"
+# The 3DS games: SSR_IOS_3DS_KIT names oras-apple's ios-engine-kit.tar.xz (the engine as a library, for
+# iPhones and iPads only: no Simulator build of it).
+KIT3DS=""
+if [ -n "${SSR_IOS_3DS_KIT:-}" ] && [ "$TARGET" = device ]; then
+    [ -f "$SSR_IOS_3DS_KIT" ] || { printf '\n== FAILED: SSR_IOS_3DS_KIT: no %s\n' "$SSR_IOS_3DS_KIT" >&2; exit 1; }
+    KIT3DS="$HERE/build-ios-3ds-kit"
+    rm -rf "$KIT3DS"; mkdir -p "$KIT3DS"
+    tar -xJf "$SSR_IOS_3DS_KIT" -C "$KIT3DS"
+fi
+# The DS games played natively: SSR_IOS_DS_KIT names ios-native-ds-kit.tar.xz (eidos's host for Black and White;
+# each game's own code comes from the player's PC: Put On My iPhone). Simulator builds too.
+KITDS=""
+if [ -n "${SSR_IOS_DS_KIT:-}" ]; then
+    [ -f "$SSR_IOS_DS_KIT" ] || { printf '\n== FAILED: SSR_IOS_DS_KIT: no %s\n' "$SSR_IOS_DS_KIT" >&2; exit 1; }
+    rm -rf "$HERE/build-ios-ds-kit"; mkdir -p "$HERE/build-ios-ds-kit"
+    tar -xJf "$SSR_IOS_DS_KIT" -C "$HERE/build-ios-ds-kit"
+    KITDS="$HERE/build-ios-ds-kit/ios-native-ds-kit"
+    # (FullDex's changes to the kit's host, until the kit carries them: tools/ios/native_ds/kit-patches)
+    for p in "$HERE"/tools/ios/native_ds/kit-patches/*.patch; do
+        [ -f "$p" ] || continue
+        patch -d "$KITDS" -p1 --forward < "$p" || fail "the native DS kit: $p does not apply"
+    done
+fi
 BW2_DECOMP=https://github.com/fuddlesworth/pokebw2.git
 BW2_COMMIT=753b3fd97683fc619bb98b52e7276afac3d5e32f
 W2_COMMIT=be2c125a700c23702ba1c5a4ef63e0e970bcc87a
@@ -99,12 +122,17 @@ ONLINE=()
 [ -n "${FULLDEX_GOOGLE_CLIENT_FILE:-}" ] && ONLINE+=(-DFULLDEX_GOOGLE_CLIENT_FILE="$FULLDEX_GOOGLE_CLIENT_FILE")
 OPTS+=(${ONLINE[@]+"${ONLINE[@]}"})
 [ -n "$ART" ] && OPTS+=(-DSSR_PC_ART="$ART")
+[ -n "$KIT3DS" ] && OPTS+=(-DSSR_IOS_3DS_KIT="$KIT3DS")
+[ -n "$KITDS" ] && OPTS+=(-DSSR_IOS_DS_KIT="$KITDS")
 if [ -n "${SSR_GBA_DIR:-}" ]; then
     [ -f "$SSR_GBA_DIR/frontend/embed.h" ] || fail "SSR_GBA_DIR: not Pokemon GBA Widescreen: $SSR_GBA_DIR"
     OPTS+=(-DSSR_GBA_DIR="$SSR_GBA_DIR")
     [ -n "${GBAW_MGBA:-}" ] && OPTS+=(-DGBAW_MGBA="$GBAW_MGBA")
     [ -n "${GBAW_PATCHES:-}" ] && OPTS+=(-DGBAW_PATCHES="$GBAW_PATCHES")
     say "GBA games too: $SSR_GBA_DIR"
+else
+    # (Self-builders asked why the GBA games and their widescreen were missing: said, not silent.)
+    say "NO GBA GAMES in this build: run tools/apple/fetch_gba.sh first (it writes gba.env beside the tables), or set SSR_GBA_DIR"
 fi
 cmake -S . -B "$BUILD" "${OPTS[@]}" >/dev/null
 ninja -C "$BUILD" ssrecomp
@@ -121,6 +149,23 @@ cp "$BIN" "$APP/pokemon-ds-wide"
 strip -x "$APP/pokemon-ds-wide"
 cp -r "$DATA/funcs" "$APP/data/funcs"
 cp LICENSE "$APP/LICENSE.txt"
+if [ -n "$KIT3DS" ]; then
+    # (the engine's MoltenVK, the iPhone and iPad slice of its framework, and the titles' settings)
+    MVK=$(find "$KIT3DS/Frameworks/MoltenVK.xcframework" -type d -name MoltenVK.framework -path '*ios-arm64/*' -not -path '*simulator*' | head -1)
+    [ -n "$MVK" ] || fail "the 3DS kit has no iPhone MoltenVK.framework"
+    mkdir -p "$APP/Frameworks" "$APP/3ds"
+    cp -R "$MVK" "$APP/Frameworks/"
+    cp -R "$KIT3DS/titles" "$APP/3ds/titles"
+    cp "$KIT3DS/VERSIONS.txt" "$APP/3ds/VERSIONS.txt"
+    codesign --force --sign - --timestamp=none "$APP/Frameworks/MoltenVK.framework"
+    say "3DS games too: $(tr '\n' ' ' < "$KIT3DS/VERSIONS.txt")"
+fi
+[ -n "$KITDS" ] && say "Native DS host too: $(head -2 "$KITDS/VERSIONS.txt" | tail -1)"
+# (the native DS host is in the program: the PC's Put On My iPhone looks for ds/VERSIONS.txt)
+if [ -n "$KITDS" ]; then
+    mkdir -p "$APP/ds"
+    cp "$KITDS/VERSIONS.txt" "$APP/ds/VERSIONS.txt"
+fi
 cp LICENSE-Noto.txt "$APP/LICENSE-Noto.txt"
 cp frontend/fonts/FONT-LICENSES.txt "$APP/FONT-LICENSES.txt"
 GBA_DOCS=""
@@ -128,10 +173,11 @@ if [ -n "${SSR_GBA_DIR:-}" ]; then
     MGBA_SRC="${GBAW_MGBA:-${GBAW_WORK:-$HOME/pokemon-gba-wide}/mgba}"
     [ -f "$MGBA_SRC/LICENSE" ] || fail "no mGBA licence in $MGBA_SRC (GBAW_MGBA, or Pokemon GBA Widescreen's setup.sh)"
     cp "$MGBA_SRC/LICENSE" "$APP/LICENSE-mGBA.txt"
-    # So a .gba opened from the Files app is handed to this app.
-    GBA_DOCS="<key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeName</key><string>Game Boy Advance ROM</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.github.mamesj.gba-rom</string></array></dict></array>
-<key>UTImportedTypeDeclarations</key><array><dict><key>UTTypeIdentifier</key><string>com.github.mamesj.gba-rom</string><key>UTTypeDescription</key><string>Game Boy Advance ROM</string><key>UTTypeConformsTo</key><array><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>gba</string><string>agb</string><string>ips</string></array></dict></dict></array>"
 fi
+# Every kind of file FullDex takes (DS, GBA and Game Boy ROMs, zips of them, saves) opens with it from the Files
+# app, AirDrop or Safari's downloads, and comes in as a dropped file (pc_launcher.cpp's ImportFile).
+ROM_DOCS="<key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeName</key><string>Nintendo DS ROM</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.github.mamesj.nds-rom</string></array></dict><dict><key>CFBundleTypeName</key><string>Game Boy Advance ROM</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.github.mamesj.gba-rom</string></array></dict><dict><key>CFBundleTypeName</key><string>Game Boy ROM</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.github.mamesj.gb-rom</string></array></dict><dict><key>CFBundleTypeName</key><string>Save File</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.github.mamesj.save</string></array></dict><dict><key>CFBundleTypeName</key><string>ZIP Archive</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>public.zip-archive</string></array></dict></array>
+<key>UTImportedTypeDeclarations</key><array><dict><key>UTTypeIdentifier</key><string>com.github.mamesj.nds-rom</string><key>UTTypeDescription</key><string>Nintendo DS ROM</string><key>UTTypeConformsTo</key><array><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>nds</string></array></dict></dict><dict><key>UTTypeIdentifier</key><string>com.github.mamesj.gba-rom</string><key>UTTypeDescription</key><string>Game Boy Advance ROM</string><key>UTTypeConformsTo</key><array><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>gba</string><string>agb</string></array></dict></dict><dict><key>UTTypeIdentifier</key><string>com.github.mamesj.gb-rom</string><key>UTTypeDescription</key><string>Game Boy ROM</string><key>UTTypeConformsTo</key><array><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>gb</string><string>gbc</string></array></dict></dict><dict><key>UTTypeIdentifier</key><string>com.github.mamesj.save</string><key>UTTypeDescription</key><string>Save File</string><key>UTTypeConformsTo</key><array><string>public.data</string></array><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>sav</string></array></dict></dict></array>"
 ICONS=""
 if [ -n "$ICON" ]; then
     SQ="$DIST/icon-1024.png"
@@ -147,6 +193,21 @@ if [ -n "$ICON" ]; then
 <key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string><string>AppIcon76x76</string><string>AppIcon83.5x83.5</string></array><key>CFBundleIconName</key><string>AppIcon</string></dict></dict>"
 fi
 PLATFORM=iPhoneOS; [ "$SDK" = iphonesimulator ] && PLATFORM=iPhoneSimulator
+# FullDex #341: iOS shows an app built with an SDK older than the phone letterboxed, at an old phone's
+# size (1.9 and 1.9.1, built with the Intel Macs' iOS 18 SDK, on the iPhone Duo). A download is built
+# with iOS 27's SDK or newer; SSR_IOS_OLD_SDK_OK=1 allows an older one for a test build.
+SDK_VERSION="$(xcrun --sdk "$SDK" --show-sdk-version 2>/dev/null || echo 0)"
+say "iOS SDK $SDK_VERSION"
+if [ "$TARGET" = device ] && [ "${SDK_VERSION%%.*}" -lt 27 ] && [ "${SSR_IOS_OLD_SDK_OK:-0}" != 1 ]; then
+    fail "the iOS SDK is $SDK_VERSION: newer iPhones would show FullDex letterboxed (#341). Build with Xcode 27 or newer, or set SSR_IOS_OLD_SDK_OK=1 for a test build"
+fi
+# The app's version and build number, which AltStore and SideStore compare with their source to
+# offer an update: CFBundleShortVersionString is FullDex's version (frontend/version.h,
+# FULLDEX_VERSION) and CFBundleVersion comes from it (1.9.3 is 10903). Until now every release
+# said 1.0 (1), so no release looked newer than the one before. tools/ios/bundle_version.py.
+IOS_VERSION_VARS="$(python3 tools/ios/bundle_version.py --shell)" || fail "could not work out the app's version (tools/ios/bundle_version.py)"
+eval "$IOS_VERSION_VARS"
+say "App version $IOS_SHORT_VERSION ($IOS_BUILD_VERSION), from $IOS_VERSION_SOURCE"
 cat > "$APP/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -157,8 +218,8 @@ cat > "$APP/Info.plist" <<PLIST
 <key>CFBundleIdentifier</key><string>io.github.mamesj.pokemonds</string>
 <key>CFBundleExecutable</key><string>pokemon-ds-wide</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>$IOS_SHORT_VERSION</string>
+<key>CFBundleVersion</key><string>$IOS_BUILD_VERSION</string>
 <key>CFBundleSupportedPlatforms</key><array><string>$PLATFORM</string></array>
 <key>MinimumOSVersion</key><string>$MIN_IOS</string>
 <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
@@ -177,6 +238,7 @@ cat > "$APP/Info.plist" <<PLIST
 <key>UIStatusBarHidden</key><true/>
 <key>UIViewControllerBasedStatusBarAppearance</key><true/>
 <key>UILaunchScreen</key><dict/>
+<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>io.github.mamesj.pokemonds.game</string><key>CFBundleURLSchemes</key><array><string>fulldex</string></array></dict></array>
 <key>UIFileSharingEnabled</key><true/>
 <key>LSSupportsOpeningDocumentsInPlace</key><true/>
 <key>UIApplicationSupportsIndirectInputEvents</key><true/>
@@ -184,10 +246,11 @@ cat > "$APP/Info.plist" <<PLIST
 <key>GCSupportedGameControllers</key><array><dict><key>ProfileName</key><string>ExtendedGamepad</string></dict></array>
 <key>ITSAppUsesNonExemptEncryption</key><false/>
 $ICONS
-$GBA_DOCS
+$ROM_DOCS
 </dict></plist>
 PLIST
 plutil -lint "$APP/Info.plist"
+python3 tools/ios/bundle_version.py --check "$APP/Info.plist" || fail "the app's Info.plist does not carry FullDex's version"
 lipo -archs "$APP/pokemon-ds-wide" | grep -qw "$ARCH" || fail "the program is not built for $ARCH"
 # Signed "ad hoc" (no Apple ID): the Simulator wants it; a sideloading tool signs the .ipa again
 # with the player's own.
@@ -206,11 +269,14 @@ rm -rf "$DIST/Payload"
 SSR_SRC="$HERE" python3 - "$IPA" <<'PY'
 import re, sys, zipfile
 regional_codes = '|'.join(p['code'] for p in __import__('json').loads(__import__('pathlib').Path(__import__('os').environ['SSR_SRC'], 'tools/regions/profiles.json').read_text())['profiles'] if p['kind']=='functions')
-ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
+ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|Frameworks/|Frameworks/MoltenVK\.framework/.*|3ds/|3ds/VERSIONS\.txt|3ds/titles/.*|ds/|ds/VERSIONS\.txt|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
 names = zipfile.ZipFile(sys.argv[1]).namelist()
 bad = [n for n in names if not ok.match(n)]
+# (the 3DS titles' settings and MoltenVK only: never a dump, a save or game code)
+bad += [n for n in names if '/3ds/' in n and re.search(r'\.(3ds|cci|cia|cxi|sav|so|dylib|dll)$', n, re.I)]
 if bad: sys.exit('unexpected files in the iOS download: %s' % bad)
 print('ok: %s (%d entries)' % (sys.argv[1].split('/')[-1], len(names)))
 PY
+python3 tools/ios/bundle_version.py --check "$IPA" || fail "the .ipa's Info.plist does not carry FullDex's version"
 python3 tools/updater/write_checksums.py "$DIST" --build "pokemon-ds-wide-ios.ipa=$BUILD/fulldex-build-id.txt"
 say "Done: $IPA"

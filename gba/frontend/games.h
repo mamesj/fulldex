@@ -235,6 +235,48 @@ inline bool PatchFits(const std::vector<uint8_t>& rom, const WidePatch& patch, s
     return true;
 }
 
+// How nearly a patch fits a ROM it doesn't fit exactly: the number of its "same" lines (the code it
+// hooks, written over) that match, or -1 when something it can't do without is in the way (its
+// free space used, a function it calls changed, the ROM too small). A hack made from another
+// copy of its game (Monomyth put on an Emerald other than the clean US one: its patch copies much
+// of that Emerald) differs in a few of those places only, and plays as the build the patch is for;
+// another version of the hack (its code moved) matches none of them.
+inline int PatchNearFit(const std::vector<uint8_t>& rom, const WidePatch& patch, int& total)
+{
+    int same = 0;
+    total = 0;
+    const char* s = patch.safety;
+    while (*s)
+    {
+        const char* end = strchr(s, '\n');
+        const std::string line(s, end ? end - s : strlen(s));
+        s = end ? end + 1 : s + line.size();
+        char kind[8] = {}, name[96] = {};
+        unsigned off = 0, size = 0, crc = 0;
+        const int got = sscanf(line.c_str(), "%7s %x %x %x %95s", kind, &off, &size, &crc, name);
+        if (got < 3) continue;
+        if (!strcmp(kind, "free"))
+        {
+            for (unsigned i = 0; i < size && off + i < rom.size(); i++)
+                if (rom[off + i] != 0xFF) return -1;
+        }
+        else if ((size_t)off + size > rom.size())
+            return -1;
+        else if (got >= 4)
+        {
+            const bool ok = doCrc32(rom.data() + off, size) == crc;
+            if (!strcmp(kind, "same"))
+            {
+                total++;
+                same += ok;
+            }
+            else if (!ok)
+                return -1;
+        }
+    }
+    return same;
+}
+
 // Why a hack can't take its game's widescreen patch even when tried anyway, or "" if it can be
 // tried: the patch's code calls the game's own functions where they are in the original (its
 // .safety list's call lines), and is written into space left free (its free lines). A hack
@@ -419,6 +461,77 @@ inline bool LooksLikeGba(const std::vector<uint8_t>& rom)
 {
     return rom.size() >= 0x200 && rom.size() <= (32u << 20) && rom[0xB2] == 0x96;
 }
+// A Game Boy (or Game Boy Color) ROM: the start of the Nintendo logo and a right header checksum.
+inline bool LooksLikeGb(const std::vector<uint8_t>& rom)
+{
+    if (rom.size() < 0x8000 || rom.size() > (8u << 20)) return false;
+    if (rom[0x104] != 0xCE || rom[0x105] != 0xED || rom[0x106] != 0x66 || rom[0x107] != 0x66) return false;
+    uint8_t x = 0;
+    for (size_t i = 0x134; i <= 0x14C; i++) x = (uint8_t)(x - rom[i] - 1);
+    return x == rom[0x14D];
+}
+inline bool IsGbFileName(const std::string& n) { return EndsWith(n, ".gb") || EndsWith(n, ".gbc"); }
+// The Game Boy games this program knows: Red, Blue, Yellow (and Japan's Green) in each language,
+// by the title in the cartridge header (0x134, 11 to 16 letters) and its region byte (0x14A).
+// key: the save (red, redde, redfr, redes, redit, redjp...); false if it is none of them.
+inline bool KnownGb(const std::vector<uint8_t>& rom, std::string& key, std::string& name, uint32_t& colour)
+{
+    std::string t;
+    for (size_t i = 0x134; i < 0x143 && rom[i] >= 0x20 && rom[i] < 0x7F; i++) t += (char)rom[i];
+    while (!t.empty() && t.back() == ' ') t.pop_back();
+    // Gold, Silver (POKEMON_GLD, POKEMON_SLV) and Crystal (PM_CRYSTAL): a Game Boy Color title of 11
+    // letters, then the game code (AAUE, AAXD, BYTF...), whose last letter is the language.
+    {
+        struct Gen2 { const char* title; const char* game; const char* name; uint32_t colour; };
+        static const Gen2 gen2[] = {
+            { "POKEMON_GLD", "gold", "POKEMON GOLD", 0xFFC9A227 }, { "POKEMON_SLV", "silver", "POKEMON SILVER", 0xFF9EA7B4 },
+            { "PM_CRYSTAL", "crystal", "POKEMON CRYSTAL", 0xFF4FA9D0 },
+        };
+        for (const Gen2& x : gen2)
+        {
+            if (t.rfind(x.title, 0) != 0) continue;
+            const char l = (char)rom[0x142];
+            const char* lang = l == 'D' ? "de" : l == 'F' ? "fr" : l == 'S' ? "es" : l == 'I' ? "it" : l == 'J' ? "jp" : l == 'K' ? "ko" : "";
+            key = std::string(x.game) + lang;
+            name = x.name;
+            colour = x.colour;
+            return true;
+        }
+    }
+    if (t.rfind("POKEMON ", 0) != 0) return false;
+    const std::string v = t.substr(8);
+    struct Title { const char* title; const char* game; const char* lang; uint32_t colour; };
+    static const Title titles[] = {
+        { "RED", "red", "", 0xFFC8382A }, { "BLUE", "blue", "", 0xFF2452B0 }, { "YELLOW", "yellow", "", 0xFFD8A81E },
+        { "GREEN", "green", "jp", 0xFF4FA83A },
+        { "ROT", "red", "de", 0xFFC8382A }, { "BLAU", "blue", "de", 0xFF2452B0 }, { "GELB", "yellow", "de", 0xFFD8A81E },
+        { "ROUGE", "red", "fr", 0xFFC8382A }, { "BLEU", "blue", "fr", 0xFF2452B0 }, { "JAUNE", "yellow", "fr", 0xFFD8A81E },
+        { "ROJO", "red", "es", 0xFFC8382A }, { "AZUL", "blue", "es", 0xFF2452B0 }, { "AMARILLO", "yellow", "es", 0xFFD8A81E },
+        { "ROSSO", "red", "it", 0xFFC8382A }, { "BLU", "blue", "it", 0xFF2452B0 }, { "GIALLO", "yellow", "it", 0xFFD8A81E },
+    };
+    for (const Title& x : titles)
+    {
+        // (A Game Boy Color title can run into the maker code, POKEMON YELAPSE: matched by its first letters.)
+        const size_t n = strlen(x.title);
+        const bool same = v == x.title || ((rom[0x143] & 0x80) && n >= 6 && v.size() >= 3 && !v.compare(0, 3, x.title, 3));
+        if (!same) continue;
+        std::string lang = x.lang;
+        if (lang.empty() && rom[0x14A] == 0) lang = "jp"; // (the Japanese games have the English titles)
+        key = std::string(x.game) + lang;
+        name = t;
+        colour = x.colour;
+        return true;
+    }
+    return false;
+}
+// A file name that says it is a hack (a Game Boy hack keeps the game's own header title).
+inline bool IsHackFileName(const std::string& file)
+{
+    const std::string n = Lower(file);
+    for (const char* w : { "hack", "kaizo", "plus", "+", "remaster", "redux", "chaos", "brown", "prism", "maize", "orange" })
+        if (n.find(w) != std::string::npos) return true;
+    return false;
+}
 inline std::string KeyFromFile(const std::string& file)
 {
     std::string k;
@@ -432,6 +545,28 @@ inline std::string KeyFromFile(const std::string& file)
 inline void Identify(Game& g, const std::vector<uint8_t>& rom)
 {
     g.sha1 = Sha1(rom);
+    if (LooksLikeGb(rom))
+    {
+        // A Game Boy game: no widescreen (yet); one of ours by its header, else a hack named by its file.
+        std::string key, name;
+        uint32_t colour = 0xFF505A70;
+        if (KnownGb(rom, key, name, colour) && !IsHackFileName(g.fileName))
+        {
+            g.known = true;
+            g.key = key;
+            g.name = name;
+            g.colour = colour;
+        }
+        else
+        {
+            g.key = "hack-" + KeyFromFile(g.fileName);
+            g.name = g.fileName.substr(0, g.fileName.rfind('.'));
+            for (char& c : g.name) c = (char)toupper((unsigned char)c);
+            g.colour = colour;
+        }
+        g.why = "GAME BOY";
+        return;
+    }
     for (const Known& k : KnownGames())
         if (g.sha1 == k.sha1)
         {
@@ -458,6 +593,25 @@ inline void Identify(Game& g, const std::vector<uint8_t>& rom)
                      : !strncmp(p.name, "sapphire", 8) ? 0xFF2A4A8A : 0xFF8A3A30;
             return;
         }
+    // Nearly: three in four of the code it hooks as the patch expects, the rest only where the hack
+    // was put on another copy of its game (above). Taken as that build, "tried anyway".
+    {
+        const WidePatch* best = nullptr;
+        int bestSame = 0;
+        for (const WidePatch& p : kWidePatches)
+        {
+            int total = 0;
+            const int same = PatchNearFit(rom, p, total);
+            if (total >= 4 && same * 4 >= total * 3 && same > bestSame) best = &p, bestSame = same;
+        }
+        if (best)
+        {
+            g.patch = best->name;
+            g.forced = true;
+            g.colour = !strncmp(best->name, "monomyth", 8) ? 0xFF2A6E50 : 0xFF8A3A30;
+            return;
+        }
+    }
     const std::string code = Header(rom, 0xAC, 4);
     const WidePatch* p = PatchForVersion(code, rom.size() > 0xBC ? rom[0xBC] : 0);
     if (!p)
@@ -477,12 +631,37 @@ inline void Identify(Game& g, const std::vector<uint8_t>& rom)
             g.forced = true;
         }
     }
+    // Monomyth (its name in the header) that none of its patches fit: its patch copies much of
+    // the Emerald it is put on, so one made from another Emerald (or a pre-patched download) is
+    // a build of its own. Said plainly, with the two ways to the build FullDex knows.
+    if (g.patch.empty() && Header(rom, 0xA0, 12) == "POKEMON MONO")
+        g.why = "THIS MONOMYTH WAS MADE FROM ANOTHER EMERALD. PATCH A CLEAN EMERALD (USA), OR PUT THE .BPS IN THE ROMS FOLDER";
 }
 
 // What the ROMs in the folder were found to be, kept in a file (saves/rom-list.txt): telling a
 // game needs the whole ROM read, which takes seconds from an SD card. A line per ROM (or .ips
 // with its base): what it was keyed on (path, size and time of the files), then the Game's
 // fields, separated by tabs. Only the lines used in the last look are kept.
+// What the cache lines were made with: their format and the widescreen patches this build has. A
+// newer FullDex with a patch for a game it had none for (Monomyth 1.0) then looks at that ROM
+// again instead of keeping the old answer, "no widescreen patch".
+inline const std::string& ScanCacheVersion()
+{
+    static const std::string v = [] {
+        unsigned long h = 2166136261u;
+        for (const WidePatch& p : kWidePatches)
+        {
+            for (const char* c = p.name; *c; c++) h = (h ^ (unsigned char)*c) * 16777619u;
+            for (const char* c = p.safety; *c; c++) h = (h ^ (unsigned char)*c) * 16777619u;
+        }
+        char b[24];
+        // (6: Gold, Silver and Crystal known by their headers; a list made before took them as hacks.)
+        snprintf(b, sizeof b, "6-%08lx", h & 0xFFFFFFFFul);
+        return std::string(b);
+    }();
+    return v;
+}
+
 struct ScanCache
 {
     std::string path;
@@ -520,7 +699,7 @@ struct ScanCache
             }
             // (An older list's lines: looked at again. 13 fields since #163: a hack using the
             // widescreen patch's space is no longer listed as one to try widescreen on.)
-            if (f.size() != 13 || f[12] != "3") continue;
+            if (f.size() != 13 || f[12] != ScanCacheVersion()) continue;
             Game g;
             g.rom = f[1];
             g.ips = f[2];
@@ -574,7 +753,7 @@ struct ScanCache
             snprintf(colour, sizeof colour, "%08X", (unsigned)g.colour);
             out += clean(e.first) + "\t" + clean(g.rom) + "\t" + clean(g.ips) + "\t" + clean(g.fileName) + "\t" + clean(g.key) +
                    "\t" + clean(g.name) + "\t" + g.sha1 + "\t" + g.patch + "\t" + clean(g.why) + "\t" + colour + "\t" +
-                   (g.known ? "1" : "0") + "\t" + (g.forced ? "1" : "0") + "\t3\n";
+                   (g.known ? "1" : "0") + "\t" + (g.forced ? "1" : "0") + "\t" + ScanCacheVersion() + "\n";
         }
         WriteFile(path, std::vector<uint8_t>(out.begin(), out.end()));
         changed = false;
@@ -592,7 +771,7 @@ inline std::vector<Game> Scan(const std::string& romsDir, const std::string& sav
         {
             const std::string n = e->d_name;
             if (n.empty() || n[0] == '.') continue;
-            if (EndsWith(n, ".gba") || EndsWith(n, ".agb") || EndsWith(n, ".bin")) gba.push_back(n);
+            if (EndsWith(n, ".gba") || EndsWith(n, ".agb") || EndsWith(n, ".bin") || IsGbFileName(n)) gba.push_back(n);
             else if (IsPatchFile(n)) ips.push_back(n);
         }
         closedir(d);
@@ -614,11 +793,13 @@ inline std::vector<Game> Scan(const std::string& romsDir, const std::string& sav
         else
         {
             std::vector<uint8_t> rom;
-            if (!ReadFile(g.rom, rom) || !LooksLikeGba(rom)) continue;
+            if (!ReadFile(g.rom, rom) || !(LooksLikeGba(rom) || LooksLikeGb(rom))) continue;
+            // (Game Boy: Pokemon games only, by the title in the header)
+            if (LooksLikeGb(rom) && Header(rom, 0x134, 11).find("POKEMON") == std::string::npos && Header(rom, 0x134, 11).find("PM_") != 0) continue;
             Identify(g, rom);
             cache.Put(stamp, g);
         }
-        if (g.known && g.ips.empty()) bases.push_back(g);
+        if (g.known && g.ips.empty() && !IsGbFileName(g.fileName)) bases.push_back(g);
         games.push_back(g);
     }
     // The likeliest first: the game its file name says (Pokemon Ultra Violet (FireRed).ips), then

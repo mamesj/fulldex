@@ -33,7 +33,7 @@ set(GBAW_PATCH_FILES emerald-wide.ips emerald-wide.safety firered-wide.ips firer
     emeraldfr-wide.ips emeraldfr-wide.safety emeraldde-wide.ips emeraldde-wide.safety emeraldes-wide.ips emeraldes-wide.safety emeraldit-wide.ips emeraldit-wide.safety emeraldjp-wide.ips emeraldjp-wide.safety fireredfr-wide.ips fireredfr-wide.safety fireredde-wide.ips fireredde-wide.safety fireredes-wide.ips fireredes-wide.safety fireredit-wide.ips fireredit-wide.safety leafgreenfr-wide.ips leafgreenfr-wide.safety leafgreende-wide.ips leafgreende-wide.safety leafgreenes-wide.ips leafgreenes-wide.safety leafgreenit-wide.ips leafgreenit-wide.safety
     radicalred-wide.ips radicalred-wide.safety unbound-wide.ips unbound-wide.safety
     emeraldlegacy-wide.ips emeraldlegacy-wide.safety inclement-wide.ips inclement-wide.safety imperium-wide.ips imperium-wide.safety
-    monomyth-wide.ips monomyth-wide.safety monomyth12-wide.ips monomyth12-wide.safety gen3evolved-wide.ips gen3evolved-wide.safety)
+    monomyth-wide.ips monomyth-wide.safety monomyth10-wide.ips monomyth10-wide.safety monomyth12-wide.ips monomyth12-wide.safety gen3evolved-wide.ips gen3evolved-wide.safety)
 if(NOT GBAW_PATCHES_H)
     foreach(f ${GBAW_PATCH_FILES})
         if(NOT EXISTS "${GBAW_PATCHES}/${f}")
@@ -51,11 +51,13 @@ endif()
 foreach(opt BUILD_QT BUILD_SDL BUILD_LIBRETRO BUILD_GL BUILD_GLES2 BUILD_GLES3 BUILD_SHARED BUILD_PYTHON
             BUILD_TEST BUILD_SUITE BUILD_CINEMA BUILD_EXAMPLE BUILD_PERF BUILD_UPDATER BUILD_DOCGEN BUILD_HEADLESS BUILD_ROM_TEST
             USE_FFMPEG USE_LUA USE_SQLITE3 USE_ELF USE_EPOXY USE_DISCORD_RPC USE_LIBZIP USE_MINIZIP USE_ZLIB USE_PNG
-            USE_FREETYPE USE_LZMA USE_EDITLINE USE_JSON_C USE_GDB_STUB ENABLE_GDB_STUB ENABLE_DEBUGGERS ENABLE_SCRIPTING M_CORE_GB)
+            USE_FREETYPE USE_LZMA USE_EDITLINE USE_JSON_C USE_GDB_STUB ENABLE_GDB_STUB ENABLE_DEBUGGERS ENABLE_SCRIPTING)
     set(${opt} OFF CACHE BOOL "" FORCE)
 endforeach()
 set(BUILD_STATIC ON CACHE BOOL "" FORCE)
 set(M_CORE_GBA ON CACHE BOOL "" FORCE)
+# (and the Game Boy core, for Red, Blue and Yellow)
+set(M_CORE_GB ON CACHE BOOL "" FORCE)
 set(SKIP_GIT ON CACHE BOOL "" FORCE)
 # Nintendo Switch homebrew: built with devkitPro's toolchain file ($DEVKITPRO/cmake/Switch.cmake);
 # mGBA has its own Switch settings (file access, libnx), switched on by SWITCH.

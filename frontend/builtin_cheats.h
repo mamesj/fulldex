@@ -3597,7 +3597,7 @@ static const Code IPKE[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D15A8 41C64E6D\n"
-      "00006073 0211186C\n"
+      "00006073 02111880\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -3638,7 +3638,7 @@ static const Code IPKE[] = {
       "94000130 FF7B0000\n"
       "62111938 00000000\n"
       "B2111938 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -3699,8 +3699,8 @@ static const Code IPKE[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -3763,7 +3763,7 @@ static const Code IPKP[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D15A8 41C64E6D\n"
-      "00006073 0211186C\n"
+      "00006073 02111880\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -3804,7 +3804,7 @@ static const Code IPKP[] = {
       "94000130 FF7B0000\n"
       "62111938 00000000\n"
       "B2111938 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -3865,8 +3865,8 @@ static const Code IPKP[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -3929,7 +3929,7 @@ static const Code IPKS[] = {
       "5206E120 4284FE81\n"
       "E2000108 00000060\n"
       "021D15C8 41C64E6D\n"
-      "00006073 0211188C\n"
+      "00006073 021118A0\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -3970,7 +3970,7 @@ static const Code IPKS[] = {
       "94000130 FF7B0000\n"
       "62111958 00000000\n"
       "B2111958 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029314 000020FE\n" },
@@ -4031,8 +4031,8 @@ static const Code IPKS[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -4095,7 +4095,7 @@ static const Code IPKD[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D1588 41C64E6D\n"
-      "00006073 0211184C\n"
+      "00006073 02111860\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -4136,7 +4136,7 @@ static const Code IPKD[] = {
       "94000130 FF7B0000\n"
       "62111938 00000000\n"
       "B2111938 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -4197,8 +4197,8 @@ static const Code IPKD[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -4261,7 +4261,7 @@ static const Code IPKF[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D15C8 41C64E6D\n"
-      "00006073 0211188C\n"
+      "00006073 021118A0\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -4302,7 +4302,7 @@ static const Code IPKF[] = {
       "94000130 FF7B0000\n"
       "62111958 00000000\n"
       "B2111958 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -4363,8 +4363,8 @@ static const Code IPKF[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -4427,7 +4427,7 @@ static const Code IPKI[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D1548 41C64E6D\n"
-      "00006073 0211180C\n"
+      "00006073 02111820\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -4468,7 +4468,7 @@ static const Code IPKI[] = {
       "94000130 FF7B0000\n"
       "621118D8 00000000\n"
       "B21118D8 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -4529,8 +4529,8 @@ static const Code IPKI[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -4593,7 +4593,7 @@ static const Code IPGE[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D15A8 41C64E6D\n"
-      "00006073 0211186C\n"
+      "00006073 02111880\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -4634,7 +4634,7 @@ static const Code IPGE[] = {
       "94000130 FF7B0000\n"
       "62111938 00000000\n"
       "B2111938 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -4695,8 +4695,8 @@ static const Code IPGE[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -4759,7 +4759,7 @@ static const Code IPGP[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D15A8 41C64E6D\n"
-      "00006073 0211186C\n"
+      "00006073 02111880\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -4800,7 +4800,7 @@ static const Code IPGP[] = {
       "94000130 FF7B0000\n"
       "62111938 00000000\n"
       "B2111938 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -4861,8 +4861,8 @@ static const Code IPGP[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -4925,7 +4925,7 @@ static const Code IPGS[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D15E8 41C64E6D\n"
-      "00006073 021118AC\n"
+      "00006073 021118C0\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -4966,7 +4966,7 @@ static const Code IPGS[] = {
       "94000130 FF7B0000\n"
       "62111978 00000000\n"
       "B2111978 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -5027,8 +5027,8 @@ static const Code IPGS[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -5091,7 +5091,7 @@ static const Code IPGD[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D1588 41C64E6D\n"
-      "00006073 0211184C\n"
+      "00006073 02111860\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -5132,7 +5132,7 @@ static const Code IPGD[] = {
       "94000130 FF7B0000\n"
       "62111938 00000000\n"
       "B2111938 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -5193,8 +5193,8 @@ static const Code IPGD[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -5257,7 +5257,7 @@ static const Code IPGF[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D15C8 41C64E6D\n"
-      "00006073 0211188C\n"
+      "00006073 021118A0\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -5298,7 +5298,7 @@ static const Code IPGF[] = {
       "94000130 FF7B0000\n"
       "62111958 00000000\n"
       "B2111958 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -5359,8 +5359,8 @@ static const Code IPGF[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere
@@ -5423,7 +5423,7 @@ static const Code IPGI[] = {
       "5206E128 4284FE81\n"
       "E2000108 00000060\n"
       "021D1548 41C64E6D\n"
-      "00006073 0211180C\n"
+      "00006073 02111820\n"
       "E92D40F0 E51F0010\n"
       "E5900000 E1D018B4\n"
       "E1D028B6 E0217002\n"
@@ -5464,7 +5464,7 @@ static const Code IPGI[] = {
       "94000130 FF7B0000\n"
       "621118D8 00000000\n"
       "B21118D8 00000000\n"
-      "2000EDC4 00000000\n"
+      "20001DE4 00000000\n"
       "D2000000 00000000\n" },
     { "Fast Egg Hatch", "", // Fast Egg Hatch v1
       "12029318 000020FE\n" },
@@ -5525,8 +5525,8 @@ static const Code IPGI[] = {
       "0F0E0D0C 13121110\n"
       "17161514 1B1A1918\n"
       "C0000000 0000000E\n"
-      "000012CC FFFFFFFF\n"
-      "0000130C FFFFFFFF\n"
+      "0000E2AC FFFFFFFF\n"
+      "0000E2EC FFFFFFFF\n"
       "DC000000 00000004\n"
       "D2000000 00000000\n" },
     { "Fly From/To Anywhere", "Button: L+R.", // Fly Anywhere

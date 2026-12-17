@@ -366,7 +366,7 @@ inline std::string RemoveGrid(const std::string& shortcutsPath, uint32_t appid)
     const std::string grid = GridDir(shortcutsPath);
     const std::string base = grid + "/" + std::to_string(appid);
     std::error_code ec;
-    for (const char* suffix : { "_icon.png", "_p.png", "_hero.png", "_logo.png" })
+    for (const char* suffix : { "_icon.png", "p.png", "_p.png", "_hero.png", "_logo.png" })
         fs::remove(fs::u8path(base + suffix), ec);
     return std::string();
 }
@@ -470,6 +470,8 @@ inline bool AddEntry(const std::string& shortcutsPath, const std::string& title,
         root.key = "shortcuts";
         root.children.push_back(std::move(made));
         out = Vdf::Write(root);
+        // (Steam's shortcuts.vdf ends with the root object's 0x08 and one more 0x08 closing the file.)
+        out.push_back(0x08);
     }
     else if (entry)
     {

@@ -13,6 +13,9 @@ namespace ThemePack
 bool ZipWrite(const std::string& path, const std::vector<std::pair<std::string, std::vector<unsigned char>>>& files);
 // The files in a zip (stored or deflated), at most limit bytes in all; only the one named when only is given.
 bool ZipRead(const std::string& path, std::map<std::string, std::vector<unsigned char>>& out, size_t limit, const std::string& only = std::string());
+// ROMs kept in a .zip: each .nds and .gba in it, unpacked beside the zip under its own name (once: one
+// there already is left alone). made: the ROMs' paths, one per line; why: what went wrong with one that could not be.
+bool ZipRomUnpack(const std::string& zip, std::string& made, std::string& why);
 // ARGB pixels as a JPEG (quality 1 to 100).
 bool Jpeg(const uint32_t* argb, int w, int h, int quality, std::vector<unsigned char>& out);
 }

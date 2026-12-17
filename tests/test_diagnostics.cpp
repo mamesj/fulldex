@@ -71,5 +71,30 @@ int main(int argc, char** argv)
     // No log yet: the report still builds, and says so.
     const std::string missing = Diagnostics::Build(dir + "/not-there.log", {});
     assert(missing.find("the log is empty") != std::string::npos);
+
+    // (#352) TailStream reads an already-open read/write FILE* and leaves it at EOF for further writes.
+    {
+        const std::string streamPath = dir + "/stream.log";
+        FILE* f = std::fopen(streamPath.c_str(), "w+");
+        assert(f != nullptr);
+        for (int i = 1; i <= 50; i++) std::fprintf(f, "entry %d\n", i);
+        const std::string st = Diagnostics::TailStream(f, 3);
+        assert(st == "entry 48\nentry 49\nentry 50");
+        // Subsequent writes still append at the end of the log.
+        std::fprintf(f, "entry 51\n");
+        const std::string st2 = Diagnostics::TailStream(f, 2);
+        assert(st2 == "entry 50\nentry 51");
+        std::fclose(f);
+    }
+
+    // (#352) When game-previous.log exists beside game.log (e.g. Report A Bug from the launcher
+    // after quitting a game), Diagnostics::Build includes it alongside game.log.
+    {
+        std::ofstream prev(dir + "/game-previous.log", std::ios::binary);
+        prev << "[gba] emerald session line 1\n[gba] emerald session line 2\n";
+    }
+    const std::string withPrev = Diagnostics::Build(log, { { "version", "1.9.2" } }, 5);
+    assert(withPrev.find("game-previous.log") != std::string::npos);
+    assert(withPrev.find("[gba] emerald session line 2") != std::string::npos);
     return 0;
 }

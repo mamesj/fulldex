@@ -9,6 +9,7 @@ Delete	Löschen
 Close	Schließen
 Show In Folder	Im Ordner zeigen
 Favourites First	Favoriten zuerst
+A To Z	Von A bis Z
 Recently Played	Zuletzt gespielt
 Original	Original
 Your Theme's Name	Name deines Designs
@@ -391,6 +392,8 @@ No Games Match "{}"	Keine Spiele passen zu „{}“
 Add Games To This Tab From A Game's Menu (A On A Game)	Füge Spiele über das Spielmenü zu diesem Tab hinzu (A auf einem Spiel)
 Add Games To Home From A Game's Menu (A On A Game)	Füge Spiele über das Spielmenü zu Start hinzu (A auf einem Spiel)
 No Romhacks Yet	Noch keine Romhacks
+No {} Games Yet	Noch keine {}-Spiele
+No Games Yet: Add Your ROMs On The ROMs Page	Noch keine Spiele: Füge deine ROMs auf der ROM-Seite hinzu
 Sort: {}	Sortierung: {}
 Remove {}	{} entfernen
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Aus Liste entfernen blendet es hier aus und lässt die ROM in deinem Ordner. Deine Spielstände werden nie gelöscht.
@@ -421,6 +424,8 @@ Favourite	Favorit
 Rename	Umbenennen
 Manage Saves	Spielstände verwalten
 Add To Home	Zu Start hinzufügen
+Remove From Home	Von Start entfernen
+Add To Phone Home Screen	Zum Startbildschirm des Handys hinzufügen
 Remove Game	Spiel entfernen
 Choose a theme	Design wählen
 # The notes along the bottom.
@@ -656,12 +661,28 @@ Use This Folder	Diesen Ordner verwenden
 # 3DS: Put On My Switch, Put On My Phone
 Put On My Switch	Auf meine Switch
 Put On My Phone	Auf mein Handy
+# 3DS: Put On My iPhone
+Put On My iPhone	Auf mein iPhone
+Copy To Your iPhone	Aufs iPhone kopieren
+Building {} For Your iPhone	{} wird für dein iPhone erstellt
+Adding it to FullDex for iPhone	Wird zu FullDex für iPhone hinzugefügt
+{} For Your iPhone Is Ready	{} für dein iPhone ist bereit
+It is in the folder that opens: {}, FullDex for iPhone and iPad with the game built in.	Es liegt im Ordner, der sich öffnet: {}, FullDex für iPhone und iPad mit dem eingebauten Spiel.
+Install it on your iPhone or iPad the way you installed FullDex, over the one you have: your games and saves stay.	Installiere es auf deinem iPhone oder iPad so, wie du FullDex installiert hast, über das vorhandene: deine Spiele und Spielstände bleiben.
+Then {} runs at full speed.	Dann läuft {} mit voller Geschwindigkeit.
+Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again.	FullDex für iPhone wurde nicht gefunden. Lade die iPhone-Version von FullDex (die .ipa-Datei) in den Downloads-Ordner dieses PCs und versuch es erneut.
+This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC's Downloads folder and try again.	Dieses FullDex für iPhone hat noch keine 3DS-Spiele. Lade die neuere Version in den Downloads-Ordner dieses PCs und versuch es erneut.
+Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	Konnte es nicht zu FullDex für iPhone hinzufügen. Versuch es erneut; wenn es wieder fehlschlägt, melde es bitte mit dem Log dieses PCs.
+{} IS READY FOR YOUR IPHONE	{} IST BEREIT FÜR DEIN IPHONE
+MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	{} WIRD FÜR DEIN IPHONE ERSTELLT: DIE SPIELOPTIONEN ZEIGEN, WIE WEIT ES IST
 Pick Where It Goes	Ziel wählen
 Build	Erstellen
 Copy To Your Phone	Aufs Handy kopieren
 Put {} On Your Switch	{} auf deine Switch
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	Nimm die SD-Karte aus deiner Switch und steck sie in diesen PC: FullDex findet sie und macht den Rest. Es nutzt deinen eigenen Dump und dauert 5 bis 10 Minuten.
 The first time, FullDex also downloads the Switch tools (about 90 MB).	Beim ersten Mal lädt FullDex auch die Switch-Werkzeuge herunter (etwa 90 MB).
+The first time, FullDex also downloads the Switch tools (about 110 MB).	Beim ersten Mal lädt FullDex auch die Switch-Werkzeuge herunter (etwa 110 MB).
+The first time, FullDex also downloads the Switch tools (about 35 MB).	Beim ersten Mal lädt FullDex auch die Switch-Werkzeuge herunter (etwa 35 MB).
 No SD card found yet: put it in and it shows up here.	Noch keine SD-Karte gefunden: steck sie rein, dann erscheint sie hier.
 SD Card ({})	SD-Karte ({})
 Save To A Folder Instead	Stattdessen in einen Ordner
@@ -688,6 +709,24 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	Wenn du die Karte das nächste Mal in diesen PC steckst, holt Auf meine Switch neue Shader dazu.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Kopiere den Ordner {} nach /switch/ auf der SD-Karte deiner Switch (darin sind das Spiel und dein Dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Öffne dann FullDex auf deiner Switch und wähle {} im Tab 3DS Beta.
+# DS: Put On This PC, the native Windows programs (Platinum, HeartGold, SoulSilver, Black, White)
+Put On This PC	Auf diesen PC
+Building {} For This PC	{} wird für diesen PC erstellt
+Making the PC program	Das PC-Programm wird erstellt
+{} Is Ready On This PC	{} ist bereit auf diesem PC
+Play {} as usual: it now runs as a native PC game.	Spiel {} wie gewohnt: es läuft jetzt als natives PC-Spiel.
+{} IS READY ON THIS PC	{} IST BEREIT AUF DIESEM PC
+MAKING {} FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING	{} WIRD FÜR DIESEN PC ERSTELLT: DIE SPIELOPTIONEN ZEIGEN, WIE WEIT ES IST
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Nimm die SD-Karte aus deiner Switch und steck sie in diesen PC: FullDex macht {} aus deinem eigenen ROM zu einem nativen Switch-Spiel und legt es auf die Karte. Das dauert etwa 10 Minuten.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	Beim ersten Mal lädt FullDex auch die nötigen Werkzeuge herunter (etwa 800 MB).
+Building the game from your ROM	Das Spiel wird aus deinem ROM erstellt
+Making the Switch program	Das Switch-Programm wird erstellt
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Jetzt auf deiner Switch: steck die SD-Karte wieder rein, öffne FullDex und spiel {} wie gewohnt: es läuft jetzt als natives Switch-Spiel.
+Copy the folder {} into /switch/ on your Switch's SD card.	Kopiere den Ordner {} nach /switch/ auf der SD-Karte deiner Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Öffne dann FullDex auf deiner Switch und spiel {} wie gewohnt: es läuft jetzt als natives Switch-Spiel.
+This ROM can't be used: it needs a clean dump of {} in English.	Dieses ROM kann nicht verwendet werden: es braucht einen sauberen Dump von {} (englische Version).
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Dieses ROM kann nicht verwendet werden: es braucht einen sauberen, unveränderten Dump von {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Kopiere {}.so auf dein Handy (USB-Kabel, Google Drive, egal wie).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Öffne dann in FullDex auf deinem Handy die Spieloptionen von {} und wähle Spielcode vom PC verwenden.
 Couldn't Finish	Konnte nicht fertig werden
@@ -724,6 +763,7 @@ Get {} Ready On A Windows PC	{} auf einem Windows-PC vorbereiten
 2. Copy the file it makes into your ROMs folder here.	2. Kopiere die erstellte Datei hier in deinen ROM-Ordner.
 3. FullDex finds it by itself and {} runs at full speed.	3. FullDex findet sie von selbst und {} läuft mit voller Geschwindigkeit.
 Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Kopiere {}.so auf dein Handy, in denselben Ordner wie deine ROMs (USB-Kabel, Google Drive, egal wie).
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Kopiere den Ordner {} auf dein Handy, in denselben Ordner wie deine ROMs (USB-Kabel, Google Drive, egal wie).
 FullDex on your phone finds it by itself and the game runs at full speed.	FullDex auf deinem Handy findet sie von selbst und das Spiel läuft mit voller Geschwindigkeit.
 ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	{} WIRD ZU FULLDEX HINZUGEFÜGT (EINMALIG, ETWA 2 GB): DANACH WIRD ES ERSTELLT
 {}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: KEIN VON FULLDEX UNTERSTÜTZTES 3DS-SPIEL (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)
@@ -734,6 +774,7 @@ ADDING {} TO FULLDEX (ONE TIME, ABOUT 4 GB): IT STARTS WHEN READY	{} WIRD ZU FUL
 Add ROM	ROM hinzufügen
 ADD ROM	ROM HINZUFÜGEN
 {}: ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER	{}: LEGE DEINEN .3DS-DUMP IN DEINEN ROM-ORDNER
+{}: ADD YOUR DS ROM TO YOUR ROMS FOLDER	{}: LEGE DEINE DS-ROM IN DEINEN ROM-ORDNER
 ROMS FOLDER	ROM-ORDNER
 WHERE FULLDEX LOOKS FOR YOUR ROMS, AND IN THE FOLDERS INSIDE IT.	WO FULLDEX NACH DEINEN ROMS SUCHT, AUCH IN DEN ORDNERN DARIN.
 CHOOSE TO PICK ANOTHER FOLDER.	WÄHLEN, UM EINEN ANDEREN ORDNER ZU NEHMEN.
@@ -791,11 +832,178 @@ Add Your Games	Deine Spiele hinzufügen
 Done	Fertig
 Add ROMs	ROMs hinzufügen
 Put your ROMs (.nds, .gba and .3ds files) in a folder on this device, then choose that folder. They show up here by themselves.	Lege deine ROMs (.nds-, .gba- und .3ds-Dateien) in einen Ordner auf diesem Gerät und wähle dann diesen Ordner. Sie erscheinen hier von selbst.
-Put your ROMs in the Files app: On My iPhone (or iPad) > Pokemon DS Widescreen > roms. They show up here by themselves.	Lege deine ROMs in die Dateien-App: Auf meinem iPhone (oder iPad) > Pokemon DS Widescreen > roms. Sie erscheinen hier von selbst.
 Put your ROMs in the roms folder beside FullDex on your SD card. They show up here by themselves.	Lege deine ROMs in den roms-Ordner neben FullDex auf deiner SD-Karte. Sie erscheinen hier von selbst.
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Lege deine ROMs (.nds-, .gba- und .3ds-Dateien) in deinen ROM-Ordner oder wähle einen anderen. Sie erscheinen hier von selbst.
 SET UP AGAIN	NEU EINRICHTEN
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	DIE FRAGEN DES ERSTEN STARTS NOCHMAL: DEINE BILDSCHIRME, DIE FORM DES BILDES, WIE DU SPIELST UND WO DEINE ROMS LIEGEN.
+Game Info	Spielinfo
+File, size, CRC32 and SHA-1, for a question or a bug report	Datei, Größe, CRC32 und SHA-1, für eine Frage oder einen Fehlerbericht
+Save As A Text File	Als Textdatei speichern
+Saved as {}, in the exports folder beside your saves.	Gespeichert als {}, im Ordner exports neben deinen Spielständen.
+Could not save it in the exports folder.	Konnte nicht im Ordner exports gespeichert werden.
+Not found	Nicht gefunden
+Backups	Sicherungen
+Quick Save	Schnellspeicher
+Saves Location	Speicherort
+A Word: Turbo, Rebind, Language...	Ein Wort: Turbo, Belegung, Sprache ...
+Search Settings	Einstellungen durchsuchen
+# Spotlight and Handheld layouts
+Spotlight	Rampenlicht
+Handheld	Handheld
+Tiles	Kacheln
+Last Played	Zuletzt gespielt
+Today	Heute
+Yesterday	Gestern
+{#} Days Ago	Vor {#} Tagen
+Trainer {}	Trainer {}
+{#} Caught	{#} gefangen
+1 Hour Played	1 Stunde gespielt
+1 Minute Played	1 Minute gespielt
+{#} Hours Played	{#} Stunden gespielt
+{#} Minutes Played	{#} Minuten gespielt
+{#} Caught In All Games	{#} gefangen in allen Spielen
+Library	Bibliothek
+Add And Manage ROMs	ROMs hinzufügen und verwalten
+Controls, Screens And Sound	Steuerung, Bildschirme und Ton
+Layout And Themes	Layout und Designs
+Help And Credits	Hilfe und Mitwirkende
+Trade And Move Pokémon	Pokémon tauschen und verschieben
+All Games	Alle Spiele
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Wie der Startbildschirm aufgebaut ist. Seitenleiste zeigt Weiterspielen über den Spielen. Nur Raster blendet dieses Banner aus und nutzt den Platz für mehr Reihen. Kacheln hat ein Spielekarussell. Rampenlicht zeigt deine Spiele in einer Reihe oben, das gewählte füllt den Bildschirm. Handheld hat zwei Reihen Spiele und runde Tasten, mit Alle Spiele für den Rest. Wähle es zum Wechseln oder nutze links und rechts.
+Last Played {}	Zuletzt gespielt: {}
+Time Played	Spielzeit
+{#} Hours	{#} Stunden
+1 Hour	1 Stunde
+{#} Minutes	{#} Minuten
+Pokédex	Pokédex
+Finding a cover on SteamGridDB	Suche ein Cover auf SteamGridDB
+Loading the Theme Gallery	Lade die Theme-Galerie
+Today, {}	Heute, {}
+Yesterday, {}	Gestern, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Um ein HD-Texturpaket hinzuzufügen, zieh seinen Ordner oder seine ZIP-Datei auf dieses Fenster.
+Remove The Texture Packs	Texturpakete entfernen
+HD texture pack {}: checking it	HD-Texturpaket {}: wird geprüft
+HD texture pack {}: no pictures in it	HD-Texturpaket {}: keine Bilder darin
+HD texture pack {}: {#} pictures	HD-Texturpaket {}: {} Bilder
+Adding the HD texture packs	HD-Texturpakete werden hinzugefügt
+Also added the HD texture packs: {#} pictures.	Außerdem wurden die HD-Texturpakete hinzugefügt: {} Bilder.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Kopiere den Ordner {}-hd-textures daneben: dort findet das Spiel seine HD-Texturen.
+Couldn't add the HD texture pack. Is there room for it?	Das HD-Texturpaket konnte nicht hinzugefügt werden. Ist genug Platz dafür?
+Preparing {}	{} wird vorbereitet
+Couldn't Prepare {}	{} konnte nicht vorbereitet werden
+{} Is Ready	{} ist bereit
+The one-time setup is done. The game is starting.	Die einmalige Einrichtung ist fertig. Das Spiel startet.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Eine einmalige Einrichtung, damit das Spiel mit voller Geschwindigkeit läuft. Es startet von selbst, wenn sie fertig ist.
+Copying the dump	Dump wird kopiert
+Unpacking the compiler	Compiler wird entpackt
+Getting ready	Wird vorbereitet
+Translating the game's code	Der Code des Spiels wird übersetzt
+Building the game's code	Der Code des Spiels wird erstellt
+Finishing	Abschluss
+Working out the time left	Restzeit wird berechnet
+About {#} hours left	Noch etwa {} Stunden
+{#} of {#} files	{} von {} Dateien
+Elapsed {}	Vergangen: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	HD-Texturpaket
+HD Texture Pack For {}	HD-Texturpaket für {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Ein HD-Texturpaket ersetzt die Texturen des Spiels durch schärfere, die Fans gemacht haben.
+It is optional: {} plays as normal without one.	Es ist freiwillig: {} läuft auch ohne eins ganz normal.
+To add one, drag the pack's folder or zip file onto this window.	Um eins hinzuzufügen, zieh den Ordner oder die ZIP-Datei des Pakets auf dieses Fenster.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Ausschalten kannst du es jederzeit im Menü des Spiels: 3DS, HD-Texturen.
+Looking for an installed pack	Suche nach einem installierten Paket
+No HD texture pack installed	Kein HD-Texturpaket installiert
+Installed: {#} pictures	Installiert: {} Bilder
+Add The Pack	Paket hinzufügen
+Remove The Installed Pack	Installiertes Paket entfernen
+Clear The Dropped Packs	Abgelegte Pakete verwerfen
+Removing The HD Texture Pack	HD-Texturpaket wird entfernt
+Adding The HD Texture Pack	HD-Texturpaket wird hinzugefügt
+A big pack takes a minute or two.	Ein großes Paket dauert ein, zwei Minuten.
+{#} of {#} pictures	{} von {} Bildern
+HD Texture Pack Removed	HD-Texturpaket entfernt
+{} plays with its own textures again.	{} läuft wieder mit seinen eigenen Texturen.
+{} Has Its HD Textures	{} hat seine HD-Texturen
+Added {#} pictures. You see them the next time you play {}.	{} Bilder hinzugefügt. Du siehst sie, wenn du das nächste Mal {} spielst.
+Couldn't remove the HD texture pack. Is the game still open?	Das HD-Texturpaket konnte nicht entfernt werden. Ist das Spiel noch offen?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Optional: Zieh den Ordner oder die ZIP-Datei eines HD-Texturpakets auf dieses Fenster, um es hinzuzufügen.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Mit OpenGL starten
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	DIESE VERSION DER 3DS-SPIELE KANN NICHT MIT OPENGL STARTEN
+STARTING WITH OPENGL	STARTET MIT OPENGL
+WAIT FOR THE GAME TO FINISH	WARTE, BIS DAS SPIEL FERTIG IST
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	WÄHLE DAS SPIEL ZUERST EINMAL AUS: DAMIT KOMMT ES IN FULLDEX
+Christmas Snow	Weihnachtsschnee
+Snow on the game list in December, with a snowflake button beside Search	Schnee auf der Spieleliste im Dezember, mit einer Schneeflocken-Taste neben der Suche
+In December, snow falls on the game list's background and slowly builds up behind the cards.	Im Dezember fällt Schnee auf den Hintergrund der Spieleliste und sammelt sich langsam hinter den Karten.
+On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	An: Eine Schneeflocken-Taste neben der Suche hält den Schnee an und lässt ihn wieder fallen. Aus: kein Schnee und keine Taste, das ganze Jahr. Wähle es zum Umschalten.
+Saves	Spielstände
+Regions	Regionen
+View	Ansicht
+Unseen	Ungesehen
+Seen	Gesehen
+Caught	Gefangen
+Grid	Raster
+List	Liste
+Counted	Gezählt
+Not Counted	Nicht gezählt
+A ROM hack	Ein ROM-Hack
+Can't be read	Nicht lesbar
+None to show	Nichts anzuzeigen
+Not seen yet	Noch nicht gesehen
+Caught in	Gefangen in
+Seen in	Gesehen in
+HP	KP
+Attack	Angriff
+Defense	Verteidigung
+Sp. Atk	Sp.-Angr.
+Sp. Def	Sp.-Vert.
+Speed	Initiative
+type:Normal	Normal
+type:Fighting	Kampf
+type:Flying	Flug
+type:Poison	Gift
+type:Ground	Boden
+type:Rock	Gestein
+type:Bug	Käfer
+type:Ghost	Geist
+type:Steel	Stahl
+type:Fire	Feuer
+type:Water	Wasser
+type:Grass	Pflanze
+type:Electric	Elektro
+type:Psychic	Psycho
+type:Ice	Eis
+type:Dragon	Drache
+type:Dark	Unlicht
+type:Fairy	Fee
+dex:caught	gefangen
+dex:seen	gesehen
+dex:in all	insgesamt
+Partial	Unvollständig
+From:	Aus:
+Left out:	Nicht gezählt:
+Combined Pokédex ideas (PR #169)	Ideen für den gemeinsamen Pokédex (PR #169)
+No saves found yet	Noch keine Spielstände
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Wähle, welche Spielstände im Pokédex zählen. Ein fremder Spielstand oder ein Test kann ausgelassen werden.
+A save found later counts until you say otherwise.	Ein später gefundener Spielstand zählt, bis du es änderst.
+A counted save can't be read, so the counts are partial.	Ein gezählter Spielstand ist nicht lesbar, die Zahlen sind daher unvollständig.
+Choose which regions count in the National total. A region left out is still shown on its own.	Wähle, welche Regionen im nationalen Gesamtwert zählen. Eine ausgelassene Region wird weiter einzeln gezeigt.
+None caught yet	Noch keins gefangen
+Play (Native)	Spielen (nativ)
+Play (Emulator)	Spielen (Emulator)
+Delete Native Build	Native Version löschen
+Delete {}'s Native Build?	Native Version von {} löschen?
+FullDex goes back to playing {} in the emulator, as it did before it was built. Your save stays. Put On This PC builds it again whenever you like.	FullDex spielt {} wieder im Emulator, wie vor dem Erstellen. Dein Spielstand bleibt. Mit „Auf diesen PC“ kannst du es jederzeit neu erstellen.
+Choose your ROMs (.nds, .gba, .gb or .zip) from Files, iCloud Drive or another app, or open one with FullDex. They can also go in the Files app: On My iPhone (or iPad) > Pokemon Fulldex > roms.	Wähle deine ROMs (.nds, .gba, .gb oder .zip) aus Dateien, iCloud Drive oder einer anderen App, oder öffne eine mit FullDex. Sie können auch in die Dateien-App: Auf meinem iPhone (oder iPad) > Pokemon Fulldex > roms.
+Choose ROMs	ROMs auswählen
+Add Games To This Tab From A Game's Menu (Tap A Game)	Füge Spiele über das Spielmenü zu diesem Tab hinzu (auf ein Spiel tippen)
+Add Games To Home From A Game's Menu (Tap A Game)	Füge Spiele über das Spielmenü zu Start hinzu (auf ein Spiel tippen)
+A link that starts this game is copied. In the Shortcuts app, make a new shortcut with the Open URLs action, paste the link, then choose Add to Home Screen from the shortcut's menu.	Ein Link, der dieses Spiel startet, ist kopiert. Erstelle in der Kurzbefehle-App einen neuen Kurzbefehl mit der Aktion „URLs öffnen“, füge den Link ein und wähle dann im Menü des Kurzbefehls „Zum Home-Bildschirm“.
+Open Shortcuts	Kurzbefehle öffnen
+Tap a row to change it, or drag its slider.	Tippe auf eine Zeile, um sie zu ändern, oder ziehe ihren Regler.
+Tap Picture to choose one of your photos.	Tippe auf Bild, um eines deiner Fotos zu wählen.
+The code is copied and Google's page is open: paste the code there, allow Fulldex, then come back.	Der Code ist kopiert und Googles Seite ist offen: füge den Code dort ein, erlaube Fulldex und komm dann zurück.
 )FDXLANG";
 static const char* const kLauncherLang_es = u8R"FDXLANG(# Fulldex launcher: Español. One line each: the English, a tab, the Español. {} stands for a name or number.
 Game Options	Opciones del juego
@@ -805,6 +1013,7 @@ Delete	Eliminar
 Close	Cerrar
 Show In Folder	Mostrar en la carpeta
 Favourites First	Favoritos primero
+A To Z	De la A a la Z
 Recently Played	Jugados recientemente
 Original	Original
 Your Theme's Name	Nombre de tu tema
@@ -1187,6 +1396,8 @@ No Games Match "{}"	Ningún juego coincide con "{}"
 Add Games To This Tab From A Game's Menu (A On A Game)	Añade juegos a esta pestaña desde el menú de un juego (A sobre un juego)
 Add Games To Home From A Game's Menu (A On A Game)	Añade juegos al inicio desde el menú de un juego (A sobre un juego)
 No Romhacks Yet	Aún no hay romhacks
+No {} Games Yet	Aún no hay juegos de {}
+No Games Yet: Add Your ROMs On The ROMs Page	Aún no hay juegos: añade tus ROMs en la página ROMs
 Sort: {}	Orden: {}
 Remove {}	Quitar {}
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Quitar de la lista lo oculta aquí y deja la ROM en tu carpeta. Tus partidas nunca se borran.
@@ -1217,6 +1428,8 @@ Favourite	Favorito
 Rename	Renombrar
 Manage Saves	Gestionar partidas
 Add To Home	Añadir al inicio
+Remove From Home	Quitar del inicio
+Add To Phone Home Screen	Añadir a la pantalla de inicio del teléfono
 Remove Game	Quitar juego
 Choose a theme	Elige un tema
 # The notes along the bottom.
@@ -1452,12 +1665,28 @@ Use This Folder	Usar esta carpeta
 # 3DS: Put On My Switch, Put On My Phone
 Put On My Switch	Poner en mi Switch
 Put On My Phone	Poner en mi móvil
+# 3DS: Put On My iPhone
+Put On My iPhone	Poner en mi iPhone
+Copy To Your iPhone	Copiar al iPhone
+Building {} For Your iPhone	Creando {} para tu iPhone
+Adding it to FullDex for iPhone	Añadiéndolo a FullDex para iPhone
+{} For Your iPhone Is Ready	{} para tu iPhone está listo
+It is in the folder that opens: {}, FullDex for iPhone and iPad with the game built in.	Está en la carpeta que se abre: {}, FullDex para iPhone y iPad con el juego incluido.
+Install it on your iPhone or iPad the way you installed FullDex, over the one you have: your games and saves stay.	Instálalo en tu iPhone o iPad como instalaste FullDex, encima del que tienes: tus juegos y partidas se conservan.
+Then {} runs at full speed.	Después, {} va a toda velocidad.
+Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again.	No se encontró FullDex para iPhone. Descarga la versión de FullDex para iPhone (el archivo .ipa) en la carpeta Descargas de este PC y vuelve a intentarlo.
+This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC's Downloads folder and try again.	Este FullDex para iPhone aún no tiene juegos de 3DS. Descarga el más reciente en la carpeta Descargas de este PC y vuelve a intentarlo.
+Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	No se pudo añadir a FullDex para iPhone. Vuelve a intentarlo; si vuelve a fallar, avísanos con el registro de este PC.
+{} IS READY FOR YOUR IPHONE	{} ESTÁ LISTO PARA TU IPHONE
+MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CREANDO {} PARA TU IPHONE: LAS OPCIONES DEL JUEGO MUESTRAN CÓMO VA
 Pick Where It Goes	Elige dónde va
 Build	Crear
 Copy To Your Phone	Copiar al móvil
 Put {} On Your Switch	Poner {} en tu Switch
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	Saca la tarjeta SD de tu Switch y ponla en este PC: FullDex la encuentra y hace el resto. Usa tu propio volcado y tarda entre 5 y 10 minutos.
 The first time, FullDex also downloads the Switch tools (about 90 MB).	La primera vez, FullDex también descarga las herramientas de Switch (unos 90 MB).
+The first time, FullDex also downloads the Switch tools (about 110 MB).	La primera vez, FullDex también descarga las herramientas de Switch (unos 110 MB).
+The first time, FullDex also downloads the Switch tools (about 35 MB).	La primera vez, FullDex también descarga las herramientas de Switch (unos 35 MB).
 No SD card found yet: put it in and it shows up here.	Aún no se ha encontrado ninguna tarjeta SD: ponla y aparecerá aquí.
 SD Card ({})	Tarjeta SD ({})
 Save To A Folder Instead	Guardar en una carpeta
@@ -1484,6 +1713,24 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	La próxima vez que pongas la tarjeta en este PC, Poner en mi Switch recoge los shaders nuevos.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Copia la carpeta {} en /switch/ de la tarjeta SD de tu Switch (contiene el juego y tu volcado).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Después abre FullDex en tu Switch y elige {} en la pestaña 3DS Beta.
+# DS: Put On This PC, the native Windows programs (Platinum, HeartGold, SoulSilver, Black, White)
+Put On This PC	Poner en este PC
+Building {} For This PC	Creando {} para este PC
+Making the PC program	Creando el programa de PC
+{} Is Ready On This PC	{} está listo en este PC
+Play {} as usual: it now runs as a native PC game.	Juega a {} como siempre: ahora funciona como un juego nativo de PC.
+{} IS READY ON THIS PC	{} ESTÁ LISTO EN ESTE PC
+MAKING {} FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CREANDO {} PARA ESTE PC: LAS OPCIONES DEL JUEGO MUESTRAN CÓMO VA
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Saca la tarjeta SD de tu Switch y ponla en este PC: FullDex convierte {} en un juego nativo de Switch a partir de tu propia ROM y lo pone en la tarjeta. Tarda unos 10 minutos.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	La primera vez, FullDex también descarga las herramientas que necesita (unos 800 MB).
+Building the game from your ROM	Creando el juego a partir de tu ROM
+Making the Switch program	Creando el programa de Switch
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Ahora, en tu Switch: vuelve a poner la tarjeta SD, abre FullDex y juega a {} como siempre: ahora funciona como un juego nativo de Switch.
+Copy the folder {} into /switch/ on your Switch's SD card.	Copia la carpeta {} en /switch/ de la tarjeta SD de tu Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Después abre FullDex en tu Switch y juega a {} como siempre: ahora funciona como un juego nativo de Switch.
+This ROM can't be used: it needs a clean dump of {} in English.	Esta ROM no se puede usar: hace falta un volcado limpio de {} en inglés.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Esta ROM no se puede usar: hace falta un volcado limpio y sin modificar de {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copia {}.so a tu móvil (cable USB, Google Drive, lo que sea).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Después, en FullDex en tu móvil, abre las Opciones del juego de {} y elige Usar código del juego del PC.
 Couldn't Finish	No se pudo terminar
@@ -1520,6 +1767,7 @@ Get {} Ready On A Windows PC	Prepara {} en un PC con Windows
 2. Copy the file it makes into your ROMs folder here.	2. Copia el archivo que crea en tu carpeta de ROMs de aquí.
 3. FullDex finds it by itself and {} runs at full speed.	3. FullDex lo encuentra solo y {} va a toda velocidad.
 Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copia {}.so a tu móvil, en la misma carpeta que tus ROMs (cable USB, Google Drive, lo que sea).
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copia la carpeta {} a tu móvil, en la misma carpeta que tus ROMs (cable USB, Google Drive, lo que sea).
 FullDex on your phone finds it by itself and the game runs at full speed.	FullDex en tu móvil lo encuentra solo y el juego va a toda velocidad.
 ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	AÑADIENDO {} A FULLDEX (UNA VEZ, UNOS 2 GB): DESPUÉS SE CREA
 {}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: NO ES UN JUEGO DE 3DS COMPATIBLE CON FULLDEX (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)
@@ -1530,6 +1778,7 @@ ADDING {} TO FULLDEX (ONE TIME, ABOUT 4 GB): IT STARTS WHEN READY	AÑADIENDO {} 
 Add ROM	Añadir ROM
 ADD ROM	AÑADIR ROM
 {}: ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER	{}: AÑADE TU VOLCADO .3DS A TU CARPETA DE ROMS
+{}: ADD YOUR DS ROM TO YOUR ROMS FOLDER	{}: AÑADE TU ROM DE DS A TU CARPETA DE ROMS
 ROMS FOLDER	CARPETA DE ROMS
 WHERE FULLDEX LOOKS FOR YOUR ROMS, AND IN THE FOLDERS INSIDE IT.	DÓNDE BUSCA FULLDEX TUS ROMS, TAMBIÉN EN LAS CARPETAS QUE HAY DENTRO.
 CHOOSE TO PICK ANOTHER FOLDER.	ELIGE PARA USAR OTRA CARPETA.
@@ -1587,11 +1836,178 @@ Add Your Games	Añade tus juegos
 Done	Hecho
 Add ROMs	Añadir ROMs
 Put your ROMs (.nds, .gba and .3ds files) in a folder on this device, then choose that folder. They show up here by themselves.	Pon tus ROMs (archivos .nds, .gba y .3ds) en una carpeta de este dispositivo y luego elige esa carpeta. Aparecerán aquí solas.
-Put your ROMs in the Files app: On My iPhone (or iPad) > Pokemon DS Widescreen > roms. They show up here by themselves.	Pon tus ROMs en la app Archivos: En mi iPhone (o iPad) > Pokemon DS Widescreen > roms. Aparecerán aquí solas.
 Put your ROMs in the roms folder beside FullDex on your SD card. They show up here by themselves.	Pon tus ROMs en la carpeta roms junto a FullDex en tu tarjeta SD. Aparecerán aquí solas.
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Pon tus ROMs (archivos .nds, .gba y .3ds) en tu carpeta de ROMs o elige otra. Aparecerán aquí solas.
 SET UP AGAIN	CONFIGURAR DE NUEVO
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	LAS PREGUNTAS DEL PRIMER INICIO OTRA VEZ: TUS PANTALLAS, LA FORMA DE LA IMAGEN, CÓMO JUEGAS Y DÓNDE VAN TUS ROMS.
+Game Info	Información del juego
+File, size, CRC32 and SHA-1, for a question or a bug report	Archivo, tamaño, CRC32 y SHA-1, para una pregunta o un informe de error
+Save As A Text File	Guardar como archivo de texto
+Saved as {}, in the exports folder beside your saves.	Guardado como {}, en la carpeta exports junto a tus partidas.
+Could not save it in the exports folder.	No se pudo guardar en la carpeta exports.
+Not found	No encontrado
+Backups	Copias
+Quick Save	Guardado rápido
+Saves Location	Ubicación de las partidas
+A Word: Turbo, Rebind, Language...	Una palabra: turbo, reasignar, idioma...
+Search Settings	Buscar en los ajustes
+# Spotlight and Handheld layouts
+Spotlight	Destacado
+Handheld	Portátil
+Tiles	Mosaicos
+Last Played	Última partida
+Today	Hoy
+Yesterday	Ayer
+{#} Days Ago	Hace {#} días
+Trainer {}	Entrenador {}
+{#} Caught	{#} capturados
+1 Hour Played	1 hora jugada
+1 Minute Played	1 minuto jugado
+{#} Hours Played	{#} horas jugadas
+{#} Minutes Played	{#} minutos jugados
+{#} Caught In All Games	{#} capturados en todos los juegos
+Library	Biblioteca
+Add And Manage ROMs	Añadir y gestionar ROMs
+Controls, Screens And Sound	Controles, pantallas y sonido
+Layout And Themes	Diseño y temas
+Help And Credits	Ayuda y créditos
+Trade And Move Pokémon	Intercambia y mueve Pokémon
+All Games	Todos los juegos
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Cómo se organiza la pantalla de inicio. Barra lateral muestra Seguir jugando sobre los juegos. Solo cuadrícula oculta ese banner y usa el espacio para más filas. Mosaicos tiene un carrusel de juegos. Destacado muestra tus juegos en una fila arriba, con el elegido ocupando la pantalla. Portátil tiene dos filas de juegos y botones redondos, con Todos los juegos para el resto. Elígelo para cambiar, o usa izquierda y derecha.
+Last Played {}	Última partida: {}
+Time Played	Tiempo jugado
+{#} Hours	{#} horas
+1 Hour	1 hora
+{#} Minutes	{#} minutos
+Pokédex	Pokédex
+Finding a cover on SteamGridDB	Buscando una portada en SteamGridDB
+Loading the Theme Gallery	Cargando la galería de temas
+Today, {}	Hoy, {}
+Yesterday, {}	Ayer, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Para añadir un paquete de texturas HD, arrastra su carpeta o su archivo zip a esta ventana.
+Remove The Texture Packs	Quitar los paquetes de texturas
+HD texture pack {}: checking it	Paquete de texturas HD {}: comprobándolo
+HD texture pack {}: no pictures in it	Paquete de texturas HD {}: no tiene imágenes
+HD texture pack {}: {#} pictures	Paquete de texturas HD {}: {} imágenes
+Adding the HD texture packs	Añadiendo los paquetes de texturas HD
+Also added the HD texture packs: {#} pictures.	También se añadieron los paquetes de texturas HD: {} imágenes.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Copia también la carpeta {}-hd-textures a su lado: el juego encuentra ahí sus texturas HD.
+Couldn't add the HD texture pack. Is there room for it?	No se pudo añadir el paquete de texturas HD. ¿Hay espacio suficiente?
+Preparing {}	Preparando {}
+Couldn't Prepare {}	No se pudo preparar {}
+{} Is Ready	{} está listo
+The one-time setup is done. The game is starting.	La preparación única ha terminado. El juego se está iniciando.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Una preparación única para que el juego vaya a toda velocidad. Empieza solo cuando termine.
+Copying the dump	Copiando el volcado
+Unpacking the compiler	Desempaquetando el compilador
+Getting ready	Preparándose
+Translating the game's code	Traduciendo el código del juego
+Building the game's code	Compilando el código del juego
+Finishing	Terminando
+Working out the time left	Calculando el tiempo restante
+About {#} hours left	Faltan unas {} horas
+{#} of {#} files	{} de {} archivos
+Elapsed {}	Tiempo transcurrido: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	Paquete de texturas HD
+HD Texture Pack For {}	Paquete de texturas HD para {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Un paquete de texturas HD cambia las texturas del juego por otras más nítidas hechas por fans.
+It is optional: {} plays as normal without one.	Es opcional: {} funciona con normalidad sin él.
+To add one, drag the pack's folder or zip file onto this window.	Para añadir uno, arrastra la carpeta o el archivo zip del paquete a esta ventana.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Puedes desactivarlo cuando quieras en el menú del juego: 3DS, Texturas HD.
+Looking for an installed pack	Buscando un paquete instalado
+No HD texture pack installed	No hay ningún paquete de texturas HD instalado
+Installed: {#} pictures	Instalado: {} imágenes
+Add The Pack	Añadir el paquete
+Remove The Installed Pack	Quitar el paquete instalado
+Clear The Dropped Packs	Descartar los paquetes soltados
+Removing The HD Texture Pack	Quitando el paquete de texturas HD
+Adding The HD Texture Pack	Añadiendo el paquete de texturas HD
+A big pack takes a minute or two.	Un paquete grande tarda un par de minutos.
+{#} of {#} pictures	{} de {} imágenes
+HD Texture Pack Removed	Paquete de texturas HD quitado
+{} plays with its own textures again.	{} vuelve a usar sus propias texturas.
+{} Has Its HD Textures	{} ya tiene sus texturas HD
+Added {#} pictures. You see them the next time you play {}.	Se han añadido {} imágenes. Las verás la próxima vez que juegues a {}.
+Couldn't remove the HD texture pack. Is the game still open?	No se pudo quitar el paquete de texturas HD. ¿Sigue abierto el juego?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Opcional: arrastra la carpeta o el archivo zip de un paquete de texturas HD a esta ventana para añadirlo.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Iniciar con OpenGL
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	ESTA VERSIÓN DE LOS JUEGOS DE 3DS NO PUEDE INICIARSE CON OPENGL
+STARTING WITH OPENGL	INICIANDO CON OPENGL
+WAIT FOR THE GAME TO FINISH	ESPERA A QUE EL JUEGO TERMINE
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	ELIGE EL JUEGO UNA VEZ PRIMERO: ASÍ SE AÑADE A FULLDEX
+Christmas Snow	Nieve de Navidad
+Snow on the game list in December, with a snowflake button beside Search	Nieve en la lista de juegos en diciembre, con un botón de copo de nieve junto a Buscar
+In December, snow falls on the game list's background and slowly builds up behind the cards.	En diciembre cae nieve sobre el fondo de la lista de juegos y se acumula poco a poco detrás de las tarjetas.
+On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	Sí: un botón de copo de nieve junto a Buscar detiene la nieve y la vuelve a poner. No: ni nieve ni botón, todo el año. Elígelo para cambiarlo.
+Saves	Partidas
+Regions	Regiones
+View	Vista
+Unseen	No vistos
+Seen	Vistos
+Caught	Capturados
+Grid	Cuadrícula
+List	Lista
+Counted	Cuenta
+Not Counted	No cuenta
+A ROM hack	Un ROM hack
+Can't be read	No se puede leer
+None to show	Nada que mostrar
+Not seen yet	Aún no visto
+Caught in	Capturado en
+Seen in	Visto en
+HP	PS
+Attack	Ataque
+Defense	Defensa
+Sp. Atk	At. Esp.
+Sp. Def	Def. Esp.
+Speed	Velocidad
+type:Normal	Normal
+type:Fighting	Lucha
+type:Flying	Volador
+type:Poison	Veneno
+type:Ground	Tierra
+type:Rock	Roca
+type:Bug	Bicho
+type:Ghost	Fantasma
+type:Steel	Acero
+type:Fire	Fuego
+type:Water	Agua
+type:Grass	Planta
+type:Electric	Eléctrico
+type:Psychic	Psíquico
+type:Ice	Hielo
+type:Dragon	Dragón
+type:Dark	Siniestro
+type:Fairy	Hada
+dex:caught	capturados
+dex:seen	vistos
+dex:in all	en total
+Partial	Parcial
+From:	De:
+Left out:	Excluidos:
+Combined Pokédex ideas (PR #169)	Ideas para la Pokédex combinada (PR #169)
+No saves found yet	Aún no hay partidas
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Elige qué partidas cuentan en la Pokédex. Puedes dejar fuera una partida que no sea tuya o una de prueba.
+A save found later counts until you say otherwise.	Una partida encontrada más tarde cuenta hasta que digas lo contrario.
+A counted save can't be read, so the counts are partial.	No se puede leer una partida que cuenta, así que los totales son parciales.
+Choose which regions count in the National total. A region left out is still shown on its own.	Elige qué regiones cuentan en el total nacional. Una región excluida se sigue mostrando por separado.
+None caught yet	Ninguno capturado aún
+Play (Native)	Jugar (nativo)
+Play (Emulator)	Jugar (emulador)
+Delete Native Build	Borrar versión nativa
+Delete {}'s Native Build?	¿Borrar la versión nativa de {}?
+FullDex goes back to playing {} in the emulator, as it did before it was built. Your save stays. Put On This PC builds it again whenever you like.	FullDex vuelve a jugar a {} en el emulador, como antes de crearlo. Tu partida se conserva. Poner en este PC lo vuelve a crear cuando quieras.
+Choose your ROMs (.nds, .gba, .gb or .zip) from Files, iCloud Drive or another app, or open one with FullDex. They can also go in the Files app: On My iPhone (or iPad) > Pokemon Fulldex > roms.	Elige tus ROMs (.nds, .gba, .gb o .zip) desde Archivos, iCloud Drive u otra app, o abre una con FullDex. También pueden ir en la app Archivos: En mi iPhone (o iPad) > Pokemon Fulldex > roms.
+Choose ROMs	Elegir ROMs
+Add Games To This Tab From A Game's Menu (Tap A Game)	Añade juegos a esta pestaña desde el menú de un juego (toca un juego)
+Add Games To Home From A Game's Menu (Tap A Game)	Añade juegos al inicio desde el menú de un juego (toca un juego)
+A link that starts this game is copied. In the Shortcuts app, make a new shortcut with the Open URLs action, paste the link, then choose Add to Home Screen from the shortcut's menu.	Se ha copiado un enlace que abre este juego. En la app Atajos, crea un atajo nuevo con la acción Abrir URL, pega el enlace y elige Añadir a pantalla de inicio en el menú del atajo.
+Open Shortcuts	Abrir Atajos
+Tap a row to change it, or drag its slider.	Toca una fila para cambiarla o arrastra su control deslizante.
+Tap Picture to choose one of your photos.	Toca Imagen para elegir una de tus fotos.
+The code is copied and Google's page is open: paste the code there, allow Fulldex, then come back.	El código está copiado y la página de Google está abierta: pega el código allí, permite Fulldex y vuelve.
 )FDXLANG";
 static const char* const kLauncherLang_fr = u8R"FDXLANG(# Fulldex launcher: Français. One line each: the English, a tab, the Français. {} stands for a name or number.
 Game Options	Options du jeu
@@ -1601,6 +2017,7 @@ Delete	Supprimer
 Close	Fermer
 Show In Folder	Afficher dans le dossier
 Favourites First	Favoris d'abord
+A To Z	De A à Z
 Recently Played	Joués récemment
 Original	Original
 Your Theme's Name	Nom de votre thème
@@ -1983,6 +2400,8 @@ No Games Match "{}"	Aucun jeu ne correspond à « {} »
 Add Games To This Tab From A Game's Menu (A On A Game)	Ajoutez des jeux à cet onglet depuis le menu d'un jeu (A sur un jeu)
 Add Games To Home From A Game's Menu (A On A Game)	Ajoutez des jeux à l'accueil depuis le menu d'un jeu (A sur un jeu)
 No Romhacks Yet	Pas encore de romhack
+No {} Games Yet	Pas encore de jeux {}
+No Games Yet: Add Your ROMs On The ROMs Page	Pas encore de jeux : ajoutez vos ROM sur la page ROM
 Sort: {}	Tri : {}
 Remove {}	Retirer {}
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Retirer de la liste le masque ici et laisse la ROM dans votre dossier. Vos sauvegardes ne sont jamais supprimées.
@@ -2013,6 +2432,8 @@ Favourite	Favori
 Rename	Renommer
 Manage Saves	Gérer les sauvegardes
 Add To Home	Ajouter à l'accueil
+Remove From Home	Retirer de l'accueil
+Add To Phone Home Screen	Ajouter à l'écran d'accueil du téléphone
 Remove Game	Retirer le jeu
 Choose a theme	Choisissez un thème
 # The notes along the bottom.
@@ -2248,12 +2669,28 @@ Use This Folder	Utiliser ce dossier
 # 3DS: Put On My Switch, Put On My Phone
 Put On My Switch	Mettre sur ma Switch
 Put On My Phone	Mettre sur mon téléphone
+# 3DS: Put On My iPhone
+Put On My iPhone	Mettre sur mon iPhone
+Copy To Your iPhone	Copier sur l'iPhone
+Building {} For Your iPhone	Création de {} pour ton iPhone
+Adding it to FullDex for iPhone	Ajout à FullDex pour iPhone
+{} For Your iPhone Is Ready	{} pour ton iPhone est prêt
+It is in the folder that opens: {}, FullDex for iPhone and iPad with the game built in.	Il est dans le dossier qui s'ouvre : {}, FullDex pour iPhone et iPad avec le jeu intégré.
+Install it on your iPhone or iPad the way you installed FullDex, over the one you have: your games and saves stay.	Installe-le sur ton iPhone ou iPad comme tu as installé FullDex, par-dessus celui que tu as : tes jeux et sauvegardes restent.
+Then {} runs at full speed.	Ensuite, {} tourne à pleine vitesse.
+Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again.	FullDex pour iPhone introuvable. Télécharge la version iPhone de FullDex (le fichier .ipa) dans le dossier Téléchargements de ce PC et réessaie.
+This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC's Downloads folder and try again.	Ce FullDex pour iPhone n'a pas encore les jeux 3DS. Télécharge le plus récent dans le dossier Téléchargements de ce PC et réessaie.
+Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	Impossible de l'ajouter à FullDex pour iPhone. Réessaie ; si ça échoue encore, signale-le avec le journal de ce PC.
+{} IS READY FOR YOUR IPHONE	{} EST PRÊT POUR TON IPHONE
+MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CRÉATION DE {} POUR TON IPHONE : LES OPTIONS DU JEU MONTRENT OÙ ÇA EN EST
 Pick Where It Goes	Choisis où ça va
 Build	Créer
 Copy To Your Phone	Copier sur le téléphone
 Put {} On Your Switch	Mettre {} sur ta Switch
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	Retire la carte SD de ta Switch et mets-la dans ce PC : FullDex la trouve et fait le reste. Ça utilise ton propre dump et prend 5 à 10 minutes.
 The first time, FullDex also downloads the Switch tools (about 90 MB).	La première fois, FullDex télécharge aussi les outils Switch (environ 90 Mo).
+The first time, FullDex also downloads the Switch tools (about 110 MB).	La première fois, FullDex télécharge aussi les outils Switch (environ 110 Mo).
+The first time, FullDex also downloads the Switch tools (about 35 MB).	La première fois, FullDex télécharge aussi les outils Switch (environ 35 Mo).
 No SD card found yet: put it in and it shows up here.	Aucune carte SD trouvée pour l'instant : mets-la et elle apparaîtra ici.
 SD Card ({})	Carte SD ({})
 Save To A Folder Instead	Enregistrer dans un dossier
@@ -2280,6 +2717,24 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	La prochaine fois que tu mets la carte dans ce PC, Mettre sur ma Switch récupère les nouveaux shaders.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Copie le dossier {} dans /switch/ sur la carte SD de ta Switch (il contient le jeu et ton dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Ensuite, ouvre FullDex sur ta Switch et choisis {} dans l'onglet 3DS Beta.
+# DS: Put On This PC, the native Windows programs (Platinum, HeartGold, SoulSilver, Black, White)
+Put On This PC	Mettre sur ce PC
+Building {} For This PC	Création de {} pour ce PC
+Making the PC program	Création du programme PC
+{} Is Ready On This PC	{} est prêt sur ce PC
+Play {} as usual: it now runs as a native PC game.	Joue à {} comme d'habitude : il tourne maintenant comme un jeu PC natif.
+{} IS READY ON THIS PC	{} EST PRÊT SUR CE PC
+MAKING {} FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CRÉATION DE {} POUR CE PC : LES OPTIONS DU JEU MONTRENT OÙ ÇA EN EST
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Retire la carte SD de ta Switch et mets-la dans ce PC : FullDex fait de {} un jeu Switch natif à partir de ta propre ROM et le met sur la carte. Ça prend environ 10 minutes.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	La première fois, FullDex télécharge aussi les outils nécessaires (environ 800 Mo).
+Building the game from your ROM	Création du jeu à partir de ta ROM
+Making the Switch program	Création du programme Switch
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Maintenant, sur ta Switch : remets la carte SD, ouvre FullDex et joue à {} comme d'habitude : il tourne maintenant comme un jeu Switch natif.
+Copy the folder {} into /switch/ on your Switch's SD card.	Copie le dossier {} dans /switch/ sur la carte SD de ta Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Ensuite, ouvre FullDex sur ta Switch et joue à {} comme d'habitude : il tourne maintenant comme un jeu Switch natif.
+This ROM can't be used: it needs a clean dump of {} in English.	Cette ROM ne peut pas être utilisée : il faut un dump propre de {} en anglais.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Cette ROM ne peut pas être utilisée : il faut un dump propre et non modifié de {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copie {}.so sur ton téléphone (câble USB, Google Drive, peu importe).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Ensuite, dans FullDex sur ton téléphone, ouvre les Options du jeu de {} et choisis Utiliser le code du jeu du PC.
 Couldn't Finish	Impossible de terminer
@@ -2316,6 +2771,7 @@ Get {} Ready On A Windows PC	Prépare {} sur un PC Windows
 2. Copy the file it makes into your ROMs folder here.	2. Copie le fichier créé dans ton dossier de ROMs ici.
 3. FullDex finds it by itself and {} runs at full speed.	3. FullDex le trouve tout seul et {} tourne à pleine vitesse.
 Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copie {}.so sur ton téléphone, dans le même dossier que tes ROMs (câble USB, Google Drive, peu importe).
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copie le dossier {} sur ton téléphone, dans le même dossier que tes ROMs (câble USB, Google Drive, peu importe).
 FullDex on your phone finds it by itself and the game runs at full speed.	FullDex sur ton téléphone le trouve tout seul et le jeu tourne à pleine vitesse.
 ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	AJOUT DE {} À FULLDEX (UNE FOIS, ENVIRON 2 GO) : ENSUITE IL EST CRÉÉ
 {}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: CE N'EST PAS UN JEU 3DS PRIS EN CHARGE PAR FULLDEX (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)
@@ -2326,6 +2782,7 @@ ADDING {} TO FULLDEX (ONE TIME, ABOUT 4 GB): IT STARTS WHEN READY	AJOUT DE {} À
 Add ROM	Ajouter la ROM
 ADD ROM	AJOUTER LA ROM
 {}: ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER	{} : AJOUTE TON DUMP .3DS À TON DOSSIER DE ROM
+{}: ADD YOUR DS ROM TO YOUR ROMS FOLDER	{} : AJOUTE TA ROM DS À TON DOSSIER DE ROM
 ROMS FOLDER	DOSSIER DES ROMS
 WHERE FULLDEX LOOKS FOR YOUR ROMS, AND IN THE FOLDERS INSIDE IT.	OÙ FULLDEX CHERCHE TES ROMS, Y COMPRIS DANS LES DOSSIERS QU'IL CONTIENT.
 CHOOSE TO PICK ANOTHER FOLDER.	CHOISIS POUR PRENDRE UN AUTRE DOSSIER.
@@ -2383,11 +2840,178 @@ Add Your Games	Ajoutez vos jeux
 Done	Terminé
 Add ROMs	Ajouter des ROMs
 Put your ROMs (.nds, .gba and .3ds files) in a folder on this device, then choose that folder. They show up here by themselves.	Mettez vos ROMs (fichiers .nds, .gba et .3ds) dans un dossier de cet appareil, puis choisissez ce dossier. Elles apparaissent ici toutes seules.
-Put your ROMs in the Files app: On My iPhone (or iPad) > Pokemon DS Widescreen > roms. They show up here by themselves.	Mettez vos ROMs dans l'app Fichiers : Sur mon iPhone (ou iPad) > Pokemon DS Widescreen > roms. Elles apparaissent ici toutes seules.
 Put your ROMs in the roms folder beside FullDex on your SD card. They show up here by themselves.	Mettez vos ROMs dans le dossier roms à côté de FullDex sur votre carte SD. Elles apparaissent ici toutes seules.
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Mettez vos ROMs (fichiers .nds, .gba et .3ds) dans votre dossier de ROMs, ou choisissez-en un autre. Elles apparaissent ici toutes seules.
 SET UP AGAIN	RECONFIGURER
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	LES QUESTIONS DU PREMIER LANCEMENT À NOUVEAU : VOS ÉCRANS, LA FORME DE L'IMAGE, COMMENT VOUS JOUEZ ET OÙ VONT VOS ROMS.
+Game Info	Infos du jeu
+File, size, CRC32 and SHA-1, for a question or a bug report	Fichier, taille, CRC32 et SHA-1, pour une question ou un rapport de bug
+Save As A Text File	Enregistrer en fichier texte
+Saved as {}, in the exports folder beside your saves.	Enregistré sous {}, dans le dossier exports à côté de vos sauvegardes.
+Could not save it in the exports folder.	Impossible de l'enregistrer dans le dossier exports.
+Not found	Introuvable
+Backups	Sauvegardes de secours
+Quick Save	Sauvegarde rapide
+Saves Location	Emplacement des sauvegardes
+A Word: Turbo, Rebind, Language...	Un mot : turbo, réassigner, langue...
+Search Settings	Rechercher dans les réglages
+# Spotlight and Handheld layouts
+Spotlight	À la une
+Handheld	Portable
+Tiles	Tuiles
+Last Played	Dernière partie
+Today	Aujourd'hui
+Yesterday	Hier
+{#} Days Ago	Il y a {#} jours
+Trainer {}	Dresseur {}
+{#} Caught	{#} capturés
+1 Hour Played	1 heure de jeu
+1 Minute Played	1 minute de jeu
+{#} Hours Played	{#} heures de jeu
+{#} Minutes Played	{#} minutes de jeu
+{#} Caught In All Games	{#} capturés dans tous les jeux
+Library	Bibliothèque
+Add And Manage ROMs	Ajouter et gérer les ROM
+Controls, Screens And Sound	Commandes, écrans et son
+Layout And Themes	Disposition et thèmes
+Help And Credits	Aide et crédits
+Trade And Move Pokémon	Échanger et déplacer des Pokémon
+All Games	Tous les jeux
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	La disposition de l'écran d'accueil. Barre latérale affiche Continuer à jouer au-dessus des jeux. Grille seule masque ce bandeau et utilise la place pour plus de rangées. Tuiles propose un carrousel de jeux. À la une montre vos jeux sur une rangée en haut, le jeu choisi occupant l'écran. Portable a deux rangées de jeux et des boutons ronds, avec Tous les jeux pour le reste. Choisissez-le pour changer, ou utilisez gauche et droite.
+Last Played {}	Dernière partie : {}
+Time Played	Temps de jeu
+{#} Hours	{#} heures
+1 Hour	1 heure
+{#} Minutes	{#} minutes
+Pokédex	Pokédex
+Finding a cover on SteamGridDB	Recherche d'une jaquette sur SteamGridDB
+Loading the Theme Gallery	Chargement de la galerie de thèmes
+Today, {}	Aujourd'hui, {}
+Yesterday, {}	Hier, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Pour ajouter un pack de textures HD, fais glisser son dossier ou son fichier zip sur cette fenêtre.
+Remove The Texture Packs	Retirer les packs de textures
+HD texture pack {}: checking it	Pack de textures HD {} : vérification
+HD texture pack {}: no pictures in it	Pack de textures HD {} : aucune image dedans
+HD texture pack {}: {#} pictures	Pack de textures HD {} : {} images
+Adding the HD texture packs	Ajout des packs de textures HD
+Also added the HD texture packs: {#} pictures.	Les packs de textures HD ont aussi été ajoutés : {} images.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Copie aussi le dossier {}-hd-textures à côté : le jeu y trouve ses textures HD.
+Couldn't add the HD texture pack. Is there room for it?	Impossible d'ajouter le pack de textures HD. Y a-t-il assez de place ?
+Preparing {}	Préparation de {}
+Couldn't Prepare {}	Impossible de préparer {}
+{} Is Ready	{} est prêt
+The one-time setup is done. The game is starting.	La préparation unique est terminée. Le jeu démarre.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Une préparation unique pour que le jeu tourne à pleine vitesse. Il démarre tout seul quand elle est terminée.
+Copying the dump	Copie du dump
+Unpacking the compiler	Décompression du compilateur
+Getting ready	Préparation
+Translating the game's code	Traduction du code du jeu
+Building the game's code	Compilation du code du jeu
+Finishing	Finalisation
+Working out the time left	Calcul du temps restant
+About {#} hours left	Encore environ {} heures
+{#} of {#} files	{} sur {} fichiers
+Elapsed {}	Temps écoulé : {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	Pack de textures HD
+HD Texture Pack For {}	Pack de textures HD pour {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Un pack de textures HD remplace les textures du jeu par des versions plus nettes faites par des fans.
+It is optional: {} plays as normal without one.	Il est facultatif : {} fonctionne normalement sans.
+To add one, drag the pack's folder or zip file onto this window.	Pour en ajouter un, fais glisser le dossier ou le fichier zip du pack sur cette fenêtre.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Tu peux le désactiver à tout moment dans le menu du jeu : 3DS, Textures HD.
+Looking for an installed pack	Recherche d'un pack installé
+No HD texture pack installed	Aucun pack de textures HD installé
+Installed: {#} pictures	Installé : {} images
+Add The Pack	Ajouter le pack
+Remove The Installed Pack	Retirer le pack installé
+Clear The Dropped Packs	Oublier les packs déposés
+Removing The HD Texture Pack	Retrait du pack de textures HD
+Adding The HD Texture Pack	Ajout du pack de textures HD
+A big pack takes a minute or two.	Un gros pack prend une ou deux minutes.
+{#} of {#} pictures	{} images sur {}
+HD Texture Pack Removed	Pack de textures HD retiré
+{} plays with its own textures again.	{} retrouve ses propres textures.
+{} Has Its HD Textures	{} a ses textures HD
+Added {#} pictures. You see them the next time you play {}.	{} images ajoutées. Tu les verras la prochaine fois que tu joueras à {}.
+Couldn't remove the HD texture pack. Is the game still open?	Impossible de retirer le pack de textures HD. Le jeu est-il encore ouvert ?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Facultatif : fais glisser le dossier ou le fichier zip d'un pack de textures HD sur cette fenêtre pour l'ajouter.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Lancer avec OpenGL
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	CETTE VERSION DES JEUX 3DS NE PEUT PAS SE LANCER AVEC OPENGL
+STARTING WITH OPENGL	LANCEMENT AVEC OPENGL
+WAIT FOR THE GAME TO FINISH	ATTENDS QUE LE JEU AIT FINI
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	CHOISIS D'ABORD LE JEU UNE FOIS : CELA L'AJOUTE À FULLDEX
+Christmas Snow	Neige de Noël
+Snow on the game list in December, with a snowflake button beside Search	De la neige sur la liste des jeux en décembre, avec un bouton flocon à côté de Rechercher
+In December, snow falls on the game list's background and slowly builds up behind the cards.	En décembre, la neige tombe sur le fond de la liste des jeux et s’accumule peu à peu derrière les cartes.
+On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	Oui : un bouton flocon à côté de Rechercher arrête la neige et la relance. Non : ni neige ni bouton, toute l’année. Choisissez-le pour changer.
+Saves	Sauvegardes
+Regions	Régions
+View	Affichage
+Unseen	Non vus
+Seen	Vus
+Caught	Capturés
+Grid	Grille
+List	Liste
+Counted	Compté
+Not Counted	Non compté
+A ROM hack	Un ROM hack
+Can't be read	Illisible
+None to show	Rien à afficher
+Not seen yet	Pas encore vu
+Caught in	Capturé dans
+Seen in	Vu dans
+HP	PV
+Attack	Attaque
+Defense	Défense
+Sp. Atk	Atq. Spé.
+Sp. Def	Déf. Spé.
+Speed	Vitesse
+type:Normal	Normal
+type:Fighting	Combat
+type:Flying	Vol
+type:Poison	Poison
+type:Ground	Sol
+type:Rock	Roche
+type:Bug	Insecte
+type:Ghost	Spectre
+type:Steel	Acier
+type:Fire	Feu
+type:Water	Eau
+type:Grass	Plante
+type:Electric	Électrik
+type:Psychic	Psy
+type:Ice	Glace
+type:Dragon	Dragon
+type:Dark	Ténèbres
+type:Fairy	Fée
+dex:caught	capturés
+dex:seen	vus
+dex:in all	au total
+Partial	Partiel
+From:	Depuis :
+Left out:	Exclus :
+Combined Pokédex ideas (PR #169)	Idées pour le Pokédex combiné (PR #169)
+No saves found yet	Aucune sauvegarde pour l'instant
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Choisissez les sauvegardes comptées dans le Pokédex. Une sauvegarde qui n'est pas la vôtre, ou un test, peut être exclue.
+A save found later counts until you say otherwise.	Une sauvegarde trouvée plus tard est comptée jusqu'à ce que vous changiez d'avis.
+A counted save can't be read, so the counts are partial.	Une sauvegarde comptée est illisible : les totaux sont partiels.
+Choose which regions count in the National total. A region left out is still shown on its own.	Choisissez les régions comptées dans le total national. Une région exclue reste affichée à part.
+None caught yet	Aucun capturé
+Play (Native)	Jouer (natif)
+Play (Emulator)	Jouer (émulateur)
+Delete Native Build	Supprimer la version native
+Delete {}'s Native Build?	Supprimer la version native de {} ?
+FullDex goes back to playing {} in the emulator, as it did before it was built. Your save stays. Put On This PC builds it again whenever you like.	FullDex rejoue à {} dans l'émulateur, comme avant sa compilation. Votre sauvegarde est conservée. Mettre sur ce PC le recompile quand vous voulez.
+Choose your ROMs (.nds, .gba, .gb or .zip) from Files, iCloud Drive or another app, or open one with FullDex. They can also go in the Files app: On My iPhone (or iPad) > Pokemon Fulldex > roms.	Choisissez vos ROMs (.nds, .gba, .gb ou .zip) dans Fichiers, iCloud Drive ou une autre app, ou ouvrez-en une avec FullDex. Elles peuvent aussi aller dans l'app Fichiers : Sur mon iPhone (ou iPad) > Pokemon Fulldex > roms.
+Choose ROMs	Choisir des ROMs
+Add Games To This Tab From A Game's Menu (Tap A Game)	Ajoutez des jeux à cet onglet depuis le menu d'un jeu (touchez un jeu)
+Add Games To Home From A Game's Menu (Tap A Game)	Ajoutez des jeux à l'accueil depuis le menu d'un jeu (touchez un jeu)
+A link that starts this game is copied. In the Shortcuts app, make a new shortcut with the Open URLs action, paste the link, then choose Add to Home Screen from the shortcut's menu.	Un lien qui lance ce jeu est copié. Dans l'app Raccourcis, créez un raccourci avec l'action Ouvrir les URL, collez le lien, puis choisissez Sur l'écran d'accueil dans le menu du raccourci.
+Open Shortcuts	Ouvrir Raccourcis
+Tap a row to change it, or drag its slider.	Touchez une ligne pour la modifier, ou faites glisser son curseur.
+Tap Picture to choose one of your photos.	Touchez Image pour choisir une de vos photos.
+The code is copied and Google's page is open: paste the code there, allow Fulldex, then come back.	Le code est copié et la page de Google est ouverte : collez-y le code, autorisez Fulldex, puis revenez.
 )FDXLANG";
 static const char* const kLauncherLang_it = u8R"FDXLANG(# Fulldex launcher: Italiano. One line each: the English, a tab, the Italiano. {} stands for a name or number.
 Game Options	Opzioni di gioco
@@ -2397,6 +3021,7 @@ Delete	Elimina
 Close	Chiudi
 Show In Folder	Mostra nella cartella
 Favourites First	Preferiti per primi
+A To Z	Dalla A alla Z
 Recently Played	Giocati di recente
 Original	Originale
 Your Theme's Name	Nome del tuo tema
@@ -2779,6 +3404,8 @@ No Games Match "{}"	Nessun gioco corrisponde a "{}"
 Add Games To This Tab From A Game's Menu (A On A Game)	Aggiungi giochi a questa scheda dal menu di un gioco (A su un gioco)
 Add Games To Home From A Game's Menu (A On A Game)	Aggiungi giochi alla Home dal menu di un gioco (A su un gioco)
 No Romhacks Yet	Ancora nessun romhack
+No {} Games Yet	Ancora nessun gioco {}
+No Games Yet: Add Your ROMs On The ROMs Page	Ancora nessun gioco: aggiungi le tue ROM nella pagina ROM
 Sort: {}	Ordine: {}
 Remove {}	Rimuovi {}
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Rimuovere dalla lista lo nasconde qui e lascia la ROM nella tua cartella. I tuoi salvataggi non vengono mai eliminati.
@@ -2809,6 +3436,8 @@ Favourite	Preferito
 Rename	Rinomina
 Manage Saves	Gestisci salvataggi
 Add To Home	Aggiungi alla Home
+Remove From Home	Rimuovi dalla Home
+Add To Phone Home Screen	Aggiungi alla schermata Home del telefono
 Remove Game	Rimuovi gioco
 Choose a theme	Scegli un tema
 # The notes along the bottom.
@@ -3044,12 +3673,28 @@ Use This Folder	Usa questa cartella
 # 3DS: Put On My Switch, Put On My Phone
 Put On My Switch	Metti sulla mia Switch
 Put On My Phone	Metti sul mio telefono
+# 3DS: Put On My iPhone
+Put On My iPhone	Metti sul mio iPhone
+Copy To Your iPhone	Copia sull'iPhone
+Building {} For Your iPhone	Creazione di {} per il tuo iPhone
+Adding it to FullDex for iPhone	Aggiunta a FullDex per iPhone
+{} For Your iPhone Is Ready	{} per il tuo iPhone è pronto
+It is in the folder that opens: {}, FullDex for iPhone and iPad with the game built in.	È nella cartella che si apre: {}, FullDex per iPhone e iPad con il gioco incluso.
+Install it on your iPhone or iPad the way you installed FullDex, over the one you have: your games and saves stay.	Installalo sul tuo iPhone o iPad come hai installato FullDex, sopra quello che hai: i tuoi giochi e salvataggi restano.
+Then {} runs at full speed.	Poi {} va a piena velocità.
+Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again.	FullDex per iPhone non trovato. Scarica la versione iPhone di FullDex (il file .ipa) nella cartella Download di questo PC e riprova.
+This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC's Downloads folder and try again.	Questo FullDex per iPhone non ha ancora i giochi 3DS. Scarica quello più recente nella cartella Download di questo PC e riprova.
+Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	Impossibile aggiungerlo a FullDex per iPhone. Riprova; se fallisce ancora, segnalalo con il log di questo PC.
+{} IS READY FOR YOUR IPHONE	{} È PRONTO PER IL TUO IPHONE
+MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CREAZIONE DI {} PER IL TUO IPHONE: LE OPZIONI DEL GIOCO MOSTRANO A CHE PUNTO È
 Pick Where It Goes	Scegli dove va
 Build	Crea
 Copy To Your Phone	Copia sul telefono
 Put {} On Your Switch	Metti {} sulla tua Switch
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	Togli la scheda SD dalla tua Switch e inseriscila in questo PC: FullDex la trova e fa il resto. Usa il tuo dump e ci vogliono da 5 a 10 minuti.
 The first time, FullDex also downloads the Switch tools (about 90 MB).	La prima volta FullDex scarica anche gli strumenti per Switch (circa 90 MB).
+The first time, FullDex also downloads the Switch tools (about 110 MB).	La prima volta FullDex scarica anche gli strumenti per Switch (circa 110 MB).
+The first time, FullDex also downloads the Switch tools (about 35 MB).	La prima volta FullDex scarica anche gli strumenti per Switch (circa 35 MB).
 No SD card found yet: put it in and it shows up here.	Nessuna scheda SD trovata: inseriscila e comparirà qui.
 SD Card ({})	Scheda SD ({})
 Save To A Folder Instead	Salva in una cartella
@@ -3076,6 +3721,24 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	La prossima volta che inserisci la scheda in questo PC, Metti sulla mia Switch raccoglie gli shader nuovi.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Copia la cartella {} in /switch/ sulla scheda SD della tua Switch (contiene il gioco e il tuo dump).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Poi apri FullDex sulla tua Switch e scegli {} nella scheda 3DS Beta.
+# DS: Put On This PC, the native Windows programs (Platinum, HeartGold, SoulSilver, Black, White)
+Put On This PC	Metti su questo PC
+Building {} For This PC	Creazione di {} per questo PC
+Making the PC program	Creazione del programma per PC
+{} Is Ready On This PC	{} è pronto su questo PC
+Play {} as usual: it now runs as a native PC game.	Gioca a {} come sempre: ora funziona come un gioco nativo per PC.
+{} IS READY ON THIS PC	{} È PRONTO SU QUESTO PC
+MAKING {} FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CREAZIONE DI {} PER QUESTO PC: LE OPZIONI DEL GIOCO MOSTRANO A CHE PUNTO È
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Togli la scheda SD dalla tua Switch e inseriscila in questo PC: FullDex trasforma {} in un gioco nativo per Switch a partire dalla tua ROM e lo mette sulla scheda. Ci vogliono circa 10 minuti.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	La prima volta FullDex scarica anche gli strumenti necessari (circa 800 MB).
+Building the game from your ROM	Creazione del gioco dalla tua ROM
+Making the Switch program	Creazione del programma per Switch
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Ora, sulla tua Switch: rimetti la scheda SD, apri FullDex e gioca a {} come sempre: ora funziona come un gioco nativo per Switch.
+Copy the folder {} into /switch/ on your Switch's SD card.	Copia la cartella {} in /switch/ sulla scheda SD della tua Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Poi apri FullDex sulla tua Switch e gioca a {} come sempre: ora funziona come un gioco nativo per Switch.
+This ROM can't be used: it needs a clean dump of {} in English.	Questa ROM non si può usare: serve un dump pulito di {} in inglese.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Questa ROM non si può usare: serve un dump pulito e non modificato di {}.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	Copia {}.so sul tuo telefono (cavo USB, Google Drive, come vuoi).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Poi in FullDex sul telefono apri le Opzioni gioco di {} e scegli Usa codice di gioco dal PC.
 Couldn't Finish	Impossibile finire
@@ -3112,6 +3775,7 @@ Get {} Ready On A Windows PC	Prepara {} su un PC Windows
 2. Copy the file it makes into your ROMs folder here.	2. Copia il file creato nella tua cartella delle ROM qui.
 3. FullDex finds it by itself and {} runs at full speed.	3. FullDex lo trova da solo e {} va alla massima velocità.
 Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copia {}.so sul telefono, nella stessa cartella delle tue ROM (cavo USB, Google Drive, come vuoi).
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copia la cartella {} sul telefono, nella stessa cartella delle tue ROM (cavo USB, Google Drive, come vuoi).
 FullDex on your phone finds it by itself and the game runs at full speed.	FullDex sul telefono lo trova da solo e il gioco va alla massima velocità.
 ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	AGGIUNTA DI {} A FULLDEX (UNA VOLTA, CIRCA 2 GB): POI VIENE CREATO
 {}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: NON È UN GIOCO 3DS COMPATIBILE CON FULLDEX (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)
@@ -3122,6 +3786,7 @@ ADDING {} TO FULLDEX (ONE TIME, ABOUT 4 GB): IT STARTS WHEN READY	AGGIUNTA DI {}
 Add ROM	Aggiungi ROM
 ADD ROM	AGGIUNGI ROM
 {}: ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER	{}: AGGIUNGI IL TUO DUMP .3DS ALLA CARTELLA DELLE ROM
+{}: ADD YOUR DS ROM TO YOUR ROMS FOLDER	{}: AGGIUNGI LA TUA ROM DS ALLA CARTELLA DELLE ROM
 ROMS FOLDER	CARTELLA DELLE ROM
 WHERE FULLDEX LOOKS FOR YOUR ROMS, AND IN THE FOLDERS INSIDE IT.	DOVE FULLDEX CERCA LE TUE ROM, ANCHE NELLE CARTELLE AL SUO INTERNO.
 CHOOSE TO PICK ANOTHER FOLDER.	SCEGLI PER USARE UN'ALTRA CARTELLA.
@@ -3179,11 +3844,178 @@ Add Your Games	Aggiungi i tuoi giochi
 Done	Fatto
 Add ROMs	Aggiungi ROM
 Put your ROMs (.nds, .gba and .3ds files) in a folder on this device, then choose that folder. They show up here by themselves.	Metti le tue ROM (file .nds, .gba e .3ds) in una cartella di questo dispositivo, poi scegli quella cartella. Appaiono qui da sole.
-Put your ROMs in the Files app: On My iPhone (or iPad) > Pokemon DS Widescreen > roms. They show up here by themselves.	Metti le tue ROM nell'app File: Sul mio iPhone (o iPad) > Pokemon DS Widescreen > roms. Appaiono qui da sole.
 Put your ROMs in the roms folder beside FullDex on your SD card. They show up here by themselves.	Metti le tue ROM nella cartella roms accanto a FullDex sulla scheda SD. Appaiono qui da sole.
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Metti le tue ROM (file .nds, .gba e .3ds) nella tua cartella delle ROM, o scegline un'altra. Appaiono qui da sole.
 SET UP AGAIN	CONFIGURA DI NUOVO
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	LE DOMANDE DEL PRIMO AVVIO DI NUOVO: I TUOI SCHERMI, LA FORMA DELL'IMMAGINE, COME GIOCHI E DOVE VANNO LE TUE ROM.
+Game Info	Info sul gioco
+File, size, CRC32 and SHA-1, for a question or a bug report	File, dimensione, CRC32 e SHA-1, per una domanda o una segnalazione
+Save As A Text File	Salva come file di testo
+Saved as {}, in the exports folder beside your saves.	Salvato come {}, nella cartella exports accanto ai tuoi salvataggi.
+Could not save it in the exports folder.	Impossibile salvarlo nella cartella exports.
+Not found	Non trovato
+Backups	Backup
+Quick Save	Salvataggio rapido
+Saves Location	Posizione dei salvataggi
+A Word: Turbo, Rebind, Language...	Una parola: turbo, rimappa, lingua...
+Search Settings	Cerca nelle impostazioni
+# Spotlight and Handheld layouts
+Spotlight	In primo piano
+Handheld	Portatile
+Tiles	Riquadri
+Last Played	Ultima partita
+Today	Oggi
+Yesterday	Ieri
+{#} Days Ago	{#} giorni fa
+Trainer {}	Allenatore {}
+{#} Caught	{#} catturati
+1 Hour Played	1 ora di gioco
+1 Minute Played	1 minuto di gioco
+{#} Hours Played	{#} ore di gioco
+{#} Minutes Played	{#} minuti di gioco
+{#} Caught In All Games	{#} catturati in tutti i giochi
+Library	Libreria
+Add And Manage ROMs	Aggiungi e gestisci ROM
+Controls, Screens And Sound	Comandi, schermi e audio
+Layout And Themes	Layout e temi
+Help And Credits	Aiuto e riconoscimenti
+Trade And Move Pokémon	Scambia e sposta Pokémon
+All Games	Tutti i giochi
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Come è organizzata la schermata iniziale. Barra laterale mostra Continua a giocare sopra i giochi. Solo griglia nasconde quel banner e usa lo spazio per più righe. Riquadri ha un carosello di giochi. In primo piano mostra i tuoi giochi in una riga in alto, con quello scelto a tutto schermo. Portatile ha due righe di giochi e pulsanti rotondi, con Tutti i giochi per il resto. Sceglilo per cambiare, oppure usa sinistra e destra.
+Last Played {}	Ultima partita: {}
+Time Played	Tempo di gioco
+{#} Hours	{#} ore
+1 Hour	1 ora
+{#} Minutes	{#} minuti
+Pokédex	Pokédex
+Finding a cover on SteamGridDB	Ricerca di una copertina su SteamGridDB
+Loading the Theme Gallery	Caricamento della galleria dei temi
+Today, {}	Oggi, {}
+Yesterday, {}	Ieri, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Per aggiungere un pacchetto di texture HD, trascina la sua cartella o il suo file zip su questa finestra.
+Remove The Texture Packs	Rimuovi i pacchetti di texture
+HD texture pack {}: checking it	Pacchetto di texture HD {}: controllo in corso
+HD texture pack {}: no pictures in it	Pacchetto di texture HD {}: nessuna immagine
+HD texture pack {}: {#} pictures	Pacchetto di texture HD {}: {} immagini
+Adding the HD texture packs	Aggiunta dei pacchetti di texture HD
+Also added the HD texture packs: {#} pictures.	Aggiunti anche i pacchetti di texture HD: {} immagini.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Copia anche la cartella {}-hd-textures accanto: il gioco ci trova le sue texture HD.
+Couldn't add the HD texture pack. Is there room for it?	Impossibile aggiungere il pacchetto di texture HD. C'è abbastanza spazio?
+Preparing {}	Preparazione di {}
+Couldn't Prepare {}	Impossibile preparare {}
+{} Is Ready	{} è pronto
+The one-time setup is done. The game is starting.	La preparazione una tantum è finita. Il gioco si sta avviando.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Una preparazione una tantum perché il gioco giri a piena velocità. Parte da solo quando è finita.
+Copying the dump	Copia del dump
+Unpacking the compiler	Estrazione del compilatore
+Getting ready	Preparazione
+Translating the game's code	Traduzione del codice del gioco
+Building the game's code	Compilazione del codice del gioco
+Finishing	Completamento
+Working out the time left	Calcolo del tempo rimanente
+About {#} hours left	Circa {} ore rimanenti
+{#} of {#} files	{} di {} file
+Elapsed {}	Tempo trascorso: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	Pacchetto di texture HD
+HD Texture Pack For {}	Pacchetto di texture HD per {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Un pacchetto di texture HD sostituisce le texture del gioco con altre più nitide fatte dai fan.
+It is optional: {} plays as normal without one.	È facoltativo: {} funziona normalmente anche senza.
+To add one, drag the pack's folder or zip file onto this window.	Per aggiungerne uno, trascina la cartella o il file zip del pacchetto su questa finestra.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Puoi disattivarlo in qualsiasi momento dal menu del gioco: 3DS, Texture HD.
+Looking for an installed pack	Ricerca di un pacchetto installato
+No HD texture pack installed	Nessun pacchetto di texture HD installato
+Installed: {#} pictures	Installato: {} immagini
+Add The Pack	Aggiungi il pacchetto
+Remove The Installed Pack	Rimuovi il pacchetto installato
+Clear The Dropped Packs	Scarta i pacchetti trascinati
+Removing The HD Texture Pack	Rimozione del pacchetto di texture HD
+Adding The HD Texture Pack	Aggiunta del pacchetto di texture HD
+A big pack takes a minute or two.	Un pacchetto grande richiede un paio di minuti.
+{#} of {#} pictures	{} di {} immagini
+HD Texture Pack Removed	Pacchetto di texture HD rimosso
+{} plays with its own textures again.	{} usa di nuovo le sue texture.
+{} Has Its HD Textures	{} ha le sue texture HD
+Added {#} pictures. You see them the next time you play {}.	Aggiunte {} immagini. Le vedrai la prossima volta che giochi a {}.
+Couldn't remove the HD texture pack. Is the game still open?	Impossibile rimuovere il pacchetto di texture HD. Il gioco è ancora aperto?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Facoltativo: trascina la cartella o il file zip di un pacchetto di texture HD su questa finestra per aggiungerlo.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Avvia con OpenGL
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	QUESTA VERSIONE DEI GIOCHI 3DS NON PUÒ AVVIARSI CON OPENGL
+STARTING WITH OPENGL	AVVIO CON OPENGL
+WAIT FOR THE GAME TO FINISH	ASPETTA CHE IL GIOCO FINISCA
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	SCEGLI PRIMA IL GIOCO UNA VOLTA: COSÌ VIENE AGGIUNTO A FULLDEX
+Christmas Snow	Neve di Natale
+Snow on the game list in December, with a snowflake button beside Search	Neve sull’elenco dei giochi a dicembre, con un pulsante fiocco di neve accanto a Cerca
+In December, snow falls on the game list's background and slowly builds up behind the cards.	A dicembre la neve cade sullo sfondo dell’elenco dei giochi e si accumula piano piano dietro le schede.
+On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	Sì: un pulsante fiocco di neve accanto a Cerca ferma la neve e la fa ripartire. No: niente neve e niente pulsante, tutto l’anno. Sceglilo per cambiare.
+Saves	Partite
+Regions	Regioni
+View	Vista
+Unseen	Non visti
+Seen	Visti
+Caught	Catturati
+Grid	Griglia
+List	Elenco
+Counted	Conteggiato
+Not Counted	Non conteggiato
+A ROM hack	Una ROM hack
+Can't be read	Illeggibile
+None to show	Niente da mostrare
+Not seen yet	Non ancora visto
+Caught in	Catturato in
+Seen in	Visto in
+HP	PS
+Attack	Attacco
+Defense	Difesa
+Sp. Atk	Att. Sp.
+Sp. Def	Dif. Sp.
+Speed	Velocità
+type:Normal	Normale
+type:Fighting	Lotta
+type:Flying	Volante
+type:Poison	Veleno
+type:Ground	Terra
+type:Rock	Roccia
+type:Bug	Coleottero
+type:Ghost	Spettro
+type:Steel	Acciaio
+type:Fire	Fuoco
+type:Water	Acqua
+type:Grass	Erba
+type:Electric	Elettro
+type:Psychic	Psico
+type:Ice	Ghiaccio
+type:Dragon	Drago
+type:Dark	Buio
+type:Fairy	Folletto
+dex:caught	catturati
+dex:seen	visti
+dex:in all	in tutto
+Partial	Parziale
+From:	Da:
+Left out:	Esclusi:
+Combined Pokédex ideas (PR #169)	Idee per il Pokédex combinato (PR #169)
+No saves found yet	Ancora nessuna partita
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Scegli quali partite contano nel Pokédex. Puoi escludere una partita non tua o di prova.
+A save found later counts until you say otherwise.	Una partita trovata in seguito conta finché non dici altrimenti.
+A counted save can't be read, so the counts are partial.	Una partita conteggiata non si può leggere, quindi i totali sono parziali.
+Choose which regions count in the National total. A region left out is still shown on its own.	Scegli quali regioni contano nel totale nazionale. Una regione esclusa resta visibile da sola.
+None caught yet	Nessuno catturato
+Play (Native)	Gioca (nativo)
+Play (Emulator)	Gioca (emulatore)
+Delete Native Build	Elimina versione nativa
+Delete {}'s Native Build?	Eliminare la versione nativa di {}?
+FullDex goes back to playing {} in the emulator, as it did before it was built. Your save stays. Put On This PC builds it again whenever you like.	FullDex torna a giocare a {} nell'emulatore, come prima della compilazione. Il salvataggio resta. Metti su questo PC lo ricompila quando vuoi.
+Choose your ROMs (.nds, .gba, .gb or .zip) from Files, iCloud Drive or another app, or open one with FullDex. They can also go in the Files app: On My iPhone (or iPad) > Pokemon Fulldex > roms.	Scegli le tue ROM (.nds, .gba, .gb o .zip) da File, iCloud Drive o un'altra app, oppure aprine una con FullDex. Possono anche andare nell'app File: Sul mio iPhone (o iPad) > Pokemon Fulldex > roms.
+Choose ROMs	Scegli ROM
+Add Games To This Tab From A Game's Menu (Tap A Game)	Aggiungi giochi a questa scheda dal menu di un gioco (tocca un gioco)
+Add Games To Home From A Game's Menu (Tap A Game)	Aggiungi giochi alla Home dal menu di un gioco (tocca un gioco)
+A link that starts this game is copied. In the Shortcuts app, make a new shortcut with the Open URLs action, paste the link, then choose Add to Home Screen from the shortcut's menu.	È stato copiato un link che avvia questo gioco. Nell'app Comandi crea un nuovo comando con l'azione Apri URL, incolla il link, poi scegli Aggiungi a schermata Home dal menu del comando.
+Open Shortcuts	Apri Comandi
+Tap a row to change it, or drag its slider.	Tocca una riga per cambiarla, o trascina il suo cursore.
+Tap Picture to choose one of your photos.	Tocca Immagine per scegliere una delle tue foto.
+The code is copied and Google's page is open: paste the code there, allow Fulldex, then come back.	Il codice è copiato e la pagina di Google è aperta: incolla lì il codice, consenti Fulldex, poi torna qui.
 )FDXLANG";
 static const char* const kLauncherLang_ja = u8R"FDXLANG(# Fulldex launcher: 日本語. One line each: the English, a tab, the 日本語. {} stands for a name or number.
 Game Options	ゲームオプション
@@ -3193,6 +4025,7 @@ Delete	削除
 Close	閉じる
 Show In Folder	フォルダで表示
 Favourites First	お気に入りを先に
+A To Z	名前順(A〜Z)
 Recently Played	最近プレイした順
 Original	オリジナル
 Your Theme's Name	テーマの名前
@@ -3575,6 +4408,8 @@ No Games Match "{}"	「{}」に一致するゲームはありません
 Add Games To This Tab From A Game's Menu (A On A Game)	ゲームのメニュー（ゲーム上でA）から、このタブにゲームを追加できます
 Add Games To Home From A Game's Menu (A On A Game)	ゲームのメニュー（ゲーム上でA）から、ホームにゲームを追加できます
 No Romhacks Yet	ROMハックはまだありません
+No {} Games Yet	{}のゲームはまだありません
+No Games Yet: Add Your ROMs On The ROMs Page	ゲームがまだありません: ROMページでROMを追加してください
 Sort: {}	並び順：{}
 Remove {}	{} を外す
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	リストから外すとここでは見えなくなりますが、ROMはフォルダに残ります。セーブは削除されません。
@@ -3605,6 +4440,8 @@ Favourite	お気に入り
 Rename	名前を変更
 Manage Saves	セーブを管理
 Add To Home	ホームに追加
+Remove From Home	ホームから削除
+Add To Phone Home Screen	スマホのホーム画面に追加
 Remove Game	ゲームを外す
 Choose a theme	テーマを選ぶ
 # The notes along the bottom.
@@ -3840,12 +4677,28 @@ Use This Folder	このフォルダを使う
 # 3DS: Put On My Switch, Put On My Phone
 Put On My Switch	Switchに入れる
 Put On My Phone	スマホに入れる
+# 3DS: Put On My iPhone
+Put On My iPhone	iPhoneに入れる
+Copy To Your iPhone	iPhoneにコピー
+Building {} For Your iPhone	iPhone用の{}を作成中
+Adding it to FullDex for iPhone	iPhone版FullDexに追加中
+{} For Your iPhone Is Ready	iPhone用の{}ができました
+It is in the folder that opens: {}, FullDex for iPhone and iPad with the game built in.	開いたフォルダにあります：{}（ゲーム入りのiPhone・iPad版FullDex）。
+Install it on your iPhone or iPad the way you installed FullDex, over the one you have: your games and saves stay.	FullDexを入れたときと同じ方法で、今のFullDexに上書きしてiPhoneかiPadに入れてください。ゲームとセーブはそのまま残ります。
+Then {} runs at full speed.	これで{}がフルスピードで動きます。
+Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again.	iPhone版FullDexが見つかりません。iPhone版FullDex（.ipaファイル）をこのPCのダウンロードフォルダに保存して、もう一度試してください。
+This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC's Downloads folder and try again.	このiPhone版FullDexにはまだ3DSのゲームがありません。新しい版をこのPCのダウンロードフォルダに保存して、もう一度試してください。
+Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	iPhone版FullDexに追加できませんでした。もう一度試してください。また失敗したら、このPCのログを添えて報告してください。
+{} IS READY FOR YOUR IPHONE	iPhone用の{}ができました
+MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	iPhone用の{}を作成中：ゲームのオプションで進み具合がわかります
 Pick Where It Goes	入れ先を選ぶ
 Build	作成
 Copy To Your Phone	スマホにコピー
 Put {} On Your Switch	{}をSwitchに入れる
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	SwitchからSDカードを抜いてこのPCに入れてください。FullDexが見つけて残りをやります。あなた自身のダンプを使い、5〜10分かかります。
 The first time, FullDex also downloads the Switch tools (about 90 MB).	初回はSwitch用のツール（約90 MB）もダウンロードします。
+The first time, FullDex also downloads the Switch tools (about 110 MB).	初回はSwitch用のツール（約110 MB）もダウンロードします。
+The first time, FullDex also downloads the Switch tools (about 35 MB).	初回はSwitch用のツール（約35 MB）もダウンロードします。
 No SD card found yet: put it in and it shows up here.	まだSDカードが見つかりません。入れるとここに表示されます。
 SD Card ({})	SDカード（{}）
 Save To A Folder Instead	フォルダに保存する
@@ -3872,6 +4725,24 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	次にこのPCにカードを入れた時、Switchに入れるで新しいシェーダーも取り込めます。
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	フォルダ{}をSwitchのSDカードの/switch/にコピーしてください（ゲームとダンプが入っています）。
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	それからSwitchでFullDexを開き、3DS Betaタブの{}を選んでください。
+# DS: Put On This PC, the native Windows programs (Platinum, HeartGold, SoulSilver, Black, White)
+Put On This PC	このPCに入れる
+Building {} For This PC	このPC用の{}を作成中
+Making the PC program	PC用プログラムを作成中
+{} Is Ready On This PC	このPC用の{}ができました
+Play {} as usual: it now runs as a native PC game.	いつも通り{}を遊んでください。PCのネイティブゲームとして動きます。
+{} IS READY ON THIS PC	このPC用の{}ができました
+MAKING {} FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING	このPC用の{}を作成中：ゲームのオプションで進み具合がわかります
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	SwitchからSDカードを抜いてこのPCに入れてください。FullDexがあなた自身のROMから{}をSwitchのネイティブゲームにして、カードに入れます。約10分かかります。
+The first time, FullDex also downloads the tools it needs (about 800 MB).	初回は必要なツール（約800 MB）もダウンロードします。
+Building the game from your ROM	ROMからゲームを作成中
+Making the Switch program	Switch用プログラムを作成中
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	次はSwitchで：SDカードを戻し、FullDexを開いていつも通り{}を遊んでください。Switchのネイティブゲームとして動きます。
+Copy the folder {} into /switch/ on your Switch's SD card.	フォルダ{}をSwitchのSDカードの/switch/にコピーしてください。
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	それからSwitchでFullDexを開き、いつも通り{}を遊んでください。Switchのネイティブゲームとして動きます。
+This ROM can't be used: it needs a clean dump of {} in English.	このROMは使えません。英語版{}のクリーンなダンプが必要です。
+This ROM can't be used: it needs a clean, unmodified dump of {}.	このROMは使えません。改造されていない{}のクリーンなダンプが必要です。
 Copy {}.so to your phone (USB cable, Google Drive, anything).	{}.soをスマホにコピーしてください（USBケーブル、Googleドライブなど何でも）。
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	それからスマホのFullDexで{}のゲームオプションを開き、PCのゲームコードを使うを選んでください。
 Couldn't Finish	完了できませんでした
@@ -3908,6 +4779,7 @@ Get {} Ready On A Windows PC	Windows PCで{}を準備する
 2. Copy the file it makes into your ROMs folder here.	2. できたファイルをこのスマホのROMフォルダにコピーする。
 3. FullDex finds it by itself and {} runs at full speed.	3. FullDexが自動で見つけ、{}がフルスピードで動きます。
 Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	{}.soをスマホのROMと同じフォルダにコピーしてください（USBケーブル、Googleドライブなど何でも）。
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	フォルダー {}をスマホのROMと同じフォルダにコピーしてください（USBケーブル、Googleドライブなど何でも）。
 FullDex on your phone finds it by itself and the game runs at full speed.	スマホのFullDexが自動で見つけ、ゲームがフルスピードで動きます。
 ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	{}をFULLDEXに追加中（初回のみ、約2 GB）：その後作成します
 {}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: FULLDEX で遊べる 3DS ソフトではありません（X、Y、オメガルビー、アルファサファイア、ウルトラサン、ウルトラムーン）
@@ -3918,6 +4790,7 @@ ADDING {} TO FULLDEX (ONE TIME, ABOUT 4 GB): IT STARTS WHEN READY	{}をFULLDEX�
 Add ROM	ROMを追加
 ADD ROM	ROMを追加
 {}: ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER	{}：自分の .3DS ダンプを ROM フォルダに入れてください
+{}: ADD YOUR DS ROM TO YOUR ROMS FOLDER	{}：自分の DS ROM を ROM フォルダに入れてください
 ROMS FOLDER	ROMフォルダ
 WHERE FULLDEX LOOKS FOR YOUR ROMS, AND IN THE FOLDERS INSIDE IT.	FULLDEXがROMを探す場所（中のフォルダも含む）。
 CHOOSE TO PICK ANOTHER FOLDER.	選ぶと別のフォルダにできます。
@@ -3975,11 +4848,178 @@ Add Your Games	ゲームを追加
 Done	完了
 Add ROMs	ROMを追加
 Put your ROMs (.nds, .gba and .3ds files) in a folder on this device, then choose that folder. They show up here by themselves.	ROM（.nds・.gba・.3dsファイル）をこのデバイスのフォルダーに入れて、そのフォルダーを選んでください。ここに自動で表示されます。
-Put your ROMs in the Files app: On My iPhone (or iPad) > Pokemon DS Widescreen > roms. They show up here by themselves.	ROMをファイルアプリの「このiPhone内（またはiPad内）> Pokemon DS Widescreen > roms」に入れてください。ここに自動で表示されます。
 Put your ROMs in the roms folder beside FullDex on your SD card. They show up here by themselves.	ROMをSDカードのFullDexの横にあるromsフォルダーに入れてください。ここに自動で表示されます。
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	ROM（.nds・.gba・.3dsファイル）をROMフォルダーに入れるか、別のフォルダーを選んでください。ここに自動で表示されます。
 SET UP AGAIN	もう一度設定
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	最初の起動時の質問をもう一度：画面、画像の形、遊び方、ROMの場所。
+Game Info	ゲーム情報
+File, size, CRC32 and SHA-1, for a question or a bug report	ファイル、サイズ、CRC32、SHA-1。質問やバグ報告に
+Save As A Text File	テキストファイルに保存
+Saved as {}, in the exports folder beside your saves.	{} として、セーブの横の exports フォルダに保存しました。
+Could not save it in the exports folder.	exports フォルダに保存できませんでした。
+Not found	見つかりません
+Backups	バックアップ
+Quick Save	クイックセーブ
+Saves Location	セーブの場所
+A Word: Turbo, Rebind, Language...	ひとこと: ターボ、キー割り当て、言語...
+Search Settings	設定を検索
+# Spotlight and Handheld layouts
+Spotlight	スポットライト
+Handheld	ハンドヘルド
+Tiles	タイル
+Last Played	最後のプレイ
+Today	今日
+Yesterday	昨日
+{#} Days Ago	{#}日前
+Trainer {}	トレーナー {}
+{#} Caught	{#}匹つかまえた
+1 Hour Played	1時間プレイ
+1 Minute Played	1分プレイ
+{#} Hours Played	{#}時間プレイ
+{#} Minutes Played	{#}分プレイ
+{#} Caught In All Games	全ゲームで{#}匹つかまえた
+Library	ライブラリ
+Add And Manage ROMs	ROMの追加と管理
+Controls, Screens And Sound	操作・画面・サウンド
+Layout And Themes	レイアウトとテーマ
+Help And Credits	ヘルプとクレジット
+Trade And Move Pokémon	ポケモンの交換と移動
+All Games	すべてのゲーム
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	ホーム画面の並べ方です。サイドバーはゲームの上に「続きから遊ぶ」を表示します。グリッドのみはそのバナーを隠し、その分ゲームを多く並べます。タイルはゲームのカルーセルです。スポットライトはゲームを上部に一列に並べ、選んだゲームが画面いっぱいに表示されます。ハンドヘルドはゲーム2列と丸いボタンで、残りは「すべてのゲーム」にあります。選んで切り替えるか、左右で変更します。
+Last Played {}	最後のプレイ: {}
+Time Played	プレイ時間
+{#} Hours	{#}時間
+1 Hour	1時間
+{#} Minutes	{#}分
+Pokédex	ポケモン図鑑
+Finding a cover on SteamGridDB	SteamGridDBでカバーを検索中
+Loading the Theme Gallery	テーマギャラリーを読み込み中
+Today, {}	今日 {}
+Yesterday, {}	昨日 {}
+To add an HD texture pack, drag its folder or zip file onto this window.	HDテクスチャパックを追加するには、そのフォルダーかzipファイルをこのウィンドウにドラッグしてください。
+Remove The Texture Packs	テクスチャパックを外す
+HD texture pack {}: checking it	HDテクスチャパック {}：確認中
+HD texture pack {}: no pictures in it	HDテクスチャパック {}：画像がありません
+HD texture pack {}: {#} pictures	HDテクスチャパック {}：画像{}枚
+Adding the HD texture packs	HDテクスチャパックを追加中
+Also added the HD texture packs: {#} pictures.	HDテクスチャパックも追加しました：画像{}枚。
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	フォルダー {}-hd-textures も横にコピーしてください：ゲームはそこでHDテクスチャを見つけます。
+Couldn't add the HD texture pack. Is there room for it?	HDテクスチャパックを追加できませんでした。空き容量は足りていますか？
+Preparing {}	{}を準備中
+Couldn't Prepare {}	{}を準備できませんでした
+{} Is Ready	{}の準備ができました
+The one-time setup is done. The game is starting.	一度だけの準備が終わりました。ゲームを起動しています。
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	ゲームを最高速度で動かすための一度だけの準備です。終わると自動で始まります。
+Copying the dump	ダンプをコピー中
+Unpacking the compiler	コンパイラーを展開中
+Getting ready	準備中
+Translating the game's code	ゲームのコードを変換中
+Building the game's code	ゲームのコードをビルド中
+Finishing	仕上げ中
+Working out the time left	残り時間を計算中
+About {#} hours left	残り約{}時間
+{#} of {#} files	{}/{}ファイル
+Elapsed {}	経過時間：{}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	HDテクスチャパック
+HD Texture Pack For {}	{} のHDテクスチャパック
+An HD texture pack swaps the game's textures for sharper ones made by fans.	HDテクスチャパックは、ゲームのテクスチャをファンが作ったより鮮明なものに置き換えます。
+It is optional: {} plays as normal without one.	使うかどうかは自由です：{} はパックがなくても普通に遊べます。
+To add one, drag the pack's folder or zip file onto this window.	追加するには、パックのフォルダーかzipファイルをこのウィンドウにドラッグしてください。
+Turn it off at any time in the game's menu: 3DS, HD textures.	ゲームのメニューの 3DS、HDテクスチャ からいつでもオフにできます。
+Looking for an installed pack	入っているパックを確認中
+No HD texture pack installed	HDテクスチャパックは入っていません
+Installed: {#} pictures	入っているパック：画像{}枚
+Add The Pack	パックを追加
+Remove The Installed Pack	入っているパックを外す
+Clear The Dropped Packs	ドロップしたパックを取り消す
+Removing The HD Texture Pack	HDテクスチャパックを外しています
+Adding The HD Texture Pack	HDテクスチャパックを追加しています
+A big pack takes a minute or two.	大きなパックだと1、2分かかります。
+{#} of {#} pictures	画像 {} / {} 枚
+HD Texture Pack Removed	HDテクスチャパックを外しました
+{} plays with its own textures again.	{} は元のテクスチャに戻りました。
+{} Has Its HD Textures	{} にHDテクスチャが入りました
+Added {#} pictures. You see them the next time you play {}.	画像を{}枚追加しました。次に {} を遊ぶときに表示されます。
+Couldn't remove the HD texture pack. Is the game still open?	HDテクスチャパックを外せませんでした。ゲームがまだ開いていませんか？
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	使うかどうかは自由です：HDテクスチャパックのフォルダーかzipファイルをこのウィンドウにドラッグすると追加できます。
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	OpenGLで起動
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	このバージョンの3DSゲームはOpenGLで起動できません
+STARTING WITH OPENGL	OpenGLで起動中
+WAIT FOR THE GAME TO FINISH	ゲームが終わるまで待ってください
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	まず一度ゲームを選んでください: それでFULLDEXに追加されます
+Christmas Snow	クリスマスの雪
+Snow on the game list in December, with a snowflake button beside Search	12月はゲームリストに雪が降り、検索の横に雪の結晶のボタンが出ます
+In December, snow falls on the game list's background and slowly builds up behind the cards.	12月はゲームリストの背景に雪が降り、カードの後ろに少しずつ積もります。
+On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	オン: 検索の横の雪の結晶のボタンで、雪を止めたりまた降らせたりできます。オフ: 一年中、雪もボタンもありません。選ぶと切り替わります。
+Saves	セーブデータ
+Regions	地方
+View	表示方法
+Unseen	未発見
+Seen	見つけた
+Caught	捕まえた
+Grid	グリッド
+List	リスト
+Counted	カウントする
+Not Counted	カウントしない
+A ROM hack	改造ROM
+Can't be read	読み込めません
+None to show	表示するものがありません
+Not seen yet	まだ見つけていない
+Caught in	捕まえたゲーム
+Seen in	見つけたゲーム
+HP	HP
+Attack	こうげき
+Defense	ぼうぎょ
+Sp. Atk	とくこう
+Sp. Def	とくぼう
+Speed	すばやさ
+type:Normal	ノーマル
+type:Fighting	かくとう
+type:Flying	ひこう
+type:Poison	どく
+type:Ground	じめん
+type:Rock	いわ
+type:Bug	むし
+type:Ghost	ゴースト
+type:Steel	はがね
+type:Fire	ほのお
+type:Water	みず
+type:Grass	くさ
+type:Electric	でんき
+type:Psychic	エスパー
+type:Ice	こおり
+type:Dragon	ドラゴン
+type:Dark	あく
+type:Fairy	フェアリー
+dex:caught	匹捕まえた
+dex:seen	匹見つけた
+dex:in all	匹中
+Partial	一部のみ
+From:	対象:
+Left out:	対象外:
+Combined Pokédex ideas (PR #169)	まとめた図鑑のアイデア (PR #169)
+No saves found yet	セーブデータがまだありません
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	図鑑に数えるセーブデータを選びます。自分のものでないデータやテスト用のデータは外せます。
+A save found later counts until you say otherwise.	あとで見つかったセーブデータは、外すまで数えられます。
+A counted save can't be read, so the counts are partial.	数えるセーブデータが読み込めないため、数は一部のみです。
+Choose which regions count in the National total. A region left out is still shown on its own.	全国の合計に数える地方を選びます。外した地方も個別には表示されます。
+None caught yet	まだ捕まえていない
+Play (Native)	プレイ（ネイティブ）
+Play (Emulator)	プレイ（エミュレーター）
+Delete Native Build	ネイティブ版を削除
+Delete {}'s Native Build?	{} のネイティブ版を削除しますか？
+FullDex goes back to playing {} in the emulator, as it did before it was built. Your save stays. Put On This PC builds it again whenever you like.	FullDex は {} をビルド前と同じくエミュレーターでプレイするように戻ります。セーブデータは残ります。「このPCに入れる」でいつでも再ビルドできます。
+Choose your ROMs (.nds, .gba, .gb or .zip) from Files, iCloud Drive or another app, or open one with FullDex. They can also go in the Files app: On My iPhone (or iPad) > Pokemon Fulldex > roms.	ROM（.nds、.gba、.gb、.zip）をファイル、iCloud Drive、または他のアプリから選ぶか、FullDexで開いてください。ファイルアプリの「このiPhone内（またはiPad内）> Pokemon Fulldex > roms」に入れることもできます。
+Choose ROMs	ROMを選ぶ
+Add Games To This Tab From A Game's Menu (Tap A Game)	ゲームのメニュー（ゲームをタップ）から、このタブにゲームを追加できます
+Add Games To Home From A Game's Menu (Tap A Game)	ゲームのメニュー（ゲームをタップ）から、ホームにゲームを追加できます
+A link that starts this game is copied. In the Shortcuts app, make a new shortcut with the Open URLs action, paste the link, then choose Add to Home Screen from the shortcut's menu.	このゲームを始めるリンクをコピーしました。ショートカットAppで「URLを開く」アクションの新しいショートカットを作り、リンクを貼り付けて、ショートカットのメニューから「ホーム画面に追加」を選んでください。
+Open Shortcuts	ショートカットを開く
+Tap a row to change it, or drag its slider.	行をタップして変更するか、スライダーをドラッグします。
+Tap Picture to choose one of your photos.	「画像」をタップして写真を選びます。
+The code is copied and Google's page is open: paste the code there, allow Fulldex, then come back.	コードをコピーし、Googleのページを開きました。そこにコードを貼り付けてFulldexを許可し、戻ってきてください。
 )FDXLANG";
 static const char* const kLauncherLang_ko = u8R"FDXLANG(# Fulldex launcher: 한국어. One line each: the English, a tab, the 한국어. {} stands for a name or number.
 Game Options	게임 옵션
@@ -3989,6 +5029,7 @@ Delete	삭제
 Close	닫기
 Show In Folder	폴더에서 보기
 Favourites First	즐겨찾기 먼저
+A To Z	이름순(A~Z)
 Recently Played	최근 플레이
 Original	원본
 Your Theme's Name	테마 이름
@@ -4371,6 +5412,8 @@ No Games Match "{}"	"{}"에 맞는 게임이 없습니다
 Add Games To This Tab From A Game's Menu (A On A Game)	게임 메뉴(게임에서 A)에서 이 탭에 게임을 추가하세요
 Add Games To Home From A Game's Menu (A On A Game)	게임 메뉴(게임에서 A)에서 홈에 게임을 추가하세요
 No Romhacks Yet	아직 롬핵이 없습니다
+No {} Games Yet	아직 {} 게임이 없습니다
+No Games Yet: Add Your ROMs On The ROMs Page	아직 게임이 없습니다: ROM 페이지에서 ROM을 추가하세요
 Sort: {}	정렬: {}
 Remove {}	{} 제거
 Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	목록에서 제거하면 여기서는 숨겨지고 ROM은 폴더에 남습니다. 세이브는 절대 삭제되지 않습니다.
@@ -4401,6 +5444,8 @@ Favourite	즐겨찾기
 Rename	이름 변경
 Manage Saves	세이브 관리
 Add To Home	홈에 추가
+Remove From Home	홈에서 제거
+Add To Phone Home Screen	휴대폰 홈 화면에 추가
 Remove Game	게임 제거
 Choose a theme	테마를 고르세요
 # The notes along the bottom.
@@ -4636,12 +5681,28 @@ Use This Folder	이 폴더 사용
 # 3DS: Put On My Switch, Put On My Phone
 Put On My Switch	내 Switch에 넣기
 Put On My Phone	내 휴대폰에 넣기
+# 3DS: Put On My iPhone
+Put On My iPhone	내 iPhone에 넣기
+Copy To Your iPhone	iPhone에 복사
+Building {} For Your iPhone	iPhone용 {} 만드는 중
+Adding it to FullDex for iPhone	iPhone용 FullDex에 넣는 중
+{} For Your iPhone Is Ready	iPhone용 {} 준비 완료
+It is in the folder that opens: {}, FullDex for iPhone and iPad with the game built in.	열리는 폴더에 있습니다: {}, 게임이 들어간 iPhone·iPad용 FullDex입니다.
+Install it on your iPhone or iPad the way you installed FullDex, over the one you have: your games and saves stay.	FullDex를 설치했던 방법 그대로 지금 있는 FullDex 위에 iPhone이나 iPad에 설치하세요. 게임과 세이브는 그대로 남습니다.
+Then {} runs at full speed.	그러면 {}이(가) 최고 속도로 실행됩니다.
+Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again.	iPhone용 FullDex를 찾지 못했습니다. iPhone용 FullDex(.ipa 파일)를 이 PC의 다운로드 폴더에 받은 뒤 다시 시도하세요.
+This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC's Downloads folder and try again.	이 iPhone용 FullDex에는 아직 3DS 게임이 없습니다. 최신 버전을 이 PC의 다운로드 폴더에 받은 뒤 다시 시도하세요.
+Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	iPhone용 FullDex에 넣지 못했습니다. 다시 시도하고, 또 실패하면 이 PC의 로그와 함께 알려 주세요.
+{} IS READY FOR YOUR IPHONE	iPhone용 {} 준비 완료
+MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	iPhone용 {} 만드는 중: 게임 옵션에서 진행 상황을 볼 수 있습니다
 Pick Where It Goes	넣을 곳 고르기
 Build	만들기
 Copy To Your Phone	휴대폰에 복사
 Put {} On Your Switch	{}을(를) Switch에 넣기
 Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	Switch에서 SD 카드를 빼서 이 PC에 넣으세요. FullDex가 찾아서 나머지를 합니다. 내 덤프를 쓰며 5~10분 걸립니다.
 The first time, FullDex also downloads the Switch tools (about 90 MB).	처음에는 Switch용 도구(약 90 MB)도 내려받습니다.
+The first time, FullDex also downloads the Switch tools (about 110 MB).	처음에는 Switch용 도구(약 110 MB)도 내려받습니다.
+The first time, FullDex also downloads the Switch tools (about 35 MB).	처음에는 Switch용 도구(약 35 MB)도 내려받습니다.
 No SD card found yet: put it in and it shows up here.	아직 SD 카드가 없습니다. 넣으면 여기에 나타납니다.
 SD Card ({})	SD 카드({})
 Save To A Folder Instead	대신 폴더에 저장
@@ -4668,6 +5729,24 @@ Also added {#} shaders your Switch found while you played, so those spots no lon
 Next time you put the card in this PC, Put On My Switch picks up any new shaders.	다음에 이 PC에 카드를 넣으면 내 Switch에 넣기가 새 셰이더도 챙깁니다.
 Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	{} 폴더를 Switch SD 카드의 /switch/에 복사하세요(게임과 내 덤프가 들어 있습니다).
 Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	그다음 Switch에서 FullDex를 열고 3DS Beta 탭에서 {}을(를) 고르세요.
+# DS: Put On This PC, the native Windows programs (Platinum, HeartGold, SoulSilver, Black, White)
+Put On This PC	이 PC에 넣기
+Building {} For This PC	이 PC용 {} 만드는 중
+Making the PC program	PC 프로그램 만드는 중
+{} Is Ready On This PC	이 PC용 {} 준비 완료
+Play {} as usual: it now runs as a native PC game.	평소처럼 {}을(를) 플레이하세요. 이제 PC 네이티브 게임으로 실행됩니다.
+{} IS READY ON THIS PC	이 PC용 {} 준비 완료
+MAKING {} FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING	이 PC용 {} 만드는 중: 게임 옵션에서 진행 상황을 볼 수 있습니다
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Switch에서 SD 카드를 빼서 이 PC에 넣으세요. FullDex가 내 ROM으로 {}을(를) Switch 네이티브 게임으로 만들어 카드에 넣습니다. 약 10분 걸립니다.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	처음에는 필요한 도구(약 800 MB)도 내려받습니다.
+Building the game from your ROM	내 ROM으로 게임 만드는 중
+Making the Switch program	Switch 프로그램 만드는 중
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	이제 Switch에서: SD 카드를 다시 넣고 FullDex를 열어 평소처럼 {}을(를) 플레이하세요. 이제 Switch 네이티브 게임으로 실행됩니다.
+Copy the folder {} into /switch/ on your Switch's SD card.	{} 폴더를 Switch SD 카드의 /switch/에 복사하세요.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	그다음 Switch에서 FullDex를 열고 평소처럼 {}을(를) 플레이하세요. 이제 Switch 네이티브 게임으로 실행됩니다.
+This ROM can't be used: it needs a clean dump of {} in English.	이 ROM은 쓸 수 없습니다. 영어판 {}의 깨끗한 덤프가 필요합니다.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	이 ROM은 쓸 수 없습니다. 수정되지 않은 {}의 깨끗한 덤프가 필요합니다.
 Copy {}.so to your phone (USB cable, Google Drive, anything).	{}.so를 휴대폰에 복사하세요(USB 케이블, Google 드라이브 등 무엇이든).
 Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	그다음 휴대폰의 FullDex에서 {}의 게임 옵션을 열고 PC의 게임 코드 사용을 고르세요.
 Couldn't Finish	끝내지 못했습니다
@@ -4704,6 +5783,7 @@ Get {} Ready On A Windows PC	Windows PC에서 {} 준비하기
 2. Copy the file it makes into your ROMs folder here.	2. 만들어진 파일을 여기 ROM 폴더에 복사하세요.
 3. FullDex finds it by itself and {} runs at full speed.	3. FullDex가 알아서 찾고 {}이(가) 최고 속도로 돌아갑니다.
 Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	{}.so를 휴대폰의 ROM과 같은 폴더에 복사하세요(USB 케이블, Google 드라이브 등 무엇이든).
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	{} 폴더를 휴대폰의 ROM과 같은 폴더에 복사하세요(USB 케이블, Google 드라이브 등 무엇이든).
 FullDex on your phone finds it by itself and the game runs at full speed.	휴대폰의 FullDex가 알아서 찾고 게임이 최고 속도로 돌아갑니다.
 ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	{}을(를) FULLDEX에 추가하는 중(한 번만, 약 2 GB): 그다음 만듭니다
 {}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: FULLDEX에서 플레이할 수 있는 3DS 게임이 아닙니다 (X, Y, 오메가루비, 알파사파이어, 울트라썬, 울트라문)
@@ -4714,6 +5794,7 @@ ADDING {} TO FULLDEX (ONE TIME, ABOUT 4 GB): IT STARTS WHEN READY	{}을(를) FUL
 Add ROM	ROM 추가
 ADD ROM	ROM 추가
 {}: ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER	{}: 내 .3DS 덤프를 ROM 폴더에 넣으세요
+{}: ADD YOUR DS ROM TO YOUR ROMS FOLDER	{}: 내 DS ROM을 ROM 폴더에 넣으세요
 ROMS FOLDER	ROM 폴더
 WHERE FULLDEX LOOKS FOR YOUR ROMS, AND IN THE FOLDERS INSIDE IT.	FULLDEX가 ROM을 찾는 곳(안의 폴더 포함).
 CHOOSE TO PICK ANOTHER FOLDER.	선택하면 다른 폴더로 바꿀 수 있습니다.
@@ -4771,11 +5852,2171 @@ Add Your Games	게임 추가
 Done	완료
 Add ROMs	ROM 추가
 Put your ROMs (.nds, .gba and .3ds files) in a folder on this device, then choose that folder. They show up here by themselves.	ROM(.nds, .gba, .3ds 파일)을 이 기기의 폴더에 넣고 그 폴더를 선택하세요. 여기에 저절로 나타나요.
-Put your ROMs in the Files app: On My iPhone (or iPad) > Pokemon DS Widescreen > roms. They show up here by themselves.	ROM을 파일 앱의 나의 iPhone(또는 iPad) > Pokemon DS Widescreen > roms에 넣으세요. 여기에 저절로 나타나요.
 Put your ROMs in the roms folder beside FullDex on your SD card. They show up here by themselves.	ROM을 SD 카드의 FullDex 옆 roms 폴더에 넣으세요. 여기에 저절로 나타나요.
 Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	ROM(.nds, .gba, .3ds 파일)을 ROM 폴더에 넣거나 다른 폴더를 선택하세요. 여기에 저절로 나타나요.
 SET UP AGAIN	다시 설정
 THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	처음 시작할 때의 질문 다시: 화면, 화면 모양, 플레이 방법, ROM 위치.
+Game Info	게임 정보
+File, size, CRC32 and SHA-1, for a question or a bug report	파일, 크기, CRC32, SHA-1. 질문이나 버그 보고용
+Save As A Text File	텍스트 파일로 저장
+Saved as {}, in the exports folder beside your saves.	{}(으)로 세이브 옆 exports 폴더에 저장했습니다.
+Could not save it in the exports folder.	exports 폴더에 저장하지 못했습니다.
+Not found	찾을 수 없음
+Backups	백업
+Quick Save	빠른 저장
+Saves Location	세이브 위치
+A Word: Turbo, Rebind, Language...	한 단어: 터보, 키 재설정, 언어...
+Search Settings	설정 검색
+# Spotlight and Handheld layouts
+Spotlight	스포트라이트
+Handheld	핸드헬드
+Tiles	타일
+Last Played	마지막 플레이
+Today	오늘
+Yesterday	어제
+{#} Days Ago	{#}일 전
+Trainer {}	트레이너 {}
+{#} Caught	{#}마리 잡음
+1 Hour Played	1시간 플레이
+1 Minute Played	1분 플레이
+{#} Hours Played	{#}시간 플레이
+{#} Minutes Played	{#}분 플레이
+{#} Caught In All Games	모든 게임에서 {#}마리 잡음
+Library	라이브러리
+Add And Manage ROMs	ROM 추가 및 관리
+Controls, Screens And Sound	조작, 화면 및 사운드
+Layout And Themes	레이아웃 및 테마
+Help And Credits	도움말 및 크레딧
+Trade And Move Pokémon	포켓몬 교환 및 이동
+All Games	모든 게임
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	홈 화면의 배치 방식입니다. 사이드바는 게임 위에 이어서 하기를 표시합니다. 격자만은 그 배너를 숨기고 그 공간에 더 많은 줄을 보여 줍니다. 타일은 게임 캐러셀입니다. 스포트라이트는 게임을 위쪽 한 줄로 보여 주고 고른 게임이 화면을 채웁니다. 핸드헬드는 게임 두 줄과 둥근 버튼으로, 나머지는 모든 게임에 있습니다. 골라서 바꾸거나 왼쪽과 오른쪽을 사용하세요.
+Last Played {}	마지막 플레이: {}
+Time Played	플레이 시간
+{#} Hours	{#}시간
+1 Hour	1시간
+{#} Minutes	{#}분
+Pokédex	포켓몬 도감
+Finding a cover on SteamGridDB	SteamGridDB에서 표지를 찾는 중
+Loading the Theme Gallery	테마 갤러리를 불러오는 중
+Today, {}	오늘 {}
+Yesterday, {}	어제 {}
+To add an HD texture pack, drag its folder or zip file onto this window.	HD 텍스처 팩을 추가하려면 그 폴더나 zip 파일을 이 창으로 끌어다 놓으세요.
+Remove The Texture Packs	텍스처 팩 제거
+HD texture pack {}: checking it	HD 텍스처 팩 {}: 확인 중
+HD texture pack {}: no pictures in it	HD 텍스처 팩 {}: 그림이 없음
+HD texture pack {}: {#} pictures	HD 텍스처 팩 {}: 그림 {}개
+Adding the HD texture packs	HD 텍스처 팩 추가 중
+Also added the HD texture packs: {#} pictures.	HD 텍스처 팩도 추가했습니다: 그림 {}개.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	{}-hd-textures 폴더도 옆에 복사하세요: 게임이 거기서 HD 텍스처를 찾습니다.
+Couldn't add the HD texture pack. Is there room for it?	HD 텍스처 팩을 추가하지 못했습니다. 공간이 충분한가요?
+Preparing {}	{} 준비 중
+Couldn't Prepare {}	{}을(를) 준비하지 못했습니다
+{} Is Ready	{} 준비 완료
+The one-time setup is done. The game is starting.	한 번만 하는 준비가 끝났습니다. 게임을 시작합니다.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	게임이 최고 속도로 실행되도록 한 번만 하는 준비입니다. 끝나면 저절로 시작됩니다.
+Copying the dump	덤프 복사 중
+Unpacking the compiler	컴파일러 압축 해제 중
+Getting ready	준비 중
+Translating the game's code	게임 코드 변환 중
+Building the game's code	게임 코드 빌드 중
+Finishing	마무리 중
+Working out the time left	남은 시간 계산 중
+About {#} hours left	약 {}시간 남음
+{#} of {#} files	파일 {}/{}개
+Elapsed {}	경과 시간: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	HD 텍스처 팩
+HD Texture Pack For {}	{}용 HD 텍스처 팩
+An HD texture pack swaps the game's textures for sharper ones made by fans.	HD 텍스처 팩은 게임의 텍스처를 팬들이 만든 더 선명한 것으로 바꿔 줍니다.
+It is optional: {} plays as normal without one.	선택 사항입니다: {}은(는) 팩이 없어도 평소처럼 실행됩니다.
+To add one, drag the pack's folder or zip file onto this window.	추가하려면 팩의 폴더나 zip 파일을 이 창으로 끌어다 놓으세요.
+Turn it off at any time in the game's menu: 3DS, HD textures.	게임 메뉴의 3DS, HD 텍스처에서 언제든지 끌 수 있습니다.
+Looking for an installed pack	설치된 팩을 찾는 중
+No HD texture pack installed	설치된 HD 텍스처 팩이 없습니다
+Installed: {#} pictures	설치됨: 그림 {}개
+Add The Pack	팩 추가
+Remove The Installed Pack	설치된 팩 제거
+Clear The Dropped Packs	끌어다 놓은 팩 지우기
+Removing The HD Texture Pack	HD 텍스처 팩을 제거하는 중
+Adding The HD Texture Pack	HD 텍스처 팩을 추가하는 중
+A big pack takes a minute or two.	큰 팩은 1~2분 정도 걸립니다.
+{#} of {#} pictures	그림 {}/{}개
+HD Texture Pack Removed	HD 텍스처 팩을 제거했습니다
+{} plays with its own textures again.	{}은(는) 다시 원래 텍스처를 사용합니다.
+{} Has Its HD Textures	{}에 HD 텍스처가 들어갔습니다
+Added {#} pictures. You see them the next time you play {}.	그림 {}개를 추가했습니다. 다음에 {}을(를) 플레이할 때 보입니다.
+Couldn't remove the HD texture pack. Is the game still open?	HD 텍스처 팩을 제거하지 못했습니다. 게임이 아직 열려 있나요?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	선택 사항: HD 텍스처 팩의 폴더나 zip 파일을 이 창으로 끌어다 놓으면 추가됩니다.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	OpenGL로 실행
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	이 버전의 3DS 게임은 OpenGL로 실행할 수 없습니다
+STARTING WITH OPENGL	OpenGL로 실행 중
+WAIT FOR THE GAME TO FINISH	게임이 끝날 때까지 기다리세요
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	먼저 게임을 한 번 선택하세요: 그러면 FULLDEX에 추가됩니다
+Christmas Snow	크리스마스 눈
+Snow on the game list in December, with a snowflake button beside Search	12월에 게임 목록에 눈이 내리고, 검색 옆에 눈송이 버튼이 생깁니다
+In December, snow falls on the game list's background and slowly builds up behind the cards.	12월에는 게임 목록 배경에 눈이 내려 카드 뒤에 조금씩 쌓입니다.
+On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	켬: 검색 옆의 눈송이 버튼으로 눈을 멈추거나 다시 내리게 합니다. 끔: 일 년 내내 눈도 버튼도 없습니다. 고르면 바뀝니다.
+Saves	세이브
+Regions	지방
+View	보기
+Unseen	미발견
+Seen	발견
+Caught	잡음
+Grid	격자
+List	목록
+Counted	포함
+Not Counted	제외
+A ROM hack	롬 핵
+Can't be read	읽을 수 없음
+None to show	표시할 항목 없음
+Not seen yet	아직 발견하지 못함
+Caught in	잡은 게임
+Seen in	발견한 게임
+HP	HP
+Attack	공격
+Defense	방어
+Sp. Atk	특수공격
+Sp. Def	특수방어
+Speed	스피드
+type:Normal	노말
+type:Fighting	격투
+type:Flying	비행
+type:Poison	독
+type:Ground	땅
+type:Rock	바위
+type:Bug	벌레
+type:Ghost	고스트
+type:Steel	강철
+type:Fire	불꽃
+type:Water	물
+type:Grass	풀
+type:Electric	전기
+type:Psychic	에스퍼
+type:Ice	얼음
+type:Dragon	드래곤
+type:Dark	악
+type:Fairy	페어리
+dex:caught	마리 잡음
+dex:seen	마리 발견
+dex:in all	마리 중
+Partial	일부만
+From:	대상:
+Left out:	제외:
+Combined Pokédex ideas (PR #169)	통합 도감 아이디어 (PR #169)
+No saves found yet	아직 세이브가 없습니다
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	도감에 포함할 세이브를 고르세요. 내 것이 아니거나 테스트용인 세이브는 뺄 수 있습니다.
+A save found later counts until you say otherwise.	나중에 찾은 세이브는 따로 빼기 전까지 포함됩니다.
+A counted save can't be read, so the counts are partial.	포함된 세이브를 읽을 수 없어 수치가 일부만 반영됩니다.
+Choose which regions count in the National total. A region left out is still shown on its own.	전국 합계에 포함할 지방을 고르세요. 뺀 지방도 따로 계속 표시됩니다.
+None caught yet	아직 잡은 포켓몬 없음
+Play (Native)	플레이 (네이티브)
+Play (Emulator)	플레이 (에뮬레이터)
+Delete Native Build	네이티브 버전 삭제
+Delete {}'s Native Build?	{}의 네이티브 버전을 삭제할까요?
+FullDex goes back to playing {} in the emulator, as it did before it was built. Your save stays. Put On This PC builds it again whenever you like.	FullDex가 빌드하기 전처럼 {}을(를) 에뮬레이터로 플레이합니다. 세이브는 그대로 남습니다. '이 PC에 넣기'로 언제든 다시 빌드할 수 있습니다.
+Choose your ROMs (.nds, .gba, .gb or .zip) from Files, iCloud Drive or another app, or open one with FullDex. They can also go in the Files app: On My iPhone (or iPad) > Pokemon Fulldex > roms.	파일, iCloud Drive 또는 다른 앱에서 ROM(.nds, .gba, .gb 또는 .zip)을 고르거나 FullDex로 여세요. 파일 앱의 나의 iPhone(또는 iPad) > Pokemon Fulldex > roms에 넣어도 돼요.
+Choose ROMs	ROM 고르기
+Add Games To This Tab From A Game's Menu (Tap A Game)	게임 메뉴(게임을 탭)에서 이 탭에 게임을 추가하세요
+Add Games To Home From A Game's Menu (Tap A Game)	게임 메뉴(게임을 탭)에서 홈에 게임을 추가하세요
+A link that starts this game is copied. In the Shortcuts app, make a new shortcut with the Open URLs action, paste the link, then choose Add to Home Screen from the shortcut's menu.	이 게임을 시작하는 링크를 복사했어요. 단축어 앱에서 URL 열기 동작으로 새 단축어를 만들고 링크를 붙여 넣은 다음, 단축어 메뉴에서 홈 화면에 추가를 고르세요.
+Open Shortcuts	단축어 열기
+Tap a row to change it, or drag its slider.	행을 탭해 바꾸거나 슬라이더를 끄세요.
+Tap Picture to choose one of your photos.	사진을 고르려면 이미지를 탭하세요.
+The code is copied and Google's page is open: paste the code there, allow Fulldex, then come back.	코드를 복사하고 Google 페이지를 열었어요. 그곳에 코드를 붙여 넣고 Fulldex를 허용한 다음 돌아오세요.
+)FDXLANG";
+static const char* const kLauncherLang_pt = u8R"FDXLANG(# Fulldex launcher: Português. One line each: the English, a tab, the Português. {} stands for a name or number.
+Game Options	Opções do jogo
+A theme of your own.	Um tema só seu.
+Apply	Aplicar
+Delete	Excluir
+Close	Fechar
+Show In Folder	Mostrar na pasta
+Favourites First	Favoritos primeiro
+A To Z	De A a Z
+Recently Played	Jogados recentemente
+Original	Original
+Your Theme's Name	Nome do seu tema
+The Other Player's Code	Código do outro jogador
+Tab Name	Nome da aba
+Part Of A Game's Name	Parte do nome de um jogo
+The Game's Own Name	Nome próprio do jogo
+Join	Entrar
+Make Tab	Criar aba
+Search	Buscar
+Save	Salvar
+Add To Tab	Adicionar à aba
+You have no tabs of your own yet. Make one and this game goes in it.	Você ainda não tem abas próprias. Crie uma e este jogo vai para ela.
+Choose a tab to put this game in, or to take it out.	Escolha uma aba para colocar este jogo ou para tirá-lo.
+New Tab	Nova aba
+A tab of your own. Deleting it keeps its games.	Uma aba só sua. Ao excluí-la, os jogos dela são mantidos.
+Rename Tab	Renomear aba
+Move Left	Mover para a esquerda
+Move Right	Mover para a direita
+Hide Tab	Ocultar aba
+Delete Tab	Excluir aba
+A built-in tab: it can be moved or hidden, never deleted. + shows a hidden one again.	Uma aba padrão: pode ser movida ou ocultada, mas nunca excluída. O + mostra de novo uma oculta.
+Tabs	Abas
+Make a new tab, or show one you hid.	Crie uma nova aba ou mostre uma que você ocultou.
+Show A Hidden Tab	Mostrar uma aba oculta
+Cancel	Cancelar
+It goes back where it was.	Ela volta para onde estava.
+Off	Desligado
+On	Ligado
+Party	Equipe
+Box {}	Caixa {}
+First Free Place	Primeira vaga livre
+Next Box	Próxima caixa
+Previous Box	Caixa anterior
+Cancel Swap	Cancelar troca
+Swap	Trocar
+Swap And Evolve	Trocar e evoluir
+Move To {}	Mover para {}
+Move And Evolve	Mover e evoluir
+Swap With One In {}	Trocar com um da {}
+Swap With	Trocar com
+Now choose the Pokémon in {}	Agora escolha o Pokémon da {}
+Could not swap them. {}	Não foi possível trocá-los. {}
+Could not move it. {}	Não foi possível movê-lo. {}
+It could not be written: {}	Não foi possível gravar: {}
+Traded! {}	Troca feita! {}
+Sent. The save was backed up first.	Enviado. Antes, foi feito um backup do save.
+Done: {}	Pronto: {}
+Done.	Pronto.
+A Trainer	Um treinador
+Open A Room	Abrir uma sala
+Join A Room	Entrar em uma sala
+Make An Online Code	Criar um código online
+Enter An Online Code	Digitar um código online
+Stop	Parar
+Close The Room	Fechar a sala
+Join {}	Entrar em {}
+Stop Looking	Parar de procurar
+Accept The Gift	Aceitar o presente
+Accept The Trade	Aceitar a troca
+Not Yet	Ainda não
+Take Back My Offer	Retirar minha oferta
+Leave	Sair
+Offer For A Trade	Oferecer para troca
+Send As A Gift	Enviar como presente
+Online trades are not set up in this build of Fulldex.	As trocas online não estão configuradas nesta versão do Fulldex.
+It cannot be sent. {}	Não foi possível enviá-lo. {}
+Game Art	Arte do jogo
+Your Picture	Sua imagem
+Custom	Personalizado
+Theme	Tema
+Delete {}	Excluir {}
+Sign In With Google	Entrar com o Google
+Sync All Now	Sincronizar tudo agora
+Sign Out	Sair da conta
+Keep This Device's	Manter o deste dispositivo
+Keep The Cloud's	Manter o da nuvem
+Sync Now	Sincronizar agora
+Cloud saves are not set up.	Os saves na nuvem não estão configurados.
+Could not reach {}	Não foi possível acessar {}
+Synced.	Sincronizado.
+This build of Fulldex has no Google sign-in built in.	Esta versão do Fulldex não tem login do Google incluído.
+Could not reach Google. Check the internet connection and try again.	Não foi possível acessar o Google. Verifique a conexão com a internet e tente de novo.
+Signed in. Syncing your saves...	Login feito. Sincronizando seus saves...
+Sign-in was turned down on the phone.	O login foi recusado no celular.
+The code ran out. Choose Sign In again for a new one.	O código expirou. Escolha Entrar de novo para receber outro.
+Sign-in did not work. Try again.	O login não funcionou. Tente de novo.
+Sign-in cancelled.	Login cancelado.
+Asking Google for a code...	Pedindo um código ao Google...
+Signed out. Your saves stay here, and in your Drive.	Você saiu da conta. Seus saves ficam aqui e no seu Drive.
+Could not save the cloud settings.	Não foi possível salvar as configurações da nuvem.
+Syncing...	Sincronizando...
+Not Synced Yet	Ainda não sincronizado
+Only Here	Só aqui
+Up To Date	Em dia
+Sent Up	Enviado
+Brought Down	Baixado
+No Save Yet	Ainda sem save
+Changed On Both	Alterado nos dois
+Could Not Reach	Sem acesso
+Enjoying Fulldex?	Curtindo o Fulldex?
+You've played for over 20 hours. Fulldex is free, made by one dude in his spare time: if it's given you some good hours, consider buying me a beer. Scan the code with your phone. Cheers, James	Você jogou por mais de 20 horas. O Fulldex é gratuito, feito por um cara só nas horas vagas: se ele te deu boas horas de diversão, considere me pagar uma cerveja. Escaneie o código com o celular. Valeu, James
+Done	Pronto
+Buy Me A Beer	Pague uma cerveja
+Maybe Later	Talvez depois
+Quit Fulldex?	Sair do Fulldex?
+Are you sure you want to quit?	Tem certeza de que quer sair?
+Quit	Sair
+Support Fulldex	Apoie o Fulldex
+Thank you! Which would you like to open in your browser?	Obrigado! Qual você quer abrir no navegador?
+What's new in this update	Novidades desta atualização
+Updates	Atualizações
+Move Pokémon	Mover Pokémon
+Cloud Saves	Saves na nuvem
+Trade	Troca
+Settings	Configurações
+Theme Editor	Editor de temas
+My Themes	Meus temas
+Theme Library	Biblioteca de temas
+Launcher	Launcher
+About	Sobre
+Hidden	Oculto
+Not Playable	Não jogável
+Ready	Pronto
+No ROMs found yet. Put your ROMs in the roms folder beside Fulldex.	Nenhuma ROM encontrada ainda. Coloque suas ROMs na pasta roms ao lado do Fulldex.
+Size	Tamanho
+Found	Encontrado
+None Yet	Nenhum ainda
+Game Code	Código do jogo
+Save File	Arquivo de save
+File	Arquivo
+Folder	Pasta
+Show In List Again	Mostrar na lista de novo
+Hide From List	Ocultar da lista
+Open Folder	Abrir pasta
+Not Linked	Não vinculado
+Same Wi-Fi	Mesmo Wi-Fi
+Room {}	Sala {}
+Waiting	Aguardando
+Looking For Rooms	Procurando salas
+Linked With {}	Vinculado com {}
+Code {}	Código {}
+Waiting Online	Aguardando online
+Game	Jogo
+Link	Vínculo
+Egg	Ovo
+Lv {}	Nv. {}
+Sending	Enviando
+Offered	Oferecido
+Nothing yet	Nada ainda
+Trade with a friend, or send Pokémon to another of your own devices, on the same Wi-Fi.	Troque com um amigo ou envie Pokémon para outro dispositivo seu, no mesmo Wi-Fi.
+Same Wi-Fi: one device chooses Open A Room, the other Join A Room. Online: one makes a code, the other enters it. Then each offers a Pokémon, or sends one as a gift.	Mesmo Wi-Fi: um dispositivo escolhe Abrir uma sala e o outro Entrar em uma sala. Online: um cria um código e o outro o digita. Depois, cada um oferece um Pokémon ou envia um de presente.
+Your code:	Seu código:
+The other player chooses Hub, Trade, Enter An Online Code, and types it. Share it on Discord or in a message. It works for a few minutes.	O outro jogador escolhe Hub, Troca, Digitar um código online e o digita. Compartilhe-o no Discord ou em uma mensagem. Ele vale por alguns minutos.
+This device: {}	Este dispositivo: {}
+Looking for rooms on this network. Open one on the other device.	Procurando salas nesta rede. Abra uma no outro dispositivo.
+Rooms on this network are listed below: choose one to join.	As salas desta rede estão listadas abaixo: escolha uma para entrar.
+Waiting for {}	Aguardando {}
+Their game can't take it: {}	O jogo deles não aceita: {}
+Your game can't take it: {}	O seu jogo não aceita: {}
+You Send	Você envia
+You Offer	Você oferece
+You said yes. {}	Você disse sim. {}
+Leave the link to change the game.	Saia do vínculo para trocar de jogo.
+The game to trade from and into.	O jogo de origem e de destino da troca.
+Next Box and Previous Box go through its boxes; Party shows the Pokémon with you.	Próxima caixa e Caixa anterior percorrem as caixas; Equipe mostra os Pokémon que estão com você.
+Link with the other device first: the Link row above.	Primeiro vincule com o outro dispositivo: a linha Vínculo acima.
+Offer it for a trade (one each way, both say yes), or send it as a gift.	Ofereça para troca (um para cada lado, os dois dizem sim) ou envie de presente.
+No Picture	Sem imagem
+Page {} Of {}	Página {} de {}
+No Themes Yet	Nenhum tema ainda
+Save This Look on My Themes makes one.	Salvar este visual em Meus temas cria um.
+Press A to apply it or delete it.	Aperte A para aplicá-lo ou excluí-lo.
+Choose it to apply it, show its file, or delete it.	Escolha-o para aplicá-lo, mostrar o arquivo ou excluí-lo.
+Colours, pictures, blur and the rest of the launcher's look	Cores, imagens, desfoque e o resto do visual do launcher
+Save this look, switch between your looks, share them as files	Salve este visual, alterne entre seus visuais e compartilhe-os como arquivos
+Theme Gallery	Galeria de temas
+Themes other players have shared, ready to try	Temas que outros jogadores compartilharam, prontos para testar
+Soon	Em breve
+Change the launcher's look: the accent, the panels, the sidebar and the top bar, the buttons, the background, its blur and dim, and the glass's grain. Each can be a colour or a picture.	Mude o visual do launcher: o destaque, os painéis, a barra lateral e a barra superior, os botões, o plano de fundo, seu desfoque e escurecimento e o granulado do vidro. Cada um pode ser uma cor ou uma imagem.
+Keep the look you have now as a theme, with its pictures, and switch between your themes. Each is one .zip file you can send to a friend.	Guarde o visual atual como um tema, com suas imagens, e alterne entre seus temas. Cada um é um arquivo .zip que você pode enviar a um amigo.
+Save This Look	Salvar este visual
+Keep the look you have now as a theme	Guarde o visual atual como um tema
+Import A Theme	Importar um tema
+From the themes folder on the SD card	Da pasta de temas no cartão SD
+A .zip theme someone sent you	Um tema .zip que alguém te enviou
+All your saved themes, as pictures	Todos os seus temas salvos, como imagens
+Keeps your accent, panels, bars, buttons, background, blur, dim and grain, with their pictures (up to 4K), as one .zip in the themes folder, with a picture of your Home screen wearing it.	Guarda seu destaque, painéis, barras, botões, plano de fundo, desfoque, escurecimento e granulado, com suas imagens (até 4K), em um .zip na pasta de temas, com uma imagem da sua tela inicial usando-o.
+You name it next. A theme can be up to 20 MB.	Em seguida você dá um nome a ele. Um tema pode ter até 20 MB.
+Put .zip themes in /switch/pokemon-ds-wide/themes/ on the SD card and they show in this list.	Coloque temas .zip em /switch/pokemon-ds-wide/themes/ no cartão SD e eles aparecem nesta lista.
+Choose a .zip theme someone sent you. It is copied into your themes folder and shows in this list.	Escolha um tema .zip que alguém te enviou. Ele é copiado para a sua pasta de temas e aparece nesta lista.
+All your saved themes as pictures of Home wearing them, a page at a time. Choose one to apply it.	Todos os seus temas salvos como imagens da tela inicial usando-os, uma página por vez. Escolha um para aplicá-lo.
+No themes yet: Save This Look makes one.	Nenhum tema ainda: Salvar este visual cria um.
+Accent	Destaque
+Panels	Painéis
+Sidebar	Barra lateral
+Top Bar	Barra superior
+Buttons	Botões
+Background	Plano de fundo
+Grain	Granulado
+Cloud Badges	Ícones de nuvem
+The frame round what is chosen, and its glow	A moldura ao redor do item escolhido e seu brilho
+The glass panels: a colour or a picture, see-through to solid	Os painéis de vidro: uma cor ou uma imagem, de transparente a sólido
+The bar down the left: a colour or a picture	A barra da esquerda: uma cor ou uma imagem
+The bar along the top: a colour or a picture	A barra do topo: uma cor ou uma imagem
+Play, Continue, the chosen tab and the button marks at the bottom	Jogar, Continuar, a aba escolhida e os ícones dos botões na parte de baixo
+Game art, your own picture or a colour; its blur and dim	Arte do jogo, sua própria imagem ou uma cor; seu desfoque e escurecimento
+The fine speckle in the glass panels	O granulado fino nos painéis de vidro
+A cloud on the cards of games whose saves sync	Uma nuvem nos cartões dos jogos cujos saves sincronizam
+Picture	Imagem
+The fine speckle in the frosted glass panels: 0% makes them smooth, 25% is as they were, 100% is four times as strong.	O granulado fino nos painéis de vidro fosco: 0% os deixa lisos, 25% é como eram, 100% é quatro vezes mais forte.
+Show	Mostrar
+Preset	Predefinição
+Hue	Matiz
+Saturation	Saturação
+Brightness	Brilho
+Opacity {}	Opacidade {}
+Blur {}	Desfoque {}
+Dim {}	Escurecimento {}
+Grain {}	Granulado {}
+None	Nenhum
+Up and down choose a row, left and right change it.	Para cima e para baixo escolhem uma linha; esquerda e direita alteram.
+Arrows choose and change, or click.	As setas escolhem e alteram, ou clique.
+The colour of the frame round what is chosen, and its glow, on every page of the launcher.	A cor da moldura ao redor do item escolhido e seu brilho, em todas as páginas do launcher.
+A colour or a picture over every glass panel. Opacity sets how much: low lets the background through, 100% makes them solid.	Uma cor ou uma imagem sobre cada painel de vidro. A opacidade define quanto: baixa deixa o plano de fundo aparecer, 100% os deixa sólidos.
+A colour or a picture for the sidebar, see-through to solid.	Uma cor ou uma imagem para a barra lateral, de transparente a sólido.
+A colour or a picture for the bar along the top, see-through to solid.	Uma cor ou uma imagem para a barra do topo, de transparente a sólido.
+Used for Play and Continue, the chosen tab, and the button marks along the bottom (Choose, Back and the rest). Their words and marks turn dark or light to stay readable.	Usado em Jogar e Continuar, na aba escolhida e nos ícones dos botões na parte de baixo (Escolher, Voltar e os demais). Os textos e ícones ficam escuros ou claros para continuarem legíveis.
+Game Art: the chosen game's picture. Your Picture: one of your own. Colour: one colour. Plain: a calm blue. Its page also sets how blurred and how dim it is.	Arte do jogo: a imagem do jogo escolhido. Sua imagem: uma sua. Cor: uma cor só. Liso: um azul tranquilo. A página dele também define o desfoque e o escurecimento.
+The fine speckle in the frosted glass panels: 0% makes them smooth, 25% is as they were.	O granulado fino nos painéis de vidro fosco: 0% os deixa lisos, 25% é como eram.
+With Cloud Saves on, a cloud shows in the corner of each game whose save syncs. Amber: it changed on two devices and needs a choice.	Com os saves na nuvem ligados, uma nuvem aparece no canto de cada jogo cujo save sincroniza. Âmbar: mudou em dois dispositivos e precisa de uma escolha.
+Press A to change it.	Aperte A para alterá-lo.
+Press A to open its page.	Aperte A para abrir a página dele.
+Choose it to change it.	Escolha-o para alterá-lo.
+Choose it to open its page.	Escolha-o para abrir a página dele.
+Keep your saves the same on every device	Mantenha seus saves iguais em todos os dispositivos
+Signing In	Entrando
+Syncing	Sincronizando
+With a friend online or on the same Wi-Fi, or to another of your devices	Com um amigo online ou no mesmo Wi-Fi, ou para outro dispositivo seu
+Linked	Vinculado
+Room Open	Sala aberta
+Looking	Procurando
+Fulldex Discord	Discord do Fulldex
+Find people to trade with, get help and hear what's coming	Encontre pessoas para trocar, peça ajuda e saiba o que vem por aí
+Between your own games, as a trade would	Entre os seus próprios jogos, como em uma troca
+Saved To	Salvo em
+This Device	Este dispositivo
+Saves sync when a game starts and when it closes, and the DS games after each save too. Open it to sync now, see each game, or choose which save to keep.	Os saves sincronizam quando um jogo abre e quando fecha, e os jogos de DS também depois de cada save. Abra para sincronizar agora, ver cada jogo ou escolher qual save manter.
+Keep your saves the same on every device: play on your PC, then carry on on the Switch.	Mantenha seus saves iguais em todos os dispositivos: jogue no PC e continue no Switch.
+Open it to sign in with Google. Your saves go to your own Drive, in a folder called Fulldex Cloud Saves.	Abra para entrar com o Google. Seus saves vão para o seu próprio Drive, em uma pasta chamada Fulldex Cloud Saves.
+Trade with a friend, online or on the same Wi-Fi, or send Pokémon to another of your own devices: a PC and a Switch, say.	Troque com um amigo, online ou no mesmo Wi-Fi, ou envie Pokémon para outro dispositivo seu: um PC e um Switch, por exemplo.
+Trades follow the real games' rules: one each way, both say yes, and those that evolve by trading evolve, Karrablast and Shelmet too. Each save is backed up before it is written.	As trocas seguem as regras dos jogos de verdade: um para cada lado, os dois dizem sim, e os que evoluem por troca evoluem, Karrablast e Shelmet também. Cada save recebe um backup antes de ser gravado.
+Join the Fulldex Discord: find someone to trade with, get help with a game, report a bug and see what's coming next.	Entre no Discord do Fulldex: encontre alguém para trocar, peça ajuda com um jogo, relate um bug e veja o que vem por aí.
+Scan the code with your phone's camera.	Escaneie o código com a câmera do celular.
+Choose it to open Discord in your browser, or scan the code with your phone.	Escolha para abrir o Discord no navegador ou escaneie o código com o celular.
+Move a Pokémon from one of your games to another, as a trade between them would.	Mova um Pokémon de um dos seus jogos para outro, como uma troca entre eles faria.
+They can go to a newer game, never an older one. Fulldex says first what one would lose on the way, and backs up both saves before it writes them.	Eles podem ir para um jogo mais novo, nunca para um mais antigo. O Fulldex avisa antes o que se perderia no caminho e faz backup dos dois saves antes de gravá-los.
+Games With A Save	Jogos com save
+That game's save could not be read.	Não foi possível ler o save desse jogo.
+Choose two different games.	Escolha dois jogos diferentes.
+From	De
+To	Para
+Swap In	Trocar por
+Put In	Colocar em
+Swapping {}	Trocando {}
+Can Swap, Evolves	Pode trocar, evolui
+Can Swap	Pode trocar
+Can Move, Evolves	Pode mover, evolui
+Can Move	Pode mover
+Can't Swap	Não pode trocar
+Can't Move	Não pode mover
+Take From	Tirar de
+Send To	Enviar para
+This save could not be read. {}	Não foi possível ler este save. {}
+Trainer	Treinador
+Generation	Geração
+Pokémon can be looked at in this game but not moved in or out yet.	Os Pokémon deste jogo podem ser vistos, mas ainda não podem entrar nem sair.
+Choose the game to take Pokémon from.	Escolha o jogo de onde tirar os Pokémon.
+Choose the game to send them to. They can go to a newer game, never an older one, as in the real games.	Escolha o jogo para onde enviá-los. Eles podem ir para um jogo mais novo, nunca para um mais antigo, como nos jogos de verdade.
+Choose the box in {}	Escolha a caixa em {}
+Where it goes in {}	Onde ele vai em {}
+Level	Nível
+Swap For {}	Trocar por {}
+To {}	Para {}
+They can swap, and keep everything.	Eles podem trocar e mantêm tudo.
+It can move, and keeps everything.	Ele pode ser movido e mantém tudo.
+They can swap, but on the way:	Eles podem trocar, mas no caminho:
+It can move, but on the way:	Ele pode ser movido, mas no caminho:
+It can't go to that game.	Ele não pode ir para esse jogo.
+Moving Pokémon is not in this build of Fulldex.	Mover Pokémon não está nesta versão do Fulldex.
+Chosen	Escolhido
+Account	Conta
+On your phone or computer, go to	No celular ou no computador, acesse
+Fulldex is waiting for you to say yes. It only sees the saves it puts in your Drive.	O Fulldex está esperando você dizer sim. Ele só vê os saves que coloca no seu Drive.
+Saves go to your own Google Drive, in a folder called Fulldex Cloud Saves. Fulldex sees only the files it made there.	Os saves vão para o seu próprio Google Drive, em uma pasta chamada Fulldex Cloud Saves. O Fulldex só vê os arquivos que ele criou lá.
+If a save changed on two devices, Fulldex asks which one to keep, and puts the other in the backups.	Se um save mudou em dois dispositivos, o Fulldex pergunta qual manter e coloca o outro nos backups.
+Synced Folder	Pasta sincronizada
+Choose a game in the list to sync it on its own, or to choose which save to keep.	Escolha um jogo na lista para sincronizá-lo sozinho ou para escolher qual save manter.
+Cloud saves are off. Sign in on the Cloud Saves row first.	Os saves na nuvem estão desligados. Entre primeiro na linha Saves na nuvem.
+Not synced yet. Choose Sync Now to send it up, or bring down a newer one.	Ainda não sincronizado. Escolha Sincronizar agora para enviá-lo ou baixar um mais novo.
+This save is the same here and in the cloud.	Este save é o mesmo aqui e na nuvem.
+This save was sent up to the cloud.	Este save foi enviado para a nuvem.
+There is no save for this game yet, here or in the cloud.	Ainda não há save deste jogo, nem aqui nem na nuvem.
+Could not reach the cloud. The save here is kept, and syncs next time.	Não foi possível acessar a nuvem. O save daqui é mantido e sincroniza na próxima vez.
+Unknown	Desconhecido
+Not Checked Yet	Ainda não verificado
+This Version: {}	Esta versão: {}
+Checking...	Verificando...
+Fulldex Is Up To Date	O Fulldex está em dia
+Version {}	Versão {}
+A New Version Is Ready	Há uma nova versão pronta
+You Have {}	Você tem a {}
+Downloading...	Baixando...
+New: {}	Nova: {}
+Installed	Instalada
+The new version starts when you close the list	A nova versão inicia quando você fecha a lista
+Could Not Check	Não foi possível verificar
+Check For Updates	Verificar atualizações
+Fulldex looks for a new version on GitHub	O Fulldex procura uma nova versão no GitHub
+What's New	Novidades
+The changes in each version are listed on its release page on GitHub.	As mudanças de cada versão estão listadas na página de lançamento dela no GitHub.
+Your ROMs, saves and settings stay when Fulldex updates.	Suas ROMs, saves e configurações são mantidos quando o Fulldex atualiza.
+The version before is kept, in case you need to go back.	A versão anterior é mantida, caso você precise voltar.
+On this device, Open Download takes you to the release page to get it.	Neste dispositivo, Abrir download leva você à página de lançamento para baixá-la.
+The rest, and the downloads, are on the release page.	O restante e os downloads estão na página de lançamento.
+Working...	Trabalhando...
+Install Now	Instalar agora
+Open Download	Abrir download
+Check Now	Verificar agora
+Release Page	Página de lançamento
+Fulldex checks once each time it starts. Your ROMs, saves and settings stay when it updates, and the version before is kept.	O Fulldex verifica uma vez a cada vez que inicia. Suas ROMs, saves e configurações são mantidos quando ele atualiza, e a versão anterior é guardada.
+Fulldex checks once each time it starts.	O Fulldex verifica uma vez a cada vez que inicia.
+Support	Apoio
+Credits	Créditos
+Report A Bug	Relatar um bug
+Found something wrong? Copy the details, then paste them into Discord or a GitHub issue. Say which game, which device, and what happened just before.	Achou algo errado? Copie os detalhes e cole no Discord ou em uma issue do GitHub. Diga qual jogo, qual dispositivo e o que aconteceu logo antes.
+A screenshot helps too. Nothing is sent until you paste it.	Uma captura de tela também ajuda. Nada é enviado até você colar.
+Version, device, settings and the last 200 lines of game.log	Versão, dispositivo, configurações e as últimas 200 linhas do game.log
+Open the GitHub issues page	Abrir a página de issues do GitHub
+DIAGNOSTICS COPIED	DIAGNÓSTICO COPIADO
+SAVED TO diagnostics.txt	SALVO EM diagnostics.txt
+COULD NOT SAVE DIAGNOSTICS	NÃO FOI POSSÍVEL SALVAR O DIAGNÓSTICO
+Paste it into your report.	Cole-o no seu relatório.
+Attach diagnostics.txt to your report.	Anexe o diagnostics.txt ao seu relatório.
+Licences	Licenças
+Website	Site
+Fulldex doesn't include any games. Play with ROMs from games you own.	O Fulldex não inclui nenhum jogo. Jogue com ROMs de jogos que você possui.
+Open it on your phone or PC	Abra no celular ou no PC
+Choose it to open it in your browser	Escolha para abrir no navegador
+Hi, I'm James, AKA Mamesj, the mind behind Fulldex. I'm just a dude who wanted to play some Pokémon and got a bit carried away.	Oi, eu sou o James, também conhecido como Mamesj, a mente por trás do Fulldex. Sou só um cara que queria jogar um pouco de Pokémon e se empolgou.
+Fulldex is free and always will be. If it's given you some good hours, a coffee or a beer is always appreciated, never expected.	O Fulldex é gratuito e sempre será. Se ele te deu boas horas de diversão, um café ou uma cerveja é sempre bem-vindo, nunca esperado.
+Scan a code with your phone's camera.	Escaneie um código com a câmera do celular.
+Choose Support to open Buy Me A Coffee, or scan a code with your phone.	Escolha Apoio para abrir o Buy Me A Coffee ou escaneie um código com o celular.
+Credits And Acknowledgements	Créditos e agradecimentos
+The single-screen and widescreen view Fulldex grew from	A visão de tela única e widescreen da qual o Fulldex surgiu
+The DS emulation	A emulação de DS
+Companion readers and text decoders	Leitores do Companion e decodificadores de texto
+Function names from their decompilations	Nomes de funções vindos das decompilações
+The built-in DS cheats, via libretro-database	As trapaças de DS embutidas, via libretro-database
+How the HOME Menu icons are made	Como os ícones do Menu HOME são feitos
+Cheats menu ideas (PR #16)	Ideias para o menu de trapaças (PR #16)
+Everyone who reported bugs and helped test	Todos que relataram bugs e ajudaram a testar
+Thank you	Obrigado
+Copy Diagnostics	Copiar diagnóstico
+Not affiliated with or endorsed by Nintendo, Game Freak, The Pokémon Company or the melonDS project. Pokémon is a trademark of its owners. The full licence texts are on the GitHub page.	Sem afiliação nem aprovação da Nintendo, da Game Freak, da The Pokémon Company ou do projeto melonDS. Pokémon é marca registrada de seus donos. Os textos completos das licenças estão na página do GitHub.
+Downloads, the latest changes and the full instructions are on the GitHub page.	Os downloads, as últimas mudanças e as instruções completas estão na página do GitHub.
+Tips are welcome but never expected: see Support, at the top of this page.	Gorjetas são bem-vindas, mas nunca esperadas: veja Apoio, no topo desta página.
+Coming Soon	Em breve
+Continue	Continuar
+Play	Jogar
+Continue Playing	Continuar jogando
+Ready To Play	Pronto para jogar
+Cloud Save: Changed On Both	Save na nuvem: alterado nos dois
+Cloud Save	Save na nuvem
+Save Found	Save encontrado
+New Game	Novo jogo
+Your Games	Seus jogos
+Results For "{}"	Resultados para "{}"
+No Games Match "{}"	Nenhum jogo corresponde a "{}"
+Add Games To This Tab From A Game's Menu (A On A Game)	Adicione jogos a esta aba pelo menu de um jogo (A em um jogo)
+Add Games To Home From A Game's Menu (A On A Game)	Adicione jogos ao Início pelo menu de um jogo (A em um jogo)
+No Romhacks Yet	Nenhum romhack ainda
+No {} Games Yet	Ainda não há jogos de {}
+No Games Yet: Add Your ROMs On The ROMs Page	Ainda não há jogos: adicione suas ROMs na página ROMs
+Sort: {}	Ordem: {}
+Remove {}	Remover {}
+Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	Remover da lista o oculta aqui e mantém a ROM na sua pasta. Seus saves nunca são excluídos.
+Remove From List	Remover da lista
+Delete ROM File	Excluir arquivo da ROM
+Delete The ROM File?	Excluir o arquivo da ROM?
+This deletes {}	Isto exclui {}
+Change Picture	Trocar imagem
+Pictures stay on this device. Only use pictures you have permission to use.	As imagens ficam neste dispositivo. Use apenas imagens que você tem permissão para usar.
+Import A Picture	Importar uma imagem
+Find Artwork Online	Buscar arte na internet
+Plain Card	Cartão liso
+Restore Original	Restaurar original
+Rename {}	Renomear {}
+Type a new name. Leave it empty to go back to the game's own name.	Digite um novo nome. Deixe vazio para voltar ao nome original do jogo.
+Home	Início
+All	Todos
+Romhacks	Romhacks
+Plain	Liso
+Colour	Cor
+Choose	Escolher
+Back	Voltar
+Sort	Ordenar
+Favourite	Favorito
+Rename	Renomear
+Manage Saves	Gerenciar saves
+Add To Home	Adicionar ao Início
+Remove From Home	Remover do Início
+Add To Phone Home Screen	Adicionar à tela inicial do celular
+Remove Game	Remover jogo
+Choose a theme	Escolha um tema
+COULD NOT SAVE THE TABS	NÃO FOI POSSÍVEL SALVAR AS ABAS
+TAKEN OUT OF {}	REMOVIDO DE {}
+ADDED TO {}	ADICIONADO A {}
+TAB SHOWN AGAIN	ABA EXIBIDA DE NOVO
+AS FAR LEFT AS IT GOES	O MAIS À ESQUERDA POSSÍVEL
+AS FAR RIGHT AS IT GOES	O MAIS À DIREITA POSSÍVEL
+ONE TAB MUST STAY SHOWN	UMA ABA PRECISA FICAR VISÍVEL
+TAB HIDDEN. + SHOWS IT AGAIN	ABA OCULTA. O + A MOSTRA DE NOVO
+TAB DELETED. ITS GAMES ARE KEPT	ABA EXCLUÍDA. OS JOGOS DELA FORAM MANTIDOS
+TAB MADE	ABA CRIADA
+SEARCH CLEARED	BUSCA LIMPA
+TAB RENAMED	ABA RENOMEADA
+THE THEME GALLERY IS COMING SOON	A GALERIA DE TEMAS CHEGA EM BREVE
+TYPE A NAME FOR THE THEME (LETTERS AND NUMBERS)	DIGITE UM NOME PARA O TEMA (LETRAS E NÚMEROS)
+SAVING...	SALVANDO...
+OVER 20 MB: USE SMALLER PICTURES	MAIS DE 20 MB: USE IMAGENS MENORES
+COULD NOT SAVE THE THEME	NÃO FOI POSSÍVEL SALVAR O TEMA
+SAVED: {}	SALVO: {}
+COULD NOT READ THAT THEME	NÃO FOI POSSÍVEL LER ESSE TEMA
+THAT IS NOT A FULLDEX THEME	ESSE NÃO É UM TEMA DO FULLDEX
+THEME ON: {}	TEMA ATIVO: {}
+COULD NOT COPY THE THEME	NÃO FOI POSSÍVEL COPIAR O TEMA
+IMPORTED: {}	IMPORTADO: {}
+COULD NOT DELETE IT	NÃO FOI POSSÍVEL EXCLUIR
+DELETED: {}	EXCLUÍDO: {}
+ADDED TO HOME	ADICIONADO AO INÍCIO
+REMOVED FROM HOME	REMOVIDO DO INÍCIO
+COULD NOT SAVE HOME	NÃO FOI POSSÍVEL SALVAR O INÍCIO
+COULD NOT SAVE THE LIST	NÃO FOI POSSÍVEL SALVAR A LISTA
+BACK IN THE LIST	DE VOLTA NA LISTA
+HIDDEN FROM THE LIST	OCULTO DA LISTA
+COULD NOT USE THAT PICTURE	NÃO FOI POSSÍVEL USAR ESSA IMAGEM
+{}: COMING SOON	{}: EM BREVE
+THIS GAME'S SAVES CANNOT BE MANAGED HERE YET	OS SAVES DESTE JOGO AINDA NÃO PODEM SER GERENCIADOS AQUI
+THIS DOWNLOAD DOES NOT HAVE THIS GAME	ESTE DOWNLOAD NÃO TEM ESTE JOGO
+THIS GAME IS NOT ONE THAT THIS PLAYS	ESTE JOGO NÃO É UM DOS QUE ESTE PROGRAMA EXECUTA
+REMOVED FROM THE LIST. THE ROM IS STILL IN YOUR FOLDER	REMOVIDO DA LISTA. A ROM CONTINUA NA SUA PASTA
+COULD NOT DELETE THE ROM FILE	NÃO FOI POSSÍVEL EXCLUIR O ARQUIVO DA ROM
+ROM FILE DELETED. ITS SAVES ARE KEPT	ARQUIVO DA ROM EXCLUÍDO. OS SAVES DELE FORAM MANTIDOS
+SAVES FOLDER OPENED	PASTA DE SAVES ABERTA
+SAVE RESTORED. THE ONE BEFORE IS KEPT AS A .BEFORE-RESTORE COPY	SAVE RESTAURADO. O ANTERIOR FOI MANTIDO COMO CÓPIA .BEFORE-RESTORE
+THAT PICTURE COULD NOT BE READ: PNG OR JPG ONLY	NÃO FOI POSSÍVEL LER ESSA IMAGEM: SÓ PNG OU JPG
+PICTURE CHANGED	IMAGEM ALTERADA
+COULD NOT KEEP THE PICTURE	NÃO FOI POSSÍVEL GUARDAR A IMAGEM
+OPENED IN YOUR BROWSER: SAVE A PICTURE, THEN IMPORT IT HERE	ABERTO NO NAVEGADOR: SALVE UMA IMAGEM E IMPORTE-A AQUI
+COULD NOT SAVE THE PICTURE	NÃO FOI POSSÍVEL SALVAR A IMAGEM
+ORIGINAL PICTURE BACK	IMAGEM ORIGINAL DE VOLTA
+COULD NOT SAVE THE NAME	NÃO FOI POSSÍVEL SALVAR O NOME
+NAME RESET	NOME RESTAURADO
+RENAMED	RENOMEADO
+OPEN THE DOWNLOAD IN YOUR BROWSER	ABRA O DOWNLOAD NO NAVEGADOR
+REMOVED FROM THE LIST. THE ROM IS STILL ON THE SD CARD	REMOVIDO DA LISTA. A ROM CONTINUA NO CARTÃO SD
+FIND ARTWORK ON YOUR PHONE OR PC	BUSQUE ARTE NO CELULAR OU NO PC
+SCAN THE CODE WITH YOUR PHONE	ESCANEIE O CÓDIGO COM O CELULAR
+COULD NOT SAVE THE SETTINGS	NÃO FOI POSSÍVEL SALVAR AS CONFIGURAÇÕES
+{#} Games	{} jogos
+{#} Game	{} jogo
+{#} Saves	{} saves
+{#} Save	{} save
+{#} Themes	{} temas
+{#} Theme	{} tema
+{#} of {#} up to date	{} de {} em dia
+{#} of {#}	{} de {}
+Clear	Limpar
+Dark	Escuro
+White	Branco
+Red	Vermelho
+Blue	Azul
+Green	Verde
+Purple	Roxo
+Gold	Dourado
+Pink	Rosa
+Teal	Azul-petróleo
+Default Look	Visual padrão
+Frosted glass over the game's art, as Fulldex starts	Vidro fosco sobre a arte do jogo, como o Fulldex inicia
+Go back to frosted glass over the game's art, as Fulldex starts? Your themes stay in the library: save this look first to keep it.	Voltar ao vidro fosco sobre a arte do jogo, como o Fulldex inicia? Seus temas ficam na biblioteca: salve este visual antes para guardá-lo.
+Use The Default Look	Usar o visual padrão
+Puts back the look Fulldex starts with: frosted glass over the chosen game's art, white highlights, the usual blur and dim.	Restaura o visual com que o Fulldex inicia: vidro fosco sobre a arte do jogo escolhido, destaques brancos, o desfoque e o escurecimento de sempre.
+Your saved themes and pictures stay. Save This Look first if you want to come back to the look you have now.	Seus temas e imagens salvos ficam. Salve este visual antes se quiser voltar ao visual atual.
+THE DEFAULT LOOK IS BACK	O VISUAL PADRÃO VOLTOU
+Font	Fonte
+Text Size	Tamanho do texto
+The letters everywhere in the launcher	As letras em todo o launcher
+How big the writing is	O tamanho da escrita
+How big the writing is in the launcher, from 85% to 120%. Each font is already sized to fill a line as the others do.	O tamanho da escrita no launcher, de 85% a 120%. Cada fonte já tem o tamanho certo para preencher uma linha como as outras.
+The letters everywhere in the launcher: 30 to choose from, clean, rounded, bold, retro, fun, handwritten and easy to read. The pause menu keeps its own.	As letras em todo o launcher: 30 para escolher, limpas, arredondadas, em negrito, retrô, divertidas, manuscritas e fáceis de ler. O menu de pausa mantém a sua.
+How big the writing is in the launcher, from 85% to 120%.	O tamanho da escrita no launcher, de 85% a 120%.
+Size {}	Tamanho {}
+In Use	Em uso
+Clean	Limpa
+Rounded	Arredondada
+Bold	Negrito
+Retro	Retrô
+Fun	Divertida
+Handwritten	Manuscrita
+Easy To Read	Fácil de ler
+Serif	Serifada
+Press A to use a font. B goes back to the Theme Editor.	Aperte A para usar uma fonte. B volta ao Editor de temas.
+Choose a font to use it. Back goes to the Theme Editor.	Escolha uma fonte para usá-la. Voltar leva ao Editor de temas.
+FONT: {}	FONTE: {}
+Enter A Theme Code	Digitar um código de tema
+Share A Theme	Compartilhar um tema
+Share	Compartilhar
+Try It	Experimentar
+Keep	Manter
+Go Back	Voltar
+Keep This Theme?	Manter este tema?
+Choose a theme to try it on. You keep it or go back.	Escolha um tema para experimentá-lo. Você o mantém ou volta.
+LOADING...	CARREGANDO...
+NO GALLERY ADDRESS IS SET UP IN THIS BUILD	NENHUM ENDEREÇO DE GALERIA ESTÁ CONFIGURADO NESTA VERSÃO
+COULD NOT REACH THE GALLERY	NÃO FOI POSSÍVEL ACESSAR A GALERIA
+NOTHING SHARED YET. BE THE FIRST: SHARE A THEME	NADA COMPARTILHADO AINDA. SEJA O PRIMEIRO: COMPARTILHE UM TEMA
+A CODE IS 8 LETTERS AND NUMBERS, LIKE K7QM-X2RD	UM CÓDIGO TEM 8 LETRAS E NÚMEROS, COMO K7QM-X2RD
+THAT CODE DOES NOT WORK	ESSE CÓDIGO NÃO FUNCIONA
+THAT THEME IS WAITING TO BE APPROVED. TRY AGAIN LATER.	ESSE TEMA ESTÁ AGUARDANDO APROVAÇÃO. TENTE DE NOVO MAIS TARDE.
+THAT THEME WAS NOT APPROVED	ESSE TEMA NÃO FOI APROVADO
+THAT THEME WAS TAKEN DOWN	ESSE TEMA FOI REMOVIDO
+THE GALLERY GAVE AN ANSWER IT SHOULD NOT	A GALERIA DEU UMA RESPOSTA INESPERADA
+COULD NOT SAVE IT	NÃO FOI POSSÍVEL SALVAR
+TRYING: {}	EXPERIMENTANDO: {}
+BACK TO YOUR OWN LOOK	DE VOLTA AO SEU VISUAL
+KEPT IN MY THEMES: {}	MANTIDO EM MEUS TEMAS: {}
+SHARING...	COMPARTILHANDO...
+SHARED. YOUR CODE: {}. IT SHOWS FOR EVERYONE ONCE APPROVED.	COMPARTILHADO. SEU CÓDIGO: {}. APARECE PARA TODOS DEPOIS DE APROVADO.
+TOO MANY SHARES FOR NOW. TRY AGAIN LATER.	COMPARTILHAMENTOS DEMAIS POR ENQUANTO. TENTE DE NOVO MAIS TARDE.
+NOT ACCEPTED: {}	NÃO ACEITO: {}
+THE GALLERY DID NOT TAKE IT ({})	A GALERIA NÃO ACEITOU ({})
+SAVE A THEME FIRST: LAUNCHER, MY THEMES, SAVE THIS LOOK	SALVE UM TEMA ANTES: LAUNCHER, MEUS TEMAS, SALVAR ESTE VISUAL
+Pick one of your themes. It is looked at before it shows for others. Share only pictures that are yours.	Escolha um dos seus temas. Ele é analisado antes de aparecer para os outros. Compartilhe apenas imagens que sejam suas.
+By {}. Try It puts it on your launcher; then you keep it or go back.	Por {}. Experimentar o coloca no seu launcher; depois você o mantém ou volta.
+{} is on. Keep it in My Themes, or go back to your own look.	{} está ativo. Mantenha-o em Meus temas ou volte ao seu próprio visual.
+THEME CODE	CÓDIGO DO TEMA
+A Theme Code	Um código de tema
+Get It	Obter
+Online	Online
+Browse themes other players have shared, try one on before you keep it, enter a theme code from a friend, or share one of your own.	Veja temas que outros jogadores compartilharam, experimente um antes de mantê-lo, digite um código de tema de um amigo ou compartilhe um seu.
+The launcher's fonts	As fontes do launcher
+Each font's copyright notice and the full licence text are in FONT-LICENSES.txt, in the fonts folder of the download and on the GitHub page.	O aviso de direitos autorais de cada fonte e o texto completo da licença estão em FONT-LICENSES.txt, na pasta fonts do download e na página do GitHub.
+Display	Tela
+Sound	Som
+Graphics	Gráficos
+Controls	Controles
+Optional Features	Recursos opcionais
+Release Notes	Notas de versão
+Game Save	Save do jogo
+Restore A Backup	Restaurar um backup
+Export Save	Exportar save
+Import Save	Importar save
+Play From Quick Save	Jogar a partir do save rápido
+Undo Delete	Desfazer exclusão
+Open Saves Folder	Abrir pasta de saves
+Delete Save	Excluir save
+Delete Slot	Excluir slot
+Save States	Estados salvos
+They stay on this device	Ficam neste dispositivo
+Healthy	Saudável
+Problem	Problema
+Synced	Sincronizado
+Different	Diferente
+Not Synced	Não sincronizado
+Not Reached	Sem acesso
+Cloud Off	Nuvem desligada
+A copy in the exports folder	Uma cópia na pasta de exportação
+A file you choose, or from the import folder	Um arquivo à sua escolha ou da pasta de importação
+From the import folder beside your saves	Da pasta de importação ao lado dos seus saves
+The slot deleted last comes back	O slot excluído por último volta
+None yet: the game makes it	Nenhum ainda: o jogo o cria
+None yet: one is made each time the game starts	Nenhum ainda: um é criado cada vez que o jogo inicia
+Empty	Vazio
+A: play from it or delete it	A: jogar a partir dele ou excluí-lo
+Save to it from the game's menu	Salve nele pelo menu do jogo
+Choose a slot to play from it, or delete it. Save to the slots from the game's menu.	Escolha um slot para jogar a partir dele ou excluí-lo. Salve nos slots pelo menu do jogo.
+Fulldex backs up this save every time the game starts and before anything here changes it. Your ROM is never changed.	O Fulldex faz backup deste save toda vez que o jogo inicia e antes de qualquer alteração feita aqui. Sua ROM nunca é alterada.
+The GBA games keep one save state each, made and loaded from the game's menu. Save state slots are for the DS games.	Os jogos de GBA mantêm um estado salvo cada, criado e carregado pelo menu do jogo. Os slots de estado salvo são para os jogos de DS.
+3DS games have no save states: they save from the game's own menu. Save state slots are for the DS games.	Os jogos de 3DS não têm estados salvos: eles salvam pelo menu do próprio jogo. Os slots de estado salvo são para os jogos de DS.
+Keep This One	Manter este
+Choose A File...	Escolher um arquivo...
+Restore Backup	Restaurar backup
+Play Anyway	Jogar mesmo assim
+This Save Has A Problem	Este save tem um problema
+Fulldex backs up this save every time the game starts, and before anything here changes it. Choose one to go back to it.	O Fulldex faz backup deste save toda vez que o jogo inicia e antes de qualquer alteração feita aqui. Escolha um para voltar a ele.
+Asks first. A backup is kept	Pergunta antes. Um backup é mantido
+Slot {}	Slot {}
+Play From Slot {}	Jogar a partir do slot {}
+Saved {}	Salvo {}
+SAVES FOLDER	PASTA DE SAVES
+BESIDE THE ROMS	AO LADO DAS ROMS
+COULD NOT CREATE THE PICTURE FOLDER	NÃO FOI POSSÍVEL CRIAR A PASTA DE IMAGENS
+COULD NOT KEEP THE SAVE FOLDER	NÃO FOI POSSÍVEL MANTER A PASTA DE SAVES
+COULD NOT OPEN THIS ROM	NÃO FOI POSSÍVEL ABRIR ESTA ROM
+COULD NOT SAVE THE PICTURE CHOICE	NÃO FOI POSSÍVEL SALVAR A IMAGEM ESCOLHIDA
+COULD NOT SAVE THE ROM FOLDER	NÃO FOI POSSÍVEL SALVAR A PASTA DE ROMS
+Choose A Picture	Escolher uma imagem
+Choose ROMs Folder	Escolher pasta de ROMs
+Choose the folder containing your ROMs	Escolha a pasta que contém suas ROMs
+Choose the folder for your saves (they are copied there)	Escolha a pasta para seus saves (eles são copiados para lá)
+DS GAMES: A RETRO LOOK OVER THE PICTURE. LCD GRID ADDS A FAINT PIXEL GRID. THE SAME CHOICE IS AVAILABLE IN THE GAME'S DISPLAY MENU.	JOGOS DE DS: UM VISUAL RETRÔ SOBRE A IMAGEM. A GRADE LCD ADICIONA UMA GRADE DE PIXELS SUTIL. A MESMA OPÇÃO ESTÁ NO MENU DE TELA DO JOGO.
+DS SCREEN FILTER	FILTRO DA TELA DO DS
+FAST FORWARD BUTTON	BOTÃO DE AVANÇO RÁPIDO
+FILE NOT IMPORTED	ARQUIVO NÃO IMPORTADO
+GBA GAMES: A FAINT GRID BETWEEN THE PIXELS. AUTO KEEPS YOUR EXISTING GBA SETTING. CHANGES IN THE GAME'S DISPLAY MENU ARE REMEMBERED HERE.	JOGOS DE GBA: UMA GRADE SUTIL ENTRE OS PIXELS. AUTO MANTÉM SUA CONFIGURAÇÃO ATUAL DE GBA. AS MUDANÇAS NO MENU DE TELA DO JOGO SÃO LEMBRADAS AQUI.
+GBA LCD EFFECT	EFEITO LCD DO GBA
+Grid Only	Só a grade
+HOLD	SEGURAR
+HOLD: RELEASE TO STOP. TOGGLE: PRESS ONCE TO START AND AGAIN TO STOP. APPLIES TO KEYBOARD, CONTROLLER AND ON-SCREEN FAST FORWARD.	SEGURAR: SOLTE PARA PARAR. ALTERNAR: APERTE UMA VEZ PARA COMEÇAR E OUTRA PARA PARAR. VALE PARA O TECLADO, O CONTROLE E O AVANÇO RÁPIDO NA TELA.
+HOLD: RELEASE TO STOP. TOGGLE: PRESS ONCE TO START AND AGAIN TO STOP. FOR THE KEYBOARD AND A CONTROLLER; THE >> BUTTON ON THE SCREEN IS ALWAYS A TAP ON, A TAP OFF.	SEGURAR: SOLTE PARA PARAR. ALTERNAR: APERTE UMA VEZ PARA COMEÇAR E OUTRA PARA PARAR. PARA O TECLADO E UM CONTROLE; O BOTÃO >> NA TELA É SEMPRE UM TOQUE PARA LIGAR E UM PARA DESLIGAR.
+LCD GRID	GRADE LCD
+LOAD	CARREGAR
+More Files	Mais arquivos
+More Folders	Mais pastas
+NOT FOR THIS VERSION OF THE GAME.	NÃO É PARA ESTA VERSÃO DO JOGO.
+No ROMs found yet. Choose the folder containing your ROMs.	Nenhuma ROM encontrada ainda. Escolha a pasta que contém suas ROMs.
+Parent Folder	Pasta superior
+Previous Files	Arquivos anteriores
+Previous Folders	Pastas anteriores
+QUIT GAME?	SAIR DO JOGO?
+RESET GAME?	REINICIAR O JOGO?
+ROM FOLDER CANNOT BE READ	NÃO É POSSÍVEL LER A PASTA DE ROMS
+ROM FOLDER CHANGED	PASTA DE ROMS ALTERADA
+ROM FOLDER IS NOT AVAILABLE	A PASTA DE ROMS NÃO ESTÁ DISPONÍVEL
+SCANLINES	SCANLINES
+THE WIDESCREEN PATCH DOESN'T FIT	O PATCH DE WIDESCREEN NÃO SE ENCAIXA
+TOGGLE	ALTERNAR
+Use This Folder	Usar esta pasta
+Put On My Switch	Colocar no meu Switch
+Put On My Phone	Colocar no meu celular
+Pick Where It Goes	Escolher onde vai
+Build	Compilar
+Copy To Your Phone	Copiar para o seu celular
+Put {} On Your Switch	Colocar {} no seu Switch
+Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	Tire o cartão SD do seu Switch e coloque-o neste PC: o FullDex o encontra e faz o resto. Ele usa o seu próprio dump e leva de 5 a 10 minutos.
+The first time, FullDex also downloads the Switch tools (about 90 MB).	Na primeira vez, o FullDex também baixa as ferramentas do Switch (cerca de 90 MB).
+The first time, FullDex also downloads the Switch tools (about 110 MB).	Na primeira vez, o FullDex também baixa as ferramentas do Switch (cerca de 110 MB).
+The first time, FullDex also downloads the Switch tools (about 35 MB).	Na primeira vez, o FullDex também baixa as ferramentas do Switch (cerca de 35 MB).
+No SD card found yet: put it in and it shows up here.	Nenhum cartão SD encontrado ainda: coloque-o e ele aparece aqui.
+SD Card ({})	Cartão SD ({})
+Save To A Folder Instead	Salvar em uma pasta
+Keep Using FullDex	Continuar usando o FullDex
+Open The Folder	Abrir a pasta
+Try Again	Tentar de novo
+Building {} For Your Switch	Compilando {} para o seu Switch
+Building {} For Your Phone	Compilando {} para o seu celular
+Leave the SD card in. You can keep using FullDex: the game's options show how it is going.	Deixe o cartão SD colocado. Você pode continuar usando o FullDex: as opções do jogo mostram como está indo.
+You can keep using FullDex: the game's options show how it is going.	Você pode continuar usando o FullDex: as opções do jogo mostram como está indo.
+Getting the Switch tools (once)	Baixando as ferramentas do Switch (uma vez)
+Getting the tools (once)	Baixando as ferramentas (uma vez)
+Building the game from your dump	Compilando o jogo a partir do seu dump
+Making the shaders	Criando os shaders
+Saving it in a folder	Salvando em uma pasta
+Copying it to the SD card ({})	Copiando para o cartão SD ({})
+About a minute left	Falta cerca de um minuto
+About {#} minutes left	Faltam cerca de {} minutos
+{} Is On Your SD Card	{} está no seu cartão SD
+{} Is Ready For Your Switch	{} está pronto para o seu Switch
+{} For Your Phone Is Ready	{} para o seu celular está pronto
+Now, on your Switch: put the SD card back in, open FullDex and pick {} in the 3DS Beta tab.	Agora, no seu Switch: coloque o cartão SD de volta, abra o FullDex e escolha {} na aba 3DS Beta.
+Also added {#} shaders your Switch found while you played, so those spots no longer stutter.	Também foram adicionados {} shaders que o seu Switch encontrou enquanto você jogava, então esses pontos não travam mais.
+Next time you put the card in this PC, Put On My Switch picks up any new shaders.	Da próxima vez que você colocar o cartão neste PC, Colocar no meu Switch pega os novos shaders.
+Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	Copie a pasta {} para /switch/ no cartão SD do seu Switch (ela tem o jogo e o seu dump).
+Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	Depois abra o FullDex no seu Switch e escolha {} na aba 3DS Beta.
+# DS: Put On This PC, the native Windows programs (Platinum, HeartGold, SoulSilver, Black, White)
+Put On This PC	Colocar neste PC
+Building {} For This PC	Compilando {} para este PC
+Making the PC program	Criando o programa do PC
+{} Is Ready On This PC	{} está pronto neste PC
+Play {} as usual: it now runs as a native PC game.	Jogue {} como sempre: agora ele roda como um jogo nativo de PC.
+{} IS READY ON THIS PC	{} ESTÁ PRONTO NESTE PC
+MAKING {} FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CRIANDO {} PARA ESTE PC: AS OPÇÕES DO JOGO MOSTRAM COMO ESTÁ INDO
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	Tire o cartão SD do seu Switch e coloque-o neste PC: o FullDex transforma {} em um jogo nativo de Switch a partir da sua própria ROM e o coloca no cartão. Leva cerca de 10 minutos.
+The first time, FullDex also downloads the tools it needs (about 800 MB).	Na primeira vez, o FullDex também baixa as ferramentas necessárias (cerca de 800 MB).
+Building the game from your ROM	Compilando o jogo a partir da sua ROM
+Making the Switch program	Criando o programa do Switch
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	Agora, no seu Switch: coloque o cartão SD de volta, abra o FullDex e jogue {} como sempre: agora ele roda como um jogo nativo de Switch.
+Copy the folder {} into /switch/ on your Switch's SD card.	Copie a pasta {} para /switch/ no cartão SD do seu Switch.
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	Depois abra o FullDex no seu Switch e jogue {} como sempre: agora ele roda como um jogo nativo de Switch.
+This ROM can't be used: it needs a clean dump of {} in English.	Esta ROM não pode ser usada: é preciso um dump limpo de {} em inglês.
+This ROM can't be used: it needs a clean, unmodified dump of {}.	Esta ROM não pode ser usada: é preciso um dump limpo e sem modificações de {}.
+Copy {}.so to your phone (USB cable, Google Drive, anything).	Copie {}.so para o seu celular (cabo USB, Google Drive, qualquer meio).
+Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	Depois, no FullDex do seu celular, abra as Opções do jogo de {} e escolha Usar código do jogo do PC.
+Couldn't Finish	Não foi possível concluir
+Couldn't download the tools. Check the internet connection and try again.	Não foi possível baixar as ferramentas. Verifique a conexão com a internet e tente de novo.
+Couldn't unpack the tools.	Não foi possível descompactar as ferramentas.
+The tools download was not complete. Try again.	O download das ferramentas não foi concluído. Tente de novo.
+Couldn't put the tools in place.	Não foi possível colocar as ferramentas no lugar.
+Not enough space: it needs {} GB free and there is {} GB.	Espaço insuficiente: precisa de {} GB livres e há {} GB.
+Couldn't copy it. Is the SD card still in, and not locked?	Não foi possível copiar. O cartão SD ainda está colocado e sem trava?
+The tools are missing. Try again to download them.	Faltam as ferramentas. Tente baixá-las de novo.
+Building it didn't work. Try again; if it fails again, please report it with this PC's log.	A compilação não funcionou. Tente de novo; se falhar outra vez, relate com o log deste PC.
+Stopped. Nothing was finished.	Interrompido. Nada foi concluído.
+Nothing else on your SD card was changed.	Nada mais no seu cartão SD foi alterado.
+{} IS READY FOR YOUR PHONE	{} ESTÁ PRONTO PARA O SEU CELULAR
+COULDN'T FINISH {}: CHOOSE IT AGAIN IN THE GAME'S OPTIONS	NÃO FOI POSSÍVEL CONCLUIR {}: ESCOLHA DE NOVO NAS OPÇÕES DO JOGO
+Set Up {} On A Windows PC	Configurar {} em um PC com Windows
+The Switch can't build 3DS games itself. FullDex on a Windows PC does it in 5 to 10 minutes, from your own dump.	O Switch não consegue compilar jogos de 3DS sozinho. O FullDex em um PC com Windows faz isso em 5 a 10 minutos, a partir do seu próprio dump.
+1. Put this SD card in your PC.	1. Coloque este cartão SD no seu PC.
+2. In FullDex on the PC, open {}'s Game Options and choose Put On My Switch.	2. No FullDex do PC, abra as Opções do jogo de {} e escolha Colocar no meu Switch.
+3. Put the card back here: {} is ready to play.	3. Coloque o cartão de volta aqui: {} está pronto para jogar.
+OK	OK
+Needs A One-Time Setup	Precisa de uma configuração única
+Get {} Ready	Deixar {} pronto
+A one-time step so it runs at full speed.	Uma etapa única para rodar em velocidade total.
+A Windows PC does it in 5 to 10 minutes; this phone in about 25 (keep it plugged in, it gets warm).	Um PC com Windows faz isso em 5 a 10 minutos; este celular, em cerca de 25 (deixe-o carregando, ele esquenta).
+Until then it plays through an emulator: slower, and busy scenes can stutter.	Até lá, ele roda por um emulador: mais lento, e cenas movimentadas podem travar.
+With A Windows PC (Recommended)	Com um PC com Windows (recomendado)
+On This Phone (About 25 Minutes)	Neste celular (cerca de 25 minutos)
+Play Now With The Emulator	Jogar agora com o emulador
+Get {} Ready On A Windows PC	Deixar {} pronto em um PC com Windows
+1. In FullDex on your PC, open {}'s Game Options and choose Put On My Phone.	1. No FullDex do seu PC, abra as Opções do jogo de {} e escolha Colocar no meu celular.
+2. Copy the file it makes into your ROMs folder here.	2. Copie o arquivo que ele cria para a sua pasta de ROMs aqui.
+3. FullDex finds it by itself and {} runs at full speed.	3. O FullDex o encontra sozinho e {} roda em velocidade total.
+Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copie {}.so para o seu celular, na mesma pasta das suas ROMs (cabo USB, Google Drive, qualquer meio).
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	Copie a pasta {} para o seu celular, na mesma pasta das suas ROMs (cabo USB, Google Drive, qualquer meio).
+FullDex on your phone finds it by itself and the game runs at full speed.	O FullDex do seu celular o encontra sozinho e o jogo roda em velocidade total.
+ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	ADICIONANDO {} AO FULLDEX (UMA VEZ, CERCA DE 2 GB): DEPOIS ELE COMPILA
+{}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: NÃO É UM JOGO DE 3DS QUE O FULLDEX EXECUTA (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)
+THAT FILE IS NOT A 3DS GAME FULLDEX PLAYS	ESSE ARQUIVO NÃO É UM JOGO DE 3DS QUE O FULLDEX EXECUTA
+ADDING {} TO FULLDEX (ONE TIME, ABOUT 4 GB): THEN IT BUILDS	ADICIONANDO {} AO FULLDEX (UMA VEZ, CERCA DE 4 GB): DEPOIS ELE COMPILA
+ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): IT STARTS WHEN READY	ADICIONANDO {} AO FULLDEX (UMA VEZ, CERCA DE 2 GB): INICIA QUANDO ESTIVER PRONTO
+ADDING {} TO FULLDEX (ONE TIME, ABOUT 4 GB): IT STARTS WHEN READY	ADICIONANDO {} AO FULLDEX (UMA VEZ, CERCA DE 4 GB): INICIA QUANDO ESTIVER PRONTO
+Add ROM	Adicionar ROM
+{}: ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER	{}: ADICIONE SEU DUMP .3DS À SUA PASTA DE ROMS
+{}: ADD YOUR DS ROM TO YOUR ROMS FOLDER	{}: ADICIONE SUA ROM DE DS À SUA PASTA DE ROMS
+ROMS FOLDER	PASTA DE ROMS
+WHERE FULLDEX LOOKS FOR YOUR ROMS, AND IN THE FOLDERS INSIDE IT.	ONDE O FULLDEX PROCURA SUAS ROMS, E NAS PASTAS DENTRO DELA.
+CHOOSE TO PICK ANOTHER FOLDER.	ESCOLHA PARA SELECIONAR OUTRA PASTA.
+THE ROMS PAGE HAS THIS TOO.	A PÁGINA DE ROMS TAMBÉM TEM ISSO.
+A FILE IS BLOCKED BY {}	UM ARQUIVO ESTÁ BLOQUEADO POR {}
+CANNOT CHECK {}	NÃO É POSSÍVEL VERIFICAR {}
+CANNOT COPY INTO LINKED PATH {}	NÃO É POSSÍVEL COPIAR PARA O CAMINHO VINCULADO {}
+CANNOT COPY LINKED PATH {}	NÃO É POSSÍVEL COPIAR O CAMINHO VINCULADO {}
+CANNOT COPY LINKED OR UNREADABLE PATH {}	NÃO É POSSÍVEL COPIAR O CAMINHO VINCULADO OU ILEGÍVEL {}
+CANNOT MAKE {}	NÃO É POSSÍVEL CRIAR {}
+CANNOT READ {}	NÃO É POSSÍVEL LER {}
+CANNOT READ THE CURRENT SAVES FOLDER	NÃO É POSSÍVEL LER A PASTA DE SAVES ATUAL
+CANNOT READ THE CURRENT FOLDER	NÃO É POSSÍVEL LER A PASTA ATUAL
+CANNOT RESOLVE THAT FOLDER	NÃO É POSSÍVEL RESOLVER ESSA PASTA
+CHOOSE A FOLDER OUTSIDE THE CURRENT FOLDER	ESCOLHA UMA PASTA FORA DA PASTA ATUAL
+COULD NOT COPY {}	NÃO FOI POSSÍVEL COPIAR {}
+NOT MOVED: CANNOT READ ALL CURRENT FILES	NÃO MOVIDO: NÃO É POSSÍVEL LER TODOS OS ARQUIVOS ATUAIS
+NOT MOVED: SOURCE AND DESTINATION ARE THE SAME FILE: {}	NÃO MOVIDO: ORIGEM E DESTINO SÃO O MESMO ARQUIVO: {}
+NO DESKTOP SHORTCUT FOR THIS GAME	SEM ATALHO NA ÁREA DE TRABALHO PARA ESTE JOGO
+COULD NOT REMOVE THE APP SHORTCUT	NÃO FOI POSSÍVEL REMOVER O ATALHO DO APLICATIVO
+COULD NOT REMOVE THE APPS MENU SHORTCUT	NÃO FOI POSSÍVEL REMOVER O ATALHO DO MENU DE APLICATIVOS
+COULD NOT REMOVE THE DESKTOP SHORTCUT	NÃO FOI POSSÍVEL REMOVER O ATALHO DA ÁREA DE TRABALHO
+COULD NOT REMOVE THE SHORTCUT	NÃO FOI POSSÍVEL REMOVER O ATALHO
+REMOVED FROM YOUR APPS MENU	REMOVIDO DO SEU MENU DE APLICATIVOS
+REMOVED FROM YOUR APPS MENU AND DESKTOP	REMOVIDO DO SEU MENU DE APLICATIVOS E DA ÁREA DE TRABALHO
+COULDN'T CHECK ITS PREPARATION RESULT	NÃO FOI POSSÍVEL VERIFICAR O RESULTADO DA PREPARAÇÃO
+COULDN'T READ ITS PREPARATION OUTPUT	NÃO FOI POSSÍVEL LER A SAÍDA DA PREPARAÇÃO
+CANNOT READ THE SAVE IN THE SYNC FOLDER	NÃO É POSSÍVEL LER O SAVE NA PASTA DE SINCRONIZAÇÃO
+CLOUD SAVES ARE STILL BUSY: THIS GAME WILL NOT SYNC THIS SESSION	OS SAVES NA NUVEM AINDA ESTÃO OCUPADOS: ESTE JOGO NÃO SINCRONIZA NESTA SESSÃO
+Welcome To FullDex	Bem-vindo ao FullDex
+A few quick questions to set FullDex up for this device. Every answer can be changed later in Settings.	Algumas perguntas rápidas para configurar o FullDex neste dispositivo. Qualquer resposta pode ser alterada depois em Configurações.
+Start	Começar
+Skip For Now	Pular por enquanto
+Your Screens	Suas telas
+Does this device have a second screen, like the AYN Thor or the Ayaneo Flip DS?	Este dispositivo tem uma segunda tela, como o AYN Thor ou o Ayaneo Flip DS?
+One Screen	Uma tela
+Two Screens	Duas telas
+The DS Screens	As telas do DS
+How should a DS game's two screens be shown?	Como as duas telas de um jogo de DS devem ser mostradas?
+One Widescreen Picture (Recommended)	Uma imagem widescreen (recomendado)
+Side By Side	Lado a lado
+One Above The Other	Uma sobre a outra
+Your Screen	Sua tela
+DS games can fill your screen, or keep the DS's own shape with bars at the sides.	Os jogos de DS podem preencher a sua tela ou manter o formato do próprio DS com barras nas laterais.
+Fill My Screen (Recommended)	Preencher minha tela (recomendado)
+Keep The DS Shape (4:3)	Manter o formato do DS (4:3)
+How You Play	Como você joga
+What will you mostly play with? With a controller, the right stick can move a cursor on the touch screen.	Com o que você vai jogar principalmente? Com um controle, o analógico direito pode mover um cursor na tela de toque.
+Touch Screen	Tela de toque
+Controller	Controle
+Keyboard And Mouse	Teclado e mouse
+Add Your Games	Adicione seus jogos
+Add ROMs	Adicionar ROMs
+Put your ROMs (.nds, .gba and .3ds files) in a folder on this device, then choose that folder. They show up here by themselves.	Coloque suas ROMs (arquivos .nds, .gba e .3ds) em uma pasta neste dispositivo e depois escolha essa pasta. Elas aparecem aqui sozinhas.
+Put your ROMs in the roms folder beside FullDex on your SD card. They show up here by themselves.	Coloque suas ROMs na pasta roms ao lado do FullDex no seu cartão SD. Elas aparecem aqui sozinhas.
+Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	Coloque suas ROMs (arquivos .nds, .gba e .3ds) na sua pasta de ROMs ou escolha outra. Elas aparecem aqui sozinhas.
+SET UP AGAIN	CONFIGURAR DE NOVO
+THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	AS PERGUNTAS DA PRIMEIRA INICIALIZAÇÃO DE NOVO: SUAS TELAS, O FORMATO DA IMAGEM, COMO VOCÊ JOGA E ONDE VÃO SUAS ROMS.
+
+# 3DS: Put On My iPhone
+Put On My iPhone	Colocar no meu iPhone
+Copy To Your iPhone	Copiar para o iPhone
+Building {} For Your iPhone	Criando {} para o seu iPhone
+Adding it to FullDex for iPhone	Adicionando ao FullDex para iPhone
+{} For Your iPhone Is Ready	{} para o seu iPhone está pronto
+It is in the folder that opens: {}, FullDex for iPhone and iPad with the game built in.	Está na pasta que se abre: {}, o FullDex para iPhone e iPad com o jogo incluído.
+Install it on your iPhone or iPad the way you installed FullDex, over the one you have: your games and saves stay.	Instale-o no seu iPhone ou iPad como instalou o FullDex, por cima do que já tem: seus jogos e saves continuam lá.
+Then {} runs at full speed.	Depois, {} roda em velocidade total.
+Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again.	Não foi possível encontrar o FullDex para iPhone. Baixe a versão do FullDex para iPhone (o arquivo .ipa) na pasta Downloads deste PC e tente de novo.
+This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC's Downloads folder and try again.	Este FullDex para iPhone ainda não tem jogos de 3DS. Baixe o mais recente na pasta Downloads deste PC e tente de novo.
+Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	Não foi possível adicionar ao FullDex para iPhone. Tente de novo; se falhar outra vez, informe-nos com o registro deste PC.
+{} IS READY FOR YOUR IPHONE	{} ESTÁ PRONTO PARA O SEU IPHONE
+MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	CRIANDO {} PARA O SEU IPHONE: AS OPÇÕES DO JOGO MOSTRAM O ANDAMENTO
+Game Info	Informações do jogo
+File, size, CRC32 and SHA-1, for a question or a bug report	Ficheiro, tamanho, CRC32 e SHA-1, para uma pergunta ou um relatório de erro
+Save As A Text File	Guardar como ficheiro de texto
+Saved as {}, in the exports folder beside your saves.	Guardado como {}, na pasta exports ao lado dos seus saves.
+Could not save it in the exports folder.	Não foi possível guardar na pasta exports.
+Not found	Não encontrado
+Backups	Cópias de segurança
+Quick Save	Gravação rápida
+Saves Location	Local dos saves
+A Word: Turbo, Rebind, Language...	Uma palavra: turbo, remapear, idioma...
+Search Settings	Pesquisar definições
+# Spotlight and Handheld layouts
+Spotlight	Destaque
+Handheld	Portátil
+Tiles	Blocos
+Last Played	Última vez jogado
+Today	Hoje
+Yesterday	Ontem
+{#} Days Ago	Há {#} dias
+Trainer {}	Treinador {}
+{#} Caught	{#} capturados
+1 Hour Played	1 hora jogada
+1 Minute Played	1 minuto jogado
+{#} Hours Played	{#} horas jogadas
+{#} Minutes Played	{#} minutos jogados
+{#} Caught In All Games	{#} capturados em todos os jogos
+Library	Biblioteca
+Add And Manage ROMs	Adicionar e gerenciar ROMs
+Controls, Screens And Sound	Controles, telas e som
+Layout And Themes	Layout e temas
+Help And Credits	Ajuda e créditos
+Trade And Move Pokémon	Troque e mova Pokémon
+All Games	Todos os jogos
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	Como a tela inicial é organizada. Barra lateral mostra Continuar jogando acima dos jogos. Só a grade esconde esse banner e usa o espaço para mais linhas. Blocos tem um carrossel de jogos. Destaque mostra seus jogos em uma fileira no topo, com o escolhido ocupando a tela. Portátil tem duas fileiras de jogos e botões redondos, com Todos os jogos para o resto. Escolha para trocar, ou use esquerda e direita.
+Last Played {}	Última vez: {}
+Time Played	Tempo jogado
+{#} Hours	{#} horas
+1 Hour	1 hora
+{#} Minutes	{#} minutos
+Pokédex	Pokédex
+Finding a cover on SteamGridDB	Procurando uma capa no SteamGridDB
+Loading the Theme Gallery	Carregando a galeria de temas
+Today, {}	Hoje, {}
+Yesterday, {}	Ontem, {}
+To add an HD texture pack, drag its folder or zip file onto this window.	Para adicionar um pacote de texturas HD, arraste a pasta ou o arquivo zip dele para esta janela.
+Remove The Texture Packs	Remover os pacotes de texturas
+HD texture pack {}: checking it	Pacote de texturas HD {}: verificando
+HD texture pack {}: no pictures in it	Pacote de texturas HD {}: nenhuma imagem nele
+HD texture pack {}: {#} pictures	Pacote de texturas HD {}: {} imagens
+Adding the HD texture packs	Adicionando os pacotes de texturas HD
+Also added the HD texture packs: {#} pictures.	Também foram adicionados os pacotes de texturas HD: {} imagens.
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	Copie também a pasta {}-hd-textures ao lado: o jogo encontra as texturas HD dele lá.
+Couldn't add the HD texture pack. Is there room for it?	Não foi possível adicionar o pacote de texturas HD. Há espaço suficiente?
+Preparing {}	Preparando {}
+Couldn't Prepare {}	Não foi possível preparar {}
+{} Is Ready	{} está pronto
+The one-time setup is done. The game is starting.	A preparação única terminou. O jogo está começando.
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	Uma preparação única para o jogo rodar na velocidade máxima. Ele começa sozinho quando terminar.
+Copying the dump	Copiando o dump
+Unpacking the compiler	Descompactando o compilador
+Getting ready	Preparando
+Translating the game's code	Traduzindo o código do jogo
+Building the game's code	Compilando o código do jogo
+Finishing	Finalizando
+Working out the time left	Calculando o tempo restante
+About {#} hours left	Faltam cerca de {} horas
+{#} of {#} files	{} de {} arquivos
+Elapsed {}	Tempo decorrido: {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	Pacote de texturas HD
+HD Texture Pack For {}	Pacote de texturas HD para {}
+An HD texture pack swaps the game's textures for sharper ones made by fans.	Um pacote de texturas HD troca as texturas do jogo por outras mais nítidas feitas por fãs.
+It is optional: {} plays as normal without one.	É opcional: {} funciona normalmente sem ele.
+To add one, drag the pack's folder or zip file onto this window.	Para adicionar um, arraste a pasta ou o arquivo zip do pacote para esta janela.
+Turn it off at any time in the game's menu: 3DS, HD textures.	Você pode desativá-lo quando quiser no menu do jogo: 3DS, Texturas HD.
+Looking for an installed pack	Procurando um pacote instalado
+No HD texture pack installed	Nenhum pacote de texturas HD instalado
+Installed: {#} pictures	Instalado: {} imagens
+Add The Pack	Adicionar o pacote
+Remove The Installed Pack	Remover o pacote instalado
+Clear The Dropped Packs	Descartar os pacotes arrastados
+Removing The HD Texture Pack	Removendo o pacote de texturas HD
+Adding The HD Texture Pack	Adicionando o pacote de texturas HD
+A big pack takes a minute or two.	Um pacote grande leva um ou dois minutos.
+{#} of {#} pictures	{} de {} imagens
+HD Texture Pack Removed	Pacote de texturas HD removido
+{} plays with its own textures again.	{} volta a usar as próprias texturas.
+{} Has Its HD Textures	{} já tem suas texturas HD
+Added {#} pictures. You see them the next time you play {}.	{} imagens adicionadas. Você vai vê-las na próxima vez que jogar {}.
+Couldn't remove the HD texture pack. Is the game still open?	Não foi possível remover o pacote de texturas HD. O jogo ainda está aberto?
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	Opcional: arraste a pasta ou o arquivo zip de um pacote de texturas HD para esta janela para adicioná-lo.
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	Iniciar com OpenGL
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	ESTA VERSÃO DOS JOGOS DE 3DS NÃO PODE INICIAR COM OPENGL
+STARTING WITH OPENGL	INICIANDO COM OPENGL
+WAIT FOR THE GAME TO FINISH	ESPERE O JOGO TERMINAR
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	ESCOLHA O JOGO UMA VEZ PRIMEIRO: ISSO O ADICIONA AO FULLDEX
+Christmas Snow	Neve de Natal
+Snow on the game list in December, with a snowflake button beside Search	Neve na lista de jogos em dezembro, com um botão de floco de neve ao lado de Buscar
+In December, snow falls on the game list's background and slowly builds up behind the cards.	Em dezembro, a neve cai no fundo da lista de jogos e vai-se acumulando atrás dos cartões.
+On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	Ligado: um botão de floco de neve ao lado de Buscar para a neve e volta a pô-la a cair. Desligado: sem neve e sem botão, o ano todo. Escolha-o para mudar.
+Saves	Saves
+Regions	Regiões
+View	Visualização
+Unseen	Não vistos
+Seen	Vistos
+Caught	Capturados
+Grid	Grade
+List	Lista
+Counted	Conta
+Not Counted	Não conta
+A ROM hack	Um ROM hack
+Can't be read	Não pode ser lido
+None to show	Nada para mostrar
+Not seen yet	Ainda não visto
+Caught in	Capturado em
+Seen in	Visto em
+HP	PS
+Attack	Ataque
+Defense	Defesa
+Sp. Atk	At. Esp.
+Sp. Def	Def. Esp.
+Speed	Velocidade
+type:Normal	Normal
+type:Fighting	Lutador
+type:Flying	Voador
+type:Poison	Venenoso
+type:Ground	Terrestre
+type:Rock	Pedra
+type:Bug	Inseto
+type:Ghost	Fantasma
+type:Steel	Aço
+type:Fire	Fogo
+type:Water	Água
+type:Grass	Planta
+type:Electric	Elétrico
+type:Psychic	Psíquico
+type:Ice	Gelo
+type:Dragon	Dragão
+type:Dark	Sombrio
+type:Fairy	Fada
+dex:caught	capturados
+dex:seen	vistos
+dex:in all	no total
+Partial	Parcial
+From:	De:
+Left out:	Excluídos:
+Combined Pokédex ideas (PR #169)	Ideias para a Pokédex combinada (PR #169)
+No saves found yet	Ainda não há saves
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	Escolha quais saves contam na Pokédex. Um save que não é seu, ou de teste, pode ficar de fora.
+A save found later counts until you say otherwise.	Um save encontrado depois conta até você dizer o contrário.
+A counted save can't be read, so the counts are partial.	Um save que conta não pode ser lido, então os totais são parciais.
+Choose which regions count in the National total. A region left out is still shown on its own.	Escolha quais regiões contam no total nacional. Uma região excluída continua aparecendo sozinha.
+None caught yet	Nenhum capturado ainda
+Play (Native)	Jogar (nativo)
+Play (Emulator)	Jogar (emulador)
+Delete Native Build	Apagar versão nativa
+Delete {}'s Native Build?	Apagar a versão nativa de {}?
+FullDex goes back to playing {} in the emulator, as it did before it was built. Your save stays. Put On This PC builds it again whenever you like.	O FullDex volta a jogar {} no emulador, como antes de ser compilado. Seu save continua. Colocar neste PC compila de novo quando quiser.
+Choose your ROMs (.nds, .gba, .gb or .zip) from Files, iCloud Drive or another app, or open one with FullDex. They can also go in the Files app: On My iPhone (or iPad) > Pokemon Fulldex > roms.	Escolha suas ROMs (.nds, .gba, .gb ou .zip) em Arquivos, iCloud Drive ou outro app, ou abra uma com o FullDex. Elas também podem ir no app Arquivos: No meu iPhone (ou iPad) > Pokemon Fulldex > roms.
+Choose ROMs	Escolher ROMs
+Add Games To This Tab From A Game's Menu (Tap A Game)	Adicione jogos a esta aba pelo menu de um jogo (toque em um jogo)
+Add Games To Home From A Game's Menu (Tap A Game)	Adicione jogos ao Início pelo menu de um jogo (toque em um jogo)
+A link that starts this game is copied. In the Shortcuts app, make a new shortcut with the Open URLs action, paste the link, then choose Add to Home Screen from the shortcut's menu.	Um link que inicia este jogo foi copiado. No app Atalhos, crie um atalho novo com a ação Abrir URLs, cole o link e escolha Adicionar à Tela de Início no menu do atalho.
+Open Shortcuts	Abrir Atalhos
+Tap a row to change it, or drag its slider.	Toque numa linha para mudá-la ou arraste o controle deslizante.
+Tap Picture to choose one of your photos.	Toque em Imagem para escolher uma das suas fotos.
+The code is copied and Google's page is open: paste the code there, allow Fulldex, then come back.	O código foi copiado e a página do Google está aberta: cole o código lá, permita o Fulldex e volte.
+)FDXLANG";
+static const char* const kLauncherLang_zh = u8R"FDXLANG(# Fulldex launcher: 简体中文. One line each: the English, a tab, the 简体中文. {} stands for a name or number.
+Game Options	游戏选项
+A theme of your own.	你自己的主题。
+Apply	应用
+Delete	删除
+Close	关闭
+Show In Folder	在文件夹中显示
+Favourites First	收藏优先
+A To Z	A 到 Z
+Recently Played	最近游玩
+Original	原始
+Your Theme's Name	你的主题名称
+The Other Player's Code	对方玩家的代码
+Tab Name	标签页名称
+Part Of A Game's Name	游戏名称的一部分
+The Game's Own Name	游戏本身的名称
+Join	加入
+Make Tab	创建标签页
+Search	搜索
+Save	保存
+Add To Tab	添加到标签页
+You have no tabs of your own yet. Make one and this game goes in it.	你还没有自己的标签页。创建一个，这个游戏就会放进去。
+Choose a tab to put this game in, or to take it out.	选择一个标签页来放入这个游戏，或把它移出。
+New Tab	新建标签页
+A tab of your own. Deleting it keeps its games.	你自己的标签页。删除它会保留其中的游戏。
+Rename Tab	重命名标签页
+Move Left	左移
+Move Right	右移
+Hide Tab	隐藏标签页
+Delete Tab	删除标签页
+A built-in tab: it can be moved or hidden, never deleted. + shows a hidden one again.	内置标签页: 可以移动或隐藏，但不能删除。+ 可以重新显示隐藏的标签页。
+Tabs	标签页
+Make a new tab, or show one you hid.	新建标签页，或显示你隐藏的标签页。
+Show A Hidden Tab	显示隐藏的标签页
+Cancel	取消
+It goes back where it was.	它会回到原来的位置。
+Off	关
+On	开
+Party	队伍
+Box {}	盒子 {}
+First Free Place	第一个空位
+Next Box	下一个盒子
+Previous Box	上一个盒子
+Cancel Swap	取消交换
+Swap	交换
+Swap And Evolve	交换并进化
+Move To {}	移到 {}
+Move And Evolve	移动并进化
+Swap With One In {}	与 {} 中的一只交换
+Swap With	交换对象
+Now choose the Pokémon in {}	现在选择 {} 中的宝可梦
+Could not swap them. {}	无法交换。{}
+Could not move it. {}	无法移动。{}
+It could not be written: {}	无法写入: {}
+Traded! {}	交换成功！{}
+Sent. The save was backed up first.	已发送。存档已先备份。
+Done: {}	完成: {}
+Done.	完成。
+A Trainer	一位训练家
+Open A Room	开设房间
+Join A Room	加入房间
+Make An Online Code	创建在线代码
+Enter An Online Code	输入在线代码
+Stop	停止
+Close The Room	关闭房间
+Join {}	加入 {}
+Stop Looking	停止寻找
+Accept The Gift	接受礼物
+Accept The Trade	接受交换
+Not Yet	还没有
+Take Back My Offer	撤回我的提议
+Leave	离开
+Offer For A Trade	提议交换
+Send As A Gift	作为礼物发送
+Online trades are not set up in this build of Fulldex.	此版本的 Fulldex 未设置在线交换。
+It cannot be sent. {}	无法发送。{}
+Game Art	游戏图片
+Your Picture	你的图片
+Custom	自定义
+Theme	主题
+Delete {}	删除 {}
+Sign In With Google	使用 Google 登录
+Sync All Now	立即全部同步
+Sign Out	退出登录
+Keep This Device's	保留此设备的
+Keep The Cloud's	保留云端的
+Sync Now	立即同步
+Cloud saves are not set up.	未设置云存档。
+Could not reach {}	无法连接 {}
+Synced.	已同步。
+This build of Fulldex has no Google sign-in built in.	此版本的 Fulldex 没有内置 Google 登录。
+Could not reach Google. Check the internet connection and try again.	无法连接 Google。请检查网络连接后重试。
+Signed in. Syncing your saves...	已登录。正在同步你的存档...
+Sign-in was turned down on the phone.	登录在手机上被拒绝。
+The code ran out. Choose Sign In again for a new one.	代码已过期。再选一次登录以获取新代码。
+Sign-in did not work. Try again.	登录失败。请重试。
+Sign-in cancelled.	已取消登录。
+Asking Google for a code...	正在向 Google 请求代码...
+Signed out. Your saves stay here, and in your Drive.	已退出登录。你的存档保留在这里和你的云端硬盘中。
+Could not save the cloud settings.	无法保存云端设置。
+Syncing...	正在同步...
+Not Synced Yet	尚未同步
+Only Here	仅在本地
+Up To Date	已是最新
+Sent Up	已上传
+Brought Down	已下载
+No Save Yet	还没有存档
+Changed On Both	两边都已更改
+Could Not Reach	无法连接
+Enjoying Fulldex?	喜欢 Fulldex 吗？
+You've played for over 20 hours. Fulldex is free, made by one dude in his spare time: if it's given you some good hours, consider buying me a beer. Scan the code with your phone. Cheers, James	你已经玩了 20 多个小时。Fulldex 是免费的，由一个人利用业余时间制作: 如果它给你带来了美好的时光，不妨请我喝杯啤酒。用手机扫描二维码。干杯，James
+Done	完成
+Buy Me A Beer	请我喝杯啤酒
+Maybe Later	以后再说
+Quit Fulldex?	退出 Fulldex?
+Are you sure you want to quit?	确定要退出吗？
+Quit	退出
+Support Fulldex	支持 Fulldex
+Thank you! Which would you like to open in your browser?	谢谢！你想在浏览器中打开哪一个？
+What's new in this update	本次更新的新内容
+Updates	更新
+Move Pokémon	移动宝可梦
+Cloud Saves	云存档
+Trade	交换
+Settings	设置
+Theme Editor	主题编辑器
+My Themes	我的主题
+Theme Library	主题库
+Launcher	启动器
+About	关于
+Hidden	已隐藏
+Not Playable	无法游玩
+Ready	就绪
+No ROMs found yet. Put your ROMs in the roms folder beside Fulldex.	还没有找到 ROM。请把你的 ROM 放到 Fulldex 旁边的 ROMS 文件夹中。
+Size	大小
+Found	已找到
+None Yet	暂无
+Game Code	游戏代码
+Save File	存档文件
+File	文件
+Folder	文件夹
+Show In List Again	重新在列表中显示
+Hide From List	从列表中隐藏
+Open Folder	打开文件夹
+Not Linked	未连接
+Same Wi-Fi	同一 Wi-Fi
+Room {}	房间 {}
+Waiting	等待中
+Looking For Rooms	正在寻找房间
+Linked With {}	已与 {} 连接
+Code {}	代码 {}
+Waiting Online	在线等待中
+Game	游戏
+Link	连接
+Egg	蛋
+Lv {}	LV {}
+Sending	正在发送
+Offered	已提议
+Nothing yet	暂无
+Trade with a friend, or send Pokémon to another of your own devices, on the same Wi-Fi.	在同一 Wi-Fi 下与朋友交换，或把宝可梦发送到你自己的另一台设备。
+Same Wi-Fi: one device chooses Open A Room, the other Join A Room. Online: one makes a code, the other enters it. Then each offers a Pokémon, or sends one as a gift.	同一 Wi-Fi: 一台设备选择开设房间，另一台选择加入房间。在线: 一方创建代码，另一方输入。然后双方各提议一只宝可梦，或作为礼物发送。
+Your code:	你的代码:
+The other player chooses Hub, Trade, Enter An Online Code, and types it. Share it on Discord or in a message. It works for a few minutes.	对方玩家选择 Hub、交换、输入在线代码，然后输入它。可以在 Discord 或消息中分享。几分钟内有效。
+This device: {}	此设备: {}
+Looking for rooms on this network. Open one on the other device.	正在这个网络上寻找房间。请在另一台设备上开设房间。
+Rooms on this network are listed below: choose one to join.	这个网络上的房间列在下面: 选择一个加入。
+Waiting for {}	等待 {}
+Their game can't take it: {}	对方的游戏无法接收: {}
+Your game can't take it: {}	你的游戏无法接收: {}
+You Send	你发送
+You Offer	你提议
+You said yes. {}	你已同意。{}
+Leave the link to change the game.	断开连接才能更换游戏。
+The game to trade from and into.	用于交换的游戏。
+Next Box and Previous Box go through its boxes; Party shows the Pokémon with you.	下一个盒子和上一个盒子浏览它的盒子；队伍显示你身边的宝可梦。
+Link with the other device first: the Link row above.	请先与另一台设备连接: 上面的连接一行。
+Offer it for a trade (one each way, both say yes), or send it as a gift.	提议交换(双方各一只，双方都同意)，或作为礼物发送。
+No Picture	没有图片
+Page {} Of {}	第 {} 页，共 {} 页
+No Themes Yet	还没有主题
+Save This Look on My Themes makes one.	在我的主题中"保存此外观"即可创建一个。
+Press A to apply it or delete it.	按 A 应用或删除它。
+Choose it to apply it, show its file, or delete it.	选择它来应用、显示文件或删除。
+Colours, pictures, blur and the rest of the launcher's look	颜色、图片、模糊以及启动器外观的其他部分
+Save this look, switch between your looks, share them as files	保存此外观，在你的外观之间切换，以文件分享它们
+Theme Gallery	主题画廊
+Themes other players have shared, ready to try	其他玩家分享的主题，可直接试用
+Soon	即将推出
+Change the launcher's look: the accent, the panels, the sidebar and the top bar, the buttons, the background, its blur and dim, and the glass's grain. Each can be a colour or a picture.	更改启动器的外观: 强调色、面板、侧边栏和顶栏、按钮、背景及其模糊和变暗，以及玻璃的颗粒感。每一项都可以是颜色或图片。
+Keep the look you have now as a theme, with its pictures, and switch between your themes. Each is one .zip file you can send to a friend.	把你现在的外观连同图片保存为主题，并在你的主题之间切换。每个主题是一个可以发给朋友的 .zip 文件。
+Save This Look	保存此外观
+Keep the look you have now as a theme	把你现在的外观保存为主题
+Import A Theme	导入主题
+From the themes folder on the SD card	从 SD 卡上的 themes 文件夹
+A .zip theme someone sent you	别人发给你的 .zip 主题
+All your saved themes, as pictures	你保存的所有主题，以图片显示
+Keeps your accent, panels, bars, buttons, background, blur, dim and grain, with their pictures (up to 4K), as one .zip in the themes folder, with a picture of your Home screen wearing it.	把你的强调色、面板、栏、按钮、背景、模糊、变暗和颗粒感连同图片(最高 4K)保存为 themes 文件夹中的一个 .zip，并附带一张使用该主题的主页截图。
+You name it next. A theme can be up to 20 MB.	接下来为它命名。一个主题最大 20 MB。
+Put .zip themes in /switch/pokemon-ds-wide/themes/ on the SD card and they show in this list.	把 .zip 主题放到 SD 卡上的 /switch/pokemon-ds-wide/themes/，它们就会显示在此列表中。
+Choose a .zip theme someone sent you. It is copied into your themes folder and shows in this list.	选择别人发给你的 .zip 主题。它会复制到你的 themes 文件夹并显示在此列表中。
+All your saved themes as pictures of Home wearing them, a page at a time. Choose one to apply it.	你保存的所有主题，以使用该主题的主页图片显示，一次一页。选择一个即可应用。
+No themes yet: Save This Look makes one.	还没有主题: "保存此外观"即可创建一个。
+Accent	强调色
+Panels	面板
+Sidebar	侧边栏
+Top Bar	顶栏
+Buttons	按钮
+Background	背景
+Grain	颗粒
+Cloud Badges	云端标记
+The frame round what is chosen, and its glow	所选项目周围的边框及其光晕
+The glass panels: a colour or a picture, see-through to solid	玻璃面板: 颜色或图片，从透明到实心
+The bar down the left: a colour or a picture	左侧的栏: 颜色或图片
+The bar along the top: a colour or a picture	顶部的栏: 颜色或图片
+Play, Continue, the chosen tab and the button marks at the bottom	开始、继续、所选标签页以及底部的按钮标记
+Game art, your own picture or a colour; its blur and dim	游戏图片、你自己的图片或一种颜色；以及它的模糊和变暗
+The fine speckle in the glass panels	玻璃面板中细小的斑点
+A cloud on the cards of games whose saves sync	存档会同步的游戏卡片上显示一朵云
+Picture	图片
+The fine speckle in the frosted glass panels: 0% makes them smooth, 25% is as they were, 100% is four times as strong.	磨砂玻璃面板中细小的斑点: 0% 让它们变得光滑，25% 是原来的样子，100% 是四倍强度。
+Show	显示
+Preset	预设
+Hue	色相
+Saturation	饱和度
+Brightness	亮度
+Opacity {}	不透明度 {}
+Blur {}	模糊 {}
+Dim {}	变暗 {}
+Grain {}	颗粒 {}
+None	无
+Up and down choose a row, left and right change it.	上下选择一行，左右更改。
+Arrows choose and change, or click.	方向键选择和更改，或点击。
+The colour of the frame round what is chosen, and its glow, on every page of the launcher.	启动器每一页上所选项目周围边框及其光晕的颜色。
+A colour or a picture over every glass panel. Opacity sets how much: low lets the background through, 100% makes them solid.	覆盖在每个玻璃面板上的颜色或图片。不透明度决定程度: 低时透出背景，100% 时完全实心。
+A colour or a picture for the sidebar, see-through to solid.	侧边栏的颜色或图片，从透明到实心。
+A colour or a picture for the bar along the top, see-through to solid.	顶栏的颜色或图片，从透明到实心。
+Used for Play and Continue, the chosen tab, and the button marks along the bottom (Choose, Back and the rest). Their words and marks turn dark or light to stay readable.	用于开始和继续、所选标签页以及底部的按钮标记(选择、返回等)。它们的文字和标记会变暗或变亮以保持清晰。
+Game Art: the chosen game's picture. Your Picture: one of your own. Colour: one colour. Plain: a calm blue. Its page also sets how blurred and how dim it is.	游戏图片: 所选游戏的图片。你的图片: 你自己的一张图片。颜色: 一种颜色。简洁: 柔和的蓝色。它的页面还可以设置模糊和变暗的程度。
+The fine speckle in the frosted glass panels: 0% makes them smooth, 25% is as they were.	磨砂玻璃面板中细小的斑点: 0% 让它们变得光滑，25% 是原来的样子。
+With Cloud Saves on, a cloud shows in the corner of each game whose save syncs. Amber: it changed on two devices and needs a choice.	开启云存档时，存档会同步的每个游戏角落会显示一朵云。琥珀色: 在两台设备上都已更改，需要你选择。
+Press A to change it.	按 A 更改。
+Press A to open its page.	按 A 打开它的页面。
+Choose it to change it.	选择它进行更改。
+Choose it to open its page.	选择它打开它的页面。
+Keep your saves the same on every device	让你的存档在每台设备上保持一致
+Signing In	正在登录
+Syncing	正在同步
+With a friend online or on the same Wi-Fi, or to another of your devices	与在线或同一 Wi-Fi 下的朋友，或你的另一台设备
+Linked	已连接
+Room Open	房间已开设
+Looking	正在寻找
+Fulldex Discord	Fulldex Discord
+Find people to trade with, get help and hear what's coming	寻找交换伙伴、获得帮助、了解即将推出的内容
+Between your own games, as a trade would	在你自己的游戏之间，就像交换一样
+Saved To	保存到
+This Device	此设备
+Saves sync when a game starts and when it closes, and the DS games after each save too. Open it to sync now, see each game, or choose which save to keep.	游戏启动和关闭时会同步存档，DS 游戏在每次存档后也会同步。打开它可以立即同步、查看每个游戏，或选择要保留哪个存档。
+Keep your saves the same on every device: play on your PC, then carry on on the Switch.	让你的存档在每台设备上保持一致: 在电脑上玩，然后在 Switch 上继续。
+Open it to sign in with Google. Your saves go to your own Drive, in a folder called Fulldex Cloud Saves.	打开它用 Google 登录。你的存档会放在你自己的云端硬盘中名为 Fulldex Cloud Saves 的文件夹里。
+Trade with a friend, online or on the same Wi-Fi, or send Pokémon to another of your own devices: a PC and a Switch, say.	与朋友在线或在同一 Wi-Fi 下交换，或把宝可梦发送到你自己的另一台设备: 例如电脑和 Switch。
+Trades follow the real games' rules: one each way, both say yes, and those that evolve by trading evolve, Karrablast and Shelmet too. Each save is backed up before it is written.	交换遵循正作游戏的规则: 双方各一只，双方都同意，通过交换进化的宝可梦会进化，包括盖盖虫和小嘴蜗。每个存档写入前都会先备份。
+Join the Fulldex Discord: find someone to trade with, get help with a game, report a bug and see what's coming next.	加入 Fulldex Discord: 寻找交换伙伴、获得游戏帮助、报告问题以及了解接下来的内容。
+Scan the code with your phone's camera.	用手机相机扫描二维码。
+Choose it to open Discord in your browser, or scan the code with your phone.	选择它在浏览器中打开 Discord，或用手机扫描二维码。
+Move a Pokémon from one of your games to another, as a trade between them would.	把宝可梦从你的一个游戏移到另一个，就像在它们之间交换一样。
+They can go to a newer game, never an older one. Fulldex says first what one would lose on the way, and backs up both saves before it writes them.	它们可以去较新的游戏，但不能去较旧的。Fulldex 会先告诉你途中会失去什么，并在写入前备份两个存档。
+Games With A Save	有存档的游戏
+That game's save could not be read.	无法读取该游戏的存档。
+Choose two different games.	请选择两个不同的游戏。
+From	从
+To	到
+Swap In	换入
+Put In	放入
+Swapping {}	正在交换 {}
+Can Swap, Evolves	可交换，会进化
+Can Swap	可交换
+Can Move, Evolves	可移动，会进化
+Can Move	可移动
+Can't Swap	无法交换
+Can't Move	无法移动
+Take From	取出自
+Send To	发送到
+This save could not be read. {}	无法读取此存档。{}
+Trainer	训练家
+Generation	世代
+Pokémon can be looked at in this game but not moved in or out yet.	这个游戏中的宝可梦可以查看，但暂时不能移入或移出。
+Choose the game to take Pokémon from.	选择要取出宝可梦的游戏。
+Choose the game to send them to. They can go to a newer game, never an older one, as in the real games.	选择要发送到的游戏。它们可以去较新的游戏，但不能去较旧的，和正作游戏一样。
+Choose the box in {}	选择 {} 中的盒子
+Where it goes in {}	在 {} 中的位置
+Level	等级
+Swap For {}	换成 {}
+To {}	到 {}
+They can swap, and keep everything.	它们可以交换，并保留一切。
+It can move, and keeps everything.	它可以移动，并保留一切。
+They can swap, but on the way:	它们可以交换，但途中:
+It can move, but on the way:	它可以移动，但途中:
+It can't go to that game.	它不能去那个游戏。
+Moving Pokémon is not in this build of Fulldex.	此版本的 Fulldex 不支持移动宝可梦。
+Chosen	已选择
+Account	账号
+On your phone or computer, go to	在你的手机或电脑上前往
+Fulldex is waiting for you to say yes. It only sees the saves it puts in your Drive.	Fulldex 正在等你同意。它只能看到它放进你云端硬盘的存档。
+Saves go to your own Google Drive, in a folder called Fulldex Cloud Saves. Fulldex sees only the files it made there.	存档会放在你自己的 Google 云端硬盘中名为 Fulldex Cloud Saves 的文件夹里。Fulldex 只能看到它在那里创建的文件。
+If a save changed on two devices, Fulldex asks which one to keep, and puts the other in the backups.	如果存档在两台设备上都已更改，Fulldex 会询问保留哪一个，并把另一个放进备份。
+Synced Folder	同步文件夹
+Choose a game in the list to sync it on its own, or to choose which save to keep.	在列表中选择一个游戏单独同步，或选择要保留哪个存档。
+Cloud saves are off. Sign in on the Cloud Saves row first.	云存档已关闭。请先在云存档一行登录。
+Not synced yet. Choose Sync Now to send it up, or bring down a newer one.	尚未同步。选择立即同步来上传，或下载较新的存档。
+This save is the same here and in the cloud.	此存档在这里和云端相同。
+This save was sent up to the cloud.	此存档已上传到云端。
+There is no save for this game yet, here or in the cloud.	这个游戏在这里和云端都还没有存档。
+Could not reach the cloud. The save here is kept, and syncs next time.	无法连接云端。这里的存档会保留，下次再同步。
+Unknown	未知
+Not Checked Yet	尚未检查
+This Version: {}	此版本: {}
+Checking...	正在检查...
+Fulldex Is Up To Date	Fulldex 已是最新
+Version {}	版本 {}
+A New Version Is Ready	新版本已就绪
+You Have {}	你的版本 {}
+Downloading...	正在下载...
+New: {}	新版本: {}
+Installed	已安装
+The new version starts when you close the list	关闭列表后启动新版本
+Could Not Check	无法检查
+Check For Updates	检查更新
+Fulldex looks for a new version on GitHub	Fulldex 会在 GitHub 上查找新版本
+What's New	新内容
+The changes in each version are listed on its release page on GitHub.	每个版本的更改都列在 GitHub 上它的发布页面中。
+Your ROMs, saves and settings stay when Fulldex updates.	Fulldex 更新时，你的 ROM、存档和设置都会保留。
+The version before is kept, in case you need to go back.	旧版本也会保留，以防你需要回退。
+On this device, Open Download takes you to the release page to get it.	在此设备上，"打开下载"会带你到发布页面获取它。
+The rest, and the downloads, are on the release page.	其余内容和下载都在发布页面上。
+Working...	处理中...
+Install Now	立即安装
+Open Download	打开下载
+Check Now	立即检查
+Release Page	发布页面
+Fulldex checks once each time it starts. Your ROMs, saves and settings stay when it updates, and the version before is kept.	Fulldex 每次启动时检查一次。更新时你的 ROM、存档和设置都会保留，旧版本也会保留。
+Fulldex checks once each time it starts.	Fulldex 每次启动时检查一次。
+Support	支持
+Credits	制作人员
+Report A Bug	报告问题
+Found something wrong? Copy the details, then paste them into Discord or a GitHub issue. Say which game, which device, and what happened just before.	发现问题了？复制详细信息，然后粘贴到 Discord 或 GitHub issue 中。说明是哪个游戏、哪台设备，以及问题发生前做了什么。
+A screenshot helps too. Nothing is sent until you paste it.	截图也有帮助。在你粘贴之前什么都不会发送。
+Version, device, settings and the last 200 lines of game.log	版本、设备、设置和 game.log 的最后 200 行
+Open the GitHub issues page	打开 GitHub issues 页面
+DIAGNOSTICS COPIED	诊断信息已复制
+SAVED TO diagnostics.txt	已保存到 diagnostics.txt
+COULD NOT SAVE DIAGNOSTICS	无法保存诊断信息
+Paste it into your report.	把它粘贴到你的报告中。
+Attach diagnostics.txt to your report.	把 diagnostics.txt 附加到你的报告中。
+Licences	许可证
+Website	网站
+Fulldex doesn't include any games. Play with ROMs from games you own.	Fulldex 不包含任何游戏。请用你拥有的游戏的 ROM 游玩。
+Open it on your phone or PC	在你的手机或电脑上打开
+Choose it to open it in your browser	选择它在浏览器中打开
+Hi, I'm James, AKA Mamesj, the mind behind Fulldex. I'm just a dude who wanted to play some Pokémon and got a bit carried away.	你好，我是 James，也叫 Mamesj,Fulldex 的作者。我只是一个想玩宝可梦的普通人，结果有点停不下来了。
+Fulldex is free and always will be. If it's given you some good hours, a coffee or a beer is always appreciated, never expected.	Fulldex 是免费的，并且永远免费。如果它给你带来了美好的时光，请我喝杯咖啡或啤酒我会很感激，但绝不强求。
+Scan a code with your phone's camera.	用手机相机扫描二维码。
+Choose Support to open Buy Me A Coffee, or scan a code with your phone.	选择支持打开 Buy Me A Coffee，或用手机扫描二维码。
+Credits And Acknowledgements	制作人员与致谢
+The single-screen and widescreen view Fulldex grew from	Fulldex 由此发展而来的单屏和宽屏画面
+The DS emulation	DS 模拟
+Companion readers and text decoders	同行读取器和文字解码器
+Function names from their decompilations	来自它们反编译项目的函数名
+The built-in DS cheats, via libretro-database	内置 DS 作弊，来自 libretro-database
+How the HOME Menu icons are made	HOME 菜单图标的制作方法
+Cheats menu ideas (PR #16)	作弊菜单的想法(PR #16)
+Everyone who reported bugs and helped test	所有报告问题和帮助测试的人
+Thank you	谢谢你们
+Copy Diagnostics	复制诊断信息
+Not affiliated with or endorsed by Nintendo, Game Freak, The Pokémon Company or the melonDS project. Pokémon is a trademark of its owners. The full licence texts are on the GitHub page.	与任天堂、Game Freak、The Pokémon Company 或 melonDS 项目无关，也未获其认可。Pokémon 是其所有者的商标。完整的许可证文本在 GitHub 页面上。
+Downloads, the latest changes and the full instructions are on the GitHub page.	下载、最新更改和完整说明都在 GitHub 页面上。
+Tips are welcome but never expected: see Support, at the top of this page.	欢迎打赏，但绝不强求: 请看本页顶部的支持。
+Coming Soon	即将推出
+Continue	继续
+Play	开始
+Continue Playing	继续游玩
+Ready To Play	可以游玩
+Cloud Save: Changed On Both	云存档: 两边都已更改
+Cloud Save	云存档
+Save Found	找到存档
+New Game	新游戏
+Your Games	你的游戏
+Results For "{}"	"{}" 的结果
+No Games Match "{}"	没有游戏匹配 "{}"
+Add Games To This Tab From A Game's Menu (A On A Game)	在游戏的菜单中把游戏添加到此标签页(在游戏上按 A)
+Add Games To Home From A Game's Menu (A On A Game)	在游戏的菜单中把游戏添加到主页(在游戏上按 A)
+No Romhacks Yet	还没有 ROM Hack
+No {} Games Yet	还没有 {} 游戏
+No Games Yet: Add Your ROMs On The ROMs Page	还没有游戏: 请在 ROM 页面添加你的 ROM
+Sort: {}	排序: {}
+Remove {}	移除 {}
+Remove From List hides it here and keeps the ROM in your folder. Your saves are never deleted.	"从列表中移除"会在这里隐藏它，ROM 仍保留在你的文件夹中。你的存档永远不会被删除。
+Remove From List	从列表中移除
+Delete ROM File	删除 ROM 文件
+Delete The ROM File?	删除 ROM 文件？
+This deletes {}	这会删除 {}
+Change Picture	更换图片
+Pictures stay on this device. Only use pictures you have permission to use.	图片保留在此设备上。请只使用你有权使用的图片。
+Import A Picture	导入图片
+Find Artwork Online	在线查找图片
+Plain Card	简洁卡片
+Restore Original	恢复原图
+Rename {}	重命名 {}
+Type a new name. Leave it empty to go back to the game's own name.	输入新名称。留空则恢复为游戏本身的名称。
+Home	主页
+All	全部
+Romhacks	ROM Hack
+Plain	简洁
+Colour	颜色
+Choose	选择
+Back	返回
+Quit	退出
+Tabs	标签页
+Play	开始
+Sort	排序
+Favourite	收藏
+Rename	重命名
+Manage Saves	管理存档
+Add To Home	添加到主页
+Remove From Home	从主页移除
+Add To Phone Home Screen	添加到手机主屏幕
+Remove Game	移除游戏
+Choose a theme	选择主题
+# The notes along the bottom.
+COULD NOT SAVE THE TABS	无法保存标签页
+TAKEN OUT OF {}	已从 {} 中移出
+ADDED TO {}	已添加到 {}
+TAB SHOWN AGAIN	标签页已重新显示
+AS FAR LEFT AS IT GOES	已经在最左边
+AS FAR RIGHT AS IT GOES	已经在最右边
+ONE TAB MUST STAY SHOWN	至少要显示一个标签页
+TAB HIDDEN. + SHOWS IT AGAIN	标签页已隐藏。+ 可以重新显示
+TAB DELETED. ITS GAMES ARE KEPT	标签页已删除。其中的游戏会保留
+TAB MADE	标签页已创建
+SEARCH CLEARED	搜索已清除
+TAB RENAMED	标签页已重命名
+THE THEME GALLERY IS COMING SOON	主题画廊即将推出
+TYPE A NAME FOR THE THEME (LETTERS AND NUMBERS)	为主题输入名称(字母和数字)
+SAVING...	正在保存...
+OVER 20 MB: USE SMALLER PICTURES	超过 20 MB: 请使用更小的图片
+COULD NOT SAVE THE THEME	无法保存主题
+SAVED: {}	已保存: {}
+COULD NOT READ THAT THEME	无法读取该主题
+THAT IS NOT A FULLDEX THEME	这不是 FULLDEX 主题
+THEME ON: {}	已应用主题: {}
+COULD NOT COPY THE THEME	无法复制主题
+IMPORTED: {}	已导入: {}
+COULD NOT DELETE IT	无法删除
+DELETED: {}	已删除: {}
+ADDED TO HOME	已添加到主页
+REMOVED FROM HOME	已从主页移除
+COULD NOT SAVE HOME	无法保存主页
+COULD NOT SAVE THE LIST	无法保存列表
+BACK IN THE LIST	已回到列表中
+HIDDEN FROM THE LIST	已从列表中隐藏
+COULD NOT USE THAT PICTURE	无法使用该图片
+{}: COMING SOON	{}: 即将推出
+THIS GAME'S SAVES CANNOT BE MANAGED HERE YET	这个游戏的存档暂时无法在这里管理
+THIS DOWNLOAD DOES NOT HAVE THIS GAME	此下载中没有这个游戏
+THIS GAME IS NOT ONE THAT THIS PLAYS	本程序不支持此游戏
+REMOVED FROM THE LIST. THE ROM IS STILL IN YOUR FOLDER	已从列表中移除。ROM 仍在你的文件夹中
+COULD NOT DELETE THE ROM FILE	无法删除 ROM 文件
+ROM FILE DELETED. ITS SAVES ARE KEPT	ROM 文件已删除。它的存档会保留
+SAVES FOLDER OPENED	已打开存档文件夹
+SAVE RESTORED. THE ONE BEFORE IS KEPT AS A .BEFORE-RESTORE COPY	存档已恢复。之前的存档保留为 .BEFORE-RESTORE 副本
+THAT PICTURE COULD NOT BE READ: PNG OR JPG ONLY	无法读取该图片: 仅支持 PNG 或 JPG
+PICTURE CHANGED	图片已更改
+COULD NOT KEEP THE PICTURE	无法保留图片
+OPENED IN YOUR BROWSER: SAVE A PICTURE, THEN IMPORT IT HERE	已在你的浏览器中打开: 保存一张图片，然后在这里导入
+COULD NOT SAVE THE PICTURE	无法保存图片
+PLAIN CARD	简洁卡片
+ORIGINAL PICTURE BACK	已恢复原图
+COULD NOT SAVE THE NAME	无法保存名称
+NAME RESET	名称已重置
+RENAMED	已重命名
+OPEN THE DOWNLOAD IN YOUR BROWSER	在浏览器中打开下载
+REMOVED FROM THE LIST. THE ROM IS STILL ON THE SD CARD	已从列表中移除。ROM 仍在 SD 卡上
+FIND ARTWORK ON YOUR PHONE OR PC	在你的手机或电脑上查找图片
+SCAN THE CODE WITH YOUR PHONE	用手机扫描二维码
+OPEN IT ON YOUR PHONE OR PC	在你的手机或电脑上打开
+COULD NOT SAVE THE SETTINGS	无法保存设置
+# Counts, and the colours' names.
+{#} Games	{#} 个游戏
+{#} Game	{#} 个游戏
+{#} Saves	{#} 个存档
+{#} Save	{#} 个存档
+{#} Themes	{#} 个主题
+{#} Theme	{#} 个主题
+{#} of {#} up to date	{#} / {#} 已是最新
+{#} of {#}	{#} / {#}
+Clear	透明
+Dark	深色
+White	白色
+Red	红色
+Blue	蓝色
+Green	绿色
+Purple	紫色
+Gold	金色
+Pink	粉色
+Teal	青色
+Your Picture	你的图片
+Default Look	默认外观
+Frosted glass over the game's art, as Fulldex starts	在游戏图片上覆盖磨砂玻璃，和 Fulldex 初次启动时一样
+Go back to frosted glass over the game's art, as Fulldex starts? Your themes stay in the library: save this look first to keep it.	回到在游戏图片上覆盖磨砂玻璃的外观，和 Fulldex 初次启动时一样？你的主题仍在主题库中: 想保留现在的外观，请先保存它。
+Use The Default Look	使用默认外观
+Puts back the look Fulldex starts with: frosted glass over the chosen game's art, white highlights, the usual blur and dim.	恢复 Fulldex 初始的外观: 所选游戏图片上的磨砂玻璃、白色高亮、常规的模糊和变暗。
+Your saved themes and pictures stay. Save This Look first if you want to come back to the look you have now.	你保存的主题和图片会保留。如果想回到现在的外观，请先"保存此外观"。
+THE DEFAULT LOOK IS BACK	已恢复默认外观
+Font	字体
+Text Size	文字大小
+The letters everywhere in the launcher	启动器中所有地方的字体
+How big the writing is	文字有多大
+How big the writing is in the launcher, from 85% to 120%. Each font is already sized to fill a line as the others do.	启动器中文字的大小，从 85% 到 120%。每种字体都已调整为与其他字体占满一行的大小相同。
+The letters everywhere in the launcher: 30 to choose from, clean, rounded, bold, retro, fun, handwritten and easy to read. The pause menu keeps its own.	启动器中所有地方的字体: 30 种可选，简洁、圆润、粗体、复古、趣味、手写和易读。暂停菜单保留自己的字体。
+How big the writing is in the launcher, from 85% to 120%.	启动器中文字的大小，从 85% 到 120%。
+Size {}	大小 {}
+In Use	使用中
+Clean	简洁
+Rounded	圆润
+Bold	粗体
+Retro	复古
+Fun	趣味
+Handwritten	手写
+Easy To Read	易读
+Serif	衬线
+Press A to use a font. B goes back to the Theme Editor.	按 A 使用字体。B 返回主题编辑器。
+Choose a font to use it. Back goes to the Theme Editor.	选择一种字体即可使用。返回会回到主题编辑器。
+FONT: {}	字体: {}
+Enter A Theme Code	输入主题代码
+Share A Theme	分享主题
+Share	分享
+Try It	试用
+Keep	保留
+Go Back	返回
+Keep This Theme?	保留这个主题？
+Choose a theme to try it on. You keep it or go back.	选择一个主题试用。你可以保留它或返回。
+LOADING...	正在加载...
+NO GALLERY ADDRESS IS SET UP IN THIS BUILD	此版本没有设置画廊地址
+COULD NOT REACH THE GALLERY	无法连接画廊
+NOTHING SHARED YET. BE THE FIRST: SHARE A THEME	还没有人分享。成为第一个: 分享主题
+A CODE IS 8 LETTERS AND NUMBERS, LIKE K7QM-X2RD	代码由 8 个字母和数字组成，例如 K7QM-X2RD
+DOWNLOADING...	正在下载...
+THAT CODE DOES NOT WORK	这个代码无效
+THAT THEME IS WAITING TO BE APPROVED. TRY AGAIN LATER.	这个主题正在等待审核。请稍后再试。
+THAT THEME WAS NOT APPROVED	这个主题未通过审核
+THAT THEME WAS TAKEN DOWN	这个主题已被下架
+THE GALLERY GAVE AN ANSWER IT SHOULD NOT	画廊返回了不应有的回应
+COULD NOT SAVE IT	无法保存
+TRYING: {}	试用中: {}
+BACK TO YOUR OWN LOOK	已回到你自己的外观
+KEPT IN MY THEMES: {}	已保存到我的主题: {}
+SHARING...	正在分享...
+SHARED. YOUR CODE: {}. IT SHOWS FOR EVERYONE ONCE APPROVED.	已分享。你的代码: {}。审核通过后所有人都能看到。
+TOO MANY SHARES FOR NOW. TRY AGAIN LATER.	目前分享次数过多。请稍后再试。
+NOT ACCEPTED: {}	未被接受: {}
+THE GALLERY DID NOT TAKE IT ({})	画廊没有接收它({})
+SAVE A THEME FIRST: LAUNCHER, MY THEMES, SAVE THIS LOOK	请先保存主题: 启动器、我的主题、保存此外观
+Pick one of your themes. It is looked at before it shows for others. Share only pictures that are yours.	选择你的一个主题。它会经过审核后才对其他人显示。请只分享属于你的图片。
+By {}. Try It puts it on your launcher; then you keep it or go back.	作者 {}。"试用"会把它应用到你的启动器；然后你可以保留或返回。
+{} is on. Keep it in My Themes, or go back to your own look.	{} 已应用。把它保存到我的主题，或回到你自己的外观。
+THEME CODE	主题代码
+A Theme Code	主题代码
+Get It	获取
+Online	在线
+Browse themes other players have shared, try one on before you keep it, enter a theme code from a friend, or share one of your own.	浏览其他玩家分享的主题，保留前先试用，输入朋友给的主题代码，或分享你自己的主题。
+The launcher's fonts	启动器的字体
+Each font's copyright notice and the full licence text are in FONT-LICENSES.txt, in the fonts folder of the download and on the GitHub page.	每种字体的版权声明和完整许可证文本都在 FONT-LICENSES.txt 中，位于下载包的 fonts 文件夹和 GitHub 页面上。
+Display	显示
+Sound	声音
+Graphics	图形
+Controls	操作
+Optional Features	可选功能
+Release Notes	更新说明
+Game Save	游戏存档
+Restore A Backup	恢复备份
+Export Save	导出存档
+Import Save	导入存档
+Play From Quick Save	从快速存档开始
+Undo Delete	撤销删除
+Open Saves Folder	打开存档文件夹
+Delete Save	删除存档
+Delete Slot	删除存档位
+Save States	即时存档
+They stay on this device	它们保留在此设备上
+Healthy	正常
+Problem	有问题
+Synced	已同步
+Different	不一致
+Not Synced	未同步
+Not Reached	无法连接
+Cloud Off	云存档已关闭
+A copy in the exports folder	exports 文件夹中的副本
+A file you choose, or from the import folder	你选择的文件，或来自 import 文件夹
+From the import folder beside your saves	来自存档旁边的 import 文件夹
+The slot deleted last comes back	最后删除的存档位会恢复
+None yet: the game makes it	暂无: 由游戏生成
+None yet: one is made each time the game starts	暂无: 每次游戏启动时会生成一个
+Empty	空
+A: play from it or delete it	A: 从这里开始或删除
+Save to it from the game's menu	在游戏菜单中保存到这里
+Choose a slot to play from it, or delete it. Save to the slots from the game's menu.	选择一个存档位从这里开始，或删除它。在游戏菜单中保存到存档位。
+Fulldex backs up this save every time the game starts and before anything here changes it. Your ROM is never changed.	Fulldex 会在每次游戏启动时以及这里做任何更改之前备份此存档。你的 ROM 永远不会被更改。
+The GBA games keep one save state each, made and loaded from the game's menu. Save state slots are for the DS games.	GBA 游戏各有一个即时存档，在游戏菜单中保存和读取。即时存档位用于 DS 游戏。
+3DS games have no save states: they save from the game's own menu. Save state slots are for the DS games.	3DS 游戏没有即时存档: 它们在游戏自己的菜单中存档。即时存档位用于 DS 游戏。
+Keep This One	保留这个
+Choose A File...	选择文件...
+Restore Backup	恢复备份
+Play Anyway	仍然开始
+This Save Has A Problem	此存档有问题
+Fulldex backs up this save every time the game starts, and before anything here changes it. Choose one to go back to it.	Fulldex 会在每次游戏启动时以及这里做任何更改之前备份此存档。选择一个即可回到那时。
+Asks first. A backup is kept	会先询问。会保留一份备份
+Slot {}	存档位 {}
+Play From Slot {}	从存档位 {} 开始
+Saved {}	保存于 {}
+SAVES FOLDER	存档文件夹
+BESIDE THE ROMS	在 ROM 旁边
+COULD NOT CREATE THE PICTURE FOLDER	无法创建图片文件夹
+COULD NOT KEEP THE SAVE FOLDER	无法保留存档文件夹
+COULD NOT OPEN THIS ROM	无法打开此 ROM
+COULD NOT SAVE THE PICTURE CHOICE	无法保存图片选择
+COULD NOT SAVE THE ROM FOLDER	无法保存 ROM 文件夹
+Choose A Picture	选择图片
+Choose ROMs Folder	选择 ROM 文件夹
+Choose the folder containing your ROMs	选择存放 ROM 的文件夹
+Choose the folder for your saves (they are copied there)	选择存档文件夹(存档会复制到那里)
+DS GAMES: A RETRO LOOK OVER THE PICTURE. LCD GRID ADDS A FAINT PIXEL GRID. THE SAME CHOICE IS AVAILABLE IN THE GAME'S DISPLAY MENU.	DS 游戏: 在画面上加一层复古效果。LCD 网格会加上淡淡的像素网格。游戏的显示菜单中也有相同选项。
+DS SCREEN FILTER	DS 屏幕滤镜
+FAST FORWARD BUTTON	快进按钮
+FILE NOT IMPORTED	文件未导入
+GBA GAMES: A FAINT GRID BETWEEN THE PIXELS. AUTO KEEPS YOUR EXISTING GBA SETTING. CHANGES IN THE GAME'S DISPLAY MENU ARE REMEMBERED HERE.	GBA 游戏: 像素之间的淡淡网格。自动会保留你现有的 GBA 设置。在游戏显示菜单中的更改会记在这里。
+GBA LCD EFFECT	GBA LCD 效果
+Grid Only	仅网格
+HOLD	按住
+HOLD: RELEASE TO STOP. TOGGLE: PRESS ONCE TO START AND AGAIN TO STOP. APPLIES TO KEYBOARD, CONTROLLER AND ON-SCREEN FAST FORWARD.	按住: 松开即停止。切换: 按一次开始，再按一次停止。适用于键盘、手柄和屏幕上的快进。
+HOLD: RELEASE TO STOP. TOGGLE: PRESS ONCE TO START AND AGAIN TO STOP. FOR THE KEYBOARD AND A CONTROLLER; THE >> BUTTON ON THE SCREEN IS ALWAYS A TAP ON, A TAP OFF.	按住: 松开即停止。切换: 按一次开始，再按一次停止。适用于键盘和手柄；屏幕上的 >> 按钮始终是点一下开、点一下关。
+LCD GRID	LCD 网格
+LOAD	读取
+More Files	更多文件
+More Folders	更多文件夹
+NOT FOR THIS VERSION OF THE GAME.	不适用于此版本的游戏。
+No ROMs found yet. Choose the folder containing your ROMs.	还没有找到 ROM。请选择存放 ROM 的文件夹。
+Parent Folder	上级文件夹
+Previous Files	上一页文件
+Previous Folders	上一页文件夹
+QUIT GAME?	退出游戏？
+RESET GAME?	重置游戏？
+ROM FOLDER CANNOT BE READ	无法读取 ROM 文件夹
+ROM FOLDER CHANGED	ROM 文件夹已更改
+ROM FOLDER IS NOT AVAILABLE	ROM 文件夹不可用
+SCANLINES	扫描线
+THE WIDESCREEN PATCH DOESN'T FIT	宽屏补丁不匹配
+TOGGLE	切换
+Use This Folder	使用此文件夹
+# 3DS: Put On My Switch, Put On My Phone
+Put On My Switch	放到我的 Switch 上
+Put On My Phone	放到我的手机上
+# 3DS: Put On My iPhone
+Put On My iPhone	放到我的 iPhone 上
+Copy To Your iPhone	复制到你的 iPhone
+Building {} For Your iPhone	正在为你的 iPhone 构建 {}
+Adding it to FullDex for iPhone	正在把它添加到 iPhone 版 FullDex
+{} For Your iPhone Is Ready	iPhone 版 {} 已就绪
+It is in the folder that opens: {}, FullDex for iPhone and iPad with the game built in.	它在打开的文件夹中: {}，内置该游戏的 iPhone 和 iPad 版 FullDex。
+Install it on your iPhone or iPad the way you installed FullDex, over the one you have: your games and saves stay.	用你安装 FullDex 的方式把它安装到 iPhone 或 iPad 上，覆盖原有版本: 你的游戏和存档都会保留。
+Then {} runs at full speed.	之后 {} 就能全速运行。
+Couldn't find FullDex for iPhone. Download the iPhone version of FullDex (the .ipa file) to this PC's Downloads folder and try again.	找不到 iPhone 版 FullDex。请把 FullDex 的 iPhone 版本(.ipa 文件)下载到这台电脑的"下载"文件夹，然后重试。
+This FullDex for iPhone has no 3DS games yet. Download the newer one to this PC's Downloads folder and try again.	这个 iPhone 版 FullDex 还没有 3DS 游戏。请把较新的版本下载到这台电脑的"下载"文件夹，然后重试。
+Couldn't add it to FullDex for iPhone. Try again; if it fails again, please report it with this PC's log.	无法把它添加到 iPhone 版 FullDex。请重试；如果再次失败，请附上这台电脑的日志报告问题。
+{} IS READY FOR YOUR IPHONE	{} 已可用于你的 IPHONE
+MAKING {} FOR YOUR IPHONE: THE GAME'S OPTIONS SHOW HOW IT IS GOING	正在为你的 IPHONE 制作 {}: 游戏选项中会显示进度
+Pick Where It Goes	选择放在哪里
+Build	构建
+Copy To Your Phone	复制到你的手机
+Put {} On Your Switch	把 {} 放到你的 Switch 上
+Take the SD card out of your Switch and put it in this PC: FullDex finds it and does the rest. It uses your own dump and takes 5 to 10 minutes.	把 SD 卡从 Switch 中取出，插入这台电脑: FullDex 会找到它并完成其余步骤。它使用你自己的转储，需要 5 到 10 分钟。
+The first time, FullDex also downloads the Switch tools (about 90 MB).	第一次时，FullDex 还会下载 Switch 工具(约 90 MB)。
+The first time, FullDex also downloads the Switch tools (about 110 MB).	第一次时，FullDex 还会下载 Switch 工具(约 110 MB)。
+The first time, FullDex also downloads the Switch tools (about 35 MB).	第一次时，FullDex 还会下载 Switch 工具(约 35 MB)。
+No SD card found yet: put it in and it shows up here.	还没有找到 SD 卡: 插入后就会显示在这里。
+SD Card ({})	SD 卡({})
+Save To A Folder Instead	改为保存到文件夹
+Keep Using FullDex	继续使用 FullDex
+Open The Folder	打开文件夹
+Try Again	重试
+Building {} For Your Switch	正在为你的 Switch 构建 {}
+Building {} For Your Phone	正在为你的手机构建 {}
+Leave the SD card in. You can keep using FullDex: the game's options show how it is going.	请不要取出 SD 卡。你可以继续使用 FullDex: 游戏选项中会显示进度。
+You can keep using FullDex: the game's options show how it is going.	你可以继续使用 FullDex: 游戏选项中会显示进度。
+Getting the Switch tools (once)	正在获取 Switch 工具(仅一次)
+Getting the tools (once)	正在获取工具(仅一次)
+Building the game from your dump	正在用你的转储构建游戏
+Making the shaders	正在制作着色器
+Saving it in a folder	正在保存到文件夹
+Copying it to the SD card ({})	正在复制到 SD 卡({})
+About a minute left	大约还剩一分钟
+About {#} minutes left	大约还剩 {#} 分钟
+{} Is On Your SD Card	{} 已在你的 SD 卡上
+{} Is Ready For Your Switch	{} 已可用于你的 Switch
+{} For Your Phone Is Ready	手机版 {} 已就绪
+Now, on your Switch: put the SD card back in, open FullDex and pick {} in the 3DS Beta tab.	现在，在你的 Switch 上: 把 SD 卡插回去，打开 FullDex，在 3DS Beta 标签页中选择 {}。
+Also added {#} shaders your Switch found while you played, so those spots no longer stutter.	还添加了你的 Switch 在游玩时发现的 {#} 个着色器，这些地方不会再卡顿。
+Next time you put the card in this PC, Put On My Switch picks up any new shaders.	下次把卡插入这台电脑时，"放到我的 Switch 上"会取走新的着色器。
+Copy the folder {} into /switch/ on your Switch's SD card (it has the game and your dump in it).	把文件夹 {} 复制到 switch SD 卡的 /switch/ 中(里面有游戏和你的转储)。
+Then open FullDex on your Switch and pick {} in the 3DS Beta tab.	然后在 Switch 上打开 FullDex，在 3DS Beta 标签页中选择 {}。
+# DS: Put On This PC, the native Windows programs (Platinum, HeartGold, SoulSilver, Black, White)
+Put On This PC	放到这台电脑上
+Building {} For This PC	正在为这台电脑构建 {}
+Making the PC program	正在制作电脑程序
+{} Is Ready On This PC	{} 已可在这台电脑上使用
+Play {} as usual: it now runs as a native PC game.	像往常一样游玩 {}: 它现在作为电脑原生游戏运行。
+{} IS READY ON THIS PC	{} 已可在这台电脑上使用
+MAKING {} FOR THIS PC: THE GAME'S OPTIONS SHOW HOW IT IS GOING	正在为这台电脑制作 {}: 游戏选项里可以看到进度
+# DS: Put On My Switch for the native Switch programs (English Black, HeartGold, SoulSilver)
+Take the SD card out of your Switch and put it in this PC: FullDex makes {} a native Switch game from your own ROM and puts it on the card. It takes about 10 minutes.	把 SD 卡从 Switch 中取出，插入这台电脑: FullDex 会用你自己的 ROM 把 {} 制作成 Switch 原生游戏并放到卡上。大约需要 10 分钟。
+The first time, FullDex also downloads the tools it needs (about 800 MB).	第一次时，FullDex 还会下载所需的工具(约 800 MB)。
+Building the game from your ROM	正在用你的 ROM 构建游戏
+Making the Switch program	正在制作 Switch 程序
+Now, on your Switch: put the SD card back in, open FullDex and play {} as usual: it now runs as a native Switch game.	现在，在你的 Switch 上: 把 SD 卡插回去，打开 FullDex，像往常一样游玩 {}: 它现在作为 Switch 原生游戏运行。
+Copy the folder {} into /switch/ on your Switch's SD card.	把文件夹 {} 复制到 Switch SD 卡的 /switch/ 中。
+Then open FullDex on your Switch and play {} as usual: it now runs as a native Switch game.	然后在 Switch 上打开 FullDex，像往常一样游玩 {}: 它现在作为 Switch 原生游戏运行。
+This ROM can't be used: it needs a clean dump of {} in English.	无法使用此 ROM: 需要一份干净的 {} 英文版转储。
+This ROM can't be used: it needs a clean, unmodified dump of {}.	无法使用此 ROM: 需要一份干净、未修改的 {} 转储。
+Copy {}.so to your phone (USB cable, Google Drive, anything).	把 {}.so 复制到你的手机(USB 数据线、Google Drive，任何方式都可以)。
+Then in FullDex on your phone, open {}'s Game Options and choose Use Game Code From PC.	然后在手机上的 FullDex 中，打开 {} 的游戏选项，选择"使用电脑上的游戏代码"。
+Couldn't Finish	无法完成
+Couldn't download the tools. Check the internet connection and try again.	无法下载工具。请检查网络连接后重试。
+Couldn't unpack the tools.	无法解压工具。
+The tools download was not complete. Try again.	工具下载不完整。请重试。
+Couldn't put the tools in place.	无法安置工具。
+Not enough space: it needs {} GB free and there is {} GB.	空间不足: 需要 {} GB 可用空间，现在只有 {} GB。
+Couldn't copy it. Is the SD card still in, and not locked?	无法复制。SD 卡是否仍插着且没有锁定？
+The tools are missing. Try again to download them.	缺少工具。请重试以下载它们。
+Building it didn't work. Try again; if it fails again, please report it with this PC's log.	构建失败。请重试；如果再次失败，请附上这台电脑的日志报告问题。
+Stopped. Nothing was finished.	已停止。没有完成任何内容。
+Nothing else on your SD card was changed.	你 SD 卡上的其他内容都没有更改。
+{} IS READY FOR YOUR SWITCH	{} 已可用于你的 SWITCH
+{} IS READY FOR YOUR PHONE	{} 已可用于你的手机
+COULDN'T FINISH {}: CHOOSE IT AGAIN IN THE GAME'S OPTIONS	无法完成 {}: 请在游戏选项中再次选择它
+Set Up {} On A Windows PC	在 Windows 电脑上设置 {}
+The Switch can't build 3DS games itself. FullDex on a Windows PC does it in 5 to 10 minutes, from your own dump.	Switch 本身无法构建 3DS 游戏。Windows 电脑上的 FullDex 用你自己的转储在 5 到 10 分钟内完成。
+1. Put this SD card in your PC.	1. 把这张 SD 卡插入你的电脑。
+2. In FullDex on the PC, open {}'s Game Options and choose Put On My Switch.	2. 在电脑上的 FullDex 中，打开 {} 的游戏选项，选择"放到我的 Switch 上"。
+3. Put the card back here: {} is ready to play.	3. 把卡插回这里: {} 就可以游玩了。
+OK	确定
+Needs A One-Time Setup	需要一次性设置
+# 3DS on phones: getting a game ready
+Get {} Ready	准备 {}
+A one-time step so it runs at full speed.	一次性步骤，让它全速运行。
+A Windows PC does it in 5 to 10 minutes; this phone in about 25 (keep it plugged in, it gets warm).	Windows 电脑需要 5 到 10 分钟；这台手机大约需要 25 分钟(请保持充电，手机会变热)。
+Until then it plays through an emulator: slower, and busy scenes can stutter.	在此之前它会通过模拟器运行: 较慢，复杂的场景可能卡顿。
+With A Windows PC (Recommended)	使用 Windows 电脑(推荐)
+On This Phone (About 25 Minutes)	在这台手机上(约 25 分钟)
+Play Now With The Emulator	现在用模拟器游玩
+Get {} Ready On A Windows PC	在 Windows 电脑上准备 {}
+1. In FullDex on your PC, open {}'s Game Options and choose Put On My Phone.	1. 在电脑上的 FullDex 中，打开 {} 的游戏选项，选择"放到我的手机上"。
+2. Copy the file it makes into your ROMs folder here.	2. 把它生成的文件复制到这里的 ROM 文件夹中。
+3. FullDex finds it by itself and {} runs at full speed.	3. FullDex 会自动找到它，{} 就能全速运行。
+Copy {}.so to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	把 {}.so 复制到你的手机上 ROM 所在的同一个文件夹(USB 数据线、Google Drive，任何方式都可以)。
+Copy the folder {} to your phone, into the same folder as your ROMs (USB cable, Google Drive, anything).	把 文件夹 {} 复制到你的手机上 ROM 所在的同一个文件夹(USB 数据线、Google Drive，任何方式都可以)。
+FullDex on your phone finds it by itself and the game runs at full speed.	手机上的 FullDex 会自动找到它，游戏就能全速运行。
+ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): THEN IT BUILDS	正在把 {} 添加到 FULLDEX(仅一次，约 2 GB): 然后开始构建
+{}: NOT A 3DS GAME FULLDEX PLAYS (X, Y, OMEGA RUBY, ALPHA SAPPHIRE, ULTRA SUN, ULTRA MOON)	{}: 不是 FULLDEX 支持的 3DS 游戏(X、Y、终极红宝石、始源蓝宝石、究极之日、究极之月)
+THAT FILE IS NOT A 3DS GAME FULLDEX PLAYS	该文件不是 FULLDEX 支持的 3DS 游戏
+ADDING {} TO FULLDEX (ONE TIME, ABOUT 4 GB): THEN IT BUILDS	正在把 {} 添加到 FULLDEX(仅一次，约 4 GB): 然后开始构建
+ADDING {} TO FULLDEX (ONE TIME, ABOUT 2 GB): IT STARTS WHEN READY	正在把 {} 添加到 FULLDEX(仅一次，约 2 GB): 准备好后开始
+ADDING {} TO FULLDEX (ONE TIME, ABOUT 4 GB): IT STARTS WHEN READY	正在把 {} 添加到 FULLDEX(仅一次，约 4 GB): 准备好后开始
+Add ROM	添加 ROM
+ADD ROM	添加 ROM
+{}: ADD YOUR .3DS DUMP TO YOUR ROMS FOLDER	{}: 请把你的 .3DS 转储放进 ROM 文件夹
+{}: ADD YOUR DS ROM TO YOUR ROMS FOLDER	{}: 请把你的 DS ROM 放进 ROM 文件夹
+ROMS FOLDER	ROMS 文件夹
+WHERE FULLDEX LOOKS FOR YOUR ROMS, AND IN THE FOLDERS INSIDE IT.	FULLDEX 查找你的 ROM 的位置，包括其中的子文件夹。
+CHOOSE TO PICK ANOTHER FOLDER.	选择即可换一个文件夹。
+THE ROMS PAGE HAS THIS TOO.	ROM 页面中也有此项。
+# 1.7.1: file, shortcut, 3DS setup and cloud messages
+A FILE IS BLOCKED BY {}	有文件被 {} 阻止
+CANNOT CHECK {}	无法检查 {}
+CANNOT COPY INTO LINKED PATH {}	无法复制到链接路径 {}
+CANNOT COPY LINKED PATH {}	无法复制链接路径 {}
+CANNOT COPY LINKED OR UNREADABLE PATH {}	无法复制链接或不可读的路径 {}
+CANNOT MAKE {}	无法创建 {}
+CANNOT READ {}	无法读取 {}
+CANNOT READ THE CURRENT SAVES FOLDER	无法读取当前的存档文件夹
+CANNOT READ THE CURRENT FOLDER	无法读取当前文件夹
+CANNOT RESOLVE THAT FOLDER	无法解析该文件夹
+CHOOSE A FOLDER OUTSIDE THE CURRENT FOLDER	请选择当前文件夹以外的文件夹
+COULD NOT COPY {}	无法复制 {}
+NOT MOVED: CANNOT READ ALL CURRENT FILES	未移动: 无法读取所有当前文件
+NOT MOVED: SOURCE AND DESTINATION ARE THE SAME FILE: {}	未移动: 源文件和目标是同一个文件: {}
+NO DESKTOP SHORTCUT FOR THIS GAME	这个游戏没有桌面快捷方式
+COULD NOT REMOVE THE APP SHORTCUT	无法移除应用快捷方式
+COULD NOT REMOVE THE APPS MENU SHORTCUT	无法移除应用菜单快捷方式
+COULD NOT REMOVE THE DESKTOP SHORTCUT	无法移除桌面快捷方式
+COULD NOT REMOVE THE SHORTCUT	无法移除快捷方式
+REMOVED FROM YOUR APPS MENU	已从你的应用菜单移除
+REMOVED FROM YOUR APPS MENU AND DESKTOP	已从你的应用菜单和桌面移除
+COULDN'T CHECK ITS PREPARATION RESULT	无法检查它的准备结果
+COULDN'T READ ITS PREPARATION OUTPUT	无法读取它的准备输出
+CANNOT READ THE SAVE IN THE SYNC FOLDER	无法读取同步文件夹中的存档
+CLOUD SAVES ARE STILL BUSY: THIS GAME WILL NOT SYNC THIS SESSION	云存档仍在忙碌: 本次游戏不会同步
+# 1.7.1: first start setup and Add ROMs
+Welcome To FullDex	欢迎使用 FullDex
+A few quick questions to set FullDex up for this device. Every answer can be changed later in Settings.	几个简单的问题，为此设备设置 FullDex。每个答案以后都可以在设置中更改。
+Start	开始
+Skip For Now	暂时跳过
+Your Screens	你的屏幕
+Does this device have a second screen, like the AYN Thor or the Ayaneo Flip DS?	这台设备有第二个屏幕吗，比如 AYN Thor 或 Ayaneo Flip DS?
+One Screen	一个屏幕
+Two Screens	两个屏幕
+The DS Screens	DS 屏幕
+How should a DS game's two screens be shown?	DS 游戏的两个屏幕应该如何显示？
+One Widescreen Picture (Recommended)	一个宽屏画面(推荐)
+Side By Side	左右并排
+One Above The Other	上下排列
+Your Screen	你的屏幕
+DS games can fill your screen, or keep the DS's own shape with bars at the sides.	DS 游戏可以铺满你的屏幕，或保持 DS 原本的比例，两侧留黑边。
+Fill My Screen (Recommended)	铺满我的屏幕(推荐)
+Keep The DS Shape (4:3)	保持 DS 比例(4:3)
+How You Play	你的游玩方式
+What will you mostly play with? With a controller, the right stick can move a cursor on the touch screen.	你主要用什么游玩？使用手柄时，右摇杆可以在触摸屏上移动光标。
+Touch Screen	触摸屏
+Controller	手柄
+Keyboard And Mouse	键盘和鼠标
+Add Your Games	添加你的游戏
+Done	完成
+Add ROMs	添加 ROM
+Put your ROMs (.nds, .gba and .3ds files) in a folder on this device, then choose that folder. They show up here by themselves.	把你的 ROM(.nds、.gba 和 .3ds 文件)放进此设备上的一个文件夹，然后选择该文件夹。它们会自动出现在这里。
+Put your ROMs in the roms folder beside FullDex on your SD card. They show up here by themselves.	把你的 ROM 放进 SD 卡上 FullDex 旁边的 roms 文件夹。它们会自动出现在这里。
+Put your ROMs (.nds, .gba and .3ds files) in your ROMs folder, or choose another. They show up here by themselves.	把你的 ROM(.nds、.gba 和 .3ds 文件)放进你的 ROM 文件夹，或选择其他文件夹。它们会自动出现在这里。
+SET UP AGAIN	重新设置
+THE FIRST START'S QUESTIONS AGAIN: YOUR SCREENS, THE PICTURE'S SHAPE, HOW YOU PLAY AND WHERE YOUR ROMS GO.	再次回答首次启动的问题: 你的屏幕、画面形状、游玩方式以及 ROM 的位置。
+Game Info	游戏信息
+File, size, CRC32 and SHA-1, for a question or a bug report	文件、大小、CRC32 和 SHA-1，用于提问或报告问题
+Save As A Text File	保存为文本文件
+Saved as {}, in the exports folder beside your saves.	已保存为 {}，位于存档旁边的 exports 文件夹中。
+Could not save it in the exports folder.	无法保存到 exports 文件夹。
+Not found	未找到
+Backups	备份
+Quick Save	快速存档
+Saves Location	存档位置
+A Word: Turbo, Rebind, Language...	一个词: 连发、重新绑定、语言...
+Search Settings	搜索设置
+# Spotlight and Handheld layouts
+Spotlight	聚光灯
+Handheld	掌机
+Tiles	磁贴
+Last Played	上次游玩
+Today	今天
+Yesterday	昨天
+{#} Days Ago	{#} 天前
+Trainer {}	训练家 {}
+{#} Caught	已捕捉 {#} 只
+1 Hour Played	已玩 1 小时
+1 Minute Played	已玩 1 分钟
+{#} Hours Played	已玩 {#} 小时
+{#} Minutes Played	已玩 {#} 分钟
+{#} Caught In All Games	所有游戏共捕捉 {#} 只
+Library	游戏库
+Add And Manage ROMs	添加和管理 ROM
+Controls, Screens And Sound	操作、屏幕和声音
+Layout And Themes	布局和主题
+Help And Credits	帮助和制作人员
+Trade And Move Pokémon	交换和移动宝可梦
+All Games	所有游戏
+How the home screen is set out. Sidebar has Continue Playing above the games. Grid Only hides that banner and uses the space for more rows. Tiles has a game carousel. Spotlight has your games in a row along the top, the chosen one filling the screen. Handheld has two rows of games and round buttons, with All Games for the rest. Choose it to switch, or use left and right.	主页的布局。侧边栏: 游戏上方显示"继续游玩"。仅网格: 隐藏这个横幅，用空间显示更多行。磁贴: 游戏轮播。聚光灯: 游戏在顶部排成一行，所选游戏铺满屏幕。掌机: 两行游戏和圆形按钮，其余游戏在"所有游戏"中。选择它即可切换，或用左右键。
+Last Played {}	上次游玩: {}
+Time Played	游玩时间
+{#} Hours	{#} 小时
+1 Hour	1 小时
+{#} Minutes	{#} 分钟
+Pokédex	宝可梦图鉴
+Finding a cover on SteamGridDB	正在 SteamGridDB 上查找封面
+Loading the Theme Gallery	正在加载主题画廊
+Today, {}	今天 {}
+Yesterday, {}	昨天 {}
+To add an HD texture pack, drag its folder or zip file onto this window.	要添加高清材质包，请把它的文件夹或 zip 文件拖到这个窗口上。
+Remove The Texture Packs	移除材质包
+HD texture pack {}: checking it	高清材质包 {}：正在检查
+HD texture pack {}: no pictures in it	高清材质包 {}：里面没有图片
+HD texture pack {}: {#} pictures	高清材质包 {}：{} 张图片
+Adding the HD texture packs	正在添加高清材质包
+Also added the HD texture packs: {#} pictures.	还添加了高清材质包：{} 张图片。
+Copy the folder {}-hd-textures beside it: the game finds its HD textures there.	把文件夹 {}-hd-textures 复制到它旁边：游戏会在那里找到它的高清材质。
+Couldn't add the HD texture pack. Is there room for it?	无法添加高清材质包。空间够吗？
+Preparing {}	正在准备 {}
+Couldn't Prepare {}	无法准备 {}
+{} Is Ready	{} 已就绪
+The one-time setup is done. The game is starting.	一次性设置已完成。游戏正在启动。
+A one-time setup so the game runs at full speed. It starts by itself when it is done.	一次性设置，让游戏全速运行。完成后会自动启动。
+Copying the dump	正在复制游戏数据
+Unpacking the compiler	正在解压编译器
+Getting ready	正在做准备
+Translating the game's code	正在转换游戏代码
+Building the game's code	正在编译游戏代码
+Finishing	即将完成
+Working out the time left	正在计算剩余时间
+About {#} hours left	大约还剩 {} 小时
+{#} of {#} files	{} / {} 个文件
+Elapsed {}	已用时间 {}
+# 3DS: an HD texture pack for playing here (game options, HD Texture Pack), and Put On My Switch / Phone's drop line
+HD Texture Pack	高清材质包
+HD Texture Pack For {}	{} 的高清材质包
+An HD texture pack swaps the game's textures for sharper ones made by fans.	高清材质包会把游戏的材质换成玩家制作的更清晰的版本。
+It is optional: {} plays as normal without one.	这是可选的：没有它，{} 也能正常运行。
+To add one, drag the pack's folder or zip file onto this window.	要添加材质包，请把它的文件夹或 zip 文件拖到这个窗口上。
+Turn it off at any time in the game's menu: 3DS, HD textures.	随时可以在游戏菜单的 3DS、高清材质 中关闭。
+Looking for an installed pack	正在查找已安装的材质包
+No HD texture pack installed	没有安装高清材质包
+Installed: {#} pictures	已安装：{} 张图片
+Add The Pack	添加材质包
+Remove The Installed Pack	移除已安装的材质包
+Clear The Dropped Packs	清除拖入的材质包
+Removing The HD Texture Pack	正在移除高清材质包
+Adding The HD Texture Pack	正在添加高清材质包
+A big pack takes a minute or two.	大的材质包需要一两分钟。
+{#} of {#} pictures	{} / {} 张图片
+HD Texture Pack Removed	已移除高清材质包
+{} plays with its own textures again.	{} 重新使用它自己的材质。
+{} Has Its HD Textures	{} 已有高清材质
+Added {#} pictures. You see them the next time you play {}.	已添加 {} 张图片。下次玩 {} 时就能看到。
+Couldn't remove the HD texture pack. Is the game still open?	无法移除高清材质包。游戏还开着吗？
+Optional: drag an HD texture pack's folder or zip file onto this window to add it.	可选：把高清材质包的文件夹或 zip 文件拖到这个窗口上即可添加。
+# Android, a 3DS game: Launch With OpenGL (#323), and the notes its start gives
+Launch With OpenGL	用 OpenGL 启动
+THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL	此版本的 3DS 游戏无法用 OpenGL 启动
+STARTING WITH OPENGL	正在用 OpenGL 启动
+WAIT FOR THE GAME TO FINISH	请等待游戏完成
+CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX	请先选择一次游戏: 这样会把它加入 FULLDEX
+Christmas Snow	圣诞飘雪
+Snow on the game list in December, with a snowflake button beside Search	十二月时游戏列表会下雪，搜索旁边有一个雪花按钮
+In December, snow falls on the game list's background and slowly builds up behind the cards.	十二月时，游戏列表的背景会下雪，并在卡片后面慢慢积起来。
+On: a snowflake button sits beside Search to stop the snow and start it again. Off: no snow and no button, all year. Choose it to switch.	开: 搜索旁边的雪花按钮可以让雪停下或再次飘落。关: 全年没有雪，也没有按钮。选择它即可切换。
+Saves	存档
+Regions	地区
+View	视图
+Unseen	未见过
+Seen	见过
+Caught	捕获
+Grid	网格
+List	列表
+Counted	计入
+Not Counted	不计入
+A ROM hack	改版 ROM
+Can't be read	无法读取
+None to show	没有可显示的
+Not seen yet	尚未见过
+Caught in	捕获于
+Seen in	见过于
+HP	HP
+Attack	攻击
+Defense	防御
+Sp. Atk	特攻
+Sp. Def	特防
+Speed	速度
+type:Normal	一般
+type:Fighting	格斗
+type:Flying	飞行
+type:Poison	毒
+type:Ground	地面
+type:Rock	岩石
+type:Bug	虫
+type:Ghost	幽灵
+type:Steel	钢
+type:Fire	火
+type:Water	水
+type:Grass	草
+type:Electric	电
+type:Psychic	超能力
+type:Ice	冰
+type:Dragon	龙
+type:Dark	恶
+type:Fairy	妖精
+dex:caught	只已捕获
+dex:seen	只见过
+dex:in all	只中
+Partial	不完整
+From:	来自:
+Left out:	未计入:
+Combined Pokédex ideas (PR #169)	合并图鉴的点子 (PR #169)
+No saves found yet	尚未找到存档
+Choose which saves count in the Pokédex. A save that isn't yours, or a test, can be left out.	选择哪些存档计入图鉴。不是你的存档或测试存档可以排除。
+A save found later counts until you say otherwise.	之后找到的存档会计入，除非你另行选择。
+A counted save can't be read, so the counts are partial.	有一个计入的存档无法读取，因此统计不完整。
+Choose which regions count in the National total. A region left out is still shown on its own.	选择哪些地区计入全国总数。未计入的地区仍会单独显示。
+None caught yet	尚未捕获
+Play (Native)	开始游戏（原生）
+Play (Emulator)	开始游戏（模拟器）
+Delete Native Build	删除原生版本
+Delete {}'s Native Build?	删除 {} 的原生版本？
+FullDex goes back to playing {} in the emulator, as it did before it was built. Your save stays. Put On This PC builds it again whenever you like.	FullDex 会像构建前一样用模拟器游玩 {}。存档会保留。随时可以用“放到这台电脑上”重新构建。
+Choose your ROMs (.nds, .gba, .gb or .zip) from Files, iCloud Drive or another app, or open one with FullDex. They can also go in the Files app: On My iPhone (or iPad) > Pokemon Fulldex > roms.	从“文件”、iCloud 云盘或其他应用中选择你的 ROM(.nds、.gba、.gb 或 .zip),或用 FullDex 打开。也可以放进“文件”应用: 我的 iPhone(或 iPad)> Pokemon Fulldex > roms。
+Choose ROMs	选择 ROM
+Add Games To This Tab From A Game's Menu (Tap A Game)	在游戏的菜单中把游戏添加到此标签页(轻点游戏)
+Add Games To Home From A Game's Menu (Tap A Game)	在游戏的菜单中把游戏添加到主页(轻点游戏)
+A link that starts this game is copied. In the Shortcuts app, make a new shortcut with the Open URLs action, paste the link, then choose Add to Home Screen from the shortcut's menu.	已复制启动这个游戏的链接。在“快捷指令”应用中用“打开 URL”操作新建快捷指令,粘贴链接,然后在快捷指令的菜单中选择“添加到主屏幕”。
+Open Shortcuts	打开快捷指令
+Tap a row to change it, or drag its slider.	轻点一行即可更改,或拖动它的滑块。
+Tap Picture to choose one of your photos.	轻点“图片”选择你的一张照片。
+The code is copied and Google's page is open: paste the code there, allow Fulldex, then come back.	代码已复制,Google 页面已打开:在那里粘贴代码,允许 Fulldex,然后回来。
 )FDXLANG";
 inline const char* LauncherLangData(const char* code)
 {
@@ -4785,5 +8026,7 @@ inline const char* LauncherLangData(const char* code)
     if (!strcmp(code, "it")) return (const char*)kLauncherLang_it;
     if (!strcmp(code, "ja")) return (const char*)kLauncherLang_ja;
     if (!strcmp(code, "ko")) return (const char*)kLauncherLang_ko;
+    if (!strcmp(code, "pt")) return (const char*)kLauncherLang_pt;
+    if (!strcmp(code, "zh")) return (const char*)kLauncherLang_zh;
     return nullptr;
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 // The Pokémon hub: moving Pokémon between the player's own games, by the rules the real games
 // kept (Pal Park, Poké Transfer, Poké Transporter and Pokémon Bank, and trades within a
 // generation). Saves are read and written with PKSM-Core (FlagBrew, GPL-3.0, much of it from
@@ -22,6 +23,11 @@
 
 namespace PokemonHub
 {
+// A species for the combined Pokédex's entries (dex_page.h): its English name, types (as PKSM-Core numbers
+// them, -1 none) and base stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed), from Ultra Sun and Ultra Moon's data.
+struct DexSpecies { std::string name; int type1 = -1, type2 = -1; int stats[6] = {}; };
+DexSpecies DexSpeciesInfo(int species);
+
 
 struct Mon
 {

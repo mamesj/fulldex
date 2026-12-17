@@ -267,6 +267,11 @@ endif()
 # that have it (the game is compiled on the machine it runs on; not when building for
 # another device, e.g. Android); ARM gets NEON by default.
 set(SSR_WIDE_FLAGS -O3 -ffast-math)
+if(ANDROID)
+    # Android 9 and older cannot load ELF TLS. Compile this file to machine code
+    # so the final link cannot lower its widescreen scratch buffers to native TLS.
+    list(APPEND SSR_WIDE_FLAGS -femulated-tls -fno-lto)
+endif()
 option(SSR_PORTABLE_X86 "Avoid host-specific AVX2/FMA instructions" OFF)
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$" AND NOT CMAKE_CROSSCOMPILING
    AND NOT SSR_PORTABLE_X86)

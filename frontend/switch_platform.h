@@ -48,6 +48,10 @@ void FastClock(bool on);
 void FastClockCheck();
 void Finish();
 
+// For diagnostics.txt (REPORT A BUG): Horizon OS version, cores, memory and applet mode
+// (SDL_GetPlatform/SDL_GetCPUCount/SDL_GetSystemRAM return placeholders on the Switch).
+std::string SystemInfo();
+
 // The system's software keyboard: the text typed, or false if closed without.
 bool Keyboard(const char* guide, bool password, std::string& out);
 
