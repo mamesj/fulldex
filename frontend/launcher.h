@@ -8516,6 +8516,16 @@ inline std::vector<Setting> SettingsList()
     l.push_back({ "smooth", "PICTURE", { { "0", "SHARP PIXELS" }, { "1", "BLURRED" } }, "0", "SHARP PIXELS (RECOMMENDED): CRISP AT ANY SCREEN SIZE. BLURRED: THE PICTURE IS SOFTENED AS IT IS SCALED UP, SO TEXT AND MENUS LOOK FUZZY." });
     l.push_back({ "screen_filter", "DS SCREEN FILTER", { { "0", "OFF" }, { "1", "SCANLINES" }, { "2", "LCD GRID" } }, "0",
                   "DS GAMES: A RETRO LOOK OVER THE PICTURE. LCD GRID ADDS A FAINT PIXEL GRID. THE SAME CHOICE IS AVAILABLE IN THE GAME'S DISPLAY MENU." });
+#if defined(SSR_GPU3D) && !defined(SSR_PHONE) && !defined(__SWITCH__) && !defined(__APPLE__)
+    std::vector<std::pair<std::string, std::string>> scalers;
+    for (const auto& option : ScalerOptions) scalers.emplace_back(option.key, option.label);
+    l.push_back({ "scaler", "SCALER", scalers, "off",
+                  "Smooths characters and the world around them. Requires World on GPU. 9x applies to small sprites." });
+#if defined(_WIN32) && !defined(SSR_NO_UI_SCALEFX)
+    l.push_back({ "ui_scaler", "UI SCALER", scalers, "off",
+                  "Smooths menus, text and the bottom screen. 9x applies to small pieces. Larger ones use 3x." });
+#endif
+#endif
     l.push_back({ "gba_lcd", "GBA LCD EFFECT", { { "auto", "AUTO" }, { "0", "OFF" }, { "1", "ON" } }, "auto",
                   "GBA GAMES: A FAINT GRID BETWEEN THE PIXELS. AUTO KEEPS YOUR EXISTING GBA SETTING. CHANGES IN THE GAME'S DISPLAY MENU ARE REMEMBERED HERE." });
     l.push_back({ "wide", "WIDESCREEN WORLD", onOff, "1", "ON: THE 3D WORLD IS DRAWN OUT TO THE SIDES OF THE 16:9 SCREEN. OFF: ONLY AS WIDE AS A DS SCREEN." });
@@ -8681,7 +8691,7 @@ inline int GroupOf(const Setting& s)
     if (!strcmp(s.key, "list_lang")) return 0;
     if (!strncmp(s.key, "list_", 5)) return 6;
     if (!strcmp(s.key, "ra") || !strcmp(s.key, "!ra_login")) return 7;
-    static const char* display[] = { "view", "large_screen", "fullscreen", "aspect", "smooth", "screen_filter", "gba_lcd", "battle_buttons", "show_fps", "ui_size" };
+    static const char* display[] = { "view", "large_screen", "fullscreen", "aspect", "smooth", "screen_filter", "scaler", "ui_scaler", "gba_lcd", "battle_buttons", "show_fps", "ui_size" };
     static const char* controls[] = { "start_button", "buttons", "pad_touch", "fast_button" };
     for (const char* k : display)
         if (!strcmp(s.key, k)) return 1;
@@ -9013,6 +9023,7 @@ inline int SettingIcon(const Setting& s, int group)
     if (!s.key) return Glass::I_INFO;
     static const std::pair<const char*, int> own[] = {
         { "view", Glass::I_LAYOUT }, { "large_screen", Glass::I_EXPAND }, { "fullscreen", Glass::I_FULLSCREEN }, { "aspect", Glass::I_RATIO }, { "smooth", Glass::I_SCREENS },
+        { "scaler", Glass::I_LAYERS }, { "ui_scaler", Glass::I_GRID },
         { "screen_filter", Glass::I_SPARKLE }, { "gba_lcd", Glass::I_SPARKLE }, { "battle_buttons", Glass::I_PAD }, { "show_fps", Glass::I_GAUGE }, { "fps60", Glass::I_FAST }, { "wide", Glass::I_RATIO },
         { "wide_map", Glass::I_GLOBE }, { "wide_lines", Glass::I_LAYERS }, { "busy_detail", Glass::I_GAUGE }, { "ff_low_res", Glass::I_FAST },
         { "wide_gpu", Glass::I_CHIP }, { "volume", Glass::I_SPEAKER }, { "start_button", Glass::I_PAD }, { "buttons", Glass::I_PAD },
@@ -9149,6 +9160,7 @@ inline void BuildSettingsMenu(Menu& m, std::vector<int>& map, const SettingsPage
         {
             const std::string kk = s.key; // (the picture drawn for each choice: the choice's own number)
             it.preview = kk == "view" ? Menu::P_LAYOUT : kk == "large_screen" ? Menu::P_LARGE : kk == "aspect" ? Menu::P_ASPECT : kk == "fullscreen" ? Menu::P_FULLSCREEN
+                       : kk == "scaler" ? Menu::P_SCALER : kk == "ui_scaler" ? Menu::P_UI_SCALER
                        : kk == "screen_filter" ? Menu::P_FILTER : kk == "smooth" ? Menu::P_SMOOTH : kk == "battle_buttons" ? Menu::P_BATTLE : kk == "show_fps" ? Menu::P_FPS : kk == "wide" ? Menu::P_WIDE
                        : kk == "fps60" ? Menu::P_MOTION : -1;
             // (BATTLE BUTTONS' pictures in its choices' order: CORNER, PANEL, STRIP, CLASSIC (STRIP's),

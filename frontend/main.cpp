@@ -1759,6 +1759,7 @@ struct Settings : OptionalFeatures
     bool wideGpu = false;
 #endif
     bool ds3dGpu = true;         // with it, the DS-resolution 3D picture too
+    int scaler = 0, uiScaler = 0;
     // Black and Black 2: how a battle's buttons are shown (BATTLE BUTTONS): 0 CORNER, the touch
     // screen's panel in the lower right corner; 1 STRIP, the buttons on the message box's band,
     // the command menu's rounded (frontend/gen5strip.h); 2 PANEL, the touch screen's panel as tall
@@ -1865,6 +1866,10 @@ struct Settings : OptionalFeatures
             else if (k == "gpu3d_test") gpu3d = v == "1";
             else if (k == "wide_gpu") wideGpu = v == "1";
             else if (k == "ds3d_gpu") ds3dGpu = v != "0";
+            else if (k == "scaler") scaler = ScalerIndex(v);
+#ifdef _WIN32
+            else if (k == "ui_scaler") uiScaler = ScalerIndex(v);
+#endif
             else if (k == "ra") ra.on = v == "1";
             else if (k == "both_versions") bothVersions = v == "1";
             else if (k == "hm_anywhere") hmAnywhere = v == "1";
@@ -1964,6 +1969,10 @@ struct Settings : OptionalFeatures
         f << "gpu3d_test=" << (gpu3d ? 1 : 0) << "\n";
         f << "wide_gpu=" << (wideGpu ? 1 : 0) << "\n";
         f << "ds3d_gpu=" << (ds3dGpu ? 1 : 0) << "\n";
+        f << "scaler=" << ScalerOptions[scaler].key << "\n";
+#ifdef _WIN32
+        f << "ui_scaler=" << ScalerOptions[uiScaler].key << "\n";
+#endif
 #endif
 #ifdef __SWITCH__
         f << "cpu_boost=" << (cpuBoost ? 1 : 0) << "\n";
@@ -2154,6 +2163,16 @@ int main(int argc, char** argv)
     // Started from the Homebrew Menu: the ROM, save and settings are in the app's folder
     // on the SD card (sdmc:/switch/ssrecomp), and the log goes there too.
     if (!SwitchPlatform::Start(argc, argv)) return 1;
+#endif
+#ifdef SSR_UI_SCALEFX
+    melonDS::WideGpuUiContextCreate = SsrAuxCreateGLContext;
+    melonDS::WideGpuUiContextEnter = SsrAuxEnterGLContext;
+    melonDS::WideGpuUiContextLeave = SsrAuxLeaveGLContext;
+    SettingsArt::ScalePreview = [](const uint32_t* pixels, int w, int h, int factor, std::vector<uint32_t>& out) {
+        std::string info;
+        static auto scaler = melonDS::WideGpuMakeUiScaler(info);
+        return scaler && scaler->Scale(pixels, w, h, factor, 0, 0, out);
+    };
 #endif
 #ifdef SSR_PC_LAUNCHER
     // The PC all-games program started without arguments: the game list (pc_launcher.cpp).
@@ -2609,6 +2628,7 @@ int main(int argc, char** argv)
         if (want && UseGpu3D) want = false; // (the 3D on the graphics chip draws the wide view itself)
         melonDS::GLThreadRenderer::CreateContext = SsrCreateGLContext;
         melonDS::WideGpuGLGetProc = SsrGLGetProc;
+        melonDS::WideGpuScaleFX = ScalerOptions[cfg.scaler].factor;
 #ifndef __SWITCH__
         // In play its drawing goes on a thread of its own (the headless tests keep everything on
         // their one thread).
@@ -6382,7 +6402,7 @@ int main(int argc, char** argv)
     enum
     {
         M_RESUME, M_LAYOUT, M_LARGE, M_FPS60, M_FULLSCREEN, M_SMOOTH, M_WIDE, M_WIDEMAP, M_BATTLEBUTTONS, M_NAVSTYLE, M_ENCSHOWN, M_REPELPROMPT, M_LEVELCAPWARN,
-        M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_GPU3D, M_SHOWFPS, M_BUTTONS, M_PADTOUCH, M_EMULATION,
+        M_WIDELINES, M_AUTODETAIL, M_WIDEGPU, M_SCALER, M_UI_SCALER, M_GPU3D, M_SHOWFPS, M_BUTTONS, M_PADTOUCH, M_EMULATION,
         M_CONTROLS, M_TOUCHLAYOUT, M_STARTBTN, M_FAST, M_FFLOWRES, M_SAVESTATE, M_LOADSTATE, M_RESET, M_QUIT, M_DIAGNOSTICS,
         M_DISPLAY, M_LANGUAGE, M_SOUND, M_GRAPHICS, M_CONTROLMENU, M_BACK, M_CHEATS, M_NOTHING,
         M_VOLUME, M_MUSIC, M_EFFECTS, M_MUSICQUIET, M_SONGNAMES, M_FFMUTE, M_ASPECT, M_RA, M_RA_ON, M_RA_ACCOUNT, M_RA_GAME, M_RA_LOGIN, M_RA_TYPED, M_RA_CANCEL, M_RA_BANNER, M_BOTHVER, M_HMANYWHERE,
@@ -6968,6 +6988,14 @@ int main(int argc, char** argv)
             // (COMPANION WINDOW, HUD and STATUS BAR: at the top of COMPANION, as WHILE YOU PLAY.)
             picker(M_SCREEN_FILTER, "SCREEN FILTER", Glass::I_SPARKLE, Menu::P_FILTER, { "OFF", "SCANLINES", "LCD GRID" }, std::clamp(cfg.screenFilter, 0, 2),
                    "A retro look over the picture.", "LCD Grid looks like the DS's own screen up close.");
+#if defined(SSR_GPU3D) && !defined(SSR_PHONE) && !defined(__SWITCH__) && !defined(__APPLE__)
+            picker(M_SCALER, "SCALER", Glass::I_LAYERS, Menu::P_SCALER, ScalerLabels(), cfg.scaler,
+                   ScalerDesc, "Turn on World on GPU in Graphics. 9x applies to small sprites.");
+#ifdef SSR_UI_SCALEFX
+            picker(M_UI_SCALER, "UI SCALER", Glass::I_GRID, Menu::P_UI_SCALER, ScalerLabels(), cfg.uiScaler,
+                   UiScalerDesc, "9x applies to small pieces. Larger ones use 3x.");
+#endif
+#endif
         }
         else if (menuPage == PAGE_SOUND)
         {
@@ -9852,6 +9880,10 @@ int main(int argc, char** argv)
             if (!cpuCompose)
             {
                 if (!gpuCompose) gpuCompose = new GpuCompositor(renderer);
+                gpuCompose->UiScale = ScalerOptions[cfg.uiScaler].factor;
+#ifdef SSR_UI_SCALEFX
+                gpuCompose->WorldScaler = cfg.scaler != 0 && melonDS::WideGpuCurrent != nullptr;
+#endif
                 gpuCompose->Draw(j.scene, j.screens, j.outW, j.outH, cfg.smooth, &j.wide);
                 // (ASPECT RATIO: black beside the view.)
                 int ax0, ax1;
@@ -12127,6 +12159,15 @@ int main(int argc, char** argv)
                 break;
 #endif
 #if SSR_WORLD_ON_GPU && !defined(__SWITCH__)
+            case M_SCALER:
+                cfg.scaler = NextScaler(cfg.scaler, dir);
+                melonDS::WideGpuScaleFX = ScalerOptions[cfg.scaler].factor;
+                break;
+#ifdef SSR_UI_SCALEFX
+            case M_UI_SCALER:
+                cfg.uiScaler = NextScaler(cfg.uiScaler, dir);
+                break;
+#endif
             case M_WIDEGPU:
                 // (between frames: the emulation thread is idle here)
                 cfg.wideGpu = !cfg.wideGpu;
