@@ -10,6 +10,8 @@
 # without a ROM here; the game list's pictures; the app's icon). SSR_IOS_TARGET=simulator builds
 # for the iOS Simulator instead (build-ios-dist/Pokemon Fulldex.app, for a first-start test:
 # .github/workflows/ios.yml).
+# SSR_IOS_3DS_KIT can point to the upstream ios-engine-kit.tar.xz for a device build
+# with the 3DS engine, MoltenVK and title settings. Simulator builds omit this kit.
 #
 # The app keeps the ROMs, saves, settings and game.log in its Documents folder, which the Files
 # app shows as On My iPhone > Pokémon Fulldex. GBA games too when the inputs include them
@@ -37,12 +39,30 @@ W2_COMMIT=be2c125a700c23702ba1c5a4ef63e0e970bcc87a
 BW1_DECOMP=https://github.com/Project-Holon/aletheia.git
 BW1_COMMIT=0d05b6ccc61fcea090d8318a00af9f1634810e18
 MIN_IOS=14.0
+if [ "$(xcodebuild -version | awk '/^Xcode / {print int($2)}')" -ge 27 ]; then MIN_IOS=15.0; fi
 
 say() { printf '\n== %s\n' "$*"; }
 fail() { printf '\n== FAILED: %s\n' "$*" >&2; exit 1; }
 [ -f "$TABLES/sources.cmake" ] || fail "no tables in $TABLES (tools/soulsilver/tables_only.py makes them)"
 # (Only addresses: the recompiled code and the game's code are never in a tables folder.)
 ls "$TABLES"/rc_[0-9]*.cpp >/dev/null 2>&1 && fail "$TABLES holds recompiled game code: use tables_only.py's output"
+
+BUILD="build-ios-$TARGET"
+KIT3DS=""
+if [ "$TARGET" = device ] && [ -n "${SSR_IOS_3DS_KIT:-}" ]; then
+    [ -f "$SSR_IOS_3DS_KIT" ] || fail "SSR_IOS_3DS_KIT: no archive at $SSR_IOS_3DS_KIT"
+    KIT3DS="$HERE/$BUILD/3ds-kit"
+    rm -rf "$KIT3DS"
+    mkdir -p "$KIT3DS"
+    tar -xJf "$SSR_IOS_3DS_KIT" -C "$KIT3DS"
+    MVK="$KIT3DS/Frameworks/MoltenVK.xcframework/ios-arm64/MoltenVK.framework"
+    for path in lib/libomega_ios.a include/omega_ios.h VERSIONS.txt; do
+        [ -s "$KIT3DS/$path" ] || fail "SSR_IOS_3DS_KIT: missing or empty $path"
+    done
+    [ -d "$KIT3DS/titles" ] || fail "SSR_IOS_3DS_KIT: missing titles directory"
+    [ -s "$MVK/MoltenVK" ] && [ -s "$MVK/Info.plist" ] ||
+        fail "SSR_IOS_3DS_KIT: missing the iPhoneOS arm64 MoltenVK framework"
+fi
 
 fetch_symbols() { # dir url commit paths...
     local dir="$1" url="$2" commit="$3"
@@ -83,10 +103,10 @@ else
     ARCH=arm64
 fi
 say "Compiling for iOS ($SDK, $ARCH)"
-BUILD="build-ios-$TARGET"
 OPTS=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$SDK"
       -DCMAKE_OSX_ARCHITECTURES="$ARCH" -DCMAKE_OSX_DEPLOYMENT_TARGET="$MIN_IOS"
-      -DSSR_JIT=OFF -DSSR_PC_ALL_GAMES=ON -DSSR_PNG=OFF -DSSR_GPU3D=OFF -DSSR_GENERATED_DIR="$TABLES")
+      -DSSR_JIT=OFF -DSSR_PC_ALL_GAMES=ON -DSSR_PNG=OFF -DSSR_GPU3D=OFF -DSSR_GENERATED_DIR="$TABLES"
+      -DSSR_IOS_3DS_KIT="$KIT3DS")
 # (On GitHub these come with the inputs: online.env and fulldex-google-client.txt beside the tables.)
 if [ -f "$(dirname "$TABLES")/online.env" ]; then . "$(dirname "$TABLES")/online.env"; fi
 if [ -z "${FULLDEX_GOOGLE_CLIENT_FILE:-}" ] && [ -f "$(dirname "$TABLES")/fulldex-google-client.txt" ]; then
@@ -114,11 +134,54 @@ DIST="$HERE/build-ios-dist"
 APP="$DIST/Pokemon Fulldex.app"
 rm -rf "$DIST"
 mkdir -p "$APP/data"
-# (CMake makes an iOS program a bundle of its own, ssrecomp.app; only the program is taken from it.)
-BIN="$BUILD/ssrecomp"
-[ -f "$BUILD/ssrecomp.app/ssrecomp" ] && BIN="$BUILD/ssrecomp.app/ssrecomp"
-cp "$BIN" "$APP/pokemon-ds-wide"
-strip -x "$APP/pokemon-ds-wide"
+# Keep CMake's actual object/library selection. Xcode owns the final link
+# and extracts App Intents from that same executable, with SDL as main.
+python3 tools/ios/link_inputs.py "$BUILD"
+NATIVE="$HERE/$BUILD/native"
+rm -rf "$NATIVE"
+xcodebuild -project tools/ios/FullDex.xcodeproj -target FullDex -configuration Release \
+    -sdk "$SDK" -arch "$ARCH" IPHONEOS_DEPLOYMENT_TARGET="$MIN_IOS" SYMROOT="$NATIVE/products" OBJROOT="$NATIVE/objects" \
+    FULLDEX_LINK_INPUTS="$HERE/$BUILD/FullDex.rsp" CODE_SIGNING_ALLOWED=NO build
+PRODUCT="$NATIVE/products/Release-$SDK/FullDex.app"
+cp "$PRODUCT/FullDex" "$APP/pokemon-ds-wide"
+cp -R "$PRODUCT/Metadata.appintents" "$APP/"
+if [ -d "$PRODUCT/Frameworks" ]; then
+    cp -R "$PRODUCT/Frameworks" "$APP/"
+    for lib in "$APP"/Frameworks/*.dylib; do
+        [ -f "$lib" ] || continue
+        codesign --force --sign - --timestamp=none "$lib"
+    done
+fi
+if [ -n "$KIT3DS" ]; then
+    mkdir -p "$APP/Frameworks" "$APP/3ds"
+    cp -R "$MVK" "$APP/Frameworks/"
+    cp -R "$KIT3DS/titles" "$APP/3ds/titles"
+    cp "$KIT3DS/VERSIONS.txt" "$APP/3ds/VERSIONS.txt"
+    codesign --force --sign - --timestamp=none "$APP/Frameworks/MoltenVK.framework"
+    say "3DS engine: $(tr '\n' ' ' < "$KIT3DS/VERSIONS.txt")"
+fi
+python3 - "$APP/Metadata.appintents/extract.actionsdata" <<'PYMETA'
+import json, sys
+m = json.load(open(sys.argv[1]))
+a = m['actions']['PlayGameIntent']
+assert a['isDiscoverable'] and a['openAppWhenRun']
+parameters = {p['name']: p for p in a['parameters']}
+assert parameters['game']['valueType']['entity']['wrapper']['typeName'] == 'FullDexGameEntity'
+mode = parameters['mode']
+assert mode['isOptional'] and mode['title']['key'] == 'Mode'
+assert mode['valueType']['linkEnumeration']['wrapper']['identifier'] == 'FullDexLaunchMode'
+choices = next(e['cases'] for e in m['enums'] if e['identifier'] == 'FullDexLaunchMode')
+assert {c['identifier']: c['displayRepresentation']['title']['key'] for c in choices} == {
+    'native': 'Native', 'emulator': 'Emulator',
+}
+summary = a['actionConfiguration']['actionSummary']['wrapper']['summaryString']
+assert summary['parameterIdentifiers'] == ['game', 'mode']
+assert m['queries']['FullDexGameQuery']['defaultQueryForEntity']
+print('Verified Play Game intent, native picker and launch mode metadata')
+PYMETA
+# The 1.9.3 Put On My iPhone helper discovers the NTR loader via this file.
+mkdir -p "$APP/ds"
+printf 'Native NTR loader (HeartGold, SoulSilver, Platinum)\nNo eidos host\n' > "$APP/ds/VERSIONS.txt"
 cp -r "$DATA/funcs" "$APP/data/funcs"
 cp LICENSE "$APP/LICENSE.txt"
 cp LICENSE-Noto.txt "$APP/LICENSE-Noto.txt"
@@ -155,10 +218,14 @@ cat > "$APP/Info.plist" <<PLIST
 <key>CFBundleName</key><string>Pokemon Fulldex</string>
 <key>CFBundleDisplayName</key><string>Pokemon Fulldex</string>
 <key>CFBundleIdentifier</key><string>io.github.mamesj.pokemonds</string>
+<key>CFBundleURLTypes</key><array><dict>
+<key>CFBundleURLName</key><string>io.github.mamesj.pokemonds.game</string>
+<key>CFBundleURLSchemes</key><array><string>fulldex</string></array>
+</dict></array>
 <key>CFBundleExecutable</key><string>pokemon-ds-wide</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundleSupportedPlatforms</key><array><string>$PLATFORM</string></array>
 <key>MinimumOSVersion</key><string>$MIN_IOS</string>
 <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
@@ -202,15 +269,22 @@ mkdir -p "$DIST/Payload"
 cp -R "$APP" "$DIST/Payload/"
 (cd "$DIST" && zip -qry "$IPA" Payload)
 rm -rf "$DIST/Payload"
-# Only the program, its tables, licence, icons and Info.plist: never a ROM, save or game code.
+# Include Xcode's App Shortcut phrase metadata and Swift runtime alongside the game-free payload.
 SSR_SRC="$HERE" python3 - "$IPA" <<'PY'
-import re, sys, zipfile
+import re, stat, sys, zipfile
 regional_codes = '|'.join(p['code'] for p in __import__('json').loads(__import__('pathlib').Path(__import__('os').environ['SSR_SRC'], 'tools/regions/profiles.json').read_text())['profiles'] if p['kind']=='functions')
-ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
-names = zipfile.ZipFile(sys.argv[1]).namelist()
-bad = [n for n in names if not ok.match(n)]
+ok = re.compile(r'^Payload/(Pokemon Fulldex\.app/(Metadata\.appintents/(?:version\.json|extract\.actionsdata|root\.ssu\.yaml|nlu/(?:[0-9a-f]{32}\.version|nlu\.lzfse)?)?|Frameworks/(?:libswift[A-Za-z0-9_]+\.dylib)?|pokemon-ds-wide|Info\.plist|LICENSE\.txt|LICENSE-mGBA\.txt|LICENSE-Noto\.txt|FONT-LICENSES\.txt|AppIcon[0-9.x@~a-z]+\.png|_CodeSignature/(CodeResources)?|ds/|ds/VERSIONS\.txt|data/|data/funcs/|data/funcs/(?:IREO|IRDO|IRBO|IRAO|CPUE|ADAE|APAE|ADAS|APAF|APAS|APAD|ADAD|ADAI|IRAS|CPUS|IREF|IRDF|CPUF|IRBF|IRAF|IRBS|IRES|IRDS|' + regional_codes + r')\.txt)?)?$')
+title_file = r'[0-9a-fA-F]{16}/(?:(?:profile\.toml|(?:achievements|cheats)(?:\.v[0-9]+)?\.txt)|overrides(?:-v[0-9]+)?/(?:[a-zA-Z0-9_-]+\.c)?)?'
+engine = re.compile(r'^Payload/Pokemon Fulldex\.app/(?:'
+                    r'3ds/(?:VERSIONS\.txt|titles/(?:' + title_file + r')?)?'
+                    r'|Frameworks/MoltenVK\.framework/(?:MoltenVK|Info\.plist|_CodeSignature/(?:CodeResources)?)?)$')
+with zipfile.ZipFile(sys.argv[1]) as ipa:
+    entries = ipa.infolist()
+bad = [entry.filename for entry in entries
+       if stat.S_ISLNK(entry.external_attr >> 16)
+       or not (ok.fullmatch(entry.filename) or engine.fullmatch(entry.filename))]
 if bad: sys.exit('unexpected files in the iOS download: %s' % bad)
-print('ok: %s (%d entries)' % (sys.argv[1].split('/')[-1], len(names)))
+print('ok: %s (%d entries)' % (sys.argv[1].split('/')[-1], len(entries)))
 PY
 python3 tools/updater/write_checksums.py "$DIST" --build "pokemon-ds-wide-ios.ipa=$BUILD/fulldex-build-id.txt"
 say "Done: $IPA"

@@ -52,6 +52,13 @@ jobs:
           mkdir -p inputs
           gh release download mac-build-inputs -R "${{ github.repository }}" -p mac-inputs.tar.gz -D inputs
           tar -xzf inputs/mac-inputs.tar.gz -C inputs
+          if [ "${{ matrix.target }}" = device ]; then
+            kit=$(gh release view mac-build-inputs -R "${{ github.repository }}" --json assets --jq '.assets[] | select(.name == "ios-engine-kit.tar.xz") | .name')
+            if [ -n "$kit" ]; then
+              gh release download mac-build-inputs -R "${{ github.repository }}" -p "$kit" -D inputs
+              echo "SSR_IOS_3DS_KIT=$PWD/inputs/$kit" >> "$GITHUB_ENV"
+            fi
+          fi
           ls inputs
       - name: GBA games (mGBA and the widescreen patches, when the inputs include them)
         run: bash tools/apple/fetch_gba.sh inputs

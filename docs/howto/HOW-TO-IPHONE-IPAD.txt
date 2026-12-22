@@ -25,4 +25,75 @@ the Files app. A game's menu > Manage Saves shows its save, backups and save sta
 Speed: iOS lets no app make code as it runs, so an iPhone 13 or newer is the
 most likely to keep up. The 3D world starts at 720P (Graphics > 3D Resolution).
 
+NATIVE DS GAMES
+
+This IPA supports native HeartGold, SoulSilver and Platinum through the
+FullDex 1.9.3 Put On My iPhone builder. Build from your own ROM and sign
+the resulting app and framework together. Keep the matching ROM in your
+library. Its menu will show Play (Native) and Play (Emulator). Both use the
+same in-game save. Load emulator save states with the emulator.
+
+Do not select this IPA to build native Black or White, even if the builder
+offers it. Those games need the separate eidos host.
+
+3DS GAMES
+
+Use an IPA built with the iOS 3DS engine kit. Put your .3ds cartridge dump
+in the FullDex ROM folder and reopen FullDex. The supported games are X,
+Y, Omega Ruby, Alpha Sapphire, Ultra Sun and Ultra Moon.
+
+With the 1.9.3 engine (c91a522), Put On My iPhone can add a native build
+for a title. Native requests that framework. If the framework is missing
+or fails the initial check, FullDex stays in the library. The engine can
+still switch to emulation if it rejects the code later. Emulator skips
+the bundled framework. Both use the same save folder. Custom engine
+overrides can affect selection. Leave Mode blank with other engine versions.
+
+A HOME SCREEN ICON FOR ONE GAME
+
+Use the same FullDex IPA for either setup. No companion app is needed.
+If the game has a native build, Copy Game Link asks how to play. Choose
+Native or Emulator and repeat to make a second shortcut.
+
+FullDex inside LiveContainer
+  1. Start FullDex in the data container you want. In the game list, open the
+     game's menu and tap Copy Game Link. Look for LIVECONTAINER LINK COPIED.
+  2. In Shortcuts, add LiveContainer's Launch App action. Paste the entire
+     copied link into Launch URL. Run the shortcut to check the game and save.
+  3. Share > Add to Home Screen. Pick a name and icon.
+
+The link already includes the bundle, active data container and encoded
+game link. Keep it private. Recopy it after switching data containers or
+moving the guest. Launch App needs LiveContainer's Shortcuts extensions.
+If the container cannot be identified, FullDex shows an error and leaves
+the clipboard alone. Try a standard local or shared data container.
+
+FullDex installed directly on iPad or iPhone
+  1. Open FullDex once and let the game list populate.
+  2. On iOS or iPadOS 16 or later, create a shortcut and add Play Game from
+     Pokemon Fulldex. Tap Game to search the library. Select one title or
+     choose Ask Each Time for a menu when you run the shortcut.
+  3. For DS and supported 3DS games, set Mode to Native or Emulator.
+  4. Run it, then Share > Add to Home Screen.
+
+Leave Mode blank for other systems. With no mode set, links and shortcuts
+use the usual launch behavior. For DS games, choosing Native returns you
+to the library if the build is missing or cannot load.
+Emulator skips the native build. Both use the same game and save.
+For example, fulldex://play?game=heartgold&mode=emulator
+starts a unique HeartGold copy in the emulator. For Omega Ruby, use
+fulldex://play?game=ECRA&mode=emulator. Use &mode=native for native.
+
+For a standalone URL shortcut, including on older iOS versions, use Copy
+Game Link, paste it into Shortcuts' URL action and follow it with Open URLs.
+Renaming a display label keeps its selection. If you rename or move the ROM
+itself, reselect the game or copy its link again.
+
+You can also type a short link for a unique game. For English HeartGold,
+fulldex://play?game=heartgold and fulldex://play?game=IPKE both work.
+For SoulSilver use IPGE, for Platinum CPUE. If a code matches more than one
+copy, use Copy Game Link. A missing or ambiguous game stays in the launcher.
+Links work at startup or from the game list. Close any dialogs first. To
+switch games, save and quit the running game before opening the next link.
+
 Help, bugs and updates: https://github.com/mamesj/fulldex
