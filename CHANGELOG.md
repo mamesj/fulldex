@@ -1,7 +1,7 @@
 # Changelog
 
 
-## FullDex 1.9.4 (18 December 2026)
+## FullDex 2.0 (not released yet)
 
 - **3DS games: Play (Emulator) on Windows and Linux.** A 3DS game's menu has Play (Emulator) under Play: the game plays in FullDex's own 3DS emulator (Azahar's core), with no need to prepare it first, and with FullDex's glass pause menu (save states with pictures, Auto Save State and Resume on Start, Undo Last Save and Load, cheats, Free Camera and the Pokemon tools), the one-screen battle buttons, Widescreen World and Battle Zoom. Not on the Switch, whose 3DS games are always built.
 - **3DS games: a Pokemon tile in the pause menu**, in the built games and the emulator: Pokemon Center, your party (order, moves, forget, relearn, nickname, take an item), the bag (use, give, TMs), Quick Hatch, Shiny Hunt, Nuzlocke Tracker and Boss Retry. The menu stays two rows of five, with Save and Load on one tile and Touch Screen moved into Settings.

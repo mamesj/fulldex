@@ -598,12 +598,12 @@ cartridge. Copy it in under the game's name, in this folder:
 | iPhone and iPad | Files app: On My iPhone (or iPad) > Pokémon Fulldex > `saves` |
 | Nintendo Switch | `/switch/pokemon-ds-wide/saves/` on the SD card |
 
-Since 1.9.4 each game has a folder of its own in `saves` (`saves/Black 2/save.sav`, its
+Since 2.0 each game has a folder of its own in `saves` (`saves/Black 2/save.sav`, its
 states, cheats and backups beside it), and the names below are moved into it the first time
 the list opens. A save copied into `saves` under one of these names before the game's first
 start is moved in too.
 
-| Game | Save name (before 1.9.4) |
+| Game | Save name (before 2.0) |
 |---|---|
 | Black 2 / White 2 | `black2.sav` / `white2.sav` |
 | Black / White | `black.sav` / `white.sav` |
