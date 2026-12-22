@@ -728,6 +728,10 @@ inline EdgeContinuation MergedEdgeContinuation(const Scene& scene, const ScreenI
     if (cls == LAYER_3D || (cls & scene.items[0].drop)) return none;
     if (scene.suppressIsolatedRightBackdrop && !scene.smartEdges && side == 1 && sx == 255 &&
         cls == LAYER_BACKDROP && MergedIsolatedRightBackdrop(top, sy, scene.isolatedBackdropRows)) return none;
+    // The backdrop only because the 3D layer is scrolled a few pixels sideways on this row (the ripple of
+    // HeartGold and SoulSilver's poison flash in the field; GPU2D_Soft.cpp's RecordEdges gives it as the
+    // 3D on top): the world goes on beside the screen, not black bands.
+    if (cls == LAYER_BACKDROP && top.edgeBlend && top.edgeBlend[sy * 2 + side] == (16 << 8)) return none;
     const EdgeContinuation finished = { top.pixels[sy * 256 + sx] & 0xFFFFFF, 16, 0 };
     if (!scene.smartEdges || !top.edge || !top.edgeBlend || !top.edgeFlat)
     {

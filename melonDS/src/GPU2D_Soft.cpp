@@ -165,6 +165,19 @@ void SoftRenderer::RecordEdges(u32 line, bool trackGap)
                     eva = CurUnit->EVA, evb = CurUnit->EVB;
             }
         }
+        // The 3D layer scrolled a few pixels sideways on this line (BG0HOFS, set line by line: the
+        // ripple of HeartGold and SoulSilver's poison flash in the field) leaves the columns at one
+        // side of the screen to the backdrop. Beside the screen the world goes on there as it does
+        // on the other lines, not the backdrop's black (the sides showed black bands while it rippled).
+        // (Only a small scroll: one that moves the 3D well off the screen is shown as it is.)
+        bool scrolled3D = false;
+        {
+            const u32 xpos = GPU.GPU3D.GetRenderXPos() & 0x1FF;
+            const int shift = (xpos & 0x100) ? (int)xpos - 512 : (int)xpos;
+            scrolled3D = shift && shift >= -16 && shift <= 16 && (shift < 0) == (side == 0) &&
+                CurUnit->Num == 0 && (CurUnit->DispCnt & 0x8) && flag1 == 0x20 && (WindowMask[i] & 0x01);
+            if (scrolled3D) eva = 0, evb = 16;
+        }
         // The colour as the screen shows it: with the brightening or darkening of the colour
         // effects where it applies (as ColorComposite), then the master brightness (as the end
         // of DrawScanline). Fades to black or white are made with either; without them the
@@ -237,7 +250,7 @@ void SoftRenderer::RecordEdges(u32 line, bool trackGap)
         const bool bitmap = isBitmap(flag1);
         const bool shaded = (((master >> 14) == 1 || (master >> 14) == 2) && (master & 0x1F)) ||
             (((blendCnt >> 6) & 3) >= 2 && CurUnit->EVY && (blendCnt & 0x21));
-        const bool gap = trackGap && (CurUnit->DispCnt & 0x30108) == 0x10108 && !(rc_hide_layers[0] & 1) &&
+        const bool gap = !scrolled3D && trackGap && (CurUnit->DispCnt & 0x30108) == 0x10108 && !(rc_hide_layers[0] & 1) &&
             flag1 == 0x20 && !shaded && (WindowMask[i] & 0x01) && _3DLine && (_3DLine[i] >> 24) == 0;
         // Or such a picture under see-through 3D that is blended with it: Black 2's badge shows the
         // badge's glow and rings over a picture of the field (PR #281). (Not known where the 3D is
