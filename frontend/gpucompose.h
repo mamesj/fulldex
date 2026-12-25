@@ -162,7 +162,14 @@ public:
             {
                 SDL_SetRenderDrawBlendMode(R, el.alpha == 255 ? SDL_BLENDMODE_NONE : SDL_BLENDMODE_BLEND);
                 SDL_SetRenderDrawColor(R, (el.keys[0] >> 16) & 0xFF, (el.keys[0] >> 8) & 0xFF, el.keys[0] & 0xFF, el.alpha);
-                if (el.borderRadius <= 0)
+                if (el.shape)
+                {
+                    Spans.clear();
+                    for (int y = dst.y; y < dst.y + dst.h; y++)
+                        ShapeRow(el, dst.x, dst.y, dst.w, v.unit * el.scale * el.stretchX, v.unit * el.scale, y, [&](int xa, int xb) { Spans.push_back({ xa, y, xb - xa, 1 }); });
+                    SDL_RenderFillRects(R, Spans.data(), (int)Spans.size());
+                }
+                else if (el.borderRadius <= 0)
                     SDL_RenderFillRect(R, &dst);
                 else
                 {
@@ -281,7 +288,7 @@ public:
         }
         if (!useWide && scene.edgeFill && !scene.items.empty() && scene.items[0].screen >= 0)
         {
-            DrawEdgeCover(screens[scene.items[0].screen], v);
+            DrawEdgeCover(screens[scene.items[0].screen], v, scene.edgeFillFoot);
             if (scene.wideBox[0] >= 0) DrawWideBox(screens[scene.items[0].screen], v, scene.wideBox[0], scene.wideBox[1], smooth);
         }
     }
@@ -857,7 +864,7 @@ private:
 
     // After the screen: its own black outermost columns beside an edge fill take the bar's
     // colour (EdgeFillInset, as MergedCompose does), two columns a side, the rest left clear.
-    void DrawEdgeCover(const ScreenImage& top, const MergedView& v)
+    void DrawEdgeCover(const ScreenImage& top, const MergedView& v, int foot)
     {
         const int left = (int)v.originX, right = (int)(v.originX + 256 * v.unit);
         if (left <= 0) return;
@@ -867,7 +874,7 @@ private:
             bool any = false;
             for (int y = 0; y < 192; y++)
             {
-                const int inset = EdgeFillInset(top, y, side);
+                const int inset = y < foot ? EdgeFillInset(top, y, side) : 0; // (Scene::edgeFillFoot)
                 const uint32_t c = EdgeFillColour(top, y, side) & 0xFFFFFF;
                 for (int x = 0; x < 2; x++)
                 {

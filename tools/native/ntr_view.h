@@ -298,18 +298,20 @@ struct NtrView
             if (e.screen == 1 && (!pp || e.sw * e.sh > pp->sw * pp->sh)) pp = &e;
         if (!pp) return;
         const Element panel = *pp;
-        const float sc = panel.scale;
-        const int bw = panel.sw, bh = SHOES_H - 4;
+        const HgssWide::ShoesPlace place = HgssWide::PlaceShoes(panel, SHOES_H - 4, 4.5f);
+        const float sc = place.scale;
+        const int bw = place.bw, bh = SHOES_H - 4;
         const std::string label = shoesKey + ": RUN " + (shoesOn ? "ON" : "OFF");
         if (bw != shoesBarW || label != shoesLabelMade || shoesPixNew) ShoesPicture(bw);
         shoesPixNew = false;
-        const float x = panel.dx, y = panel.dy + panel.sh * sc + 4.5f;
+        const float x = place.x, y = place.y;
         shoesRect[0] = x; shoesRect[1] = y; shoesRect[2] = bw * sc; shoesRect[3] = bh * sc;
         Element bar { kShoes, 0, 0, bw, bh, x, y, sc, 0, 255, true };
         bar.border = true;
         scene.items.push_back(bar);
         const int tw = (int)label.size() * 6 + 1;
-        const float ls = sc * 0.8f, lw = tw * ls, lx = x + bw * sc / 2 - lw / 2, ly = y + bh * sc + 1.5f;
+        const float ls = sc * 0.8f, lw = tw * ls, mid = x + bw * sc / 2 - lw / 2, ly = y + bh * sc + 1.5f;
+        const float lx = place.beside ? std::min(mid, panel.dx - lw - 4) : mid;
         Element box { -1, 0, 0, tw + 4, 11, lx - 2 * ls, ly, ls, 0, 0xC0, false };
         box.keys[0] = 0x000000;
         box.borderRadius = 1.0f;
@@ -532,10 +534,12 @@ struct NtrView
         return on;
     }
 
+    float viewW = 256; // (the view's width at the last Frame)
     // One frame: the functions entered since the last, the layout for the two screens (256x192 0xRRGGBB, flags as
     // merged.h's LayerClass reads them, or null). topOnEngineA: the main engine draws the top screen.
     const Scene& Frame(float viewWidth, const ScreenImage* screens, bool topOnEngineA, bool userFlip)
     {
+        viewW = viewWidth;
         funcWatch.NextFrame();
         std::atomic<unsigned>* hits = NtrWatch::Hits();
         for (int i = 0; i < (int)NtrWatch::Names().size(); i++)
@@ -570,7 +574,7 @@ struct NtrView
         Scene picked = picker->Pick(viewWidth, screens);
         SceneAppHold(picked, frame, false, false, pt.on, funcWatch.Ran(pt.field, 2) || funcWatch.Ran(bw2.field, 16));
         SceneSettle(scene, picked, funcWatch.Ran(bw2.saveWrite, 8) || funcWatch.Ran(bw2.saveCrc, 8), false,
-            ScreenBlank(screens[0].pixels) && ScreenBlank(screens[1].pixels), pt.on);
+            ScreenBlank(screens[0].pixels) && ScreenBlank(screens[1].pixels), pt.on, viewWidth);
         }
         // (FULLDEX_SCENE_LOG=1: each new layout and its pieces, for the tests)
         static const bool log = getenv("FULLDEX_SCENE_LOG") != nullptr;
@@ -667,6 +671,17 @@ struct NtrView
             for (int k = 0; k < 4; k++)
                 if (edge & (1u << keyOf[k]))
                 {
+                    if (pt.on && DpptWide::RowShown(scene))
+                    {
+                        static int megaFrom = 0;
+                        battleSel = DpptWide::Move(cmd, battleSel, k, usable, megaFrom);
+                        continue;
+                    }
+                    if (HgssWide::RowLayout(pt.on, viewW))
+                    {
+                        battleSel = HgssWide::RowMove(cmd, battleSel, k, usable);
+                        continue;
+                    }
                     if (moves && battleSel == 4)
                     {
                         if (keyOf[k] != KEY_LEFT) continue;

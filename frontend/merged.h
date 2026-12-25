@@ -91,6 +91,9 @@ struct Element
     uint32_t borderColor = 0x282830;
     int borderWidth = 0;  // in 8ths of a base pixel; 0 = the usual 6
     float borderRadius = 0; // rounds the outline's corners: radius of its inner edge, in base pixels
+    // A plain rectangle of colour (screen -1) only: which of its sw x sh pixels are drawn, all of it if null. (A
+    // see-through shape in one piece: made of several, their edges would be darker where they meet.)
+    bool (*shape)(int x, int y) = nullptr;
     // Up to two more rectangles of the source (x0, y0, x1, y1, exclusive) that are not drawn:
     // where a part of the screen is drawn elsewhere instead (Black 2's HP boxes in a wide battle).
     // (They apply only over a widescreen world, which shows through them; without one the
@@ -156,6 +159,9 @@ struct Scene
     // HP boxes that run off the screen carry on to the edge of the view instead of
     // stopping at black.
     bool edgeFill = false;
+    // With edgeFill: the first row whose edges the scene covers itself (a message box from edge to edge): from there
+    // on the screen's black outermost columns are not covered over the finished picture.
+    int edgeFillFoot = 192;
     // With edgeFill: the rows of a text box on the top screen widened to the view (WideBoxFind,
     // WideBoxPixel): its frame's ends at the edges, the border and the white carried on between.
     // -1: none.
@@ -225,6 +231,19 @@ struct Scene
 
 
 // A plain rectangle, for the backing of a group of pieces.
+// The runs of output pixels a rectangle's `shape` has in row y, for a rectangle at (x0, y0), w wide, drawn sX by s times:
+// the same source pixel for each output pixel as a piece of a screen of its size has. (Used by gpucompose.h too.)
+template <class F> inline void ShapeRow(const Element& el, int x0, int y0, int w, float sX, float s, int y, F run)
+{
+    const int sy = std::min((int)((y - y0 + 0.5f) / s), el.sh - 1);
+    int from = -1;
+    for (int x = 0; x <= w; x++)
+    {
+        const bool on = x < w && el.shape(std::min((int)((x + 0.5f) / sX), el.sw - 1), sy);
+        if (on && from < 0) from = x;
+        if (!on && from >= 0) { run(x0 + from, x0 + x); from = -1; }
+    }
+}
 inline Element FillRect(float dx, float dy, int w, int h, uint32_t rgb)
 {
     Element e = { -1, 0, 0, w, h, dx, dy, 1.0f, 0, 255, true };
@@ -2144,6 +2163,19 @@ inline void MergedCompose(const Scene& scene, const ScreenImage screens[2], int 
                 {
                     int xa = x0, xb = x0 + w;
                     if (r > 0) RoundedRowExtent(x0, y0, w, h, r, y, xa, xb);
+                    if (el.shape)
+                    {
+                        const uint32_t al = el.alpha, ia = 255 - al, c = el.keys[0];
+                        ShapeRow(el, x0, y0, w, p.sx, p.s, y, [&](int from, int to) {
+                            for (int x = std::max(0, from); x < std::min(outW, to); x++)
+                            {
+                                uint32_t& d = out[(size_t)y * outW + x];
+                                d = 0xFF000000 | ((((d >> 16) & 0xFF) * ia + ((c >> 16) & 0xFF) * al) / 255) << 16 |
+                                    ((((d >> 8) & 0xFF) * ia + ((c >> 8) & 0xFF) * al) / 255) << 8 | ((d & 0xFF) * ia + (c & 0xFF) * al) / 255;
+                            }
+                        });
+                        continue;
+                    }
                     if (el.alpha == 255)
                         for (int x = std::max(0, xa); x < std::min(outW, xb); x++)
                             out[(size_t)y * outW + x] = 0xFF000000 | el.keys[0];
@@ -2317,7 +2349,7 @@ inline void MergedCompose(const Scene& scene, const ScreenImage screens[2], int 
             for (int y = ya; y < yb; y++)
             {
                 const int sy = (int)((y - v.originY) / v.unit);
-                if (sy < 0 || sy >= 192 || y < v.originY) continue;
+                if (sy < 0 || sy >= std::min(192, scene.edgeFillFoot) || y < v.originY) continue;
                 for (int side = 0; side < 2; side++)
                 {
                     const int inset = EdgeFillInset(top, sy, side);

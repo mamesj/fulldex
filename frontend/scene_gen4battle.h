@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "dpptwide.h"
+#include "hgsswide.h"
 #include "merged.h"
 #include "platinum.h"
 #include "sm_buttons.h"
@@ -147,6 +149,19 @@ struct Gen4BattleInput
         auto put = [&](int sx, int sy, int sw, int sh, float x, float y, float scale) {
             sc.items.push_back({ 1, sx, sy, sw, sh, x, y, scale, 0, 255, false });
         };
+        // Diamond, Pearl and Platinum on a wide view: the buttons in the band under the battle (dpptwide.h), told by
+        // where they are on the touch screen rather than by their colours, which are not the same in the three.
+        if (pt.on && DpptWide::Wide(viewWidth) && screens[1].flags)
+        {
+            const DpptWide::Panel panel = DpptWide::PanelUp(screens[1]);
+            const bool commands = panel == DpptWide::COMMANDS || (panel == DpptWide::FIGHT_ALONE && ptPanel != 4);
+            if (!commands || !SmButtons::S().on)
+            {
+                battleFightOnly = panel == DpptWide::FIGHT_ALONE && ptPanel != 4;
+                battleMega = false;
+                if (DpptWide::Battle(sc, screens, viewWidth, pt.dp, panel, commands, battleSel, battleFightOnly, frame, battleStripUntil, battleUnknown)) return sc;
+            }
+        }
         if (cmd || moves || frame < battleStripUntil)
         {
             // (Neither: the panel without buttons, while the next ones slide in.)
@@ -155,7 +170,8 @@ struct Gen4BattleInput
             // player's HP box which the wide battle moves to the right edge and which ends
             // at y 139) in two halves: the message box ("What will X do?") in the left half,
             // the buttons in the right half, so that the player's Pokemon and the message
-            // stay in sight. The box is its left part (the text ends by x 146 with the
+            // stay in sight. (HeartGold and SoulSilver on a wide view: the buttons alone in one
+            // row across the band, on the touch screen's own background: `row`, below.) The box is its left part (the text ends by x 146 with the
             // longest name) closed with a mirrored copy of its left edge; the buttons keep
             // the touch screen's arrangement: FIGHT above BAG, RUN and POKeMON; the four
             // moves two by two.
@@ -176,7 +192,10 @@ struct Gen4BattleInput
             const bool sunMoon = cmd && SmButtons::S().on;
             const float smWant = (bandH - 6) * 1025.0f / 375;
             const int smRest = std::max(150, (int)(viewWidth - smWant - 18));
-            const bool narrow = sunMoon ? viewWidth - smRest - 18 < 80 : viewWidth < 300;
+            // HeartGold and SoulSilver: the whole band for the buttons, near the size they have on
+            // the touch screen, on that screen's background (hgsswide.h).
+            const bool row = !sunMoon && HgssWide::RowLayout(pt.on, viewWidth);
+            const bool narrow = row || (sunMoon ? viewWidth - smRest - 18 < 80 : viewWidth < 300);
             const int edgeW = narrow ? 0 : 10, half = (int)(viewWidth / 2) - edgeW;
             const int boxW = narrow ? 0 : sunMoon ? std::min(246, smRest)
                 : std::min(246, translated ? std::max(half, std::min(240, (int)(viewWidth * 0.6f) - edgeW)) : half);
@@ -193,7 +212,12 @@ struct Gen4BattleInput
             const bool hgssStyle = !pt.on;
             const float panelW = panelR - panelX, panelH = panelB - panelY, pad = hgssStyle ? 2.5f : 3.0f, gap = 4.0f;
             // (The band's own colour around the message box.)
-            sc.items.push_back(FillRect(panelX, panelY, (int)std::ceil(panelW) + 1, (int)panelH, 0x202020));
+            if (row)
+            {
+                HgssWide::BattleBand(sc, viewWidth);
+                HgssWide::FoeParty(sc, screens, viewWidth);
+            }
+            else sc.items.push_back(FillRect(panelX, panelY, (int)std::ceil(panelW) + 1, (int)panelH, 0x202020));
             // Each button's outline is drawn around the item listed here for it (in the order
             // of battleSel).
             std::vector<size_t> outlined;
@@ -385,6 +409,118 @@ struct Gen4BattleInput
                     sc.items.back().stretchX = dw / ((lx1 - lx0) * scl);
                 }
             };
+            auto partyBalls = [&](float partyX, float partyW, float partyY, float partyH) {
+                // The party: the balls on the touch screen's top row (a ball for each
+                // Pokemon, a grey dot for an empty place; sprites, taken without their
+                // background), three over three with room between them. Each is cut on its
+                // own, 19 pixels apart from x 3 (both games; cutting three at a time put the
+                // second three a pixel off and clipped their tops; the outer pixel all round is
+                // left out, part of the outline anyway), and drawn without its dark
+                // outline (0x383030 in Platinum, 0x414141 in SoulSilver), which showed as a
+                // grey ring on the panel: the panel shows through it instead.
+                const uint8_t drop = LAYER_BG0 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_BACKDROP;
+                // (The ball of the Pokemon whose turn it is rocks from side to side, up to 4 pixels
+                // out of its place: cut to its place alone, it lost that side. The cut takes the
+                // columns between it and the next ball while the ball is in them. In HGSS
+                // the whole animation fits in rows 5–21. The game's Fight cursor is also a
+                // sprite and can reach row 22, directly below the first ball.)
+                auto putBall = [&](int i, int size, float x, float y, float scale) {
+                    const uint8_t* fl = screens[1].flags;
+                    if (row && fl)
+                    {
+                        // (More than one rocks in a double battle or with low HP, up against each other: cut between
+                        // two balls where there is least of either, near the middle of the gap between their places.)
+                        auto between = [&](int k) {
+                            const int mid = 4 + 19 * k + 17;
+                            if (k < 0) return 0;
+                            if (k > 4) return mid + 4;
+                            int best = mid, least = 99;
+                            for (int d : { 0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5 })
+                            {
+                                int n = 0;
+                                for (int cy = 5; cy < 5 + size; cy++) n += LayerClass(fl[cy * 256 + mid + d]) == LAYER_OBJ;
+                                if (n < least) { least = n; best = mid + d; }
+                            }
+                            return best;
+                        };
+                        const int a = between(i - 1), z = between(i);
+                        put(a, 5, z - a, size, x + (a - 4 - 19 * i) * scale, y, scale);
+                        return;
+                    }
+                    const int x0 = 4 + 19 * i, gapW = 19 - size;
+                    const int rowPad = hgssStyle ? 0 : 2;
+                    auto column = [&](int cx) {
+                        if (!fl || cx < 0 || cx > 255) return false;
+                        for (int cy = 5 - rowPad; cy < 5 + size + rowPad; cy++)
+                            if (LayerClass(fl[cy * 256 + cx]) == LAYER_OBJ) return true;
+                        return false;
+                    };
+                    // (Moved right: its first column is empty. Moved left: its last one.)
+                    auto movedRight = [&](int k) { return k >= 0 && k < 6 && !column(4 + 19 * k) && column(4 + 19 * k + size); };
+                    auto movedLeft = [&](int k) { return k >= 0 && k < 6 && !column(4 + 19 * k + size - 1) && column(4 + 19 * k - 1); };
+                    int left = 0, right = 0;
+                    if (movedLeft(i) && !movedRight(i - 1))
+                        while (left < gapW && column(x0 - left - 1)) left++;
+                    if (movedRight(i))
+                        while (right < gapW && column(x0 + size + right)) right++;
+                    const int rows = left || right ? rowPad : 0;
+                    put(x0 - left, 5 - rows, size + left + right, size + 2 * rows, x - left * scale, y - rows * scale, scale);
+                };
+                const float ball = 17, ballGapX = 4, ballGapY = 4; // (source pixels)
+                const float ps = std::min(partyW / (3 * ball + 2 * ballGapX), (partyH - 1) / (2 * ball + ballGapY));
+                const float px = partyX + (partyW - (3 * ball + 2 * ballGapX) * ps) / 2;
+                const float py = partyY + (partyH - (2 * ball + ballGapY) * ps) / 2;
+                for (int i = 0; i < 6; i++)
+                {
+                    putBall(i, (int)ball, px + (i % 3) * (ball + ballGapX) * ps, py + (i / 3) * (ball + ballGapY) * ps, ps);
+                    sc.items.back().drop = drop;
+                    if (row) continue; // (on the touch screen's own background: with their outlines, as there)
+                    sc.items.back().keys[0] = 0x383030;
+                    sc.items.back().keys[1] = 0x414141;
+                }
+            };
+            auto megaCell = [&](float mx, float my, float mw, float mh) {
+                // The Mega Evolution button (battleSel 4): its colours top to bottom over the
+                // height of the cell (a plain column of its inside, x 185, y 157-191: blue,
+                // darker towards the bottom, as the moves are; white, then pale blue, for a
+                // moment after it is pressed), with its symbol in the middle. The symbol is a
+                // sprite (x 204-221, y 164-181, its outline included), taken without the button
+                // under it; pressing the button changes it to the coloured one that says the
+                // Pokemon will Mega Evolve.
+                const size_t bi = fillBox(mx, my, mw, mh, 0xFBFBFB, 2.2f);
+                sc.items[bi].border = true;
+                sc.items[bi].borderColor = 0x303030;
+                sc.items[bi].borderWidth = 8;
+                hgssBoxes.push_back({ mx, my, mw, mh, bi });
+                const float bevel = 0.6f;
+                const float ix = mx + bevel, iy = my + bevel, iw = mw - 2 * bevel, ih = mh - 2 * bevel;
+                const int top = 157, bottom = 192, colX = 185;
+                const uint32_t topCol = b[top * 256 + colX] & 0xFFFFFF;
+                const uint32_t botCol = b[(bottom - 1) * 256 + colX] & 0xFFFFFF;
+                if (row) HgssWide::Rim(sc.items[bi], topCol);
+                fillBox(ix, iy, iw, ih, botCol, 1.6f);
+                if (topCol != botCol)
+                    fillBox(ix, iy, iw, ih * 0.54f, topCol, 1.6f);
+                const float k = ih / (bottom - top);
+                for (int y0 = top; y0 < bottom;)
+                {
+                    const uint32_t col = b[y0 * 256 + colX] & 0xFFFFFF;
+                    int y1 = y0 + 1;
+                    while (y1 < bottom && (b[y1 * 256 + colX] & 0xFFFFFF) == col) y1++;
+                    const float t = (y0 - top) * k, end = y1 < bottom ? (y1 - top) * k + 0.5f : ih;
+                    if (t >= 1.6f && end <= ih - 1.6f)
+                        fillBox(ix, iy + t, iw, end - t, col, 0.0f);
+                    y0 = y1;
+                }
+                // (Touched anywhere in the cell: the button's inside, x 181-242, y 157-191,
+                // laid over it and not drawn, so a click beside the symbol presses it too.)
+                Element touch = { 1, 181, 157, 62, 35, mx, my, mh / 35, 0, 0, false };
+                touch.stretchX = mw / 62 / touch.scale;
+                sc.items.push_back(touch);
+                const float s = std::min({ (mw - 6) / 22, (mh - 6) / 22, 1.5f });
+                put(202, 162, 22, 22, mx + (mw - 22 * s) / 2, my + (mh - 22 * s) / 2, s);
+                sc.items.back().drop = LAYER_BG0 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_BACKDROP;
+            };
             if (cmd && SmButtons::S().on)
             {
                 // BATTLE BUTTONS: SUN AND MOON (sm_buttons.h): FIGHT across the top, POKeMON, BAG
@@ -396,6 +532,63 @@ struct Gen4BattleInput
                 // (Sun and Moon's proportions: lower, in the band's middle, where the room is narrower.)
                 const float bandRoom = 2 * rowH + gap, smWide = std::min(innerW, bandRoom * 1025.0f / 375), smH = smWide * 375 / 1025;
                 SmButtons::Draw(sc, innerX + innerW - smWide, rowY + (bandRoom - smH) / 2, smWide, smH, pt.on ? ptTouch : hgTouch, battleFightOnly);
+            }
+            else if (cmd && row)
+            {
+                // FIGHT, BAG, RUN and POKeMON in one row, all four of one shape: the same height,
+                // the darker half beginning at the same line and the words, as large as on the touch
+                // screen, on one line; FIGHT the widest. (There each has its own size and place, and cut out
+                // as they are they did not match beside one another.) Their colours are read off the
+                // game's buttons, so a press flashes them as it does there. The party is at the
+                // right end.
+                struct Command { int sx, sy, sw, sh, plain, x0, x1, base; }; // (base: the row its word stands on)
+                static const Command commands[4] = { { 30, 45, 196, 79, 40, 41, 216, 88 }, { 7, 149, 66, 39, 11, 13, 69, 174 },
+                                                     { 183, 149, 66, 39, 187, 189, 246, 173 }, { 95, 157, 66, 35, 99, 101, 156, 181 } };
+                const float room = innerW - 4 * gap, party = std::clamp(room * 0.145f, 40.0f, 60.0f), all = room - party;
+                const float fightW = all * 0.34f, bagW = all * 0.21f, partyBtnW = all - fightW - 2 * bagW; // (RUN as BAG)
+                const float by = panelY + 3.5f, bh = panelH - 7;
+                auto command = [&](const Command& c, float bx, float bw) {
+                    const size_t bi = fillBox(bx, by, bw, bh, 0xFBFBFB, 2.2f);
+                    sc.items[bi].border = true;
+                    sc.items[bi].borderWidth = 8;
+                    hgssBoxes.push_back({ bx, by, bw, bh, bi });
+                    // Its colours from top to bottom: the light half, a step or two of shading, the dark half.
+                    std::vector<uint32_t> cols;
+                    for (int y = c.sy; y < c.sy + c.sh; y++)
+                    {
+                        const uint32_t v = b[y * 256 + c.plain] & 0xFFFFFF;
+                        if (cols.empty() || cols.back() != v) cols.push_back(v);
+                    }
+                    HgssWide::Rim(sc.items[bi], cols.front());
+                    const float bevel = 0.6f, ix = bx + bevel, iy = by + bevel, iw = bw - 2 * bevel, ih = bh - 2 * bevel;
+                    const float split = std::floor(ih * 0.54f);
+                    fillBox(ix, iy, iw, ih, cols.back(), 1.6f);
+                    if (cols.size() > 1) fillBox(ix, iy, iw, split, cols.front(), 1.6f);
+                    for (size_t k = 1; k + 1 < cols.size() && k < 3; k++) fillBox(ix, iy + split + 2 * (k - 1.0f) - 1, iw, 2.2f, cols[k], 0);
+                    int x0, x1;
+                    // (From row base - 19, or higher where FIGHT's icon is taller: Mega Ampharos's was cut flat.)
+                    int first = c.base - 19;
+                    while (c.base - first < (int)split + 4 && HgssWide::Extent(screens[1], c.x0, c.x1, first - 1, first, c.plain, x0, x1)) first--;
+                    if (HgssWide::Extent(screens[1], c.x0, c.x1, first, c.base + 2, c.plain, x0, x1))
+                    {
+                        const float w = std::min((float)(x1 + 1 - x0), iw - 4);
+                        Element word = HgssWide::Across(Crop(1, x0, first, x1 + 1 - x0, c.base + 2 - first), ix + (iw - w) / 2, iy + split + 5 - (c.base - first), w);
+                        for (size_t k = 0; k < cols.size() && k < 4; k++) word.keys[k] = cols[k];
+                        sc.items.push_back(word);
+                    }
+                    // (Not drawn: a touch anywhere on it touches the game's button.)
+                    sc.items.push_back(HgssWide::Across(Crop(1, c.sx, c.sy, c.sw, c.sh), bx, by, bw, bh / c.sh));
+                    sc.items.back().alpha = 0;
+                };
+                // (Listed in the order of battleSel; RUN stands before POKeMON.)
+                command(commands[0], innerX, battleFightOnly ? all + 3 * gap : fightW);
+                if (!battleFightOnly)
+                {
+                    command(commands[1], innerX + fightW + gap, bagW);
+                    command(commands[2], innerX + fightW + 2 * bagW + 3 * gap, partyBtnW);
+                    command(commands[3], innerX + fightW + bagW + 2 * gap, bagW);
+                }
+                partyBalls(innerX + all + 4 * gap, party, by, bh);
             }
             else if (cmd)
             {
@@ -451,53 +644,113 @@ struct Gen4BattleInput
                     button(cut[2], innerX + 2 * (cellW + gap), row2Y, innerW - 2 * (cellW + gap), 0); // POKeMON
                     button(cut[3], innerX + cellW + gap, row2Y, cellW, 0);                      // RUN
                 }
-                // The party: the balls on the touch screen's top row (a ball for each
-                // Pokemon, a grey dot for an empty place; sprites, taken without their
-                // background), three over three with room between them. Each is cut on its
-                // own, 19 pixels apart from x 3 (both games; cutting three at a time put the
-                // second three a pixel off and clipped their tops; the outer pixel all round is
-                // left out, part of the outline anyway), and drawn without its dark
-                // outline (0x383030 in Platinum, 0x414141 in SoulSilver), which showed as a
-                // grey ring on the panel: the panel shows through it instead.
-                const float partyX = innerX + 2 * (cellW + gap), partyW = innerW - 2 * (cellW + gap);
-                const uint8_t drop = LAYER_BG0 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_BACKDROP;
-                // (The ball of the Pokemon whose turn it is rocks from side to side, up to 4 pixels
-                // out of its place: cut to its place alone, it lost that side. The cut takes the
-                // columns between it and the next ball while the ball is in them. In HGSS
-                // the whole animation fits in rows 5–21. The game's Fight cursor is also a
-                // sprite and can reach row 22, directly below the first ball.)
-                auto putBall = [&](int i, int size, float x, float y, float scale) {
-                    const uint8_t* fl = screens[1].flags;
-                    const int x0 = 4 + 19 * i, gapW = 19 - size;
-                    const int rowPad = hgssStyle ? 0 : 2;
-                    auto column = [&](int cx) {
-                        if (!fl || cx < 0 || cx > 255) return false;
-                        for (int cy = 5 - rowPad; cy < 5 + size + rowPad; cy++)
-                            if (LayerClass(fl[cy * 256 + cx]) == LAYER_OBJ) return true;
-                        return false;
-                    };
-                    // (Moved right: its first column is empty. Moved left: its last one.)
-                    auto movedRight = [&](int k) { return k >= 0 && k < 6 && !column(4 + 19 * k) && column(4 + 19 * k + size); };
-                    auto movedLeft = [&](int k) { return k >= 0 && k < 6 && !column(4 + 19 * k + size - 1) && column(4 + 19 * k - 1); };
-                    int left = 0, right = 0;
-                    if (movedLeft(i) && !movedRight(i - 1))
-                        while (left < gapW && column(x0 - left - 1)) left++;
-                    if (movedRight(i))
-                        while (right < gapW && column(x0 + size + right)) right++;
-                    const int rows = left || right ? rowPad : 0;
-                    put(x0 - left, 5 - rows, size + left + right, size + 2 * rows, x - left * scale, y - rows * scale, scale);
-                };
-                const float ball = 17, ballGapX = 4, ballGapY = 4; // (source pixels)
-                const float ps = std::min(partyW / (3 * ball + 2 * ballGapX), (rowH - 1) / (2 * ball + ballGapY));
-                const float px = partyX + (partyW - (3 * ball + 2 * ballGapX) * ps) / 2;
-                const float py = rowY + (rowH - (2 * ball + ballGapY) * ps) / 2;
-                for (int i = 0; i < 6; i++)
+                partyBalls(innerX + 2 * (cellW + gap), innerW - 2 * (cellW + gap), rowY, rowH);
+            }
+            else if (moves && row)
+            {
+                // The four moves in one row, each a card in its button's colours: the name as large
+                // as on the touch screen, its type and PP on a line of their own under it, made
+                // smaller to fit beside one another. There is no CANCEL bar; B cancels. HG-Engine's
+                // Mega Evolution button, where the touch screen has it, is the row's right end.
+                const float megaW = battleMega ? 30.0f : 0;
+                const float cellW = (innerW - 3 * gap - (battleMega ? megaW + gap : 0)) / 4;
+                const float my = panelY + 3.5f, mh = panelH - 7;
+                static const int slotX[4] = { 1, 129, 1, 129 }, slotY[4] = { 25, 25, 89, 89 };
+                for (int i = 0; i < 4; i++)
                 {
-                    putBall(i, (int)ball, px + (i % 3) * (ball + ballGapX) * ps, py + (i / 3) * (ball + ballGapY) * ps, ps);
-                    sc.items.back().drop = drop;
-                    sc.items.back().keys[0] = 0x383030;
-                    sc.items.back().keys[1] = 0x414141;
+                    const int sx = slotX[i], sy = slotY[i], plain = sx + 13;
+                    const float mx = innerX + i * (cellW + gap);
+                    auto px = [&](int dx, int dy) { return b[(sy + dy) * 256 + sx + dx] & 0xFFFFFF; };
+                    const size_t bi = fillBox(mx, my, cellW, mh, 0xFBFBFB, 2.2f);
+                    sc.items[bi].border = true;
+                    sc.items[bi].borderWidth = 8;
+                    hgssBoxes.push_back({ mx, my, cellW, mh, bi });
+                    // The sides: the button's two shades of the type's colour, dark along its edge.
+                    const float bevel = 0.8f, ix = mx + bevel, iy = my + bevel, iw = cellW - 2 * bevel, ih = mh - 2 * bevel;
+                    const uint32_t side = px(6, 14), sideFoot = px(6, 40);
+                    HgssWide::Rim(sc.items[bi], side);
+                    fillBox(ix, iy, iw, ih, sideFoot, 1.6f);
+                    if (side != sideFoot) fillBox(ix, iy, iw, ih * 0.52f, side, 1.6f);
+                    // (An empty place is that plate alone.)
+                    int x0, x1;
+                    const bool any = HgssWide::Extent(screens[1], plain, sx + 113, sy + 12, sy + 27, plain, x0, x1);
+                    if (any)
+                    {
+                        const float bx = ix + 3, by = iy + 1.6f, bw = iw - 6, bh = ih - 3.2f;
+                        const uint32_t foot = px(13, 43);
+                        const size_t fi = fillBox(bx, by, bw, bh, foot, 0.7f);
+                        sc.items[fi].border = true;
+                        sc.items[fi].borderColor = px(64, 5);
+                        sc.items[fi].borderWidth = 4;
+                        // Its light half with the name in the middle of it, and under two rows of shading
+                        // the darker half with the type at its left and the PP at its right, the same
+                        // margin outside both, in the middle of its height.
+                        const uint32_t light = px(13, 12), shadeA = px(13, 26), shadeB = px(13, 30);
+                        const float split = std::floor(bh * 0.48f), margin = 3.5f, room = bw - 2 * margin;
+                        fillBox(bx, by, bw, split, light, 0.7f);
+                        fillBox(bx, by + split - 1, bw, 2, shadeA, 0);
+                        // (The letters: their capitals are rows 15-25, the longest below the line to 27; the type's sign starts in 28.)
+                        x0--;
+                        x1 += 2;
+                        const float w = std::min((float)(x1 - x0), bw - 2);
+                        Element name = HgssWide::Across(Crop(1, x0, sy + 13, x1 - x0, 15), bx + (bw - w) / 2, by + (split - 1 - 11) / 2 - 2, w);
+                        // (Row 27 only where a letter runs on into it: the lower buttons' signs start there.)
+                        name.sh = 14;
+                        name.drop = LAYER_BG2;
+                        name.keys[0] = light;
+                        name.keys[1] = shadeA;
+                        name.keys[2] = foot;
+                        sc.items.push_back(name);
+                        for (int x = x0; x < x1; x++)
+                        {
+                            int l, r, end = x;
+                            while (end < x1 && HgssWide::Extent(screens[1], end, end + 1, sy + 26, sy + 27, plain, l, r)) end++;
+                            if (end == x) continue;
+                            Element tail = name;
+                            tail.sx = x;
+                            tail.sw = end - x;
+                            tail.sy = sy + 27;
+                            tail.sh = 1;
+                            tail.dx = name.dx + (x - x0) * name.stretchX;
+                            tail.dy = name.dy + 14;
+                            sc.items.push_back(tail);
+                            x = end;
+                        }
+                        // (The type's sign ends at the first gap of four columns or more.)
+                        int t0, p1;
+                        if (HgssWide::Extent(screens[1], plain, sx + 113, sy + 32, sy + 44, plain, t0, p1))
+                        {
+                            int t1 = t0, p0 = p1 + 1;
+                            for (int x = t0, empty = 0; x <= p1; x++)
+                            {
+                                int l, r;
+                                const bool some = HgssWide::Extent(screens[1], x, x + 1, sy + 32, sy + 44, plain, l, r);
+                                if (some && empty >= 4) { p0 = x; break; }
+                                empty = some ? 0 : empty + 1;
+                                if (some) t1 = x;
+                            }
+                            t1++;
+                            p1++;
+                            const float k = std::min(1.0f, (room - 4) / (t1 - t0 + p1 - p0));
+                            const float ly = by + split + 1 + (bh - split - 1 - 15 * k) / 2;
+                            auto part = [&](int l, int r, float x) {
+                                if (r <= l) return;
+                                Element e = HgssWide::At(Crop(1, l, sy + 29, r - l, 15), x, ly, k);
+                                e.drop = LAYER_BG2;
+                                e.keys[0] = foot;
+                                e.keys[1] = shadeB;
+                                e.keys[2] = px(13, 29);
+                                sc.items.push_back(e);
+                            };
+                            part(t0, t1, bx + margin);
+                            part(p0, p1, bx + bw - margin - (p1 - p0) * k);
+                        }
+                    }
+                    Element touch = { 1, sx + 4, sy + 4, 118, 46, mx, my, mh / 46.0f, 0, 0, false };
+                    touch.stretchX = cellW / 118.0f / touch.scale;
+                    sc.items.push_back(touch);
                 }
+                if (battleMega) megaCell(innerX + innerW - megaW, my, megaW, mh);
             }
             else if (moves)
             {
@@ -584,49 +837,11 @@ struct Gen4BattleInput
                 narrowToFit = false;
                 if (battleMega)
                 {
-                    // The Mega Evolution button (battleSel 4): its colours top to bottom over the
-                    // height of the cell (a plain column of its inside, x 185, y 157-191: blue,
-                    // darker towards the bottom, as the moves are; white, then pale blue, for a
-                    // moment after it is pressed), with its symbol in the middle. The symbol is a
-                    // sprite (x 204-221, y 164-181, its outline included), taken without the button
-                    // under it; pressing the button changes it to the coloured one that says the
-                    // Pokemon will Mega Evolve.
-                    const float mx = innerX + movesW + gap, mw = innerX + innerW - mx, my = rowY, mh = 2 * rowH + gap;
-                    const size_t bi = fillBox(mx, my, mw, mh, 0xFBFBFB, 2.2f);
-                    sc.items[bi].border = true;
-                    sc.items[bi].borderColor = 0x303030;
-                    sc.items[bi].borderWidth = 8;
-                    hgssBoxes.push_back({ mx, my, mw, mh, bi });
-                    const float bevel = 0.6f;
-                    const float ix = mx + bevel, iy = my + bevel, iw = mw - 2 * bevel, ih = mh - 2 * bevel;
-                    const int top = 157, bottom = 192, colX = 185;
-                    const uint32_t topCol = b[top * 256 + colX] & 0xFFFFFF;
-                    const uint32_t botCol = b[(bottom - 1) * 256 + colX] & 0xFFFFFF;
-                    fillBox(ix, iy, iw, ih, botCol, 1.6f);
-                    if (topCol != botCol)
-                        fillBox(ix, iy, iw, ih * 0.54f, topCol, 1.6f);
-                    const float k = ih / (bottom - top);
-                    for (int y0 = top; y0 < bottom;)
-                    {
-                        const uint32_t col = b[y0 * 256 + colX] & 0xFFFFFF;
-                        int y1 = y0 + 1;
-                        while (y1 < bottom && (b[y1 * 256 + colX] & 0xFFFFFF) == col) y1++;
-                        const float t = (y0 - top) * k, end = y1 < bottom ? (y1 - top) * k + 0.5f : ih;
-                        if (t >= 1.6f && end <= ih - 1.6f)
-                            fillBox(ix, iy + t, iw, end - t, col, 0.0f);
-                        y0 = y1;
-                    }
-                    // (Touched anywhere in the cell: the button's inside, x 181-242, y 157-191,
-                    // laid over it and not drawn, so a click beside the symbol presses it too.)
-                    Element touch = { 1, 181, 157, 62, 35, mx, my, mh / 35, 0, 0, false };
-                    touch.stretchX = mw / 62 / touch.scale;
-                    sc.items.push_back(touch);
-                    const float s = std::min({ (mw - 6) / 22, (mh - 6) / 22, 1.5f });
-                    put(202, 162, 22, 22, mx + (mw - 22 * s) / 2, my + (mh - 22 * s) / 2, s);
-                    sc.items.back().drop = LAYER_BG0 | LAYER_BG1 | LAYER_BG2 | LAYER_BG3 | LAYER_BACKDROP;
+                    const float mx = innerX + movesW + gap;
+                    megaCell(mx, rowY, innerX + innerW - mx, 2 * rowH + gap);
                 }
             }
-            else if (hgssStyle)
+            else if (hgssStyle && !row) // (row: the band alone, the touch screen between its panels)
             {
                 // Brief 2-frame tile swap between moves and commands: show a subtle framed tray
                 // matching the message box so the right half stays calm while the message box stays fixed.
@@ -640,7 +855,8 @@ struct Gen4BattleInput
                 // Authentic HGSS selection: keep unselected buttons vibrant and legible (only a
                 // very gentle shade), brighten the selected button's white bevel, and draw HGSS's
                 // signature red-and-white corner L-brackets around the chosen button.
-                for (size_t k = 0; k < hgssBoxes.size(); k++)
+                // (In the row, on white, each keeps its own edge and its full colours, as on the DS: the corners alone.)
+                for (size_t k = 0; k < hgssBoxes.size() && !row; k++)
                 {
                     const auto& bx = hgssBoxes[k];
                     const bool chosen = (int)k == battleSel;
@@ -734,7 +950,13 @@ struct Gen4BattleInput
                 // questions the game draws two small boxes in the buttons' colours beyond that
                 // (x 210-226), and its lines end before them.
                 const float bandY = 144, bandH = 48, viewL = 128 - viewWidth / 2;
-                const float s = 20.5f / 56, bw = 240 * s, bh = 56 * s, rowGap = 2, pad = 3;
+                // (HeartGold and SoulSilver on a wide view: as small, the words at their own size.)
+                const bool small = HgssWide::RowLayout(pt.on, viewWidth);
+                const HgssWide::SmallButton answers[2] = { { 8, 40, 240, 56, 61 }, { 8, 112, 240, 56, 133 } };
+                float widest = 240 * 20.5f / 56;
+                for (int i = 0, a = 0, z = 0; small && i < 2; i++)
+                    if (HgssWide::WordOf(screens[1], answers[i], answers[i].ly, HgssWide::kWordH, a, z)) widest = std::max(widest, z - a + 11.0f);
+                const float s = 20.5f / 56, bw = std::min(widest, 112.0f), bh = 56 * s, rowGap = 2, pad = 3;
                 const int edgeW = 10;
                 const float room = viewWidth - (bw + 2 * pad) - edgeW;
                 // (The text's last column, its dark letters in the box's two lines. A line longer
@@ -742,7 +964,8 @@ struct Gen4BattleInput
                 // fit rather than cut.)
                 const uint32_t* t = screens[0].pixels;
                 int textR = 0;
-                for (int y = 150; y < 187; y++)
+                // (Rows 152-183: some of the game's frames are dark in the rows round those.)
+                for (int y = 152; y < 184; y++)
                     for (int x = 206; x > textR; x--)
                     {
                         const uint32_t c = t[y * 256 + x];
@@ -757,7 +980,8 @@ struct Gen4BattleInput
                 const int boxW = (int)std::min(206.0f, need > room ? need : room);
                 const float boxY = bandY + bandH * (1 - boxScale) / 2;
                 // (The band's own colour round the box and the buttons, as round the commands.)
-                sc.items.push_back(FillRect(viewL, bandY, (int)std::ceil(viewWidth) + 1, (int)bandH, 0x202020));
+                if (HgssWide::RowLayout(pt.on, viewWidth)) HgssWide::BattleBand(sc, viewWidth);
+                else sc.items.push_back(FillRect(viewL, bandY, (int)std::ceil(viewWidth) + 1, (int)bandH, 0x202020));
                 sc.items.push_back({ 0, 0, 144, boxW, 48, viewL, boxY, boxScale, 0, 255, false });
                 // (On a wide view the box would end short of the buttons: a plain column of it,
                 // after the text and before those small boxes, is drawn wider to reach them.)
@@ -773,9 +997,14 @@ struct Gen4BattleInput
                 boxEdge.flipX = true;
                 sc.items.push_back(boxEdge);
                 const float x = viewR - pad - bw, y1 = bandY + (bandH - 2 * bh - rowGap) / 2;
-                put(8, 40, 240, 56, x, y1, s);
-                put(8, 112, 240, 56, x, y1 + bh + rowGap, s);
-                for (size_t k = sc.items.size() - 2; k < sc.items.size(); k++)
+                if (small)
+                    for (int i = 0; i < 2; i++) HgssWide::AddButton(sc, screens[1], answers[i], x, y1 + i * (bh + rowGap), bw, bh);
+                else
+                {
+                    put(8, 40, 240, 56, x, y1, s);
+                    put(8, 112, 240, 56, x, y1 + bh + rowGap, s);
+                }
+                for (size_t k = sc.items.size() - 2; !small && k < sc.items.size(); k++)
                 {
                     // (The background as left of the buttons. Only within 2 pixels of the cut:
                     // the outline's light inner line, 2 pixels in, is the same white.)
@@ -792,6 +1021,8 @@ struct Gen4BattleInput
                 for (size_t k = sc.items.size() - 2; k < sc.items.size(); k++) sc.items[k].border = true;
             }
         }
+        else if (targets && HgssWide::RowLayout(pt.on, viewWidth))
+            HgssWide::Targets(sc, screens, viewWidth);
         else if (viewWidth < 300 || battleUnknown >= 20 || targets)
         {
             sc.name = "battle-menu";
@@ -799,6 +1030,8 @@ struct Gen4BattleInput
             sc.items.push_back({ 1, 0, 0, 256, 192, L + 1, 144 - 192 * scale, scale, 0, 255, false });
             sc.items.back().border = !ScreenBlank(screens[1].pixels);
         }
+        else if (!strcmp(sc.name, "battle") && !pt.on)
+            HgssWide::WidenBox(sc, screens, 0, viewWidth); // (just before the buttons come up, or after they go)
         return sc;
     }
 };
