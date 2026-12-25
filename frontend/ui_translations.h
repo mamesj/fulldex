@@ -2,12 +2,13 @@
 #pragma once
 #include <string>
 #include <unordered_map>
+#include "translation_rows.h"
 #include "ui_lang_codes.h"
 namespace UiTranslations {
 // (One table per language, built the first time that language is asked for; found by UiLang::Id, not by a bare position.)
 inline const std::unordered_map<std::string,std::string>& Table(int language) {
     if (language == UiLang::Es) {
-        static const std::unordered_map<std::string,std::string> t = {
+        static const TranslationRows::Row rows[] = {
             {"  POKEMON EMERALD (US)", "  POKEMON ESMERALDA (EE. UU.)"},
             {"  POKEMON FIRERED OR LEAFGREEN (US, VERSION 1.0 OR 1.1)", "  POKEMON DISPARADO O HOJA VERDE (EE. UU., VERSIÓN 1.0 O 1.1)"},
             {"  THE POKEMON DS GAMES, FROM DIAMOND TO WHITE 2 (.NDS)", "  LOS JUEGOS POKEMON DE DS, DE DIAMANTE A BLANCO 2 (.NDS)"},
@@ -2006,10 +2007,11 @@ inline const std::unordered_map<std::string,std::string>& Table(int language) {
             {"日本語", "日本語"},
             {"한국어", "한국어"},
         };
+        static const auto t = TranslationRows::Table(rows);
         return t;
     }
     if (language == UiLang::It) {
-        static const std::unordered_map<std::string,std::string> t = {
+        static const TranslationRows::Row rows[] = {
             {"  POKEMON EMERALD (US)", "  POKEMON SMERALDO (USA)"},
             {"  POKEMON FIRERED OR LEAFGREEN (US, VERSION 1.0 OR 1.1)", "  POKEMON FUOCO O VERDE FOGLIA (USA, VERSIONE 1.0 O 1.1)"},
             {"  THE POKEMON DS GAMES, FROM DIAMOND TO WHITE 2 (.NDS)", "  I GIOCHI POKEMON PER DS, DA DIAMANTE A BIANCO 2 (.NDS)"},
@@ -4008,10 +4010,11 @@ inline const std::unordered_map<std::string,std::string>& Table(int language) {
             {"日本語", "日本語"},
             {"한국어", "한국어"},
         };
+        static const auto t = TranslationRows::Table(rows);
         return t;
     }
     if (language == UiLang::Fr) {
-        static const std::unordered_map<std::string,std::string> t = {
+        static const TranslationRows::Row rows[] = {
             {"  POKEMON EMERALD (US)", "  POKEMON ÉMERAUDE (ÉTATS-UNIS)"},
             {"  POKEMON FIRERED OR LEAFGREEN (US, VERSION 1.0 OR 1.1)", "  POKEMON TIRÉ OU VERT FEUILLE (US, VERSION 1.0 OU 1.1)"},
             {"  THE POKEMON DS GAMES, FROM DIAMOND TO WHITE 2 (.NDS)", "  LES JEUX POKEMON DS, DE DIAMANT À BLANC 2 (.NDS)"},
@@ -6010,10 +6013,11 @@ inline const std::unordered_map<std::string,std::string>& Table(int language) {
             {"日本語", "日本語"},
             {"한국어", "한국어"},
         };
+        static const auto t = TranslationRows::Table(rows);
         return t;
     }
     if (language == UiLang::De) {
-        static const std::unordered_map<std::string,std::string> t = {
+        static const TranslationRows::Row rows[] = {
             {"  POKEMON EMERALD (US)", "  POKéMON EMERALD (USA)"},
             {"  POKEMON FIRERED OR LEAFGREEN (US, VERSION 1.0 OR 1.1)", "  POKéMON ABGEFEUERT ODER BLATTGRÜN (USA, VERSION 1.0 ODER 1.1)"},
             {"  THE POKEMON DS GAMES, FROM DIAMOND TO WHITE 2 (.NDS)", "  DIE POKEMON-DS-SPIELE, VON DIAMANT BIS WEISS 2 (.NDS)"},
@@ -8012,10 +8016,11 @@ inline const std::unordered_map<std::string,std::string>& Table(int language) {
             {"日本語", "日本語"},
             {"한국어", "한국어"},
         };
+        static const auto t = TranslationRows::Table(rows);
         return t;
     }
     if (language == UiLang::Pt) {
-        static const std::unordered_map<std::string,std::string> t = {
+        static const TranslationRows::Row rows[] = {
             {"  POKEMON EMERALD (US)", "  POKEMON ESMERALDA (EUA)"},
             {"  POKEMON FIRERED OR LEAFGREEN (US, VERSION 1.0 OR 1.1)", "  POKEMON VERMELHO FOGO OU VERDE FOLHA (EUA, VERSÃO 1.0 OU 1.1)"},
             {"  THE POKEMON DS GAMES, FROM DIAMOND TO WHITE 2 (.NDS)", "  OS JOGOS POKEMON DE DS, DE DIAMOND A WHITE 2 (.NDS)"},
@@ -10014,10 +10019,11 @@ inline const std::unordered_map<std::string,std::string>& Table(int language) {
             {"日本語", "日本語"},
             {"한국어", "한국어"},
         };
+        static const auto t = TranslationRows::Table(rows);
         return t;
     }
     if (language == UiLang::Ja) {
-        static const std::unordered_map<std::string,std::string> t = {
+        static const TranslationRows::Row rows[] = {
             {"  POKEMON EMERALD (US)", "  ポケモン エメラルド (US)"},
             {"  POKEMON FIRERED OR LEAFGREEN (US, VERSION 1.0 OR 1.1)", "  ポケモン ファイアレッドまたはリーフグリーン (米国、バージョン 1.0 または 1.1)"},
             {"  THE POKEMON DS GAMES, FROM DIAMOND TO WHITE 2 (.NDS)", "  DSのポケモン ダイヤモンドからホワイト2まで (.NDS)"},
@@ -12016,10 +12022,11 @@ inline const std::unordered_map<std::string,std::string>& Table(int language) {
             {"日本語", "日本語"},
             {"한국어", "한국어"},
         };
+        static const auto t = TranslationRows::Table(rows);
         return t;
     }
     if (language == UiLang::Ko) {
-        static const std::unordered_map<std::string,std::string> t = {
+        static const TranslationRows::Row rows[] = {
             {"  POKEMON EMERALD (US)", "  포켓몬 에메랄드(미국)"},
             {"  POKEMON FIRERED OR LEAFGREEN (US, VERSION 1.0 OR 1.1)", "  포켓몬 발사 또는 리프그린(미국, 버전 1.0 또는 1.1)"},
             {"  THE POKEMON DS GAMES, FROM DIAMOND TO WHITE 2 (.NDS)", "  DS 포켓몬 게임, 다이아몬드부터 화이트 2까지 (.NDS)"},
@@ -14018,10 +14025,11 @@ inline const std::unordered_map<std::string,std::string>& Table(int language) {
             {"日本語", "日本語"},
             {"한국어", "한국어"},
         };
+        static const auto t = TranslationRows::Table(rows);
         return t;
     }
     if (language == UiLang::Zh) {
-        static const std::unordered_map<std::string,std::string> t = {
+        static const TranslationRows::Row rows[] = {
             {"  POKEMON EMERALD (US)", "  宝可梦绿宝石(美版)"},
             {"  POKEMON FIRERED OR LEAFGREEN (US, VERSION 1.0 OR 1.1)", "  宝可梦火红或叶绿(美版，1.0 或 1.1 版)"},
             {"  THE POKEMON DS GAMES, FROM DIAMOND TO WHITE 2 (.NDS)", "  宝可梦 DS 游戏,从钻石到白2 (.NDS)"},
@@ -16020,6 +16028,7 @@ inline const std::unordered_map<std::string,std::string>& Table(int language) {
             {"日本語", "日本語"},
             {"한국어", "한국어"},
         };
+        static const auto t = TranslationRows::Table(rows);
         return t;
     }
     static const std::unordered_map<std::string,std::string> empty;

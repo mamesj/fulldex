@@ -4,12 +4,13 @@
 // Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
 #include <string>
 #include <unordered_map>
+#include "translation_rows.h"
 #include "ui_lang_codes.h"
 namespace UiLang {
 // The text in `language` (a UiLang::Id), or as it is.
 inline std::string CompanionTranslation(int language, const std::string& text) {
     if (language == Es) {
-        static const std::unordered_map<std::string, std::string> table = {
+        static const TranslationRows::Row rows[] = {
             {"#{0} IN RECENT GAMES", "N.º {0} DE LOS JUEGOS RECIENTES"},
             {"(EGG)", "(HUEVO)"},
             {"(EMPTY)", "(VACÍA)"},
@@ -1353,11 +1354,12 @@ inline std::string CompanionTranslation(int language, const std::string& text) {
             {"♀ ONLY", "SOLO ♀"},
             {"♂ ONLY", "SOLO ♂"},
         };
+        static const auto table = TranslationRows::Table(rows);
         const auto found = table.find(text);
         return found == table.end() ? text : found->second;
     }
     if (language == It) {
-        static const std::unordered_map<std::string, std::string> table = {
+        static const TranslationRows::Row rows[] = {
             {"#{0} IN RECENT GAMES", "N. {0} TRA I GIOCHI RECENTI"},
             {"(EGG)", "(UOVO)"},
             {"(EMPTY)", "(VUOTA)"},
@@ -2701,11 +2703,12 @@ inline std::string CompanionTranslation(int language, const std::string& text) {
             {"♀ ONLY", "SOLO ♀"},
             {"♂ ONLY", "SOLO ♂"},
         };
+        static const auto table = TranslationRows::Table(rows);
         const auto found = table.find(text);
         return found == table.end() ? text : found->second;
     }
     if (language == Fr) {
-        static const std::unordered_map<std::string, std::string> table = {
+        static const TranslationRows::Row rows[] = {
             {"#{0} IN RECENT GAMES", "N° {0} DES JEUX RÉCENTS"},
             {"(EGG)", "(ŒUF)"},
             {"(EMPTY)", "(VIDE)"},
@@ -4049,11 +4052,12 @@ inline std::string CompanionTranslation(int language, const std::string& text) {
             {"♀ ONLY", "♀ SEULEMENT"},
             {"♂ ONLY", "♂ SEULEMENT"},
         };
+        static const auto table = TranslationRows::Table(rows);
         const auto found = table.find(text);
         return found == table.end() ? text : found->second;
     }
     if (language == De) {
-        static const std::unordered_map<std::string, std::string> table = {
+        static const TranslationRows::Row rows[] = {
             {"#{0} IN RECENT GAMES", "NR. {0} DER LETZTEN SPIELE"},
             {"(EGG)", "(EI)"},
             {"(EMPTY)", "(LEER)"},
@@ -5397,11 +5401,12 @@ inline std::string CompanionTranslation(int language, const std::string& text) {
             {"♀ ONLY", "NUR ♀"},
             {"♂ ONLY", "NUR ♂"},
         };
+        static const auto table = TranslationRows::Table(rows);
         const auto found = table.find(text);
         return found == table.end() ? text : found->second;
     }
     if (language == Pt) {
-        static const std::unordered_map<std::string, std::string> table = {
+        static const TranslationRows::Row rows[] = {
             {"#{0} IN RECENT GAMES", "#{0} NOS JOGOS RECENTES"},
             {"(EGG)", "(OVO)"},
             {"(EMPTY)", "(VAZIA)"},
@@ -6745,6 +6750,7 @@ inline std::string CompanionTranslation(int language, const std::string& text) {
             {"♀ ONLY", "SÓ ♀"},
             {"♂ ONLY", "SÓ ♂"},
         };
+        static const auto table = TranslationRows::Table(rows);
         const auto found = table.find(text);
         return found == table.end() ? text : found->second;
     }
