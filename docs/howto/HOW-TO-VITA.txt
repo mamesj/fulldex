@@ -1,0 +1,80 @@
+POKEMON FULLDEX ON THE PS VITA: HOW TO SET IT UP
+
+The Vita plays the GBA games (Ruby, Sapphire, Emerald, FireRed, LeafGreen and hacks of
+them) and the DS games (Diamond to White 2, and hacks of them). The 3DS games are not on
+the Vita.
+
+What you need: a PS Vita or PS TV that runs homebrew (HENkaku or h-encore, with
+VitaShell), and your own ROMs.
+
+1. Copy pokemon-ds-wide-vita.vpk to the Vita with VitaShell (USB or FTP), and open it there to
+   install it. It asks for extended permissions: accept. If it is refused, turn on "Enable unsafe homebrew" in Settings >
+   HENkaku Settings.
+2. Start FullDex once: it makes its folders in ux0:data/fulldex/
+3. Copy your .gba and .nds ROMs (any names) into ux0:data/fulldex/roms/
+   and press SQUARE in the game list to look again.
+
+For the DS games (the GBA games need neither of these):
+4. The kubridge plugin: FullDex installs it by itself. Turn Wi-Fi on and start FullDex:
+   it downloads kubridge from its official page, checks it, and asks for one restart of
+   the console, which then loads it every time it is turned on. An old version is
+   replaced. What it changes: ur0:tai/kubridge.skprx, and one line under *KERNEL in
+   taiHEN's config.txt (ux0:tai/ if there is one there, else ur0:tai/). The config as
+   it was is kept beside it, as config.txt.before-fulldex
+   A problem when the console starts? Hold L while it starts: no plugin is loaded.
+5. libshacccg.suprx, Sony's shader compiler, in ur0:data/ : FullDex can't install this
+   one. Install and open VitaDB Downloader, which puts it there, or follow
+   https://cimmerian.gitbook.io/vita-troubleshooting-guide/shader-compiler/extract-libshacccg.suprx
+
+In the game list:
+  D-pad or left stick: choose       CIRCLE: play
+  TRIANGLE: settings                SQUARE: look for ROMs again
+  PS button, then peel the page away: close FullDex
+
+While playing:
+  CIRCLE, CROSS: the GBA's A and B (Settings > CONTROLLER BUTTONS swaps them)
+  Other buttons: pause menu > SETTINGS > CONTROLS > KEYS AND BUTTONS
+  L, R, START, SELECT: the GBA's own
+  TRIANGLE: the pause menu          SQUARE (hold): fast forward
+  SELECT + TRIANGLE: FullDex Nav    SELECT + SQUARE: zoom out
+  Right stick: look around the map
+The touch screen works in the menus. The rear touchpad does nothing.
+
+The DS games:
+  They are played by DSVita (https://github.com/Grarak/DSVita), changed for FullDex and
+  part of its package. The first start of a game takes longer: the console prepares its
+  shaders. FullDex Nav, the Companion and the other FullDex features are not in them.
+  CIRCLE, CROSS, SQUARE, TRIANGLE, L, R, START, SELECT: the DS's buttons, by position
+  Touch screen: the DS's, on the picture of the bottom screen
+  PS button: DSVita's menu (in English): settings, savestates, layouts, quit the game.
+    Quitting brings FullDex's list back.
+  PS + L or R: another layout. "FullDex Wide", the first, has the top screen in 16:9 with
+    the bottom one beside it. The 3D shows more at the sides; what is 2D (battle
+    boxes, menus) keeps its place in the middle.
+  Black screen, or a game that stops? In its settings, change the ARM7 emulation from Hle
+    to SoundHle, then AccurateLle (slower). The 3D looks wrong at the sides? Turn
+    widescreen off there.
+  Stops at the very first start? Delete ux0:data/shader_cache/ and try again.
+  Two ROMs of one game (SoulSilver and a hack of it): copy the original first and open
+    the list, then the hack. The first one found gets the game's own save name.
+
+Saves:
+  In ux0:data/fulldex/saves/ (emerald.sav, soulsilver.sav ...). To carry on from an
+  emulator or a flash cart, copy your save in under that name. Save in the game before
+  you close FullDex: the Vita gives a program no time to save when it is closed.
+  The DS games' save as it was before the last session: saves/backups/
+
+Updates:
+  FullDex looks for a new version when it starts (with Wi-Fi on) and asks before it
+  installs one; it then starts again by itself. Your ROMs, saves and settings are not
+  touched. If the console was turned off in the middle and FullDex no longer starts,
+  install the .vpk again: nothing in ux0:data/fulldex/ is lost.
+
+Slow? In the GBA games, turn HD FILTER off, and ZOOM AND LOOK AROUND too.
+
+Not on the Vita: FullDex's RetroAchievements, cloud saves, the Hub, and
+each song in full during fast forward.
+
+A problem? ux0:data/fulldex/game.log (and ux0:data/fulldex/ds/log.txt for a DS game) says
+what happened: attach it to your report.
+Help, bugs and updates: https://github.com/mamesj/fulldex

@@ -22,6 +22,14 @@ Companion readers and text decoders adapted under GNU GPL v3 from commit 52f9597
 DS field actions (OPEN PC, FLY) and their data from commit 0040e61fcb129d7313e3941771572c93d6722816.
 3DS emulator WIDESCREEN WORLD and BATTLE ZOOM (the top screen's draws moved in clip space) adapted from PokeDaisy 1.7.2-beta.1's pk_wide.h.
 
+DSVITA (PS VITA PACKAGE)
+
+The PS Vita package's dsvita.self is DSVita by Grarak - https://github.com/Grarak/DSVita - under GNU GPL v3,
+at the commit in tools/vita/patches/dsvita.commit with the changes in tools/vita/patches/dsvita.patch.
+It includes vitaGL, vitaShaRK and math-neon (Rinnegatamante), Dear ImGui (Omar Cornut), SoundTouch (Olli Parviainen),
+rcheevos (RetroAchievements), vixl (VIXL authors) and OpenSSL, each under its own licence. It is not an official
+DSVita release: report its problems to FullDex.
+
 OTHER THIRD-PARTY COMPONENTS
 
 FullDex incorporates or builds on other open-source components, including melonDS and mGBA.

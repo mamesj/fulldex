@@ -454,6 +454,11 @@ struct Game
     // A hack whose widescreen patch doesn't fit (why says what is in the way): tried all the same,
     // unless the player chose the GBA's own shape (ASPECT RATIO 3:2 or 4:3).
     bool forced = false;
+#ifdef GBAW_VITA
+    // A DS game (ds_vita.h), with its icon: 32 x 32, or none.
+    bool ds = false;
+    std::vector<uint32_t> icon;
+#endif
 };
 
 // A save the player put beside the ROM (or beside a hack's patch), with the ROM's name.

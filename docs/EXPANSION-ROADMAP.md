@@ -111,6 +111,16 @@ Game Boy and Game Boy Color play, and PokeDaisy's hack tables (Unbound, Radical 
 | Two-screen and folding devices | Yes | Second screen support on Android (`android_second_screen.h`) | *to verify* |
 | Fullscreen recovery on the Retroid Pocket 6 | Tested there (`goImmersive`, focus change) | Candidate fix, unverified on hardware | Compare the two; Not started |
 
+### PS Vita
+
+| Games | Status |
+|---|---|
+| GBA | Implemented untested on a console (`tools/vita`; its menus tried on a PC at 960x544) |
+| DS | Implemented untested on a console: DSVita (ARMv7 JIT, GXM) with `tools/vita/patches/dsvita.patch`, a second program in the package. FullDex Nav and the Companion are not in it |
+| DS widescreen | Implemented untested: DSVita draws the 3D 16:9, with a layout of its own ("FullDex Wide") |
+| Updates | Implemented; tried on a PC against a local release, untested on a console |
+| 3DS | Not started: planned for later, as a program of its own. Possible entry point: [Azahar Vita](PS-VITA.md#3ds-games-through-azahar-vita), untested with the Pokémon games |
+
 ## Phase 11: launcher
 
 Multiple ROM folders, zipped ROMs, per-game names, shortcuts: FullDex has the launcher, ROM folder choice, Home tabs and custom names planned; zip and 7z import *to verify*. Not started here.

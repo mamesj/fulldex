@@ -3,6 +3,7 @@
 // pictures for that program's list, and playing one in a window of its own until QUIT.
 #pragma once
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -79,5 +80,13 @@ struct Options
 // menu, or the window is closed. False if it could not start (the window's or the ROM's error is
 // on stderr).
 bool Play(const std::string& file, const Options& options);
+
+#ifdef GBAW_VITA
+// The PS Vita's program (tools/vita): this player's own list of the DS and GBA games in data/roms, until the program is
+// closed. data empty: ux0:data/fulldex. Returns the program's exit code, or PlayDs: a DS game was chosen, for DSVita
+// to be started (ds_vita.h), or Restart: a new version was installed. program: the folder the program is installed in.
+constexpr int PlayDs = 100, Restart = 101;
+int RunList(const std::string& data, const std::string& program);
+#endif
 
 }

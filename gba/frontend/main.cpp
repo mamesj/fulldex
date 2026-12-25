@@ -23,6 +23,9 @@ bool IosHardwareKeyboard(); // (frontend/ios_orient.mm, in the same program)
 #endif
 #include <cctype>
 #include <mgba/flags.h>
+// (mGBA's CMakeLists turns MINIMAL_CORE on for the Vita: flags.h says so, but the library itself is compiled without it.
+// With it here struct mCore would be shorter than the library's, and core->init something else.)
+#undef MINIMAL_CORE
 #include <mgba/core/config.h>
 #include <mgba/core/core.h>
 #include <mgba/core/log.h>
@@ -107,6 +110,14 @@ extern "C" int pk_wide_take_fail;   // pk_wide.c, test log only
 
 #include "android.h"
 #include "games.h"
+#ifdef GBAW_VITA
+#include "ds_vita.h"
+#include "kubridge_vita.h"
+#include "updater.h"
+#ifdef __vita__
+#include <psp2/io/stat.h>
+#endif
+#endif
 #include "gameplay.h"
 #include "ff_music_gba.h"
 #include "music_gba.h"
@@ -128,6 +139,14 @@ extern "C" int pk_wide_take_fail;   // pk_wide.c, test log only
 // A phone: on-screen controls, always full screen. Android's folder picker stays __ANDROID__.
 #if defined(__ANDROID__) || (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE)
 #define GBAW_PHONE 1
+#endif
+// The PS Vita (tools/vita): a 960x544 screen, no triggers and no stick clicks. GBAW_VITA can also be defined on a
+// PC, to see its menus and buttons there; what needs the console itself stays under __vita__.
+#if defined(__vita__) && !defined(GBAW_VITA)
+#define GBAW_VITA 1
+#endif
+#ifdef GBAW_VITA
+#include "ui_lang_sdl.h"
 #endif
 #if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
 // FullDex's iOS app (frontend/ios_orient.mm): the sound plays with the silent switch on (#116).
@@ -199,7 +218,7 @@ const std::vector<Setting>& SettingsList()
           "auto",
           "AUTO: AS WIDE AS YOUR SCREEN. 3:2 AND 4:3: THE GBA'S OWN SHAPE, WITH BLACK AT THE SIDES. THE WORLD AND "
           "BATTLES FILL THE WIDTH; MENUS AND THE BAG STAY IN THE MIDDLE." },
-#if !defined(__SWITCH__) && !defined(GBAW_PHONE)
+#if !defined(__SWITCH__) && !defined(GBAW_PHONE) && !defined(GBAW_VITA)
         { "fullscreen", "BORDERLESS FULLSCREEN", onOff, "1",
           "ON: FILLS YOUR SCREEN AS A BORDERLESS WINDOW AT ITS OWN RESOLUTION. F11 SWITCHES BETWEEN IT AND A WINDOW." },
 #endif
@@ -214,10 +233,15 @@ const std::vector<Setting>& SettingsList()
           "ON: THE COLOURS AS THEY LOOKED ON A GBA'S SCREEN (THE GAMES WERE MADE EXTRA BRIGHT FOR IT). "
           "OFF: THE GAME'S OWN COLOURS." },
         { "zoom", "ZOOM AND LOOK AROUND", onOff, "1",
+#ifdef GBAW_VITA
+          "ON: SELECT AND SQUARE ZOOM OUT IN STEPS TO SHOW MORE OF THE MAP, AND THE RIGHT STICK LOOKS AROUND IT. MENUS AND "
+          "BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, LEAFGREEN, ULTRA VIOLET AND MONOMYTH." },
+#else
           "ON: A CLICK OF THE RIGHT STICK (C ON A KEYBOARD, ZOOM ON THE TOUCH CONTROLS) ZOOMS OUT IN STEPS TO SHOW MORE OF "
           "THE MAP, AND THE RIGHT STICK "
           "(I, J, K, L) LOOKS AROUND IT. MENUS AND BATTLES COME BACK CLOSE BY THEMSELVES. RUBY, SAPPHIRE, EMERALD, FIRERED, "
           "LEAFGREEN, ULTRA VIOLET AND MONOMYTH." },
+#endif
         { "zoom_text", "AUTO ZOOM IN", onOff, "1",
           "ON: A TEXT BOX BRINGS A ZOOMED-OUT VIEW BACK CLOSE WHILE YOU READ IT. MENUS AND BATTLES ALWAYS DO." },
         { "day_night", "DAY AND NIGHT", onOff, "0",
@@ -226,7 +250,11 @@ const std::vector<Setting>& SettingsList()
         { "nav_style", "NAV STYLE",
           { { "modern", "MODERN" }, { "classic", "CLASSIC" }, { "simple", "SIMPLE" }, { "wheel", "WHEEL" }, { "off", "OFF" } },
           "modern",
+#ifdef GBAW_VITA
+          "THE WATCH OF APPS, OPENED WITH SELECT AND TRIANGLE: MODERN, CLASSIC, SIMPLE OR WHEEL." },
+#else
           "THE WATCH OF APPS, OPENED BY CLICKING THE LEFT STICK, OR WITH ITS KEY OR ITS BUTTON ON PHONES: MODERN, CLASSIC, SIMPLE OR WHEEL. ON PHONES IT IS SMALLER, AT THE RIGHT. OFF: CLICKING THE LEFT STICK OPENS THE PAUSE MENU AGAIN, AS BEFORE." },
+#endif
         { "repel_prompt", "REPEL PROMPT", onOff, "1",
           "ON: WHEN A REPEL WEARS OFF AND THE BAG HAS ANOTHER, FULLDEX NAV OPENS ON ITS REPEL APP: A USES ONE, B CLOSES IT." },
         { "follower", "FOLLOWING POKEMON", onOff, "0",
@@ -242,8 +270,12 @@ const std::vector<Setting>& SettingsList()
             { "60", "60%" }, { "70", "70%" }, { "80", "80%" }, { "90", "90%" }, { "100", "100%" } },
           "100", "HOW LOUD THE GAME'S MUSIC IS, ON ITS OWN: ITS SOUNDS AND CRIES STAY AS THEY ARE. IN THE GAME BOY GAMES THE MUSIC IS ON OR OFF." },
         { "ff_mute", "FAST FORWARD SOUND", { { "0", "ON" }, { "1", "OFF" } }, "0",
+#ifdef GBAW_VITA
+          "ON: THE MUSIC CARRIES ON AT ITS NORMAL SPEED AND PITCH WHILE THE GAME FAST FORWARDS. OFF: FAST FORWARD IS SILENT." },
+#else
           "ON: THE MUSIC CARRIES ON AT ITS NORMAL SPEED AND PITCH WHILE THE GAME FAST FORWARDS. IN THE POKEMON GAMES EACH SONG "
           "PLAYS IN FULL: A HIDDEN COPY OF THE GAME RECORDS IT THE FIRST TIME YOU HEAR IT. OFF: FAST FORWARD IS SILENT." },
+#endif
         { "instant_text", "INSTANT TEXT", onOff, "0",
           "ON: A TEXT BOX'S WORDS APPEAR AT ONCE, WHATEVER THE GAME'S OWN TEXT SPEED. NOTHING ELSE SPEEDS UP. "
           "RUBY, SAPPHIRE, EMERALD, FIRERED AND LEAFGREEN IN EVERY LANGUAGE, AND HACKS THAT KEPT THEIR TEXT CODE." },
@@ -320,10 +352,16 @@ const std::vector<Setting>& SettingsList()
           "HOW FAST FAST FORWARD GOES (THE >> BUTTON ON THE SCREEN, OR HOLD A CONTROLLER'S RIGHT TRIGGER)." },
 #elif defined(__SWITCH__)
           "HOW FAST FAST FORWARD GOES (HOLD ZR)." },
+#elif defined(GBAW_VITA)
+          "HOW FAST FAST FORWARD GOES (HOLD SQUARE). THE VITA MAY NOT REACH THE HIGHER SPEEDS." },
 #else
           "HOW FAST FAST FORWARD GOES (HOLD LEFT SHIFT, OR A CONTROLLER'S RIGHT TRIGGER)." },
 #endif
-#if !defined(__SWITCH__)
+#if defined(GBAW_VITA)
+        // (The GBA's A is its right-hand button, as the Vita's CIRCLE is.)
+        { "buttons", "CONTROLLER BUTTONS", { { "positions", "CIRCLE IS A" }, { "labels", "CROSS IS A" } }, "positions",
+          "CIRCLE IS A: CIRCLE IS THE GBA'S A AND CROSS ITS B, PLACED AS ON A GBA. CROSS IS A: THE OTHER WAY ROUND. THE MENUS FOLLOW." },
+#elif !defined(__SWITCH__)
         // (Not on the Switch: its buttons are where their labels say, as on a GBA.)
         { "buttons", "CONTROLLER BUTTONS", { { "labels", "BY LABEL" }, { "positions", "BY POSITION" } }, "labels",
           "BY LABEL: THE BUTTON PRINTED A IS THE GBA'S A. BY POSITION: THE RIGHT-HAND BUTTON IS A AND THE BOTTOM ONE IS "
@@ -972,9 +1010,14 @@ struct App
     std::vector<int> linkChoices; // (its page's games, by their place in games)
     SDL_Texture* cableTex = nullptr;
     int listSel = 0;
+#ifdef GBAW_VITA
+    bool playDs = false; // a DS game was chosen (StartDs)
+    bool updateAsk = false, updating = false, restart = false; // a new version: offered, being installed, in place
+    unsigned updateSeen = 0;
+#endif
     int listCols = 3; // (the game list's columns, as last drawn: up and down move by a row)
     int settingsSel = 0;
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(GBAW_VITA)
     bool padLast = true; // the last input was a controller's (the hints follow it)
 #else
     bool padLast = false;
@@ -1057,6 +1100,12 @@ struct App
     Uint32 tapSince = 0;
     bool tapSlow = false; // fast forward held, at normal speed for a direction's first quarter second
     bool plusHeld = false, plusCombo = false; // START (+) held, and SELECT (-) pressed with it
+#ifdef GBAW_VITA
+    // (SELECT is held for the Vita's combinations too: longer before it is the GBA's own.)
+    static constexpr Uint32 SelectAloneMs = 350;
+#else
+    static constexpr Uint32 SelectAloneMs = 150;
+#endif
     bool comboOn = false;                     // START and SELECT pressed together, till both are let go
     Uint32 plusAt = 0, minusAt = 0;           // when START, SELECT went down
     Uint32 plusPulse = 0, minusPulse = 0;     // a short tap of one alone: given to the game till then
@@ -1347,6 +1396,8 @@ struct App
     {
 #if defined(__SWITCH__)
         data = "/switch/pokemon-gba-wide";
+#elif defined(__vita__)
+        data = "ux0:data/fulldex";
 #elif defined(__ANDROID__)
         // The folder the player chose for their ROMs holds everything (saves, states,
         // settings); until one is chosen, the app's own folder.
@@ -1417,7 +1468,7 @@ struct App
     bool OpenWindow(int w, int h, int fullscreen = -1)
     {
         Uint32 flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
-#if defined(__SWITCH__) || defined(GBAW_PHONE)
+#if defined(__SWITCH__) || defined(GBAW_PHONE) || defined(__vita__)
         flags |= SDL_WINDOW_FULLSCREEN;
         (void)fullscreen;
 #else
@@ -1430,7 +1481,7 @@ struct App
         }
         win = SDL_CreateWindow(embedded ? "Pokemon Widescreen" : "Pokemon GBA Widescreen", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, flags);
         if (!win) return false;
-#if !defined(__SWITCH__) && !defined(GBAW_PHONE)
+#if !defined(__SWITCH__) && !defined(GBAW_PHONE) && !defined(__vita__)
         if (SDL_Surface* icon = SDL_CreateRGBSurfaceWithFormat(0, 64, 64, 32, SDL_PIXELFORMAT_ARGB8888))
         {
             for (int y = 0; y < 64; y++)
@@ -1477,7 +1528,7 @@ struct App
 
     void ToggleFullscreen()
     {
-#if !defined(__SWITCH__) && !defined(GBAW_PHONE)
+#if !defined(__SWITCH__) && !defined(GBAW_PHONE) && !defined(__vita__)
         const bool full = SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP;
         SDL_SetWindowFullscreen(win, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
         set.values["fullscreen"] = full ? "0" : "1";
@@ -1504,6 +1555,8 @@ struct App
         // about 41,000 samples a second instead of 48,000, so sound piled up and was thrown away:
         // crackly and sped up. The DS games use 1024.)
         want.samples = 2048;
+#elif defined(__vita__)
+        want.samples = 1024; // (as the DS games; the Vita wants a multiple of 64)
 #else
         want.samples = 512;
 #endif
@@ -1845,6 +1898,8 @@ struct App
             ApplyGameplay();
             ffKey = 0;
             ffPlayer = GbaFfMusic::Player();
+#ifndef GBAW_VITA
+            // (Not on the Vita: the hidden copy of the game is a second GBA to run and a second ROM in memory.)
             if (audio)
             {
                 char sub[24];
@@ -1853,6 +1908,7 @@ struct App
                 Games::MakeDir(data + sub);
                 ffMusic.Start(gb ? romCart : rom, have.freq, data + sub);
             }
+#endif
             fprintf(stderr, "[gba] gameplay: text %zu, tms %zu, exp %08x/%zu, hm %zu, wild %08x, field %d\n", gpText.size(), gpTms.size(), gpExp.sentPokes, gpExp.full.size(), gpHm.size(), gpWild, (int)gpField);
             fprintf(stderr, "[gba] gameplay: level cap sites %zu\n", gpCap.size());
         }
@@ -2357,7 +2413,7 @@ struct App
             const bool st = PadAct(Controls::START), sel = PadAct(Controls::SELECT);
             const Uint32 now = SDL_GetTicks();
             const bool stAlone = (st && !sel && !comboOn && now - plusAt >= 150) || (int32_t)(plusPulse - now) > 0;
-            const bool selAlone = (sel && !st && !comboOn && now - minusAt >= 150) || (int32_t)(minusPulse - now) > 0;
+            const bool selAlone = (sel && !st && !comboOn && now - minusAt >= SelectAloneMs) || (int32_t)(minusPulse - now) > 0;
             // A + B + START + SELECT, the games' own soft reset, goes to the game whole: START and SELECT
             // together were taken for the pause menu and never reached it (Discord: no soft reset from a
             // controller, for shiny hunting).
@@ -2395,8 +2451,20 @@ struct App
         if (d & 8) on(K_RIGHT);
         return k;
     }
+#ifdef GBAW_VITA
+    // A button KEYS AND BUTTONS gave to the game: it opens no menu then.
+    bool PadTaken(int in) const
+    {
+        for (int a : KeysActions()) if (ctl.Pad(a, ByLabel()) == in) return true;
+        return false;
+    }
+#endif
     bool FastDown() const
     {
+#ifdef GBAW_VITA
+        // (SQUARE with SELECT zooms.)
+        if (ctl.Pad(Controls::FAST, ByLabel()) == Controls::IN_X && pads.Button(SDL_CONTROLLER_BUTTON_BACK)) return KeyAct(Controls::FAST);
+#endif
         return DefaultKey(SDL_SCANCODE_LSHIFT) || KeyAct(Controls::FAST) || PadAct(Controls::FAST);
     }
     bool FastForward() const
@@ -2692,6 +2760,10 @@ struct App
     void Rescan()
     {
         games = Games::Scan(roms, saves, listCache);
+#ifdef GBAW_VITA
+        const std::vector<Games::Game> ds = DsVita::Scan(roms, saves);
+        games.insert(games.begin(), ds.begin(), ds.end()); // (the DS games first, as in the other lists)
+#endif
         listSel = std::max(0, std::min(listSel, (int)games.size() - 1));
         listGen++;
     }
@@ -6386,6 +6458,9 @@ struct App
             n.hint = navSel == NAV_COUNT ? std::string("A: ") + (navCountShown ? "HIDE" : "SHOW") + " ON SCREEN   SELECT: SET TO 0   B: CLOSE"
                    : navSel == NAV_RESET ? "A TWICE: RESET THE GAME   B: CLOSE"
                    : navSel == NAV_REPEL && navRepelAsk ? "REPEL WORE OFF   A: USE ANOTHER   B: CLOSE" : "A: USE   B: CLOSE";
+#ifdef GBAW_VITA
+            n.hint = VitaHint(n.hint.c_str());
+#endif
             px = GbaGlass::NavDraw(n, ow, oh, changed);
         }
         else px = GbaGlass::NavCount(navCount, ow, oh, changed);
@@ -6703,8 +6778,97 @@ struct App
             Stop();
     }
 
+#ifdef GBAW_VITA
+    std::string dsTold;
+    bool kubridgeAsk = false, kubridgeWanted = false; // the console must restart for it; a DS game was chosen without it
+    KuBridge::State kubridgeSeen = KuBridge::State::Idle;
+    // A DS game: DSVita is started by main.cpp once this player has closed (RunList's PlayDs).
+    void StartDs(const Games::Game& g)
+    {
+#ifdef __vita__
+        // What it needs on the console, which a program may not bring along (docs/howto/HOW-TO-VITA.txt). Said once: the
+        // same game chosen again starts all the same.
+        const bool told = dsTold == g.rom;
+        dsTold = g.rom;
+        SceIoStat st;
+        if (!told && sceIoGetstat("ur0:data/libshacccg.suprx", &st) < 0 && sceIoGetstat("ur0:data/external/libshacccg.suprx", &st) < 0)
+        {
+            Toast("DS GAMES NEED LIBSHACCCG.SUPRX: SEE HOW-TO-VITA", 8000);
+            return;
+        }
+#endif
+        // The kubridge plugin: without it DSVita can only crash. (kubridge_vita.h puts it in place as FullDex starts.)
+        if (!KuBridge::Loaded())
+        {
+            kubridgeWanted = true;
+            if (KuBridge::state == KuBridge::State::NotLoaded) kubridgeAsk = true;
+            else
+            {
+                kubridgeSeen = KuBridge::State::Working; // (it may fail before the next picture: said all the same)
+                KuBridge::Begin(false);
+            }
+            return;
+        }
+        DsVita::KeepSave(saves, g.key);
+        if (!DsVita::WriteLaunch(data, g, saves, UiLang::Codes[UiLang::lang]))
+        {
+            Toast("CAN'T WRITE TO THE MEMORY CARD", 5000);
+            return;
+        }
+        fprintf(stderr, "[ds] %s, save %s\n", g.rom.c_str(), g.key.c_str());
+        playDs = quit = true;
+    }
+#endif
+
+#ifdef GBAW_VITA
+    bool KubridgeBusy() const
+    {
+        const KuBridge::State s = KuBridge::state;
+        return kubridgeWanted && (s == KuBridge::State::Working || s == KuBridge::State::Writing);
+    }
+#endif
     void ListInput(const MenuIn& in)
     {
+#ifdef GBAW_VITA
+        // The plugin for the DS games, just put in place: the console loads it when it starts, so it restarts now.
+        const KuBridge::State kubridge = KuBridge::state;
+        if (kubridge != kubridgeSeen)
+        {
+            kubridgeSeen = kubridge;
+            if (kubridge == KuBridge::State::Installed || (kubridge == KuBridge::State::NotLoaded && kubridgeWanted)) kubridgeAsk = true;
+            if (kubridge == KuBridge::State::Failed && kubridgeWanted) Toast("KUBRIDGE NOT INSTALLED: TURN WI-FI ON AND TRY AGAIN", 8000);
+            if (kubridge == KuBridge::State::Failed) kubridgeWanted = false;
+        }
+        if (kubridgeAsk)
+        {
+            if (in.accept) KuBridge::RestartConsole();
+            // (In place already but not loaded: the GBA games can still be played without a restart.)
+            if (in.accept || (in.back && kubridge == KuBridge::State::NotLoaded)) kubridgeAsk = kubridgeWanted = false;
+            return;
+        }
+        if (KubridgeBusy()) return;
+        // A new version (frontend/updater.cpp): asked once, then its download, and the new one starts by itself.
+        const Updater::Status update = Updater::Get();
+        if (update.serial != updateSeen)
+        {
+            updateSeen = update.serial;
+            if (update.state == Updater::State::Available && update.canInstall) updateAsk = true;
+            if (update.state == Updater::State::Failed && updating) Toast(update.text, 6000);
+            if (update.state == Updater::State::Failed) updating = false;
+            if (update.state == Updater::State::Installed) restart = quit = true;
+        }
+        if (updating) return;
+        if (updateAsk)
+        {
+            if (in.accept || in.back) updateAsk = false;
+            if (in.accept)
+            {
+                updating = true;
+                Updater::Choose();
+            }
+            return;
+        }
+#endif
         const int n = (int)games.size(), cols = std::max(1, listCols);
 #if defined(__ANDROID__)
         if ((needFolder || !n) && in.accept)
@@ -6721,6 +6885,10 @@ struct App
             if (in.right && listSel < n - 1) listSel++;
             if (in.up && listSel >= cols) listSel -= cols;
             if (in.down && listSel + cols < n) listSel += cols;
+#ifdef GBAW_VITA
+            if (in.accept && games[listSel].ds) StartDs(games[listSel]);
+            else
+#endif
             if (in.accept) Start(games[listSel]);
         }
         if (in.settings)
@@ -6735,7 +6903,7 @@ struct App
 
     void OpenFolder()
     {
-#if !defined(__SWITCH__) && !defined(__ANDROID__)
+#if !defined(__SWITCH__) && !defined(__ANDROID__) && !defined(__vita__)
         std::string url = "file://";
 #ifdef _WIN32
         url += "/";
@@ -6822,6 +6990,8 @@ struct App
     // CORRECTION decide how).
 #if defined(__SWITCH__)
     static constexpr int HdFactor = 3; // (720p or 1080p: 3 is plenty, and a third quicker)
+#elif defined(GBAW_VITA)
+    static constexpr int HdFactor = 2; // (its screen is 3.4 times the GBA's, and xBRZ is slow on its processor)
 #else
     static constexpr int HdFactor = 4;
 #endif
@@ -6856,7 +7026,7 @@ struct App
                 if (!workersStarted)
                 {
                     workersStarted = true;
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(__vita__)
                     workers.Start(2);
 #else
                     const unsigned cores = std::thread::hardware_concurrency();
@@ -7001,7 +7171,7 @@ struct App
                 if (!workersStarted)
                 {
                     workersStarted = true;
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(__vita__)
                     workers.Start(2); // (on cores 1 and 2: see Loop)
 #else
                     const unsigned cores = std::thread::hardware_concurrency();
@@ -7095,8 +7265,43 @@ struct App
         if (lcd) DrawLcd(dst, w, H);
     }
 
+#ifdef GBAW_VITA
+    // A hint for a controller with the Vita's buttons ("A: PLAY   Y: SETTINGS": "CIRCLE: PLAY   TRIANGLE: SETTINGS"),
+    // in the menus' language (translated first: the table has the hints as they are written).
+    std::string VitaHint(const char* pad) const
+    {
+#ifdef GBAW_EMBEDDED
+        const std::string s = UiLang::Tr(pad);
+#else
+        const std::string s = pad;
+#endif
+        const bool cross = ByLabel();
+        std::string out;
+        for (size_t i = 0; i < s.size(); i++)
+        {
+            const char* name = nullptr;
+            // (French has a space before the colon, a no-break one or not.)
+            if ((i == 0 || s[i - 1] == ' ') && (s.compare(i + 1, 1, ":") == 0 || s.compare(i + 1, 2, " :") == 0 ||
+                                               s.compare(i + 1, 3, "\xC2\xA0:") == 0 || s.compare(i + 1, 7, " TWICE:") == 0))
+                switch (s[i])
+                {
+                case 'A': name = cross ? "CROSS" : "CIRCLE"; break;
+                case 'B': name = cross ? "CIRCLE" : "CROSS"; break;
+                case 'X': name = "SQUARE"; break;
+                case 'Y': name = "TRIANGLE"; break;
+                default: break;
+                }
+            if (name) out += name;
+            else out += s[i];
+        }
+        return out;
+    }
+#endif
     std::string Hint(const char* keys, const char* pad, const char* touch = nullptr) const
     {
+#ifdef GBAW_VITA
+        if (padLast) return VitaHint(pad);
+#endif
         if (touchUi && !padLast && touch) return touch;
         return padLast ? pad : keys;
     }
@@ -7106,7 +7311,11 @@ struct App
         c.Fill(0, 0, c.w, c.h, Colour::Back);
         c.Fill(0, 0, c.w, 26, Colour::Band);
         c.Fill(0, 26, c.w, 1, Colour::BandLine);
+        #ifdef GBAW_VITA
+        c.TextCentred(c.w / 2, 6, "FULLDEX", 2, Colour::Title);
+#else
         c.TextCentred(c.w / 2, 6, "POKEMON GBA WIDESCREEN", 2, Colour::Title);
+#endif
         if (needFolder)
         {
             // (Android, the first time.)
@@ -7137,9 +7346,14 @@ struct App
                 "  POKEMON FIRERED OR LEAFGREEN (US, VERSION 1.0 OR 1.1)",
                 "  POKEMON ULTRA VIOLET 1.22: ITS .GBA, OR ITS .IPS",
                 "  WITH FIRERED 1.0 BESIDE IT",
+#ifdef GBAW_VITA
+                "  THE POKEMON DS GAMES, FROM DIAMOND TO WHITE 2 (.NDS)",
+#endif
                 "",
 #if defined(__ANDROID__)
                 "THEN TAP HERE (OR PRESS A) TO CHOOSE THE FOLDER AGAIN.",
+#elif defined(GBAW_VITA)
+                "THEN PRESS SQUARE TO LOOK AGAIN.",
 #else
                 "THEN PRESS R (OR A CONTROLLER'S X) TO LOOK AGAIN.",
 #endif
@@ -7177,6 +7391,17 @@ struct App
                 // The game's art (art/, drawn over the canvas at the screen's resolution), or its
                 // colour with a gem in it.
                 const std::string art = g.patch.empty() ? "" : Games::ArtCode(g.sha1);
+#ifdef GBAW_VITA
+                if (g.ds)
+                {
+                    // (Its own icon, three times its size.)
+                    c.Fill(x, y, tileW, artH, g.colour);
+                    if (g.icon.size() == 32 * 32)
+                        for (int p = 0; p < 32 * 32; p++)
+                            if (g.icon[p]) c.Fill(x + (tileW - 96) / 2 + p % 32 * 3, y + (artH - 96) / 2 + p / 32 * 3, 3, 3, g.icon[p]);
+                }
+                else
+#endif
                 if (!art.empty() && Art(art))
                     artSpots.push_back({ { x, y, tileW, artH }, art, sel });
                 else
@@ -7198,6 +7423,10 @@ struct App
                     ty += 10;
                 }
                 std::string status = g.patch.empty() ? "NO WIDESCREEN" : g.forced ? "WIDESCREEN UNTESTED" : g.hasSave ? "SAVE FOUND" : "NEW GAME";
+#ifdef GBAW_VITA
+                if (g.ds) c.TextCentred(x + tileW / 2, y + tileH - 30, g.hasSave ? "SAVE FOUND" : "NEW GAME", 1, g.hasSave ? 0xFF7EE08A : Colour::Hint);
+                else
+#endif
                 c.TextCentred(x + tileW / 2, y + tileH - 30, status, 1, g.patch.empty() || g.forced ? Colour::Warn : g.hasSave ? 0xFF7EE08A : Colour::Hint);
                 std::string file = g.fileName;
                 if ((int)file.size() * 6 > tileW - 8) file = file.substr(0, (tileW - 8) / 6 - 3) + "...";
@@ -7207,6 +7436,12 @@ struct App
             const int allRows = ((int)games.size() + cols - 1) / cols;
             if (firstRow > 0) c.TextCentred(c.w / 2, y0 - 12, "MORE ABOVE", 1, Colour::Hint);
             if (firstRow + rowsFit < allRows) c.TextCentred(c.w / 2, y0 + rows * (tileH + gap) - gap + 4, "MORE BELOW", 1, Colour::Hint);
+#ifdef GBAW_VITA
+            if (games[listSel].ds)
+                c.TextCentred(c.w / 2, c.h - 25, games[listSel].why.empty() ? "DS GAME: THE PS BUTTON OPENS ITS MENU" : games[listSel].why, 1,
+                              games[listSel].why.empty() ? Colour::Hint : Colour::Warn);
+            else
+#endif
             if (games[listSel].patch.empty() && !games[listSel].why.empty())
                 c.TextCentred(c.w / 2, c.h - 30, "NO WIDESCREEN: " + games[listSel].why, 1, Colour::Warn);
             else if (games[listSel].forced)
@@ -7221,6 +7456,28 @@ struct App
 #endif
                            "TAP A GAME TO PLAY IT"),
                       1, Colour::Hint);
+#ifdef GBAW_VITA
+        if (kubridgeAsk || KubridgeBusy())
+        {
+            const int w = 400, h = 84, x = (c.w - w) / 2, y = (c.h - h) / 2;
+            artSpots.clear();
+            c.Fill(x, y, w, h, Colour::Band);
+            c.Frame(x, y, w, h, 2, Colour::Bright);
+            c.TextCentred(c.w / 2, y + 14, "DS GAMES", 2, Colour::Title);
+            c.TextCentred(c.w / 2, y + 40, kubridgeAsk ? "KUBRIDGE IS INSTALLED: THE CONSOLE MUST RESTART." : "INSTALLING THE KUBRIDGE PLUGIN...", 1, Colour::Text);
+            c.TextCentred(c.w / 2, y + 62, kubridgeAsk ? VitaHint("A: RESTART THE CONSOLE") : std::string("DON'T TURN THE CONSOLE OFF"), 1, Colour::Hint);
+        }
+        else if (updateAsk || updating)
+        {
+            const int w = 320, h = 84, x = (c.w - w) / 2, y = (c.h - h) / 2;
+            artSpots.clear(); // (drawn over the canvas: they would cover this)
+            c.Fill(x, y, w, h, Colour::Band);
+            c.Frame(x, y, w, h, 2, Colour::Bright);
+            c.TextCentred(c.w / 2, y + 14, "NEW VERSION", 2, Colour::Title);
+            c.TextCentred(c.w / 2, y + 40, updating ? Updater::Get().text : std::string("YOUR ROMS, SAVES AND SETTINGS STAY."), 1, Colour::Text);
+            c.TextCentred(c.w / 2, y + 62, updating ? std::string("DON'T TURN THE CONSOLE OFF") : VitaHint("A: INSTALL   B: LATER"), 1, Colour::Hint);
+        }
+#endif
         if (touchUi)
         {
             // (The settings for fingers.)
@@ -7331,13 +7588,19 @@ struct App
         // the game list); on a phone about 300, so they are bigger under a finger.
         int ow, oh;
         SDL_GetRendererOutputSize(ren, &ow, &oh);
-#if defined(GBAW_PHONE)
+#if defined(GBAW_VITA)
+        int lines = 272; // (twice the size on its small screen: 480 x 272)
+#elif defined(GBAW_PHONE)
         int lines = 300;
 #else
         int lines = 360;
 #endif
         if (testMode && getenv("GBAW_TEST_LINES")) lines = std::max(100, atoi(getenv("GBAW_TEST_LINES"))); // (a phone's, on a PC)
+#ifdef GBAW_VITA
+        const int k = std::max(1, oh / lines);
+#else
         const int k = std::max(1, std::min(oh / lines, ow / 600));
+#endif
         const int uiW = std::max(1, ow / k), uiH = std::max(1, oh / k);
         uiScale = k;
         uiOffX = (ow - uiW * k) / 2;
@@ -7797,6 +8060,20 @@ struct App
                 // (+ leaves the program from the game list, as Switch homebrew does.)
                 if (b == SDL_CONTROLLER_BUTTON_START && screen == LIST) in.escape = true;
 #endif
+#ifdef GBAW_VITA
+                // (No triggers or stick clicks: TRIANGLE opens the pause menu; held with SELECT, TRIANGLE is
+                // FULLDEX NAV and SQUARE zooms. SELECT is then not the GBA's until it is let go.)
+                if (screen == PLAY && !paused && (b == SDL_CONTROLLER_BUTTON_X || b == SDL_CONTROLLER_BUTTON_Y))
+                {
+                    const bool select = pads.Button(SDL_CONTROLLER_BUTTON_BACK);
+                    if (select) comboOn = true;
+                    if (b == SDL_CONTROLLER_BUTTON_Y && !select && !PadTaken(Controls::IN_Y)) in.menu = true;
+#ifdef GBAW_EMBEDDED
+                    if (b == SDL_CONTROLLER_BUTTON_Y && select && core && set.Get("nav_style") != "off") navToggle = true;
+#endif
+                    if (b == SDL_CONTROLLER_BUTTON_X && select && ZoomOn()) ZoomCycle();
+                }
+#endif
                 // The pause menu: START (+), as in the DS games, as it is let go (pressed with
                 // SELECT (-) it is the GBA's START instead); START BUTTON GBA START: the other way
                 // round. The Guide (Home, PS) button and a stick click open it too.
@@ -7845,7 +8122,7 @@ struct App
                     if (!comboOn && now - plusAt < 150) plusPulse = now + 150;
                     plusHeld = plusCombo = false;
                 }
-                if (b == SDL_CONTROLLER_BUTTON_BACK && !comboOn && now - minusAt < 150) minusPulse = now + 150;
+                if (b == SDL_CONTROLLER_BUTTON_BACK && !comboOn && now - minusAt < SelectAloneMs) minusPulse = now + 150;
                 if ((b == SDL_CONTROLLER_BUTTON_START || b == SDL_CONTROLLER_BUTTON_BACK) &&
                     !pads.Button(SDL_CONTROLLER_BUTTON_START) && !pads.Button(SDL_CONTROLLER_BUTTON_BACK))
                     comboOn = false;
@@ -7898,11 +8175,23 @@ struct App
 #endif
     void Finger(const SDL_TouchFingerEvent& f, MenuIn& in, bool fromFinger = true)
     {
+#ifdef GBAW_VITA
+        // (The Vita has every button: its screen is for the menus only, and its rear touchpad, SDL's device 2, for
+        // nothing: hands rest on it.)
+        if ((fromFinger && f.touchId == 2) || (screen == PLAY && !paused))
+        {
+            fingers.clear();
+            touchHeld = 0;
+            return;
+        }
+#endif
         int ow, oh;
         SDL_GetRendererOutputSize(ren, &ow, &oh);
         const float x = (f.x * ow - uiOffX) / uiScale, y = (f.y * oh - uiOffY) / uiScale;
+#ifndef GBAW_VITA
         if (fromFinger) touchUi = true;
         padLast = false;
+#endif
         if (screen == PLAY && !paused)
         {
             if (f.type == SDL_FINGERUP)
@@ -8583,6 +8872,9 @@ bool InitSdl()
     mLogSetDefaultLogger(&gQuiet);
     // (Controllers keep working while another window has the focus, as in the DS project.)
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+#ifdef GBAW_VITA
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0"); // (fingers are read as fingers: Finger)
+#endif
 #if defined(GBAW_PHONE)
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     // Fingers are read one by one (the on-screen controls), not as a mouse; tilting the phone
@@ -8755,6 +9047,43 @@ bool Play(const std::string& file, const Options& o)
     LeaveSdl();
     return started;
 }
+
+#ifdef GBAW_VITA
+// The player as a program of its own with the game list above (LIST), and everything it has built into Fulldex.
+int RunList(const std::string& data, const std::string& program)
+{
+    if (!InitSdl()) return 1;
+    UiLang::DetectSystem(); // (the menus in the console's language)
+    std::unique_ptr<App> app(new App());
+    app->Folders(data);
+    app->controlsPath = app->data + "/controls.cfg"; // (KEYS AND BUTTONS)
+    app->ctl.Load(app->controlsPath);
+    if (const char* script = getenv("GBAW_TEST_SCRIPT"))
+        if (*script) app->LoadScript(script);
+    if (!app->OpenWindow(960, 544)) // (the whole screen there; a window on a PC)
+    {
+        fprintf(stderr, "[gba] can't open a window: %s\n", SDL_GetError());
+        app->Close();
+        SDL_Quit();
+        return 1;
+    }
+    app->OpenAudio();
+    for (int i = 0; i < SDL_NumJoysticks(); i++) app->pads.Open(i);
+    app->Rescan();
+    Updater::Init(program, app->data);
+    KuBridge::Begin(true); // (then the check for a new version)
+    const std::string last = DsVita::TakeLast(app->data);
+    for (size_t i = 0; i < app->games.size(); i++)
+        if (!last.empty() && app->games[i].key == last) app->listSel = (int)i;
+    int rc = app->Run();
+    if (app->playDs) rc = PlayDs;
+    if (app->restart) rc = Restart;
+    KuBridge::Settle();
+    app->Close();
+    SDL_Quit();
+    return rc;
+}
+#endif
 
 }
 #else
