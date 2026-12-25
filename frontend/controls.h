@@ -170,6 +170,11 @@ inline const char* InputName(int i, int style = XBOX)
     if (i == IN_GUIDE) return "NOT SET";
 #endif
     if (i < 0 || i >= IN_COUNT) return "NOT SET";
+#ifdef GBAW_VITA
+    static const char* vita[IN_COUNT] = { "CROSS", "CIRCLE", "SQUARE", "TRIANGLE", "SELECT", "PS", "START", "L3", "R3", "L", "R",
+                                          "UP", "DOWN", "LEFT", "RIGHT", "L2", "R2" };
+    return vita[i];
+#endif
     return style == PLAYSTATION ? ps[i] : style == NINTENDO ? nin[i] : xbox[i];
 }
 
@@ -202,7 +207,11 @@ inline int DefaultPad(int a, bool byLabel)
     case LEFT: return IN_LEFT;
     case RIGHT: return IN_RIGHT;
     case MENU: return IN_GUIDE;
+#ifdef GBAW_VITA
+    case FAST: return IN_X; // (no triggers: SQUARE, which the GBA has no use for)
+#else
     case FAST: return IN_RT;
+#endif
     case SWAP: return IN_RS;
     case SAVE: return -1; // (no button until one is chosen: F5 on the keyboard)
     case LOAD: return -1;

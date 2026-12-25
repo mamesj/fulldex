@@ -9,11 +9,13 @@ def write(path,data):
  path.parent.mkdir(parents=True,exist_ok=True)
  written.add(path.resolve())
  if not path.exists() or path.read_bytes()!=data:path.write_bytes(data)
+# (Written once each, below: copied first and changed after, they were new at every configure and compiled again.)
+changed={source/'frontend'/n for n in ['ui.h','main.cpp','touch.h','touchlayout.h']}
 for name in ['CMakeLists.txt','LICENSE','frontend','tools','art','patches']:
  root=source/name
  if not root.exists():continue
  for f in ([root] if root.is_file() else root.rglob('*')):
-  if not f.is_file() or f.suffix.lower()=='.orig':continue
+  if not f.is_file() or f in changed or f.suffix.lower()=='.orig':continue
   if f.suffix.lower() in ['.nds','.gba','.sav','.state','.st','.nef','.sbin']:raise ValueError('Unexpected game/test file in GBA source')
   write(output/f.relative_to(source),f.read_bytes())
 ui=(source/'frontend/ui.h').read_text(encoding='utf-8')

@@ -29,7 +29,7 @@ def write(directory, builds):
     lines=[]
     for asset in sorted(directory.iterdir()):
         if not asset.is_file() or not asset.name.startswith('pokemon-ds-wide-'): continue
-        if not asset.name.endswith(('.zip','.tar.gz','.AppImage','.apk','.ipa')): continue
+        if not asset.name.endswith(('.zip','.tar.gz','.AppImage','.apk','.ipa','.vpk')): continue
         digest=sha256_file(asset)
         lines.append(digest+'  '+asset.name)
         epoch=supplied.get(asset.name)

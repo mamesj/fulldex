@@ -5,6 +5,7 @@
 //   Android  Java's HttpURLConnection through JNI (the NDK has no TLS of its own)
 //   Mac, iOS achievements_http_apple.mm (NSURLSession)
 //   Switch   devkitPro's libcurl over libnx's sockets
+//   Vita     VitaSDK's libcurl (OpenSSL) over the console's own sockets
 #include <string>
 #include <cstdio>
 #include "net_http.h"
@@ -24,6 +25,16 @@
 #include <mutex>
 #include <switch.h>
 #include <curl/curl.h>
+#elif defined(__vita__)
+#include <atomic>
+#include <cstdlib>
+#include <mutex>
+#include <vector>
+#include <curl/curl.h>
+#include <psp2/kernel/threadmgr.h>
+#include <psp2/net/net.h>
+#include <psp2/net/netctl.h>
+#include <psp2/sysmodule.h>
 #endif
 
 namespace SwitchPlatform { void ExitTrace(const char* step); }
@@ -403,9 +414,13 @@ bool HttpPost(const std::string& url, const std::string& post, const std::string
     return HttpRequest(c, status, body, error);
 }
 
-#elif defined(__SWITCH__)
+#elif defined(__SWITCH__) || defined(__vita__)
 
+#ifdef __vita__
+const char* SystemName() { return "PS Vita"; }
+#else
 const char* SystemName() { return "Nintendo Switch"; }
+#endif
 bool Available() { return true; }
 
 namespace
@@ -421,6 +436,40 @@ int Progress(void*, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
     return g_stop ? 1 : 0;
 }
 
+#ifdef __vita__
+// The authorities a server's certificate is checked against: the console's own list is from its last firmware, too old
+// for today's servers, so the package has one (cacert.pem, tools/vita/make_cacert.py). Read once, before an update
+// replaces the program's files.
+std::string g_authorities;
+
+void CloseNetwork() { g_stop = true; }
+
+bool OpenNetworkOnce()
+{
+    std::call_once(g_curlInit, [] {
+        if (FILE* f = fopen("app0:cacert.pem", "rb"))
+        {
+            char buf[4096];
+            size_t n;
+            while ((n = fread(buf, 1, sizeof buf, f)) > 0) g_authorities.append(buf, n);
+            fclose(f);
+        }
+        sceSysmoduleLoadModule(SCE_SYSMODULE_NET);
+        if (sceNetShowNetstat() == (int)SCE_NET_ERROR_ENOTINIT)
+        {
+            static char memory[256 * 1024];
+            SceNetInitParam init = {};
+            init.memory = memory;
+            init.size = sizeof memory;
+            if (sceNetInit(&init) < 0) return;
+        }
+        sceNetCtlInit(); // (an error when it is on already)
+        g_socketsOpen = true;
+        g_curlOk = !g_authorities.empty() && curl_global_init(CURL_GLOBAL_DEFAULT) == CURLE_OK;
+    });
+    return g_curlOk;
+}
+#else
 // Stop requests before releasing the network. Both atexit (when registration succeeds)
 // and libnx's final shutdown hook can call this, so an unopened/closed network is a no-op.
 void CloseNetwork()
@@ -452,7 +501,7 @@ bool OpenNetworkOnce()
     });
     return g_curlOk;
 }
-
+#endif
 
 struct Sink
 {
@@ -493,6 +542,10 @@ bool Request(const HttpCall& call, int& status, std::string& body, std::string& 
     curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 10L);
     curl_easy_setopt(c, CURLOPT_TIMEOUT, timeout);
+#ifdef __vita__
+    curl_blob authorities = { (void*)g_authorities.data(), g_authorities.size(), CURL_BLOB_NOCOPY };
+    curl_easy_setopt(c, CURLOPT_CAINFO_BLOB, &authorities);
+#endif
     const bool sends = !post.empty() || call.method == "POST" || call.method == "PUT" || call.method == "PATCH";
     if (sends)
     {

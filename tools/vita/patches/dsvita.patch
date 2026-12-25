@@ -1,0 +1,764 @@
+diff --git a/src/cheats.rs b/src/cheats.rs
+index c4ab652..3c363e8 100644
+--- a/src/cheats.rs
++++ b/src/cheats.rs
+@@ -29,7 +29,7 @@ pub fn any_enabled() -> bool {
+ 
+ pub fn cheats_path(rom_path: &Path) -> PathBuf {
+     let stem = rom_path.file_stem().unwrap_or_default().to_string_lossy();
+-    rom_path.parent().unwrap_or(Path::new(".")).join("cheats").join(format!("{stem}.cht"))
++    crate::fulldex::side_dir(rom_path, "cheats").join(format!("{stem}.cht"))
+ }
+ 
+ // Load the cheat list for a game, replacing whatever the previous game left behind.
+diff --git a/src/core/emu.rs b/src/core/emu.rs
+index 878de38..9db1486 100644
+--- a/src/core/emu.rs
++++ b/src/core/emu.rs
+@@ -199,7 +199,7 @@ impl Emu {
+ 
+     pub fn savestate_to_file(&mut self, screenshot: &[u8]) {
+         let rom_path = self.cartridge.io.file_path.clone();
+-        let dir = rom_path.parent().unwrap_or(std::path::Path::new(".")).join("savestates");
++        let dir = crate::fulldex::side_dir(&rom_path, "savestates");
+         if let Err(err) = std::fs::create_dir_all(&dir) {
+             crate::logging::info_println!("Failed to create savestate dir {dir:?}: {err}");
+             crate::savestate::op_fail();
+diff --git a/src/core/graphics/gpu_2d/renderer_2d.rs b/src/core/graphics/gpu_2d/renderer_2d.rs
+index a052872..96d85a2 100644
+--- a/src/core/graphics/gpu_2d/renderer_2d.rs
++++ b/src/core/graphics/gpu_2d/renderer_2d.rs
+@@ -137,6 +137,7 @@ pub struct Gpu2DCommon {
+     blend_programs: [GLuint; 2],
+     blend_3d_program: GLuint,
+     blend_3d_widescreen_invert_coefficient_loc: GLint,
++    blend_3d_widescreen_side_loc: GLint,
+     blend_tex: GLuint,
+ }
+ 
+@@ -213,6 +214,7 @@ impl Gpu2DCommon {
+             gl::Uniform1i(gl::GetUniformLocation(gpu_programs.blend_3d, c"blendTex".as_ptr() as _), 2);
+ 
+             let blend_3d_widescreen_invert_coefficient_loc = gl::GetUniformLocation(gpu_programs.blend_3d, c"widescreenInvertCoefficient".as_ptr() as _);
++            let blend_3d_widescreen_side_loc = gl::GetUniformLocation(gpu_programs.blend_3d, c"widescreenSide".as_ptr() as _);
+ 
+             gl::UseProgram(0);
+ 
+@@ -227,6 +229,7 @@ impl Gpu2DCommon {
+                 blend_programs,
+                 blend_3d_program: gpu_programs.blend_3d,
+                 blend_3d_widescreen_invert_coefficient_loc,
++                blend_3d_widescreen_side_loc,
+                 blend_tex,
+             }
+         }
+@@ -755,6 +758,7 @@ impl Gpu2DProgram {
+             gl::Clear(gl::COLOR_BUFFER_BIT);
+ 
+             gl::UseProgram(common.blend_3d_program);
++            gl::Uniform1f(common.blend_3d_widescreen_side_loc, 0.0);
+ 
+             if fbo_3d.widescreen == WidescreenOption::Only3d {
+                 let x_offset = (fbo_3d.width() - fbo_3d.regular_width) >> 1;
+@@ -779,35 +783,19 @@ impl Gpu2DProgram {
+             gl::VertexAttribPointer(0, 4, gl::FLOAT, gl::FALSE, 0, VERTICES.as_ptr() as _);
+             gl::DrawArrays(gl::TRIANGLE_FAN, 0, 4);
+ 
+-            if fbo_3d.widescreen == WidescreenOption::Only3d {
++            // The sides, drawn like the picture so that fades and the master brightness reach them.
++            // Left black when the engine shows no 3D: the 3D buffer then holds an old frame.
++            let shows_3d = {
++                let disp_cnt = DispCnt::from(regs.disp_cnts[DISPLAY_HEIGHT / 2]);
++                u8::from(disp_cnt.display_mode()) == 1 && disp_cnt.screen_display_bg0() && disp_cnt.bg0_3d()
++            };
++            if fbo_3d.widescreen == WidescreenOption::Only3d && shows_3d {
+                 let x_offset = (fbo_3d.width() - fbo_3d.regular_width) >> 1;
+-
+-                gl::BindFramebuffer(gl::DRAW_FRAMEBUFFER, self.blend_3d_fbo.fbo);
+-                gl::BindFramebuffer(gl::READ_FRAMEBUFFER, fbo_3d.fbo());
+-                gl::BlitFramebuffer(
+-                    0,
+-                    0,
+-                    x_offset as _,
+-                    fbo_3d.height() as _,
+-                    0,
+-                    0,
+-                    x_offset as _,
+-                    self.blend_3d_fbo.height as _,
+-                    gl::COLOR_BUFFER_BIT,
+-                    gl::NEAREST,
+-                );
+-                gl::BlitFramebuffer(
+-                    (x_offset + fbo_3d.regular_width) as _,
+-                    0,
+-                    fbo_3d.width() as _,
+-                    fbo_3d.height() as _,
+-                    (x_offset + fbo_3d.regular_width) as _,
+-                    0,
+-                    self.blend_3d_fbo.width as _,
+-                    self.blend_3d_fbo.height as _,
+-                    gl::COLOR_BUFFER_BIT,
+-                    gl::NEAREST,
+-                );
++                for (side, x) in [(-1.0, 0), (1.0, x_offset + fbo_3d.regular_width)] {
++                    gl::Viewport(x as _, 0, x_offset as _, fbo_3d.height() as _);
++                    gl::Uniform1f(common.blend_3d_widescreen_side_loc, side);
++                    gl::DrawArrays(gl::TRIANGLE_FAN, 0, 4);
++                }
+             }
+ 
+             blend_fbo_color = self.blend_3d_fbo.color;
+diff --git a/src/core/graphics/gpu_2d/shaders/cg/blend_3d_frag.cg b/src/core/graphics/gpu_2d/shaders/cg/blend_3d_frag.cg
+index f80bdda..05da01a 100644
+--- a/src/core/graphics/gpu_2d/shaders/cg/blend_3d_frag.cg
++++ b/src/core/graphics/gpu_2d/shaders/cg/blend_3d_frag.cg
+@@ -1,6 +1,7 @@
+ float2 in texCoordsBlend : TEXCOORD0;
+ float2 in texCoords3d : TEXCOORD1;
+ float2 in masterBrightAddr : TEXCOORD2;
++float in sideStrip : TEXCOORD3;
+ 
+ uniform sampler2D texBlend : TEXUNIT0;
+ uniform sampler2D tex3d : TEXUNIT1;
+@@ -11,7 +12,7 @@ void main(out float4 color : COLOR) {
+     float4 color3d = tex2D(tex3d, texCoords3d);
+ 
+     char mode = char(colorBlend.a * 255.0);
+-    if (mode == 1) {
++    if (mode == 1 && sideStrip < 0.5) {
+         float eva = color3d.a;
+         float evb = 1.0 - eva;
+         color = float4(color3d.rgb * eva + colorBlend.rgb * evb, 1.0);
+@@ -25,6 +26,9 @@ void main(out float4 color : COLOR) {
+         color = float4((color3d.rgb - decreaseColor), 1.0);
+     } else if (mode == 4) {
+         color = float4(color3d.rgb, 1.0);
++    } else if (sideStrip > 0.5) {
++        // Beside the DS picture there is only the 3D (a 2D layer ends at its edge)
++        color = float4(color3d.rgb * color3d.a, 1.0);
+     } else {
+         color = colorBlend;
+     }
+diff --git a/src/core/graphics/gpu_2d/shaders/cg/blend_3d_vert.cg b/src/core/graphics/gpu_2d/shaders/cg/blend_3d_vert.cg
+index 5f61853..195ab53 100644
+--- a/src/core/graphics/gpu_2d/shaders/cg/blend_3d_vert.cg
++++ b/src/core/graphics/gpu_2d/shaders/cg/blend_3d_vert.cg
+@@ -5,7 +5,12 @@ float2 out texCoords3d : TEXCOORD1;
+ // a non-dependent read
+ float2 out masterBrightAddr : TEXCOORD2;
+ 
++// 1 while the strips beside the DS picture are drawn (widescreen), 0 for the picture itself
++float out sideStrip : TEXCOORD3;
++
+ uniform float widescreenInvertCoefficient;
++// Which strip: -1 left, 1 right, 0 the picture
++uniform float widescreenSide;
+ 
+ void main(float4 position) {
+     texCoordsBlend = position.zw;
+@@ -14,5 +19,17 @@ void main(float4 position) {
+     texCoords3d.x *= widescreenInvertCoefficient;
+     texCoords3d.x = texCoords3d.x * 0.5 + 0.5;
+     texCoords3d.y = position.w;
++    sideStrip = 0.0;
++    float stripWidth = (1.0 - widescreenInvertCoefficient) * 0.5;
++    if (widescreenSide < -0.5) {
++        texCoordsBlend.x = 0.002;
++        texCoords3d.x = position.z * stripWidth;
++        sideStrip = 1.0;
++    }
++    if (widescreenSide > 0.5) {
++        texCoordsBlend.x = 0.998;
++        texCoords3d.x = 1.0 - (1.0 - position.z) * stripWidth;
++        sideStrip = 1.0;
++    }
+     gl_Position = float4(position.xy, 0.0, 1.0);
+ }
+diff --git a/src/core/graphics/gpu_2d/shaders/glsl/blend_3d_frag.glsl b/src/core/graphics/gpu_2d/shaders/glsl/blend_3d_frag.glsl
+index 515819e..9579912 100644
+--- a/src/core/graphics/gpu_2d/shaders/glsl/blend_3d_frag.glsl
++++ b/src/core/graphics/gpu_2d/shaders/glsl/blend_3d_frag.glsl
+@@ -7,6 +7,7 @@ layout(location = 0) out vec4 color;
+ 
+ in vec2 texCoordsBlend;
+ in vec2 texCoords3d;
++in float sideStrip;
+ 
+ uniform highp usampler2D texBlend;
+ uniform sampler2D tex3d;
+@@ -18,6 +19,10 @@ void main() {
+     vec4 colorBlendF = vec4(colorBlend) / 255.0;
+ 
+     int mode = int(colorBlend.a);
++    // Beside the DS picture there is only the 3D (a 2D layer ends at its edge)
++    if (sideStrip > 0.5 && mode != 2 && mode != 3 && mode != 4) {
++        mode = 5;
++    }
+     switch (mode) {
+         case 1: {
+             float eva = color3d.a;
+@@ -41,6 +46,10 @@ void main() {
+             color = vec4(color3d.rgb, 1.0);
+             break;
+         }
++        case 5: {
++            color = vec4(color3d.rgb * color3d.a, 1.0);
++            break;
++        }
+         default: {
+             color = colorBlendF;
+             break;
+diff --git a/src/core/graphics/gpu_2d/shaders/glsl/blend_3d_vert.glsl b/src/core/graphics/gpu_2d/shaders/glsl/blend_3d_vert.glsl
+index 6c0bd6b..c1e6878 100644
+--- a/src/core/graphics/gpu_2d/shaders/glsl/blend_3d_vert.glsl
++++ b/src/core/graphics/gpu_2d/shaders/glsl/blend_3d_vert.glsl
+@@ -4,7 +4,10 @@ in vec4 position;
+ out vec2 texCoordsBlend;
+ out vec2 texCoords3d;
+ 
++out float sideStrip;
++
+ uniform float widescreenInvertCoefficient;
++uniform float widescreenSide;
+ 
+ void main() {
+     texCoordsBlend = vec2(position.z, -position.w + 1.0);
+@@ -12,5 +15,17 @@ void main() {
+     texCoords3d.x = texCoords3d.x * 2.0 - 1.0;
+     texCoords3d.x *= widescreenInvertCoefficient;
+     texCoords3d.x = texCoords3d.x * 0.5 + 0.5;
++    sideStrip = 0.0;
++    float stripWidth = (1.0 - widescreenInvertCoefficient) * 0.5;
++    if (widescreenSide < -0.5) {
++        texCoordsBlend.x = 0.002;
++        texCoords3d.x = position.z * stripWidth;
++        sideStrip = 1.0;
++    }
++    if (widescreenSide > 0.5) {
++        texCoordsBlend.x = 0.998;
++        texCoords3d.x = 1.0 - (1.0 - position.z) * stripWidth;
++        sideStrip = 1.0;
++    }
+     gl_Position = vec4(position.xy, 0.0, 1.0);
+ }
+diff --git a/src/core/graphics/gpu_3d/renderer_3d.rs b/src/core/graphics/gpu_3d/renderer_3d.rs
+index cfb338d..a158252 100644
+--- a/src/core/graphics/gpu_3d/renderer_3d.rs
++++ b/src/core/graphics/gpu_3d/renderer_3d.rs
+@@ -325,7 +325,7 @@ impl Gpu3DRenderer {
+     }
+ 
+     pub fn widescreen_settings_value() -> SettingValue {
+-        SettingValue::List(ListInner::new(0, WidescreenOption::iter().map(|option| option.into()).collect()))
++        SettingValue::List(ListInner::new(WidescreenOption::Only3d as usize, WidescreenOption::iter().map(|option| option.into()).collect()))
+     }
+ 
+     pub fn new(gpu_programs: &GpuShadersPrograms) -> Self {
+diff --git a/src/core/graphics/gpu_renderer.rs b/src/core/graphics/gpu_renderer.rs
+index e54c94c..b2edc0c 100644
+--- a/src/core/graphics/gpu_renderer.rs
++++ b/src/core/graphics/gpu_renderer.rs
+@@ -143,6 +143,7 @@ pub struct GpuRenderer {
+     pub common: GpuRendererCommon,
+     capture_program: GLuint,
+     capture_size_scalers_uniform: GLint,
++    capture_picture_width_uniform: GLint,
+     capture_fbo: GpuFbo,
+     capture_mem: HeapArrayU8<{ vram::BANK_A_SIZE * 4 }>,
+     capture_query: GLuint,
+@@ -196,7 +197,7 @@ pub struct GpuRenderer {
+ 
+ impl GpuRenderer {
+     pub fn new(gpu_programs: &GpuShadersPrograms) -> Self {
+-        let (capture_size_scalers_uniform, capture_fbo_tex, capture_query) = unsafe {
++        let (capture_size_scalers_uniform, capture_picture_width_uniform, capture_fbo_tex, capture_query) = unsafe {
+             gl::UseProgram(gpu_programs.capture);
+ 
+             gl::BindAttribLocation(gpu_programs.capture, 0, c"position".as_ptr() as _);
+@@ -205,6 +206,7 @@ impl GpuRenderer {
+             gl::Uniform1i(gl::GetUniformLocation(gpu_programs.capture, c"texTest".as_ptr() as _), 1);
+ 
+             let capture_size_scalers_uniform = gl::GetUniformLocation(gpu_programs.capture, c"sizeScalar".as_ptr() as _);
++            let capture_picture_width_uniform = gl::GetUniformLocation(gpu_programs.capture, c"pictureWidth".as_ptr() as _);
+ 
+             gl::UseProgram(0);
+ 
+@@ -225,7 +227,7 @@ impl GpuRenderer {
+ 
+             gl::BindTexture(gl::TEXTURE_2D, 0);
+ 
+-            (capture_size_scalers_uniform, tex, query)
++            (capture_size_scalers_uniform, capture_picture_width_uniform, tex, query)
+         };
+ 
+         let (merge_width_coefficient_uniform, merge_alpha_uniform) = unsafe {
+@@ -274,6 +276,7 @@ impl GpuRenderer {
+             common: GpuRendererCommon::new(),
+             capture_program: gpu_programs.capture,
+             capture_size_scalers_uniform,
++            capture_picture_width_uniform,
+             capture_fbo: GpuFbo::from_tex(DISPLAY_WIDTH as _, DISPLAY_HEIGHT as _, false, false, capture_fbo_tex).unwrap(),
+             capture_mem: HeapArrayU8::default(),
+             capture_query,
+@@ -674,6 +677,10 @@ impl GpuRenderer {
+ 
+         let render_time_start = Instant::now();
+ 
++        // The 3D engine's picture is widened on the big screen only: in the small one it would be squashed.
++        let a_on_big_screen = if self.common.pow_cnt1[0].display_swap() { screen_layout.get_screen_top().2 } else { screen_layout.get_screen_bottom().2 };
++        let (widescreen, widescreen_coefficient) = if a_on_big_screen { (widescreen, widescreen_coefficient) } else { (WidescreenOption::Off, 1.0) };
++
+         unsafe {
+             let disp_cap_cnt = self.common.disp_cap_cnt[0];
+             self.common.mem_buf.rebuild_vram_maps();
+@@ -732,6 +739,8 @@ impl GpuRenderer {
+                 self.renderer_2d.blend::<{ A }>(&self.gpu_mem_refs, &self.renderer_regs_2d_shared, Some(fbo_3d))
+             };
+ 
++            // (Both textures a capture reads are the wide ones with "3D only")
++            let picture_width = if widescreen == WidescreenOption::Only3d { 1.0 / widescreen_coefficient } else { 1.0 };
+             if disp_cap_cnt.capture_enabled() && u8::from(disp_cap_cnt.capture_source()) != 1 {
+                 if u8::from(disp_cap_cnt.capture_size()) == 0 {
+                     // todo!()
+@@ -755,6 +764,7 @@ impl GpuRenderer {
+                 ];
+                 let scalars = SIZE_SCALARS[u8::from(disp_cap_cnt.capture_size()) as usize];
+                 gl::Uniform2f(self.capture_size_scalers_uniform, scalars.0, scalars.1);
++                gl::Uniform1f(self.capture_picture_width_uniform, picture_width);
+ 
+                 const COORDS: [f32; 4 * 4] = [-1f32, 1f32, 0f32, 0f32, 1f32, 1f32, 1f32, 0f32, 1f32, -1f32, 1f32, 1f32, -1f32, -1f32, 0f32, 1f32];
+ 
+@@ -793,6 +803,7 @@ impl GpuRenderer {
+                 gl::BindTexture(gl::TEXTURE_2D, if self.common.pow_cnt1[0].display_swap() { a_fbo_color } else { b_fbo_color });
+ 
+                 gl::Uniform2f(self.capture_size_scalers_uniform, 1.0, 1.0);
++                gl::Uniform1f(self.capture_picture_width_uniform, if self.common.pow_cnt1[0].display_swap() { picture_width } else { 1.0 });
+ 
+                 const COORDS: [f32; 4 * 4] = [-1f32, 1f32, 0f32, 0f32, 1f32, 1f32, 1f32, 0f32, 1f32, -1f32, 1f32, 1f32, -1f32, -1f32, 0f32, 1f32];
+ 
+@@ -823,7 +834,8 @@ impl GpuRenderer {
+                 };
+ 
+                 let is_physical_top = top_screen.2;
+-                let top_screen = (a_fbo_color, top_screen.0, if is_physical_top { widescreen_coefficient } else { 1.0 }, top_screen.1);
++                let top_coords = if is_physical_top && widescreen != WidescreenOption::Off { screen_layout.get_screen_top_wide() } else { top_screen.0 };
++                let top_screen = (a_fbo_color, top_coords, 1.0, top_screen.1);
+ 
+                 let bottom_screen = if self.common.pow_cnt1[0].display_swap() {
+                     screen_layout.get_screen_bottom()
+diff --git a/src/core/graphics/shaders/cg/capture_vert.cg b/src/core/graphics/shaders/cg/capture_vert.cg
+index ae4ade2..025f7e3 100644
+--- a/src/core/graphics/shaders/cg/capture_vert.cg
++++ b/src/core/graphics/shaders/cg/capture_vert.cg
+@@ -2,8 +2,11 @@ float4 out gl_Position : POSITION;
+ float2 out texCoords : TEXCOORD0;
+ 
+ uniform float2 sizeScalar;
++// How much of the texture's width is the DS picture (widescreen: its middle)
++uniform float pictureWidth;
+ 
+ void main(float4 position) {
+     texCoords = position.zw * sizeScalar;
++    texCoords.x = (texCoords.x - 0.5) * pictureWidth + 0.5;
+     gl_Position = float4(position.xy * sizeScalar, 0.0, 1.0);
+ }
+diff --git a/src/core/graphics/shaders/glsl/capture_vert.glsl b/src/core/graphics/shaders/glsl/capture_vert.glsl
+index 60f28b0..e6c2bd1 100644
+--- a/src/core/graphics/shaders/glsl/capture_vert.glsl
++++ b/src/core/graphics/shaders/glsl/capture_vert.glsl
+@@ -4,8 +4,10 @@ in vec4 position;
+ out vec2 texCoords;
+ 
+ uniform vec2 sizeScalar;
++uniform float pictureWidth;
+ 
+ void main() {
+     texCoords = position.zw * sizeScalar;
++    texCoords.x = (texCoords.x - 0.5) * pictureWidth + 0.5;
+     gl_Position = vec4(position.xy * sizeScalar, 0.0, 1.0);
+ }
+diff --git a/src/fulldex.rs b/src/fulldex.rs
+new file mode 100644
+index 0000000..510a5b1
+--- /dev/null
++++ b/src/fulldex.rs
+@@ -0,0 +1,44 @@
++//! FullDex (https://github.com/mamesj/fulldex) starts DSVita from its own game list. The game to play comes in a small
++//! file, read once; when the game is over FullDex is started again (main.rs). Everything DSVita keeps is in DIR, except
++//! the saves: they are FullDex's own (saves/soulsilver.sav), the same file as on its other platforms.
++use std::fs;
++use std::path::{Path, PathBuf};
++
++pub const DIR: &str = "ux0:data/fulldex/ds";
++
++pub struct Launch {
++    pub rom: PathBuf,
++    pub save: PathBuf,
++    /// `settings::Language` as a number: used the first time a game is played
++    pub language: u8,
++}
++
++/// The game FullDex asks for: the ROM, the save and the language, a line each. The file is removed, so that a second
++/// start never repeats the first.
++pub fn take_launch() -> Option<Launch> {
++    let file = Path::new(DIR).join("launch.txt");
++    let text = fs::read_to_string(&file).ok()?;
++    let _ = fs::remove_file(&file);
++    parse_launch(&text)
++}
++
++fn parse_launch(text: &str) -> Option<Launch> {
++    let mut lines = text.lines().map(|line| line.trim_end_matches('\r'));
++    let rom = lines.next().filter(|line| !line.is_empty())?;
++    let save = lines.next().filter(|line| !line.is_empty())?;
++    let language = lines.next().and_then(|line| line.trim().parse::<u8>().ok()).filter(|language| *language <= 5).unwrap_or(1);
++    Some(Launch {
++        rom: PathBuf::from(rom),
++        save: PathBuf::from(save),
++        language,
++    })
++}
++
++/// The folder for what goes with a ROM (savestates, cheats): beside it, or in FullDex's own on the Vita.
++pub fn side_dir(rom_path: &Path, name: &str) -> PathBuf {
++    if cfg!(target_os = "vita") {
++        Path::new(DIR).join(name)
++    } else {
++        rom_path.parent().unwrap_or(Path::new(".")).join(name)
++    }
++}
+diff --git a/src/game_info.rs b/src/game_info.rs
+index 03e206c..e28ab81 100644
+--- a/src/game_info.rs
++++ b/src/game_info.rs
+@@ -36,17 +36,20 @@ lazy_static! {
+         settings: vec![(SettingId::Arm7Emu, SettingValue::Int(Arm7Emu::SoundHle as _)), (SettingId::Geometry3DSkip, SettingValue::Bool(false)), (SettingId::Upscale3DFactor, SettingValue::Int(0))],
+         info: "",
+     };
+-    pub static ref GAME_INFOS: [(u32, &'static SettingRecommendation); 18] = [
++    pub static ref GAME_INFOS: [(u32, &'static SettingRecommendation); 21] = [
+         (0x355659, &DRAGON_QUEST_V), // Dragon Quest V
+         (0x394B42, &SOUNDHLE_WIDESCREEN), // Kingdom Hearts Re:coded
+         (0x414441, &POKEMON), // Pokemon Diamond
++        (0x415041, &POKEMON), // Pokemon Pearl
+         (0x415249, &POKEMON), // Pokemon White
+         (0x425249, &POKEMON), // Pokemon Black
+         (0x434D41, &HLE_WIDESCREEN), // Mario Kart
+         (0x443241, &NSMB), // NSMB
++        (0x445249, &POKEMON), // Pokemon White 2
+         (0x455249, &POKEMON), // Pokemon Black 2
+         (0x455A41, &HLE_WIDESCREEN), // The Legend of Zelda PH
+         (0x474B59, &SOUNDHLE_WIDESCREEN), // Kingdom Hearts 358/2 Days
++        (0x475049, &POKEMON), // Pokemon SS
+         (0x484D41, &HLE_WIDESCREEN), // Metroid Prime Hunters
+         (0x494B42, &HLE_WIDESCREEN), // The Legend of Zelda ST
+         (0x4B3242, &NI_NO_KUNI), // Ni no Kuni
+@@ -65,3 +68,8 @@ pub fn get_game_info(game_code: u32) -> Option<&'static SettingRecommendation> {
+         .ok()
+         .map(|index| GAME_INFOS[index].1)
+ }
++
++/// The Pokemon games FullDex starts: their recommended settings are the ones a first start uses.
++pub fn is_pokemon(game_code: u32) -> bool {
++    get_game_info(game_code).is_some_and(|info| std::ptr::eq(info, &*POKEMON))
++}
+diff --git a/src/lib.rs b/src/lib.rs
+index c7ef341..f82e454 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -62,6 +62,7 @@ mod debug_inst_log;
+ mod debug_inst_log;
+ mod fast_fixed_fifo;
+ mod fixed_fifo;
++mod fulldex;
+ mod game_info;
+ mod global_settings;
+ mod inst_log_format;
+@@ -382,6 +383,14 @@ pub fn actual_main() {
+         }
+     }
+ 
++    // (The Vita shows a panic's message nowhere: into the log.)
++    #[cfg(target_os = "vita")]
++    if !IS_DEBUG {
++        std::panic::set_hook(Box::new(|info| {
++            info_println!("panicked: {}", info.payload_as_str().unwrap_or("no message"));
++        }));
++    }
++
+     let presenter = Presenter::new();
+     let mut presenter = match presenter {
+         None => return,
+@@ -644,6 +653,8 @@ pub fn actual_main() {
+                     }
+                     emu.cartridge.io.flush_save_buf(&last_save_time);
+                 }
++                // The cpu thread has ended by now: what the game saved in the last seconds.
++                emu.cartridge.io.flush_save_buf(&last_save_time);
+             })
+             .unwrap();
+ 
+diff --git a/src/logging.rs b/src/logging.rs
+index 7a7f7d5..417c85d 100644
+--- a/src/logging.rs
++++ b/src/logging.rs
+@@ -1,7 +1,7 @@
+-#[cfg(all(target_os = "vita", debug_assertions))]
++#[cfg(target_os = "vita")]
+ lazy_static::lazy_static! {
+     pub static ref LOG_FILE: std::sync::Mutex<std::fs::File> = {
+-        let _ = std::fs::create_dir(crate::presenter::LOG_PATH);
++        let _ = std::fs::create_dir_all(crate::presenter::LOG_PATH);
+         std::sync::Mutex::new(std::fs::File::create(crate::presenter::LOG_FILE).unwrap())
+     };
+ }
+@@ -32,11 +32,10 @@ macro_rules! info_println {
+         let thread_name = current_thread.name().unwrap();
+         let value = format!("[{}] {}", thread_name, log);
+         println!("{value}");
+-        #[cfg(all(target_os = "vita", debug_assertions))]
++        #[cfg(target_os = "vita")]
+         {
+             let mut log_file = crate::logging::LOG_FILE.lock().unwrap();
+-            std::io::Write::write(&mut *log_file, value.as_bytes()).unwrap();
+-            std::io::Write::write_all(&mut *log_file, "\n".as_bytes()).unwrap();
++            let _ = std::io::Write::write_all(&mut *log_file, format!("{value}\n").as_bytes());
+         }
+     };
+ }
+diff --git a/src/main.rs b/src/main.rs
+index 68f3d30..819adf9 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -23,4 +23,11 @@ fn main() {
+         .unwrap()
+         .join()
+         .unwrap();
++
++    // Back to FullDex's game list (see fulldex.rs).
++    #[cfg(target_os = "vita")]
++    unsafe {
++        vitasdk_sys::sceAppMgrLoadExec(c"app0:eboot.bin".as_ptr() as _, std::ptr::null_mut(), std::ptr::null());
++        thread::sleep(std::time::Duration::from_secs(10));
++    }
+ }
+diff --git a/src/presenter/ui.rs b/src/presenter/ui.rs
+index 76dbb31..f0f107f 100644
+--- a/src/presenter/ui.rs
++++ b/src/presenter/ui.rs
+@@ -1796,7 +1796,7 @@ unsafe fn create_screenshot_texture(bytes: &[u8]) -> u32 {
+ }
+ 
+ pub fn savestates_dir(rom_path: &Path) -> PathBuf {
+-    rom_path.parent().unwrap_or(Path::new(".")).join("savestates")
++    crate::fulldex::side_dir(rom_path, "savestates")
+ }
+ 
+ /// Scan `<rom_dir>/savestates/<stem>-<N>.sav`, newest number first. Entries whose
+diff --git a/src/presenter/vita.rs b/src/presenter/vita.rs
+index 39f9383..9310af5 100644
+--- a/src/presenter/vita.rs
++++ b/src/presenter/vita.rs
+@@ -9,7 +9,7 @@ use crate::presenter::imgui::root::{
+     ImDrawData, ImGui, ImGuiCol__ImGuiCol_Text, ImGui_ImplVitaGL_GamepadUsage, ImGui_ImplVitaGL_Init, ImGui_ImplVitaGL_MouseStickUsage, ImGui_ImplVitaGL_NewFrame, ImGui_ImplVitaGL_RenderDrawData,
+     ImGui_ImplVitaGL_TouchUsage, ImVec2,
+ };
+-use crate::presenter::ui::{draw_layout_preview, draw_overlay_picker, init_ui, show_main_menu, show_pause_menu, show_progress, CustomLayoutContext, RALoginContext, UiBackend, UiPauseMenuReturn};
++use crate::presenter::ui::{draw_layout_preview, draw_overlay_picker, init_ui, show_pause_menu, show_progress, CustomLayoutContext, RALoginContext, UiBackend, UiPauseMenuReturn};
+ use crate::presenter::{
+     cjk_font, PresentEvent, PRESENTER_AUDIO_IN_BUF_SIZE, PRESENTER_AUDIO_IN_SAMPLE_RATE, PRESENTER_AUDIO_OUT_BUF_SIZE, PRESENTER_AUDIO_OUT_SAMPLE_RATE, PRESENTER_SCREEN_HEIGHT, PRESENTER_SCREEN_WIDTH,
+ };
+@@ -30,9 +30,8 @@ mod imgui {
+     include!(concat!(env!("OUT_DIR"), "/imgui_bindings.rs"));
+ }
+ 
+-const ROM_PATH: &str = "ux0:data/dsvita";
+-pub const LOG_PATH: &str = "ux0:data/dsvita/log";
+-pub const LOG_FILE: &str = "ux0:data/dsvita/log/log.txt";
++pub const LOG_PATH: &str = crate::fulldex::DIR;
++pub const LOG_FILE: &str = "ux0:data/fulldex/ds/log.txt";
+ 
+ #[link(name = "taihen_stub", kind = "static", modifiers = "+whole-archive")]
+ #[link(name = "SceShaccCgExt", kind = "static", modifiers = "+whole-archive")]
+@@ -527,44 +526,46 @@ impl Presenter {
+         unsafe {
+             sceShellUtilUnlock(SCE_SHELL_UTIL_LOCK_TYPE_PS_BTN | SCE_SHELL_UTIL_LOCK_TYPE_PS_BTN_2);
+ 
+-            let cartridge_path = PathBuf::from(ROM_PATH);
+-
+-            let mut params = [0u8; 1024];
+-            if sceAppMgrGetAppParam(params.as_mut_ptr() as _) == 0 {
+-                if let Ok(params) = CStr::from_bytes_until_nul(&params) {
+-                    if let Ok(params) = params.to_str() {
+-                        if params.contains("psgm:play") {
+-                            if let Some(pos) = params.find("&param=") {
+-                                let path = PathBuf::from(&params[pos + 7..]);
+-                                info_println!("Launching from app param {}", path.to_str().unwrap());
+-                                let name = path.file_name().unwrap().to_str().unwrap();
+-                                let save_file = cartridge_path.join("saves").join(format!("{name}.sav"));
+-                                let settings_file = cartridge_path.join("settings").join(format!("{name}.ini"));
+-                                let preview = CartridgePreview::new(path).unwrap();
+-
+-                                let global_settings = GlobalSettings::new(cartridge_path.join("global_settings"), default_key_binding).unwrap();
+-                                let mut settings = SettingsConfig::new(settings_file.clone()).settings;
+-                                screen_layouts.populate_custom_layouts(&global_settings.custom_layouts);
+-                                settings.populate_screen_layouts(screen_layouts);
+-                                settings.populate_controls(&global_settings.default_control, &global_settings.custom_controls);
+-
+-                                ra_context.set_cache_dir(cartridge_path.join("ra"));
+-                                cjk_download.set_file_path(&cjk_font::font_path(&cartridge_path));
+-
+-                                return Some((CartridgeIo::from_preview(preview, save_file).unwrap(), global_settings, settings, settings_file));
+-                            }
+-                        }
+-                    }
++            // One game a start: without one (it is over, or this was not started by FullDex) back to FullDex's list.
++            let launch = crate::fulldex::take_launch()?;
++            info_println!("Game {}, save {}", launch.rom.display(), launch.save.display());
++            let data_path = PathBuf::from(crate::fulldex::DIR);
++            for dir in ["settings", "overlays", "savestates", "cheats"] {
++                let _ = std::fs::create_dir_all(data_path.join(dir));
++            }
++            let name = launch.save.file_stem()?.to_str()?;
++            let settings_file = data_path.join("settings").join(format!("{name}.ini"));
++            let preview = match CartridgePreview::new(launch.rom) {
++                Ok(preview) => preview,
++                Err(err) => {
++                    info_println!("Can't read the ROM: {err}");
++                    return None;
++                }
++            };
++            let game_code = preview.get_game_code();
++
++            let first_time = !settings_file.exists();
++            let global_settings = GlobalSettings::new(data_path.join("global_settings"), default_key_binding).ok()?;
++            let mut settings = SettingsConfig::new(settings_file.clone()).settings;
++            if first_time {
++                settings.set_language(launch.language);
++                if crate::game_info::is_pokemon(game_code) {
++                    settings.set_arm7_emu(crate::settings::Arm7Emu::Hle);
+                 }
+             }
+-
+-            match show_main_menu(PathBuf::from(ROM_PATH), screen_layouts, ra_context, default_key_binding, cjk_download, self) {
+-                None => None,
+-                Some((cartridge_io, global_settings, mut settings, settings_file_path)) => {
+-                    screen_layouts.populate_custom_layouts(&global_settings.custom_layouts);
+-                    settings.populate_screen_layouts(screen_layouts);
+-                    settings.populate_controls(&global_settings.default_control, &global_settings.custom_controls);
+-                    Some((cartridge_io, global_settings, settings, settings_file_path))
++            screen_layouts.populate_custom_layouts(&global_settings.custom_layouts);
++            screen_layouts.set_overlays_dir(data_path.join("overlays"));
++            settings.populate_screen_layouts(screen_layouts);
++            settings.populate_controls(&global_settings.default_control, &global_settings.custom_controls);
++
++            ra_context.set_cache_dir(data_path.join("ra"));
++            cjk_download.set_file_path(&cjk_font::font_path(&data_path));
++
++            match CartridgeIo::from_preview(preview, launch.save) {
++                Ok(cartridge) => Some((cartridge, global_settings, settings, settings_file)),
++                Err(err) => {
++                    info_println!("Can't open the ROM: {err}");
++                    None
+                 }
+             }
+         }
+diff --git a/src/screen_layouts.rs b/src/screen_layouts.rs
+index 83b7300..7c2c134 100644
+--- a/src/screen_layouts.rs
++++ b/src/screen_layouts.rs
+@@ -12,6 +12,16 @@ use std::str::FromStr;
+ fn get_predefined_layouts() -> Vec<(&'static str, [[f32; 9]; 4], f32)> {
+     let mut layouts = Vec::new();
+ 
++    {
++        // FullDex: a 16:9 top screen (640x360) and the whole touch screen (320x240) beside it, nothing covered.
++        let top_scale = 360.0 / DISPLAY_HEIGHT as f32;
++        let bottom_scale = 320.0 / DISPLAY_WIDTH as f32;
++        let middle = PRESENTER_SCREEN_HEIGHT as f32 / 2.0;
++        let top_mtx = Matrix3::new_translation(&Vector2::new(320.0, middle)) * Matrix3::new_scaling(top_scale);
++        let bottom_mtx = Matrix3::new_translation(&Vector2::new(800.0, middle)) * Matrix3::new_scaling(bottom_scale);
++        layouts.push(("FullDex Wide", [top_mtx, bottom_mtx], 640.0 / (DISPLAY_WIDTH as f32 * top_scale)));
++    }
++
+     {
+         let guest_width = PRESENTER_SCREEN_WIDTH as f32 / 2.0;
+         let width_scale = guest_width / DISPLAY_WIDTH as f32;
+@@ -252,6 +262,8 @@ pub struct ScreenLayout {
+     pub wide_screen_coefficient: f32,
+     pub overlay_path: Option<PathBuf>,
+     screen_top: [f32; 16],
++    // The top screen made wider about its own middle (kept here: the Vita's GPU reads it after the draw call)
++    screen_top_wide: [f32; 16],
+     screen_bottom: [f32; 16],
+     bottom_inverse_mtx: [f32; 9],
+ }
+@@ -321,7 +333,7 @@ impl ScreenLayout {
+             overlap
+         };
+ 
+-        ScreenLayout {
++        let mut layout = ScreenLayout {
+             index,
+             swap,
+             top_scale_index,
+@@ -347,6 +359,7 @@ impl ScreenLayout {
+                 0.0,
+                 0.0,
+             ],
++            screen_top_wide: [0.0; 16],
+             screen_bottom: [
+                 screen_bottom[0][0],
+                 screen_bottom[0][1],
+@@ -366,7 +379,18 @@ impl ScreenLayout {
+                 0.0,
+             ],
+             bottom_inverse_mtx,
++        };
++        let coefficient = layout.wide_screen_coefficient;
++        let middle = (layout.screen_top[0] + layout.screen_top[4] + layout.screen_top[8] + layout.screen_top[12]) / 4.0;
++        layout.screen_top_wide = layout.screen_top;
++        for i in 0..4 {
++            layout.screen_top_wide[i * 4] = middle + (layout.screen_top[i * 4] - middle) * coefficient;
+         }
++        layout
++    }
++
++    pub fn get_screen_top_wide(&self) -> &[f32; 16] {
++        &self.screen_top_wide
+     }
+ 
+     pub fn apply_settings_event(&self, screen_layouts: &ScreenLayouts, offset: i8, swap: bool, top_screen_scale_offset: i8, bottom_screen_scale_offset: i8) -> ScreenLayout {
+diff --git a/src/settings.rs b/src/settings.rs
+index 50a4793..6e8e1ed 100644
+--- a/src/settings.rs
++++ b/src/settings.rs
+@@ -321,7 +321,7 @@ impl SettingId {
+             ),
+             SettingId::Upscale3DFactor => Setting::new("Upscale 3D factor", "Renders 3D graphics at a higher internal resolution. Higher values look sharper but run slower.", Gpu3DRenderer::upscale_factor_settings_value(), true, SettingGroup::Graphics),
+             SettingId::ScreenLayout => Setting::new("Screen Layout", "How the two screens are arranged on the display. In-game: PS + L or PS + R cycles through layouts.", SettingValue::List(ListInner::new(0, vec![])), true, SettingGroup::Screen),
+-            SettingId::Widescreen => Setting::new("Wide 3D screen", "Experimental widescreen hack for 3D. Can cause glitches. Only available with the single, focus-overlap or custom layouts.", Gpu3DRenderer::widescreen_settings_value(), true, SettingGroup::Graphics),
++            SettingId::Widescreen => Setting::new("Wide 3D screen", "Experimental widescreen hack for 3D. Can cause glitches. Only available with the FullDex Wide, single, focus-overlap or custom layouts.", Gpu3DRenderer::widescreen_settings_value(), true, SettingGroup::Graphics),
+             SettingId::SwapScreen => Setting::new("Swap screens", "Swaps the top and bottom screens. In-game: PS + Cross.", SettingValue::Bool(false), true, SettingGroup::Screen),
+             SettingId::TopScreenScale => Setting::new("Top screen scale", "Size of the top screen. In-game: PS + Square cycles sizes.", ScreenLayout::scale_settings_value(), true, SettingGroup::Screen),
+             SettingId::BottomScreenScale => Setting::new("Bottom screen scale", "Size of the bottom screen. In-game: PS + Circle cycles sizes.", ScreenLayout::scale_settings_value(), true, SettingGroup::Screen),
+@@ -373,7 +373,7 @@ impl SettingId {
+                 true,
+                 SettingGroup::System,
+             ),
+-            SettingId::ShowDebugStatistics => Setting::new("Show debug statistics", "Show FPS and other debug information while playing.", SettingValue::Bool(true), true, SettingGroup::System),
++            SettingId::ShowDebugStatistics => Setting::new("Show debug statistics", "Show FPS and other debug information while playing.", SettingValue::Bool(false), true, SettingGroup::System),
+             SettingId::Retroachievements => Setting::new("Retroachievements", "Enables RetroAchievements. Log in first via Global settings.", SettingValue::Bool(true), false, SettingGroup::System),
+         }
+     }
+@@ -523,6 +523,10 @@ impl Settings {
+         *self.0[SettingId::Arm7Emu as usize].value.as_list_mut().unwrap().0 = value as usize
+     }
+ 
++    pub fn set_language(&mut self, value: u8) {
++        *self.0[SettingId::Language as usize].value.as_list_mut().unwrap().0 = value as usize;
++    }
++
+     pub fn set_hle_os_irq_handler(&mut self, value: bool) {
+         *self.0[SettingId::HleOsIrqHandler as usize].value.as_bool_mut().unwrap() = value;
+     }

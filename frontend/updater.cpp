@@ -17,11 +17,17 @@
 #include <thread>
 #include <vector>
 
+// (GBAW_VITA: the PS Vita's program, or the same one on a PC to try it: tools/vita.)
+#if defined(__SWITCH__) || defined(GBAW_VITA)
+#define UPDATER_UNZIP 1
+#include <zlib.h>
+#endif
 #ifdef _WIN32
 #include <windows.h>
 #elif defined(__SWITCH__)
 #include <switch.h>
-#include <zlib.h>
+#elif defined(__vita__)
+#include <psp2/appmgr.h>
 #else
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -38,7 +44,7 @@ namespace Achievements
 // (achievements_http.cpp: each platform's way to the internet, also used here.)
 bool HttpPost(const std::string& url, const std::string& post, const std::string& contentType,
               const std::string& userAgent, int& status, std::string& body, std::string& error);
-#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__)) || defined(__SWITCH__)
+#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__)) || defined(UPDATER_UNZIP)
 bool HttpDownload(const std::string& url, const std::string& userAgent, int& status, std::string& body,
                   std::string& error);
 #endif
@@ -219,14 +225,16 @@ struct JsonReader
 // ---------------------------------------------------------------------------------------------
 // This program's download.
 
-enum class Kind { None, WindowsZip, LinuxTar, AppImage, SwitchNro, NotifyOnly };
+enum class Kind { None, WindowsZip, LinuxTar, AppImage, SwitchNro, VitaVpk, NotifyOnly };
 
 // g_program: the program's own file, where the folder has more than one (the Switch's .nro).
 std::string g_programDir, g_dataDir, g_program;
 
 Kind KindOf()
 {
-#if defined(_WIN32)
+#if defined(GBAW_VITA)
+    return Kind::VitaVpk;
+#elif defined(_WIN32)
     return Kind::WindowsZip;
 #elif defined(__APPLE__)
     return Kind::NotifyOnly;
@@ -242,7 +250,9 @@ Kind KindOf()
 
 const char* AssetName()
 {
-#if defined(SSR_IOS)
+#if defined(GBAW_VITA)
+    return "pokemon-ds-wide-vita.vpk";
+#elif defined(SSR_IOS)
     return "pokemon-ds-wide-ios.ipa";
 #elif defined(__APPLE__) && defined(__aarch64__)
     return "pokemon-ds-wide-pc-macos-arm64.zip";
@@ -266,7 +276,9 @@ const char* AssetName()
 // The program's file in the unpacked download.
 const char* ProgramFile()
 {
-#ifdef _WIN32
+#if defined(GBAW_VITA)
+    return "eboot.bin";
+#elif defined(_WIN32)
     return "Pokemon Fulldex.exe";
 #else
     return "pokemon-ds-wide";
@@ -439,6 +451,12 @@ void RunCheck(bool quiet)
             canInstall = g_program.size() > 4 && g_program.compare(g_program.size() - 4, 4, ".nro") == 0 &&
                          fs::exists(fs::u8path(g_program), ec);
         }
+        else if (kind == Kind::VitaVpk)
+        {
+            // (Only where the package was installed: the program's own folder in ux0:app.)
+            std::error_code ec;
+            canInstall = fs::exists(fs::u8path(g_programDir + "/" + ProgramFile()), ec);
+        }
         else if (kind == Kind::WindowsZip || kind == Kind::LinuxTar)
         {
             // (Only an unpacked download: never a build folder or somewhere else.)
@@ -461,7 +479,7 @@ void RunCheck(bool quiet)
     else Set(State::Available, canInstall ? "NEW VERSION: INSTALL" : "NEW VERSION: OPEN PAGE");
 }
 
-#if !defined(_WIN32) && !defined(__SWITCH__)
+#if !defined(_WIN32) && !defined(UPDATER_UNZIP)
 bool Run(const std::vector<std::string>& args)
 {
     const pid_t pid = fork();
@@ -489,7 +507,7 @@ std::wstring Wide(const std::string& s)
 }
 #endif
 
-#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__))
+#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__) && !defined(UPDATER_UNZIP))
 // The download unpacked into dest (Windows' own tar.exe reads zips, from Windows 10 on).
 bool Unpack(const std::string& archive, const std::string& dest)
 {
@@ -516,13 +534,15 @@ bool Unpack(const std::string& archive, const std::string& dest)
 }
 #endif
 
-#ifdef __SWITCH__
+#ifdef UPDATER_UNZIP
 uint32_t Le16(const std::string& d, size_t at) { return (uint8_t)d[at] | (uint8_t)d[at + 1] << 8; }
 uint32_t Le32(const std::string& d, size_t at) { return Le16(d, at) | Le16(d, at + 2) << 16; }
 
 // The files directly in folder ("switch/pokemon-ds-wide/") of the zip, written into dest, the
 // .nro among them named nroName (the name this one has on the SD card). Each is checked against
 // the zip's own checksum (CRC-32) as well.
+// The Vita's package is a zip too: folder "" and its eboot.bin (what is in its sce_sys folder, the bubble's name and
+// pictures, stays as it was installed).
 bool UnzipFolder(const std::string& zip, const std::string& folder, const std::string& nroName,
                  const std::string& dest, std::string& error)
 {
@@ -570,21 +590,22 @@ bool UnzipFolder(const std::string& zip, const std::string& folder, const std::s
         }
         else { error = name + ": packed in a way this cannot read"; return false; }
         if (crc32(0L, (const Bytef*)out.data(), (uInt)out.size()) != crc) { error = name + ": wrong CRC"; return false; }
-        if (file.size() > 4 && file.compare(file.size() - 4, 4, ".nro") == 0)
+        if (file == ProgramFile()) nro = true;
+        else if (file.size() > 4 && file.compare(file.size() - 4, 4, ".nro") == 0)
         {
             file = nroName;
             nro = true;
         }
         if (!WriteFile(dest + "/" + file, out)) { error = "cannot write " + dest + "/" + file; return false; }
     }
-    if (!nro) { error = "no .nro in the download"; return false; }
+    if (!nro) { error = "the program is not in the download"; return false; }
     return true;
 }
 #endif
 
 void RunInstall()
 {
-#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__)) || defined(__SWITCH__)
+#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__)) || defined(UPDATER_UNZIP)
     Release r;
     std::string digest;
     {
@@ -613,21 +634,30 @@ void RunInstall()
     const std::string up = UpdateDir();
     fs::create_directories(fs::u8path(up), ec);
     std::string restart;
-#ifdef __SWITCH__
+#ifdef UPDATER_UNZIP
     {
-        // The .nro and the files beside it put in place as on a PC: the old ones kept in
+        // The .nro (the Vita: the package's files) and the files beside it put in place as on a PC: the old ones kept in
         // update/previous, and all put back if one cannot be replaced.
         const std::string unpacked = up + "/new";
         fs::remove_all(fs::u8path(unpacked), ec);
         fs::create_directories(fs::u8path(unpacked), ec);
         const std::string nroName = g_program.substr(g_program.find_last_of('/') + 1);
-        if (!UnzipFolder(data, "switch/pokemon-ds-wide/", nroName, unpacked, error))
+#ifdef GBAW_VITA
+        const char* const folder = "";
+#else
+        const char* const folder = "switch/pokemon-ds-wide/";
+#endif
+        if (!UnzipFolder(data, folder, nroName, unpacked, error))
         {
             fprintf(stderr, "[update] %s\n", error.c_str());
             fs::remove_all(fs::u8path(unpacked), ec);
             Set(State::Failed, "CANNOT UNPACK: NOTHING CHANGED");
             return;
         }
+#ifdef __vita__
+        // (app0:, the running program's view of its own folder, holds the files; the next start has it again.)
+        sceAppMgrUmount("app0:");
+#endif
         if (!SwapIn(g_programDir, unpacked, up + "/previous", error))
         {
             fprintf(stderr, "[update] %s\n", error.c_str());
@@ -993,6 +1023,8 @@ void Restart()
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
     }
+#elif defined(GBAW_VITA)
+    // (tools/vita/main.cpp starts it, as it does the DS games' program.)
 #elif defined(__linux__) && !defined(__ANDROID__)
     execl(path.c_str(), path.c_str(), (char*)nullptr);
 #elif defined(__SWITCH__)

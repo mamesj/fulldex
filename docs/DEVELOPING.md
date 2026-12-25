@@ -21,6 +21,7 @@ guide see [`README.md`](../README.md); the rules every change follows are at the
 | `tools/native/` | Native DS helpers (`hacks/` for Gen 4 ROM hack ports, `hgss_fixes.py` for 64-bit HGSS fixes) |
 | `tools/apple/`, `tools/mac/`, `tools/ios/` | Apple helpers, Mac app, iOS build |
 | `tools/switch/` | Switch packaging |
+| `tools/vita/` | PS Vita program, build and packaging (GBA and DS games) |
 | `tools/soulsilver/`, `tools/bw1/`, `tools/bw2/`, `tools/platinum/`, `tools/regions/` | Per-game tables and addresses |
 | `tools/localisation/` | Translation and font generators |
 | `tools/updater/` | Release checksums and binary build IDs |
@@ -261,6 +262,63 @@ The all-games Switch download is built with `tools/switch/build_game.sh` (see th
 that script). The fast build (`SSR_SWITCH_JIT=1`) uses table-only generation; the full build
 compiles the game's recompiled code.
 
+## PS Vita build
+
+What the Vita version has and lacks: [PS-VITA.md](PS-VITA.md).
+
+```bash
+export VITASDK=/usr/local/vitasdk   # https://vitasdk.org, then: vdpm install sdl2 curl zstd openssl-1.1.1 zlib
+tools/vita/build.sh
+```
+
+No ROM is needed. Output: `build-vita-dist/pokemon-ds-wide-vita.vpk`. The script fetches the pinned mGBA into
+`build-vita-deps/` (or uses `GBAW_MGBA`). Use VitaSDK's usual hard-float SDK, not a softfp one.
+
+`tools/vita/CMakeLists.txt` is a project of its own, not a target of the root's: it builds the GBA
+player (`gba/`, as embedded in the all-games programs) with its own game list, without melonDS.
+`GBAW_VITA` marks the Vita's screen, buttons and texts in `gba/frontend/main.cpp`; `__vita__` what needs
+the console itself. Built without VitaSDK's toolchain file, the same project makes a PC program with
+the Vita's menus in a 960x544 window, which is the quick way to check them:
+
+```bash
+cmake -S tools/vita -B build-vita-pc -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DGBAW_MGBA=<patched mGBA> -DGBAW_PATCHES="$PWD/gba/wide-patches"
+ninja -C build-vita-pc fulldex-vita && build-vita-pc/fulldex-vita --data /tmp/vita-data
+```
+
+**DS games.** melonDS has no JIT for the Vita's 32-bit ARMv7, so they are played by
+[DSVita](https://github.com/Grarak/DSVita) (GPL-3.0, Rust), a second program in the package.
+`tools/vita/build-ds.sh`, which `build.sh` runs, fetches the commit in `patches/dsvita.commit`, applies
+`patches/dsvita.patch` and builds it; its first lines say what it needs. `NO_DS=1 tools/vita/build.sh`
+leaves it out.
+
+- FullDex's list (`gba/frontend/ds_vita.h`) writes `ux0:data/fulldex/ds/launch.txt` (ROM, save, DS
+  language, a line each) and starts `app0:dsvita.self`, which starts `app0:eboot.bin` when the game ends.
+- The patch's own file is `src/fulldex.rs`. The rest: no DSVita game list, FullDex's folders, the
+  "FullDex Wide" layout, widescreen for the 3D only, and the log always written.
+- To change the patch: edit a clone at that commit with it applied, then
+  `git add -N . && git diff --binary -- . ':!Cargo.lock' > tools/vita/patches/dsvita.patch`.
+- DSVita's Cg shaders are compiled by the console, so a mistake in one only shows there
+  (`ux0:data/fulldex/ds/log.txt`).
+
+**kubridge.** DSVita needs this kernel plugin. It has no licence, so the package can't include it:
+`gba/frontend/kubridge_vita.h` downloads the official release as FullDex starts, compares it with a fixed
+SHA-256, and lists it in taiHEN's `config.txt`. For a newer release, change the address and the
+checksum there, and add the previous checksum to `TooOld` if DSVita needs the new one. On a PC:
+`FULLDEX_TAI` (a folder with `ur0/tai/config.txt`), `FULLDEX_KUBRIDGE_URL`, `FULLDEX_KUBRIDGE_LOADED`.
+
+**Updates.** `frontend/updater.cpp`, as on the other platforms: the release's `pokemon-ds-wide-vita.vpk`,
+checked against `SHA256SUMS.txt`, replaces the files in `ux0:app/FULLDEX01` (not `sce_sys`). A release
+without that file, or without its line in `SHA256SUMS.txt`, offers the Vita nothing. To try it on a PC:
+unpack a package in a folder, serve another with `tools/updater/fake_release.py`, and start
+`build-vita-pc/fulldex-vita --program <folder>` with `FULLDEX_UPDATE_URL`.
+
+Not there yet:
+
+- **3DS games**: on the other platforms they are a separate program that `frontend/n3ds.h` starts.
+  The Vita would need its own; until there is one, nothing in the program offers them. It would go
+  in a package of its own, and share the folder `ux0:data/fulldex/`.
+
 ## Tests
 
 ```bash
@@ -371,6 +429,7 @@ Apple):
 - `pokemon-ds-wide-android.apk`
 - `pokemon-ds-wide-ios.ipa`
 - `pokemon-ds-wide-all-switch.zip`
+- `pokemon-ds-wide-vita.vpk` (PS Vita; its installed copies update from it)
 
 `tools/updater/write_checksums.py` writes `SHA256SUMS.txt` next to the PC assets, with a
 `# fulldex-build <asset> <epoch>` line for each binary so an unchanged asset keeps its build
