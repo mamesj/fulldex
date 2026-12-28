@@ -4,7 +4,9 @@ The 3DS program's add-on: single-screen battle buttons and X menus
 In the 3DS program's one-screen layout (Settings > Display > Layout: One screen), the add-on draws:
 
 - Ultra Sun and Ultra Moon (Windows): real single-screen battle buttons and a cleaner X menu;
-- X and Y, X Legacy and Y Legacy too (Windows and Linux): the X menu, its options cut out of the grey;
+- X and Y (Windows and Linux): the X menu, its options cut out of the grey;
+- X Legacy and Y Legacy (Windows and Linux): the X menu as a dock of its badges, the battle buttons, the party
+  screen and Bag popups, and a steady minimap;
 
 all made live from the game's own bottom screen. In every other game's folder it does nothing.
 
@@ -12,9 +14,10 @@ On Windows it is an SDL2.dll for the 3DS program (Pokemon ORAS.exe and Pokemon O
 in front of the program's own SDL2.dll, renamed SDL2_real.dll; every SDL call goes on to the real one. On
 Linux it is usumfix.so, which FullDex loads in front of the program's libraries (LD_PRELOAD) when it starts
 a game (pokemon-oras, and pokemon-oras-vulkan, which pokemon-oras starts for Vulkan). It points the
-program's own imports of dlsym and SDL_PollEvent at its own (in the program's global offset table, as the
-Windows build does in its import table), and exports nothing: no other library's calls reach it, so other
-LD_PRELOAD hooks, such as Steam's overlay, work as they always do.
+program's own imports of dlsym, SDL_PollEvent and, for X Legacy and Y Legacy, SDL_GetKeyboardState and the game
+controller's button and axis reads at its own (in the program's global offset table, as the Windows build
+does in its import table), and exports nothing: no other library's calls reach it, so other LD_PRELOAD
+hooks, such as Steam's overlay, work as they always do.
 
 Battle
 ------
@@ -66,14 +69,107 @@ scenery, with a soft shadow; the option under the pointer gets a white rim. The 
 game's, and clicks reach the game as before. Nothing else of X and Y changes (their battles keep the
 program's own layouts).
 
+X Legacy and Y Legacy: the X menu
+---------------------------------
+The two ROM hacks have X and Y's X menu, and get a layout of their own for one screen; X and Y themselves keep
+the X menu above. (The add-on tells them apart by the game's title id, which names the game's folder.) With
+Menus: Laid out, the add-on holds the program's pieces back and draws a dock along the foot of the picture
+instead, made of the game's own art: each option's icon on a round badge with its name under it, the salmon
+stripe from the game's footer along its top, and the game's close button at the right. The selected badge rises
+out of the dock wearing the game's red corners, taken live, so they beat as they do there.
+
+- Left and right (D-pad, left stick or arrow keys) move along the dock, going round from one end to the
+  other; up and down do nothing. A opens the selected option (controller or keyboard, following A/B layout).
+  The program has a cursor of its own over its pieces, which moves the game's in other ways, so while the
+  dock is up these presses are kept from the program, and A is carried out as a touch on the option.
+- A click or tap on a badge or its name opens it, and one on the X closes the menu. The badge under the
+  pointer lifts a little.
+- The menu opens where you left it, unless the game has moved its cursor since.
+- With D-pad set to Touch cursor, the arrows and A stay the program's.
+
+Now and then the program draws the top screen straight from the game, with the game's blue bar along its
+bottom edge, so the bar blinked while the menu was up. The add-on crops those frames like the rest. It
+draws the dock only while the game's menu is on the bottom screen, so nothing else of that screen (the
+PSS's tan) shows in its place as the menu opens or closes, and holds back the frames where the program
+flashes the whole touch screen over it. After a choice it holds the old menu back too, while the next screen
+loads, so the tan menu does not show over the Bag or the save report on their way in. On the way to Save or
+the Bag the bottom screen is black for a moment; nothing of it is drawn then, so no black box shows over the
+field.
+
+X Legacy and Y Legacy: battles
+------------------------------
+The add-on draws FullDex's corner battle buttons (the ones the program draws for X and Y with Battle buttons on)
+at the bottom right, with the game's own pictures and lettering on them, so an HD texture pack shows on them.
+It draws them with the pack on or off.
+
+- Commands: a wide FIGHT with the whole of the Pokemon's picture in it, over BAG, RUN and POKEMON. BAG is
+  greyed where items cannot be used. For a second or third Pokemon the back arrow takes RUN's place, as in the
+  game.
+- Moves: four cards, two a row, and the game's round buttons to their left, their feet on the cards'. Mega
+  Evolution (its rainbow ring and loops, glowing pink once it is switched on) stands next to the cards when the
+  game has it. A Triple Battle's SHIFT, a Rotation Battle's two turns and back come left of it, or next to the
+  cards when there is no Mega Evolution.
+- Targets (Double, Triple, Multi and Horde Battles): the game's own target screen, on the picture. Each Pokemon
+  stands on its platform (red a foe's, green your side's) with its picture, its gender and its name plate, laid
+  out as in the game. Those the move can reach have the game's pale green ring; the rest are dimmed. The chosen
+  one has the game's arrow and a gold glow. The round back button is beside the bottom row.
+- Only the button the game's arrow is on lights up, so the keyboard and controllers show where they are, and a
+  button under the mouse pointer brightens. Clicks and taps press the same spot of the game's bottom screen.
+
+While a turn plays out nothing is drawn. On any other battle screen (the Bag, the party, a question) the
+program's own box shows. This needs Battle buttons set to "Whole screen", which the add-on sets for X Legacy and
+Y Legacy as for Ultra Sun and Ultra Moon. While the program's own menu (Esc) is up the buttons step aside.
+Battle button size scales them, from the bottom right corner.
+
+Switching Mega Evolution on or off sends a burst of light across the bottom screen; the buttons stay as they were
+till it has passed.
+
+X Legacy and Y Legacy: the map and party box
+--------------------------------------------
+The program draws the minimap and the party box only on some frames (not on the ones it makes up between
+the game's own), so they flickered, and now and then showed over the X menu or a fade to black. When a
+corner of the screen loses some of them with nothing new drawn there, the add-on draws them again as they
+were, for up to 0.75 s. It holds back one that has only just appeared in a corner until it has been there
+for a moment, and keeps the map and party box off the X menu, the pause menu and the screens on the way
+between. This is for OpenGL ES; on Vulkan the program's own drawing is left as it is.
+
+X Legacy and Y Legacy: the party screen and Bag
+-----------------------------------------------
+With Menus: Laid out, the program shows the party screen in pieces of the bottom screen, and what is not in a
+piece cannot be seen. The add-on puts that right:
+
+- The six slots are cut to their own outlines on a green backdrop, and the choices (SUMMARY, ITEM and the
+  rest, and the ITEM sub-menu's narrower ones) to theirs, so nothing of what is behind shows round them.
+- USE A MOVE's list of field moves (Fly, Dig, Teleport...) is drawn beside the choices. A click on a move
+  takes the game's cursor to it and presses A, as no piece of the bottom screen lies under the list.
+- "You can't use that here." and "Move to where?" are drawn whole, not cut in two by the pieces.
+- The Bag opened from a Pokémon (RESTORE, or ITEM then USE/GIVE) is drawn as the whole bottom screen on a
+  dark surround, as are the Bag's item menu, "how many?" and YES/NO questions from the field. Clicks there
+  are carried out with the keys (X and Z for A and B, swapped when A/B layout is Xbox, and the arrows): on
+  a pocket tab, an item or a button; on "how many?", + and - change the number, a click on the number takes
+  it and the arrow goes back; anywhere on a message moves it on. With D-pad set to Touch cursor the arrows
+  move that cursor instead, so a click that needs them does nothing.
+- Dragging the list of the Bag opened from a Pokémon, or the mouse wheel, moves the game's cursor down or
+  up it, a row at a time (as with the D-pad, it goes round from one end to the other). Its sort and history
+  buttons cannot be clicked there, and the game has no keys for them. Its rows are known in the game's own
+  colours and in X Legacy's texture pack's.
+- The empty rows of ITEM's choices are not drawn as blank buttons.
+- While the program's own menu (Esc) is up, here, over the X menu and in battles, the add-on draws nothing and
+  leaves the mouse to the menu (the menu is told by a UI mesh over the whole window).
+- With the processor busy the program now and then shows the raw party layout for a few frames: the choices
+  are drawn over it in the program's own style, so they do not flash.
+
+The field's own Bag list is still the program's layout.
+
 Settings it works with
 ----------------------
-Both Graphics APIs (Vulkan and OpenGL ES), every Resolution, every Aspect ratio and any window size. When
-the picture has bars (4:3, Integer scale, or 16:9 on an ultrawide or 16:10 screen) the battle buttons stay
-on the picture. Battle button size scales the new buttons. Each time Ultra Sun or Ultra Moon starts, the
-add-on sets Battle buttons to "Whole screen" (it works from the whole bottom screen); nothing else in the
-settings changes. A tall (portrait) window makes the program stack the screens, and the add-on leaves
-that layout alone, as it does every layout but One screen.
+Both Graphics APIs (Vulkan and OpenGL ES; the map and party box fix on OpenGL ES only), every Resolution,
+every Aspect ratio and any window size. When the picture has bars (4:3, Integer scale, or 16:9 on an
+ultrawide or 16:10 screen) the battle buttons stay on the picture. Battle button size scales the new
+buttons. Each time Ultra Sun, Ultra Moon, X Legacy or Y Legacy starts, the add-on sets Battle buttons to
+"Whole screen" (it works from the whole bottom screen); nothing else in the settings changes. A tall
+(portrait) window makes the program stack the screens, and the add-on leaves that layout alone, as it does
+every layout but One screen.
 
 In FullDex's download
 ---------------------
@@ -88,9 +184,11 @@ in front of any others already there (./usumfix.so when the folder's path has a 
 LD_PRELOAD cannot hold).
 
 To turn it off for a game, put an empty file named  usumfix_off.txt  in the game's folder
-(3ds\00040000001B5000 is Ultra Sun, 3ds\00040000001B5100 Ultra Moon, 3ds\0004000000055D00 X and
-3ds\0004000000055E00 Y): the program's own box and X menu come back within a second, even mid-battle, and
-Battle buttons is left as you set it. Delete the file to turn it on again.
+(3ds\00040000001B5000 is Ultra Sun, 3ds\00040000001B5100 Ultra Moon, 3ds\0004000000055D00 X,
+3ds\0004000000055E00 Y, 3ds\000400000E4C3100 X Legacy and 3ds\000400000E4C3200 Y Legacy): the program's own
+box and X menu come back within a second, even mid-battle. While the file is there the add-on does not touch
+Battle buttons; it had set it to "Whole screen", so switch it in the settings if you want the program's own
+buttons back. Delete the file to turn it on again.
 
 If something looks wrong, an empty file named  usumfix_debug.txt  in the game's folder makes the add-on
 write usumfix.log there, with what it saw on the bottom screen.
@@ -103,10 +201,16 @@ Notes
   2560x1440, including 1920x1200 and 2560x1080.
 - The battle lettering is matched against the English version's screens; in another language the commands
   fall back by themselves to cut-out pieces of the bottom screen.
-- X and Y's X menu: tested with X Legacy (four options) in the bedroom, the cursor on each option, the
-  pointer over them and a click on BAG; with OpenGL and Vulkan (lavapipe) on Linux, including Vulkan started
-  by pokemon-oras as its child and with another LD_PRELOAD hook beside it. The Windows build compiles; it
-  was not run on Windows.
+- X and Y's X menu: tested with X Legacy (four options) before the hack had a layout of its own, in the
+  bedroom, the cursor on each option, the pointer over them and a click on BAG; with OpenGL and Vulkan
+  (lavapipe) on Linux, including Vulkan started by pokemon-oras as its child and with another LD_PRELOAD hook
+  beside it. The Windows build compiles; it was not run on Windows.
+- X Legacy and Y Legacy: tried with X Legacy, on Linux with OpenGL ES (no GPU): the X menu (four and six
+  options; the mouse, the keyboard and a virtual game controller, in both A/B layouts), wild, Double, Triple,
+  Multi, Rotation and Horde battles, the map and party box, and the party screen and Bag popups. The target
+  screen has not been seen in a Multi Battle since it was redrawn. Not tried: Y Legacy, Vulkan, Windows (the
+  build compiles), a real controller and a Steam Deck.
+- While X Legacy's X menu dock is up it covers the 3DS program's on-screen clock.
 - Linux: Ultra Sun and Ultra Moon are left alone there for now (settings and all), until their battle
   buttons and X menu have been tried with the Linux program.
 
@@ -124,6 +228,9 @@ MinGW-w64's C compiler for Windows or the usual C compiler for Linux. The files:
                  Vulkan's from it, spv2h.py embeds the SPIR-V).
   usum_masks.h   the battle buttons' lettering and symbols as one-bit coverage, with points to recognise
                  them, traced from pictures of the English game's bottom screen.
+  usum_labels.h  the words and arrows on X Legacy and Y Legacy's corner battle buttons, as distance fields in
+                 Roboto Condensed Bold; made by gen_labels.py (needs numpy, OpenCV and Pillow):
+                     python3 tools/pc/usum-addon/gen_labels.py > tools/pc/usum-addon/usum_labels.h
   usum_glyphs.h  the letters L and R for the X menu's keys, as distance fields; made by gen_glyphs.py from
                  FullDex's Inter Bold (frontend/fonts/ttf/inter-bold.ttf):
                      python3 tools/pc/usum-addon/gen_glyphs.py > tools/pc/usum-addon/usum_glyphs.h

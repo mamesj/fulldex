@@ -35,8 +35,9 @@
 # one is missing). It does not run the ARM program: it only compiles it.
 # GBA games too: SSR_GBA_DIR, Pokemon GBA Widescreen's folder after its setup.sh (optional).
 # With SSR_3DS_WIN_DIR or SSR_3DS_LINUX_KIT, the 3DS program's add-on (tools/pc/usum-addon: Ultra Sun and Ultra
-# Moon's battle buttons and X menu, X and Y's X menu, for one screen) is built too when glslangValidator and the
-# Vulkan headers are there (sudo apt install glslang-tools libvulkan-dev).
+# Moon's battle buttons and X menu, X and Y's X menu, and X Legacy and Y Legacy's battles and menus, for one
+# screen) is built too when glslangValidator and the Vulkan headers are there (sudo apt install glslang-tools
+# libvulkan-dev).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -488,8 +489,9 @@ build_linux() {
         rm -f "$OUT/3ds/program/game.3ds" "$OUT/3ds/program/rom.txt" "$OUT/3ds/program/title.so" "$OUT/3ds/program/title.hints"
         say "Omega Ruby and Alpha Sapphire too: $SSR_3DS_LINUX_KIT"
         engine_check "$OUT/3ds/program"
-        # X and Y's X menu made for one screen (tools/pc/usum-addon): usumfix.so, which the launcher loads in front
-        # of the program's libraries (LD_PRELOAD, frontend/n3ds.h). (A kit with a usumfix.so of its own keeps it.)
+        # X and Y's X menu, and X Legacy and Y Legacy's battles and menus, made for one screen (tools/pc/usum-addon):
+        # usumfix.so, which the launcher loads in front of the program's libraries (LD_PRELOAD, frontend/n3ds.h).
+        # (A kit with a usumfix.so of its own keeps it.)
         if [ -f "$OUT/3ds/program/usumfix.so" ]; then
             say "The 3DS add-on left out: 3ds/program already has a usumfix.so"
         elif ! command -v glslangValidator > /dev/null || { [ -z "${VULKAN_INC:-}" ] && [ ! -f /usr/include/vulkan/vulkan.h ]; }; then

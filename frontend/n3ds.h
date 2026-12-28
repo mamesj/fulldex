@@ -1437,9 +1437,10 @@ inline void AddPc(const std::vector<std::string>& romDirs, const std::string& ap
 }
 
 // The program's add-on (tools/pc/usum-addon: Ultra Sun and Ultra Moon's battle buttons and X menu, X and Y's X
-// menu, for one screen): Windows's SDL2.dll in front of the program's own (SDL2_real.dll), Linux's usumfix.so, which
-// Play loads in front of the program's libraries. Every build of it holds the name of the file that turns it off,
-// which no other file does: an SDL2.dll that is SDL itself, or anything else, is never taken for it.
+// menu, X Legacy and Y Legacy's battles and menus, for one screen): Windows's SDL2.dll in front of the program's
+// own (SDL2_real.dll), Linux's usumfix.so, which Play loads in front of the program's libraries. Every build of it
+// holds the name of the file that turns it off, which no other file does: an SDL2.dll that is SDL itself, or
+// anything else, is never taken for it.
 #ifdef _WIN32
 inline const char* kAddon = "SDL2.dll";
 #else

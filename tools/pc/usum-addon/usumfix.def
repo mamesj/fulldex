@@ -125,11 +125,11 @@ EXPORTS
     SDL_GameControllerGetAppleSFSymbolsNameForAxis = SDL2_real.SDL_GameControllerGetAppleSFSymbolsNameForAxis
     SDL_GameControllerGetAppleSFSymbolsNameForButton = SDL2_real.SDL_GameControllerGetAppleSFSymbolsNameForButton
     SDL_GameControllerGetAttached = SDL2_real.SDL_GameControllerGetAttached
-    SDL_GameControllerGetAxis = SDL2_real.SDL_GameControllerGetAxis
+    SDL_GameControllerGetAxis
     SDL_GameControllerGetAxisFromString = SDL2_real.SDL_GameControllerGetAxisFromString
     SDL_GameControllerGetBindForAxis = SDL2_real.SDL_GameControllerGetBindForAxis
     SDL_GameControllerGetBindForButton = SDL2_real.SDL_GameControllerGetBindForButton
-    SDL_GameControllerGetButton = SDL2_real.SDL_GameControllerGetButton
+    SDL_GameControllerGetButton
     SDL_GameControllerGetButtonFromString = SDL2_real.SDL_GameControllerGetButtonFromString
     SDL_GameControllerGetFirmwareVersion = SDL2_real.SDL_GameControllerGetFirmwareVersion
     SDL_GameControllerGetJoystick = SDL2_real.SDL_GameControllerGetJoystick
@@ -213,7 +213,7 @@ EXPORTS
     SDL_GetKeyFromScancode = SDL2_real.SDL_GetKeyFromScancode
     SDL_GetKeyName = SDL2_real.SDL_GetKeyName
     SDL_GetKeyboardFocus = SDL2_real.SDL_GetKeyboardFocus
-    SDL_GetKeyboardState = SDL2_real.SDL_GetKeyboardState
+    SDL_GetKeyboardState
     SDL_GetMemoryFunctions = SDL2_real.SDL_GetMemoryFunctions
     SDL_GetModState = SDL2_real.SDL_GetModState
     SDL_GetMouseFocus = SDL2_real.SDL_GetMouseFocus
