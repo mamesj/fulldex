@@ -138,6 +138,9 @@ typedef struct {
     float ext[8][4];   /* K_BODY: its colour at 7 heights, top to bottom; K_ARTBODY: [0] the art's clean rectangle, [1] the rows left out;
                           K_GRAD: [0] the colour at the far end, [1] where the gradient runs from and to (src x, or
                           src y if [1][2]);
+                          K_ART: [2] something covers what is left of column x: there the picture is that right of it mirrored about
+                          the line y, or else column x itself (column x, line y, row z, w: in the shades row z has up to w each
+                          side of the line, or < 0 as it is);
                           K_ART, K_SOLID, K_GLOW, K_GRAD: [5] an ellipse-ended shape instead of the polygon (end radius across, the line
                           K_ART mirrors off-screen points about, mirror on, shape on), [6] (the ends' centres x0, x1, their
                           y, the radius up and down); any kind: [7] the shape from our atlas instead (on, atlas x, y of src
@@ -274,6 +277,9 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     " return dh > 0.0 ? ds : dh; }\n" \
     "vec3 bsc(float x, float y){ return texture(u_bot, vec2(dot(U[11].xyz, vec3(x, y, 1.0)), dot(U[12].xyz, vec3(x, y, 1.0)))).rgb; }\n" \
     "float lum(vec3 b){ return dot(b, vec3(0.299, 0.587, 0.114)); }\n" \
+    "vec3 tone(float x){ vec3 t = vec3(0.0); for (int i = 0; i < 4; i++)\n" \
+    "  t += bsc(clamp(x + 1.17 * (float(i) - 1.5), U[18].y - U[18].w, U[18].y + U[18].w), U[18].z);\n" \
+    " return 0.25 * t; }\n" \
     "vec3 dsc(vec2 p, float w){ vec2 o2 = vec2(0.25 * w, -0.25 * w);\n" \
     " return 0.25 * (bsc(p.x + o2.x, p.y + o2.x) + bsc(p.x + o2.y, p.y + o2.x) + bsc(p.x + o2.x, p.y + o2.y) + bsc(p.x + o2.y, p.y + o2.y)); }\n" \
     "vec3 hrot(vec3 c, float a){ vec3 k = vec3(0.57735); return c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - cos(a)); }\n" \
@@ -318,6 +324,8 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "  vec2 uv = vec2(dot(U[11].xyz, vec3(sa, 1.0)), dot(U[12].xyz, vec3(sa, 1.0)));\n" \
     "  vec3 c = texture(u_bot, uv).rgb;\n" \
     "  if (mw > 0.0) c = mix(c, bsc(mx, sa.y), mw);\n" \
+    "  if (U[18].w != 0.0) { float x = s.x, f = x >= U[18].x ? x : max(2.0 * U[18].y - x, U[18].x);\n" \
+    "   c = bsc(f, sa.y); if (U[18].w > 0.0) c += tone(x) - tone(f); }\n" \
     "  if (U[14].z > 0.5) { vec2 ts = vec2(textureSize(u_atlas, 0)), p = U[13].xy + sa - U[13].zw;\n" \
     "   c = vec3(texture(u_atlas, p / ts).r, texture(u_atlas, (p + vec2(U[14].w, 0.0)) / ts).r, texture(u_atlas, (p + vec2(2.0 * U[14].w, 0.0)) / ts).r); }\n" \
     "  c = mix(c, col.rgb, misc.w);\n" \
@@ -4200,14 +4208,34 @@ static int ps_red(float x, float y)
 /* one of the party's six slots (left and right, row by row: the right ones 10 lower), cut to its own outline; and the
    game's red cursor, the four curved corners round it, when it is on this slot: of the picture only what is red */
 static void q_clip(Quad *q, float x0, float y0, float x1, float y1);
+/* a piece that reads the bottom screen mirrored about the line x, its polygon with it (our rounded shapes are the
+   same on both sides of their middle) */
+static void q_flip_x(Quad *q, float x)
+{
+    q->src[0] = 2 * x - q->src[0]; q->src[2] = 2 * x - q->src[2];
+    for (int j = 0; j < (int)q->info[1]; j++) q->poly[j / 2][(j & 1) * 2] = 2 * x - q->poly[j / 2][(j & 1) * 2];
+}
 static void ps_slot_piece(int i, const float *s, const float *d)
 {
     float kx = d[2] / s[2], ky = d[3] / s[3], ox = d[0] - s[0] * kx, oy = d[1] - s[1] * ky;
     float bx = 160.0f * (i & 1), by = 65.0f * (i >> 1) + 10.0f * (i & 1);
-    /* (a message over the buttons covers the lowest slots' rims on the console: ours end where it starts) */
-    float low = ps_msg_low ? oy + 203.75f * ky : (float)win_h;
-    Quad *q = q_capsule_xy(K_ART, ox, oy, kx, ky, 29.3f + bx, 130.5f + bx, 35.75f + by, 28.7f, 30.95f, 0.7f, 0);
-    if (q) { q->misc[2] = bot_res; q_clip(q, 0, 0, (float)win_w, low); }
+    /* a message over the buttons covers the sixth slot's foot on the console, and shades the rows just above it: from
+       there down only the slot's right end shows, past the message (x 279 on). The left end is drawn as that one's
+       mirror and the run between as its first column; an empty slot lets the backdrop's shading through, so there they
+       take the shades of the last clear row */
+    int cut = ps_msg_low && i == 5;
+    float low = cut ? oy + 201.0f * ky : (float)win_h;
+    Quad *q;
+    for (int foot = 0; foot <= cut; foot++) {
+        q = q_capsule_xy(K_ART, ox, oy, kx, ky, 29.3f + bx, 130.5f + bx, 35.75f + by, 28.7f, 30.95f, 0.7f, 0);
+        if (!q) return;
+        q->misc[2] = bot_res;
+        q_clip(q, 0, foot ? low : 0, (float)win_w, foot ? (float)win_h : low);
+        if (foot) {
+            q->ext[2][0] = 279.5f; q->ext[2][1] = 79.9f + bx; q->ext[2][2] = 200.5f;
+            q->ext[2][3] = rb_ok && rb[200][283][1] < 150 ? 57 : -1;   /* (dark there: empty) */
+        }
+    }
     /* each corner's centre, and the angles of its curve (down the screen is +90) */
     static const float C[4][4] = { { 12.25f, 19.5f, -184, -82 }, { 147.75f, 19.5f, -98, 4 },
                                    { 12.25f, 50.0f, 82, 184 }, { 147.75f, 50.0f, -4, 98 } };
@@ -4231,12 +4259,20 @@ static void ps_slot_piece(int i, const float *s, const float *d)
                 if (py < y0) y0 = py;
                 if (py > y1) y1 = py;
             }
-            q = q_add(K_ART, ox + (x0 - 1) * kx, oy + (y0 - 1) * ky, (x1 - x0 + 2) * kx, (y1 - y0 + 2) * ky);
-            if (!q) return;
-            q_src(q, x0 - 1, y0 - 1, x1 + 1, y1 + 1);
-            q_poly(q, 4, pts);
-            q->ext[0][0] = 1;       /* (only what is red) */
-            q_clip(q, ox + 0.5f * kx, 0, ox + 319.5f * kx, low);   /* (not past the screen's sides) */
+            /* (the lower left corner goes on under the message as the lower right one's mirror) */
+            for (int part = 0; part < (cut && c == 2 ? 2 : 1); part++) {
+                q = q_add(K_ART, ox + (x0 - 1) * kx, oy + (y0 - 1) * ky, (x1 - x0 + 2) * kx, (y1 - y0 + 2) * ky);
+                if (!q) return;
+                q_src(q, x0 - 1, y0 - 1, x1 + 1, y1 + 1);
+                q_poly(q, 4, pts);
+                q->ext[0][0] = 1;       /* (only what is red) */
+                /* (not past the screen's sides, nor reading past them) */
+                if (!part) q_clip(q, ox + 0.5f * kx, 0, ox + 319.5f * kx, c == 2 ? low : (float)win_h);
+                else {
+                    q_clip(q, ox + (2 * (bx + 80) - 319.5f) * kx, low, ox + 319.5f * kx, (float)win_h);
+                    q_flip_x(q, bx + 80);
+                }
+            }
         }
 }
 /* under a popup, and while the Bag's list scrolls, the program's own backdrop changes colour from frame to frame:
