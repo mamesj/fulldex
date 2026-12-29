@@ -61,6 +61,7 @@ text = """// frontend/scene_gen4battle.h -- written by tools/native/make_scene_g
 #include <string>
 #include <vector>
 
+#include "hgsswide.h"
 #include "merged.h"
 #include "platinum.h"
 #include "sm_buttons.h"
@@ -73,6 +74,7 @@ struct Gen4BattleInput
     PtFuncs& pt;
     uint32_t& frame;
     uint32_t& battleStripUntil;
+    uint32_t& battleMovesUntil;
     const std::string& gameCode;
     int& battleSel;
     bool& battleFightOnly;
