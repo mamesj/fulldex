@@ -31,6 +31,7 @@
 #include <limits.h>
 #include <link.h>
 #include <sys/mman.h>
+#include <dirent.h>
 #include <pthread.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -184,16 +185,20 @@ static int ui_watch;                      /* (Legacy hacks) our drawing or the p
 static float xm_zone[4];                  /* where the program's L/R strip is: x0, y0, x1, y1 (window px from the top) */
 static float clk[4];                      /* this frame's clock, bottom left: x0, y0, x1, y1 (window px from the top) */
 static int ui_menu;                       /* this frame's UI covers the whole window: the program's own menu (Esc) */
-/* a mesh of the program's UI: kept if it lies in the clock's corner */
-static void saw_ui(float x0, float y0, float x1, float y1)
+static int xb_fought;                     /* a battle's screen has been seen since there was last no box */
+/* a mesh of the program's UI: noted if it lies in the clock's corner. 1 for the clock in a battle, where it lies over
+   the start of the game's messages ("What will ... do?", a message's second line): it is not to be drawn then */
+static int saw_ui(float x0, float y0, float x1, float y1)
 {
     if (x0 < 0.02f * win_w && y0 < 0.02f * win_h && x1 > 0.98f * win_w && y1 > 0.98f * win_h) ui_menu = 1;
-    if (x1 <= x0 || y1 <= y0 || x0 > 0.06f * win_w || x1 > 0.3f * win_w || y0 < 0.85f * win_h || y1 < 0.92f * win_h) return;
-    if (clk[2] <= clk[0]) { clk[0] = x0; clk[1] = y0; clk[2] = x1; clk[3] = y1; return; }
+    if (x1 <= x0 || y1 <= y0 || x0 > 0.06f * win_w || x1 > 0.3f * win_w || y0 < 0.85f * win_h || y1 < 0.92f * win_h) return 0;
+    if (xb_fought && !fix_off && !ui_menu) return 1;
+    if (clk[2] <= clk[0]) { clk[0] = x0; clk[1] = y0; clk[2] = x1; clk[3] = y1; return 0; }
     if (x0 < clk[0]) clk[0] = x0;
     if (y0 < clk[1]) clk[1] = y0;
     if (x1 > clk[2]) clk[2] = x1;
     if (y1 > clk[3]) clk[3] = y1;
+    return 0;
 }
 static int xm_piece_of(const float *src);
 /* a draw of the bottom screen: where it went, and whether it is a whole box (not one of the program's cut pieces) */
@@ -236,7 +241,7 @@ static unsigned char rb[240][320][4];
 static unsigned rb_frame;                 /* the frame it shows */
 static int rb_ok;
 
-static int art_redrawn;                 /* HD Textures or Texture Upscaling is on: the art is left as it comes */
+static int art_redrawn;                 /* the program redraws its art (a texture pack, Texture Upscaling): left as it comes */
 static void q_reset(void) { nquads = 0; }
 static Quad *q_add(int kind, float x, float y, float w, float h)
 {
@@ -2807,7 +2812,6 @@ static int xb_state, xb_slots, xb_sel = -1;     /* the screen last read; the mov
 static int xb_extras;                           /* the moves screen's further buttons: 1 Mega, 2 SHIFT, 4 and 8 the turns */
 static int xb_mega, xb_mega_on, xb_mega_quiet;  /* Mega Evolution's button is there; it is turned on; reads without red */
 static int xb_blurred;                          /* the screen read is the commands blurred (XB_DIM) */
-static int xb_fought;                           /* a battle's screen has been seen since there was last no box */
 static int xb_back2, xb_bagdim;                 /* the commands: Back where Run is (a second Pokemon); the Bag greyed */
 static int xb_cols, xb_cards, xb_ringed;        /* the targets: columns (2 or 3), the places with a card, those ringed */
 static float xb_pic[4];                         /* the commands: the Pokemon's picture in FIGHT, its bounds (x1 0: none) */
@@ -4897,6 +4901,11 @@ static GLuint gl_top_tex, g_probe_tex, g_probe_fb, g_probe_pbo;
 static int gl_top_screen[4], gl_top_upright;
 static unsigned gl_top_frame, g_probe_frame;
 static GLsync g_probe_fence;
+/* "is a message box up?", worked out on the graphics card from the top screen's picture into a 1x1 one, and the
+   window as it was before the kept overlays went on (see msg_init) */
+static GLuint g_msg_prog, g_msg_tex, g_msg_fb, g_undo_prog, g_undo_tex;
+static GLint g_msg_utop, g_msg_uat, g_undo_uwin, g_undo_ubox;
+static int g_undo_w, g_undo_h;
 static GLuint g_prog, g_vao, g_samp, g_atlas, g_rbtex, g_rbfb, g_pbo[NSLOT], g_copy[NSLOT], g_copyfb[NSLOT];
 static GLsync g_fence[NSLOT];
 static unsigned g_pbo_frame[NSLOT];
@@ -4915,6 +4924,93 @@ static GLuint gl_compile(GLenum type, const char *src)
     if (!ok) { char b[2048]; r_glGetShaderInfoLog(s, sizeof b, NULL, b); lg("GL shader: %s", b); return 0; }
     return s;
 }
+/* The game's message boxes (the white one people talk in, the striped one signs use) are part of its own top screen.
+   An overlay we keep over one (see uik_keep) covers the start of its words. So the graphics card looks at rows the
+   text never reaches: in a box each is one colour from side to side, light inside and darker at the edge. Four rows,
+   two along its top and two along its bottom, find a box in its place; three along the top find the signs' on its way
+   up from below. The card writes its answer into a picture of one pixel, and where that says box, the window is put
+   back as it was before the kept overlays went on. The program never waits for the card. */
+#define GL_TRIANGLES 0x0004
+#define GL_RGB8 0x8051
+#ifndef GL_RGB
+#define GL_RGB 0x1907
+#endif
+#define MSG_ACROSS 7                    /* points across each row */
+#define MSG_ROWS 16                     /* 4 for a box in its place, then 3 for each step of the signs' way up */
+GLFN(void, glCopyTexSubImage2D, (GLenum, GLint, GLint, GLint, GLint, GLint, GLsizei, GLsizei))
+GLFN(GLenum, glGetError, (void))
+static const char *msg_vs =
+    "#version 300 es\n"
+    "out vec2 v_uv;\n"
+    "void main(){\n"
+    " vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);\n"
+    " v_uv = p * 0.5 + 0.5;\n"
+    " gl_Position = vec4(p, 0.0, 1.0);\n"
+    "}\n";
+static const char *msg_fs =
+    "#version 300 es\n"
+    "precision highp float;\n"
+    "uniform sampler2D u_top; uniform vec2 u_at[112]; out vec4 o;\n"
+    "void main(){\n"
+    " float m[16]; bool p[16];\n"
+    " for (int r = 0; r < 16; r++) {\n"
+    "  float lo = 1.0, hi = 0.0, sum = 0.0;\n"
+    "  for (int i = 0; i < 7; i++) {\n"
+    "   float v = dot(textureLod(u_top, u_at[r * 7 + i], 0.0).rgb, vec3(0.299, 0.587, 0.114));\n"
+    "   lo = min(lo, v); hi = max(hi, v); sum += v;\n"
+    "  }\n"
+    "  m[r] = sum / 7.0; p[r] = hi - lo <= 0.07;\n"
+    " }\n"
+    " bool box = p[0] && p[1] && p[2] && p[3] && m[1] > 0.6 && m[2] > 0.6 && m[1] - m[0] > 0.08 && m[2] - m[3] > 0.08;\n"
+    " for (int r = 4; r < 16; r += 3)\n"
+    "  box = box || (p[r] && p[r + 1] && p[r + 2] && m[r + 1] > 0.6 && m[r + 2] > 0.6 && m[r + 1] - m[r] > 0.06);\n"
+    " o = vec4(box ? 1.0 : 0.0);\n"
+    "}\n";
+static const char *undo_fs =
+    "#version 300 es\n"
+    "precision highp float;\n"
+    "uniform sampler2D u_win; uniform sampler2D u_box; in vec2 v_uv; out vec4 o;\n"
+    "void main(){\n"
+    " if (texelFetch(u_box, ivec2(0), 0).r < 0.5) discard;\n"
+    " o = vec4(texture(u_win, v_uv).rgb, 1.0);\n"
+    "}\n";
+static GLuint msg_link(const char *fs_src)
+{
+    GLuint vs = gl_compile(GL_VERTEX_SHADER, msg_vs), fs = gl_compile(GL_FRAGMENT_SHADER, fs_src);
+    if (!vs || !fs) return 0;
+    GLuint prog = r_glCreateProgram();
+    r_glAttachShader(prog, vs); r_glAttachShader(prog, fs);
+    r_glLinkProgram(prog);
+    GLint ok = 0; r_glGetProgramiv(prog, GL_LINK_STATUS, &ok);
+    if (!ok) { lg("GL: the message box check did not link"); return 0; }
+    return prog;
+}
+static void msg_init(void)
+{
+    if (!r_glCopyTexSubImage2D) r_glCopyTexSubImage2D = (t_glCopyTexSubImage2D)gp("glCopyTexSubImage2D");
+    if (!r_glUniform2fv) r_glUniform2fv = (t_glUniform2fv)gp("glUniform2fv");
+    if (!r_glGetError) r_glGetError = (t_glGetError)gp("glGetError");
+    if (!r_glCopyTexSubImage2D || !r_glUniform2fv || !r_glGetError) return;
+    g_msg_prog = msg_link(msg_fs);
+    g_undo_prog = msg_link(undo_fs);
+    if (!g_msg_prog || !g_undo_prog) { g_msg_prog = 0; return; }
+    g_msg_utop = r_glGetUniformLocation(g_msg_prog, "u_top");
+    g_msg_uat = r_glGetUniformLocation(g_msg_prog, "u_at");
+    g_undo_uwin = r_glGetUniformLocation(g_undo_prog, "u_win");
+    g_undo_ubox = r_glGetUniformLocation(g_undo_prog, "u_box");
+    r_glGenTextures(1, &g_msg_tex);
+    r_glBindTexture(GL_TEXTURE_2D, g_msg_tex);
+    r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    r_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    r_glGenFramebuffers(1, &g_msg_fb);
+    r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g_msg_fb);
+    r_glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_msg_tex, 0);
+    r_glGenTextures(1, &g_undo_tex);
+    g_undo_w = g_undo_h = 0;
+}
+
 static int gl_load(void)
 {
 #define L(n) if (!r_##n) r_##n = (t_##n)gp(#n); if (!r_##n) { lg("GL: no %s", #n); return 0; }
@@ -5007,6 +5103,7 @@ static int gl_init(void)
         r_glBindBuffer(GL_PIXEL_PACK_BUFFER, g_probe_pbo);
         r_glBufferData(GL_PIXEL_PACK_BUFFER, 4 * BAR_N, NULL, GL_STREAM_READ);
         r_glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+        msg_init();
     }
     r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)ub);
     r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw_fb);
@@ -5465,10 +5562,74 @@ static void uik_draw(const UikList *L, const int *pick)
     }
     r_glBindBuffer(0x8892, (GLuint)abuf);
 }
+/* before the kept overlays: ask whether this frame's top screen has a message box (see msg_init) and keep the
+   window as it is, to go back to if it has. 1 if done */
+static int msg_ask(void)
+{
+    /* of the top screen's 240: the box in its place, then 5, 10, 20 and 30 lower */
+    static const int rows[MSG_ROWS] = { 178, 182, 223, 227, 183, 186, 189, 188, 191, 194, 198, 201, 204, 208, 211, 214 };
+    if (!g_msg_prog || !gl_top_tex || gl_top_frame != frame) return 0;
+    float sw = (float)gl_top_screen[0], sh = (float)gl_top_screen[1], z = (float)gl_top_screen[2], off = (float)gl_top_screen[3];
+    float at[MSG_ROWS * MSG_ACROSS][2];
+    for (int r = 0; r < MSG_ROWS; r++)
+        for (int i = 0; i < MSG_ACROSS; i++) {
+            /* (about the middle: the box stays the 3DS's size on a wider screen) */
+            float x = floorf(sw / 2 + (float)(i - MSG_ACROSS / 2) * 50) + 0.5f, y = floorf((float)rows[r] * sh / 240) + 0.5f;
+            float *uv = at[r * MSG_ACROSS + i];
+            uv[0] = gl_top_upright ? x / sw : 1 - y / sh;      /* (else the texture holds the 3DS's turned picture) */
+            uv[1] = gl_top_upright ? y / sh : (z - off - x) / z;
+        }
+    r_glDisable(GL_SCISSOR_TEST); r_glDisable(GL_BLEND); r_glDisable(GL_CULL_FACE); r_glDisable(GL_DEPTH_TEST); r_glDisable(GL_STENCIL_TEST);
+    r_glColorMask(1, 1, 1, 1);
+    r_glUseProgram(g_msg_prog);
+    r_glUniform1i(g_msg_utop, 0);
+    r_glUniform2fv(g_msg_uat, MSG_ROWS * MSG_ACROSS, &at[0][0]);
+    r_glBindVertexArray(g_vao);
+    r_glActiveTexture(GL_TEXTURE0); r_glBindTexture(GL_TEXTURE_2D, gl_top_tex); r_glBindSampler(0, g_samp);
+    r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g_msg_fb);
+    r_glViewport(0, 0, 1, 1);
+    r_glDrawArrays(GL_TRIANGLES, 0, 3);
+    int w = (int)win_w, h = (int)win_h;
+    r_glBindTexture(GL_TEXTURE_2D, g_undo_tex);
+    int fresh = w != g_undo_w || h != g_undo_h;
+    if (fresh) {
+        GLint ub = 0;
+        r_glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &ub);
+        r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        r_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, w, h, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+        r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)ub);
+        g_undo_w = w; g_undo_h = h;
+    }
+    r_glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    if (fresh) while (r_glGetError()) ;
+    r_glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+    if (fresh && r_glGetError()) {       /* (a window that cannot be copied: without a copy there is no going back) */
+        lg("GL: the window cannot be copied; kept overlays are not taken back over message boxes");
+        g_msg_prog = 0;
+        return 0;
+    }
+    return 1;
+}
+/* after them: where there is a box, the window as it was */
+static void msg_undo(void)
+{
+    r_glUseProgram(g_undo_prog);
+    r_glUniform1i(g_undo_uwin, 0);
+    r_glUniform1i(g_undo_ubox, 1);
+    r_glBindVertexArray(g_vao);
+    r_glActiveTexture(GL_TEXTURE0 + 1); r_glBindTexture(GL_TEXTURE_2D, g_msg_tex); r_glBindSampler(1, g_samp);
+    r_glActiveTexture(GL_TEXTURE0); r_glBindTexture(GL_TEXTURE_2D, g_undo_tex); r_glBindSampler(0, g_samp);
+    r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    r_glViewport(0, 0, (GLsizei)win_w, (GLsizei)win_h);
+    r_glDisable(GL_SCISSOR_TEST); r_glDisable(GL_BLEND); r_glDisable(GL_CULL_FACE); r_glDisable(GL_DEPTH_TEST); r_glDisable(GL_STENCIL_TEST);
+    r_glColorMask(1, 1, 1, 0);
+    r_glDrawArrays(GL_TRIANGLES, 0, 3);
+    r_glColorMask(1, 1, 1, 1);
+}
 /* FullDex now and then draws its interface without the map and the party box for a few frames (the clock only),
    which blinks. So each corner's draws are kept as last seen in full, and those missing from a frame are drawn
    again: for long enough to cover such a gap, and no longer once they are really gone. Not over the X menu or the
-   program's own menu, and not once the screens shown have changed (a battle, the Bag). */
+   program's own menu, not once the screens shown have changed (a battle, the Bag), and not over a message box. */
 static void uik_keep(const UikList *now_up)
 {
     static UikList kept[4];
@@ -5478,13 +5639,13 @@ static void uik_keep(const UikList *now_up)
         for (int q = 0; q < 4; q++) kept[q].n = 0;
         kept_gen = gl_gen;
     }
-    if (!xy_legacy || fix_off || xm_hold || xn_since) {
+    if (!xy_legacy || fix_off || xm_hold || xn_since || xb_fought) {
         for (int q = 0; q < 4; q++) kept[q].n = 0;
         return;
     }
     if (ui_menu || now_up->cover || now_up->bad) return;
     double now = now_ms();
-    int screens = (seen_bottom != 0) | (box_on != 0) << 1;
+    int screens = (seen_bottom != 0) | (box_on != 0) << 1, asked = 0;     /* (see msg_ask) */
     for (int q = 0; q < 4; q++) {
         UikList *K = &kept[q];
         int there[UIK_N] = { 0 }, gone[UIK_N] = { 0 }, more = 0, fewer = 0;
@@ -5497,7 +5658,10 @@ static void uik_keep(const UikList *now_up)
         }
         for (int j = 0; j < K->n; j++) fewer |= gone[j] = !there[j];
         if (fewer && !more && now - kept_ms[q] < KEEP_MS) {
-            if (screens == kept_screens[q]) uik_draw(K, gone);
+            if (screens == kept_screens[q]) {
+                if (!asked) asked = msg_ask() ? 1 : -1;
+                uik_draw(K, gone);
+            }
             continue;
         }
         if (!uik_drew) continue;
@@ -5512,6 +5676,7 @@ static void uik_keep(const UikList *now_up)
         }
         kept_ms[q] = now; kept_screens[q] = screens;
     }
+    if (asked > 0) msg_undo();
 }
 /* the frame's end: this one's draws kept, or the last one's drawn again (between the game's pictures there is
    one such frame at 60, two or three with the rate higher or the frames uneven) */
@@ -5650,7 +5815,7 @@ static void W_glDrawElements(GLenum m, GLsizei c, GLenum t, const void *i)
             /* (the UI over the whole window: its own pixels from the window's top left) */
             float kx = win_w / gl_uip[k].size[0], ky = win_h / gl_uip[k].size[1];
             if (vp[0] == 0 && vp[1] == 0 && fabsf(vp[2] - win_w) < 2 && fabsf(vp[3] - win_h) < 2) {
-                saw_ui(x0 * kx, y0 * ky, x1 * kx, y1 * ky);
+                if (saw_ui(x0 * kx, y0 * ky, x1 * kx, y1 * ky)) { uik_drew = 1; return; }
                 if (xm_hold && xm_in_zone(x0 * kx, y0 * ky, x1 * kx, y1 * ky)) return;
             }
         }
@@ -5765,6 +5930,7 @@ static void gl_forget(void)
     gl_gen++;
     memset(g_fence, 0, sizeof g_fence); memset(g_busy, 0, sizeof g_busy); g_probe_fence = 0;
     g_probe_tex = g_probe_fb = g_probe_pbo = 0; gl_bottom_tex = gl_top_tex = 0;
+    g_msg_prog = g_msg_tex = g_msg_fb = g_undo_prog = g_undo_tex = 0;
     art_slot = -1; rb_ok = 0;
     for (int i = 0; i < 2; i++) uik[i].n = uik[i].used = uik[i].bad = uik[i].cover = 0;
     uik_at = 0; uik_drew = 0;
@@ -6606,7 +6772,7 @@ static void VKAPI_CALL W_vkCmdDrawIndexed(VkCommandBuffer c, uint32_t ic, uint32
             VkViewport vp_ = rec.viewport;
             float kx = win_w / rec.ui_size[0], ky = win_h / rec.ui_size[1];
             if (fabsf(vp_.x) < 1 && fabsf(vp_.width - win_w) < 2 && fabsf(fabsf(vp_.height) - win_h) < 2) {
-                saw_ui(x0 * kx, y0 * ky, x1 * kx, y1 * ky);
+                if (saw_ui(x0 * kx, y0 * ky, x1 * kx, y1 * ky)) return;
                 if (xm_hold && xm_in_zone(x0 * kx, y0 * ky, x1 * kx, y1 * ky)) return;
             }
             }
@@ -7306,10 +7472,55 @@ static int detect_game(void)
     }
     return 0;
 }
-/* the size the player chose for the battle's buttons (Battle Button Size, 100 = as it comes), read again when the settings change */
+/* a texture pack's picture (Citra's naming: tex1_<size>_<hash>_<format>.png) in the folder, or in one inside it */
+static int pack_in(const char *dir, int depth)
+{
+    int found = 0;
+    char sub[MAX_PATH];
+#ifdef _WIN32
+    WIN32_FIND_DATAA e;
+    snprintf(sub, sizeof sub, "%s\\*", dir);
+    HANDLE d = FindFirstFileA(sub, &e);
+    if (d == INVALID_HANDLE_VALUE) return 0;
+    do {
+        const char *n = e.cFileName;
+#else
+    DIR *d = opendir(dir);
+    if (!d) return 0;
+    for (struct dirent *e; !found && (e = readdir(d));) {
+        const char *n = e->d_name;
+#endif
+        size_t len = strlen(n);
+        if (n[0] == '.') continue;
+        if (len > 9 && !strncmp(n, "tex1_", 5) && !strcmp(n + len - 4, ".png")) found = 1;
+        else if (depth < 6) {
+            snprintf(sub, sizeof sub, "%s/%s", dir, n);
+            found = pack_in(sub, depth + 1);      /* (nothing there, if it is a file) */
+        }
+#ifdef _WIN32
+    } while (!found && FindNextFileA(d, &e));
+    FindClose(d);
+#else
+    }
+    closedir(d);
+#endif
+    return found;
+}
+/* the size the player chose for the battle's buttons (Battle Button Size, 100 = as it comes), read again when the
+   settings change; and whether the program redraws its own art, so that ours leaves it alone. HD Textures is on
+   unless the player turns it off, and changes nothing without a pack (there when the game starts, as the program
+   looks for it only then). Texture Upscaling's AI changes nothing without its model. */
 static float ui_scale = 1;
 static void read_battle_size(void)
 {
+    static int hd_off, upscale, pack = -1, model;    /* (upscale: 1 Smooth, 2 AI) */
+    if (pack < 0) {
+        const char *env = getenv("ZAKURO_HD_TEXTURES");
+        pack = pack_in(env ? env : path_here("data/hd-textures"), 0);
+        model = getenv("ZAKURO_TEX_MODEL") || file_here("models/textures.txa");
+        lg("texture pack: %s, upscaling model: %s", pack ? "yes" : "none", model ? "yes" : "none");
+    }
+    art_redrawn = (pack && !hd_off) || upscale == 1 || (upscale == 2 && model);
 #ifdef _WIN32
     static FILETIME seen;
     WIN32_FILE_ATTRIBUTE_DATA fa;
@@ -7326,13 +7537,12 @@ static void read_battle_size(void)
     FILE *f = fopen(path_here("config/settings.toml"), "rb");
     if (!f) return;
     char line[256];
-    art_redrawn = 0;
+    hd_off = upscale = 0;
     while (fgets(line, sizeof line, f)) {
         int v;
         char t[24];
-        if ((sscanf(line, "hd_textures = %23s", t) == 1 && !strcmp(t, "true")) ||
-            (sscanf(line, "upscale = \"%23[^\"]", t) == 1 && strcmp(t, "Off")))
-            art_redrawn = 1;
+        if (sscanf(line, "hd_textures = %23s", t) == 1) hd_off = !strcmp(t, "false");
+        if (sscanf(line, "upscale = \"%23[^\"]", t) == 1) upscale = !strcmp(t, "Smooth") ? 1 : !strcmp(t, "Ai") ? 2 : 0;
         if (sscanf(line, "battle_size = %d", &v) == 1) {
             float k = v / 100.0f;
             ui_scale = k < 0.5f ? 0.5f : k > 2.0f ? 2.0f : k;
@@ -7340,6 +7550,7 @@ static void read_battle_size(void)
         }
     }
     fclose(f);
+    art_redrawn = (pack && !hd_off) || upscale == 1 || (upscale == 2 && model);
 }
 /* the add-on works with the whole bottom screen in a box (Battle Buttons: Whole screen). The program only
    writes its settings once something is saved, and its own default is Buttons only: with no battle_buttons
