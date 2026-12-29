@@ -58,6 +58,7 @@
 - **Switch: the game list with a single ROM.** With one ROM FullDex started it at once, and Quit Game left FullDex.
 - **Android: a home screen shortcut to a 3DS game** opens it instead of crashing.
 - **Export Save** says when the save is still empty, instead of exporting a blank file.
+- **The game list: Quit and the Theme Gallery's Try It work with no game chosen** (#421). With no ROMs yet, or on a tab with no game in it (Home, until you add one), choosing them only closed the question.
 - **The keypad's Enter works in the pause menu** (#398).
 - **HeartGold and SoulSilver: trainers, battles and menus look right again** (PRs #388 and #390 by tripplyons). Trainers stay whole as they walk in and send out their Pokemon, the native battle and evolution wipes are back, the PC menus and Yes/No questions show their cursor, choosing a move to forget keeps its fifth row in view, and the level-up gains and totals stay clear of the battle message.
 

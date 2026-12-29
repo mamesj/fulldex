@@ -3302,10 +3302,10 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
 #endif
             return;
         }
-        // (FIRST START, 30, needs no game either: it comes when there are none, and closed at any answer
-        // its questions were never asked and Choose ROMs Folder never opened the picker.)
-        const bool tabOnly = F.dialog == 19 || F.dialog == 8 || F.dialog == 9 || F.dialog == 13 || F.dialog == 14 || F.dialog == 16 || F.dialog == 30 || (F.dialog == 3 && F.kbFor);
-        if (noGame && !tabOnly) { dialogClose(); return; }
+        // (From 8 up a dialog needs no game, the rule it is drawn by (DrawGlass), nor does a keyboard that is not Rename's. With
+        // no ROMs yet, or on a tab with no game in it (Home at first), Quit and the Theme Gallery's Try It only closed, #421.)
+        const bool aboutGame = F.dialog < 8 && !(F.dialog == 3 && F.kbFor);
+        if (noGame && aboutGame) { dialogClose(); return; }
         if (F.dialog == 19)
         {
             const std::string pick = F.drow >= 0 && F.drow < (int)F.dPaths.size() ? F.dPaths[F.drow] : "#close";
