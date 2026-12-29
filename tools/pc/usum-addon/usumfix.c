@@ -236,6 +236,7 @@ static unsigned char rb[240][320][4];
 static unsigned rb_frame;                 /* the frame it shows */
 static int rb_ok;
 
+static int art_redrawn;                 /* HD Textures or Texture Upscaling is on: the art is left as it comes */
 static void q_reset(void) { nquads = 0; }
 static Quad *q_add(int kind, float x, float y, float w, float h)
 {
@@ -246,6 +247,7 @@ static Quad *q_add(int kind, float x, float y, float w, float h)
     q->info[0] = (float)kind;
     q->misc[0] = 1;
     q->col[0] = q->col[1] = q->col[2] = q->col[3] = 1;
+    q->win[3] = (float)art_redrawn;
     return q;
 }
 static void q_src(Quad *q, float x0, float y0, float x1, float y1)
@@ -265,6 +267,12 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
  * One vertex shader (a strip of 4, grown by the glow) and one fragment shader, written once for
  * OpenGL ES 3.0 here; the Vulkan build of the same (vk_shaders.h) is made from usumfix.vert and
  * usumfix.frag by glslangValidator. */
+/* In the shader: cubq gives Catmull-Rom's weights (the two middle ones taken as one sample, where they meet).
+   crisp enlarges the game's flat art with its edges kept sharp: a smoother curve through the 3DS's own pixels, pushed
+   to the colour of one side or the other. Where there is finer detail than those pixels (the HD textures), or nothing
+   but a gentle shade, the art is left as it is. The plain art takes several samples where our copy is finer than the
+   window, and crisp where it is enlarged. A menu badge (U[16].w) has its face plain out at the rim, a ring of its own
+   navy round it, and a sharp edge between them. (No comments inside GLSL_BODY: mkglsl.py reads its strings.) */
 #define GLSL_BODY \
     "vec2 P(int i){ vec4 v = U[5 + i / 2]; return (i % 2) == 0 ? v.xy : v.zw; }\n" \
     "float poly_d(vec2 p, int n){\n" \
@@ -283,6 +291,25 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "vec3 dsc(vec2 p, float w){ vec2 o2 = vec2(0.25 * w, -0.25 * w);\n" \
     " return 0.25 * (bsc(p.x + o2.x, p.y + o2.x) + bsc(p.x + o2.y, p.y + o2.x) + bsc(p.x + o2.x, p.y + o2.y) + bsc(p.x + o2.y, p.y + o2.y)); }\n" \
     "vec3 hrot(vec3 c, float a){ vec3 k = vec3(0.57735); return c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - cos(a)); }\n" \
+    "vec3 cubq(float t){ float t2 = t * t, t3 = t2 * t; float w1 = 1.5 * t3 - 2.5 * t2 + 1.0, w2 = -1.5 * t3 + 2.0 * t2 + 0.5 * t;\n" \
+    " return vec3(-0.5 * t3 + t2 - 0.5 * t, w1 + w2, w2 / (w1 + w2)); }\n" \
+    "vec3 crisp(vec2 p, vec3 plain, float mag){\n" \
+    " vec2 g = floor(p - 0.5) + 0.5, f = p - g;\n" \
+    " vec3 a = bsc(g.x, g.y), b = bsc(g.x + 1.0, g.y), c = bsc(g.x, g.y + 1.0), d = bsc(g.x + 1.0, g.y + 1.0);\n" \
+    " vec3 h = bsc(p.x, p.y), rg = max(max(a, b), max(c, d)) - min(min(a, b), min(c, d));\n" \
+    " vec3 dv = abs(h - mix(mix(a, b, f.x), mix(c, d, f.x), f.y));\n" \
+    " if (max(dv.r, max(dv.g, dv.b)) > 0.03 + 0.15 * max(rg.r, max(rg.g, rg.b))) return plain;\n" \
+    " vec3 mn = h, mx = h;\n" \
+    " for (int i = 0; i < 8; i++) { float k = float(i) * 0.7854; vec3 t = bsc(p.x + 0.7 * cos(k), p.y + 0.7 * sin(k)); mn = min(mn, t); mx = max(mx, t); }\n" \
+    " float con = dot(mx - mn, vec3(0.3333));\n" \
+    " if (con < 0.08) return plain;\n" \
+    " vec3 wx = cubq(f.x), wy = cubq(f.y);\n" \
+    " vec3 xs = vec3(g.x - 1.0, g.x + wx.z, g.x + 2.0), ys = vec3(g.y - 1.0, g.y + wy.z, g.y + 2.0);\n" \
+    " vec3 wa = vec3(wx.x, wx.y, 1.0 - wx.x - wx.y), wb = vec3(wy.x, wy.y, 1.0 - wy.x - wy.y), acc = vec3(0.0);\n" \
+    " for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) acc += wa[i] * wb[j] * bsc(xs[i], ys[j]);\n" \
+    " float gain = 1.0 + (clamp(mag / 1.6, 1.0, 4.5) - 1.0) * clamp((con - 0.08) / 0.15, 0.0, 1.0);\n" \
+    " vec3 mid = 0.5 * (mn + mx);\n" \
+    " return clamp(mid + (acc - mid) * gain, mn, mx); }\n" \
     "bool navy(vec3 b){ return b.b >= b.r + 0.117 && b.b < 0.55 && b.r < 0.235; }\n" \
     "bool grey(vec3 b){ float l = lum(b); return l > 0.627 && l < 0.922 && abs(b.r - b.b) < 0.157; }\n" \
     "bool dark(vec3 b){ return max(max(b.r, b.g), b.b) < 0.34; }\n" \
@@ -295,6 +322,8 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "  if (!((f.b > 0.7 && f.r < 0.35) || (h.b > 0.7 && h.r < 0.35))) return false;\n" \
     "  if (what == 3) return red(bsc(23.5, 84.5)) || red(bsc(52.5, 84.5)) || red(bsc(133.5, 84.5)) || red(bsc(212.5, 84.5)) || red(bsc(243.5, 84.5));\n" \
     "  return edge(40.5, 42.0) && edge(100.5, 42.0) && edge(40.5, 98.0) && edge(100.5, 98.0); }\n" \
+    " if (what == 4) return lum(bsc(16.5, 28.5)) < 0.235 && lum(bsc(100.5, 28.5)) < 0.235 && lum(bsc(200.5, 28.5)) < 0.235\n" \
+    "  && lum(bsc(306.5, 20.5)) < 0.235 && lum(bsc(306.5, 40.5)) < 0.235;\n" \
     " return navy(bsc(40.5, 8.5)) && navy(bsc(280.5, 8.5)) && grey(bsc(160.5, 95.5)) && grey(bsc(160.5, 150.5)); }\n" \
     "void shade(vec2 px){\n" \
     " vec4 dst = U[0], src = U[1], info = U[2], col = U[3], col2 = U[4], misc = U[9];\n" \
@@ -312,6 +341,7 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     " else { vec2 q = max(src.xy - s, s - src.zw); d = max(q.x, q.y); }\n" \
     " float cover = clamp(0.5 - d / aa, 0.0, 1.0);\n" \
     " if (kind == 0) {\n" \
+    "  vec2 s0 = s;\n" \
     "  if (misc.z > 0.5 && info.z * misc.z < 1.0) { float w = info.z * misc.z; vec2 a = s * misc.z - 0.5 * w;\n" \
     "   s = (floor(a) + 0.5 + clamp((a + w - floor(a) - 1.0) / w, 0.0, 1.0)) / misc.z; }\n" \
     "  vec2 sa = s + U[15].xy;\n" \
@@ -323,6 +353,18 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "  if (U[15].w > 0.5) sa.x = max(sa.x, U[15].z);\n" \
     "  vec2 uv = vec2(dot(U[11].xyz, vec3(sa, 1.0)), dot(U[12].xyz, vec3(sa, 1.0)));\n" \
     "  vec3 c = texture(u_bot, uv).rgb;\n" \
+    "  if (mw == 0.0 && U[18].w == 0.0 && U[14].z <= 0.5 && U[16].z <= 0.0) {\n" \
+    "   vec2 p = s0 + U[15].xy; if (U[15].w > 0.5) p.x = max(p.x, U[15].z);\n" \
+    "   if (aa * float(textureSize(u_bot, 0).x) > 400.0) c = dsc(p, aa);\n" \
+    "   if (aa < 0.667 && U[10].w < 0.5) c = crisp(p, c, 1.0 / aa);\n" \
+    "   if (U[16].w > 0.5 && U[10].w < 0.5) {\n" \
+    "    vec2 o0 = vec2(U[22].x, U[22].z), q = p - o0; float r = length(q);\n" \
+    "    vec3 face = mix(bsc(o0.x, o0.y - 10.0), bsc(o0.x, o0.y + 10.0), clamp((q.y + 10.0) / 20.0, 0.0, 1.0));\n" \
+    "    c = mix(c, face, clamp(r - 9.6, 0.0, 1.0));\n" \
+    "    vec3 ring = mix(bsc(o0.x, o0.y - 12.4), bsc(o0.x, o0.y + 12.4), clamp((q.y + 12.4) / 24.8, 0.0, 1.0));\n" \
+    "    c = mix(ring, c, clamp(0.5 - (r - 11.45) / aa, 0.0, 1.0));\n" \
+    "   }\n" \
+    "  }\n" \
     "  if (mw > 0.0) c = mix(c, bsc(mx, sa.y), mw);\n" \
     "  if (U[18].w != 0.0) { float x = s.x, f = x >= U[18].x ? x : max(2.0 * U[18].y - x, U[18].x);\n" \
     "   c = bsc(f, sa.y); if (U[18].w > 0.0) c += tone(x) - tone(f); }\n" \
@@ -334,7 +376,7 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "  if (U[16].x > 2.5) a *= smoothstep(0.35, 0.55, c.r - max(c.g, c.b));\n" \
     "  else if (U[16].x > 1.5) a *= smoothstep(0.38, 0.55, c.r - c.g);\n" \
     "  else if (U[16].x > 0.5) a *= smoothstep(0.12, 0.35, c.r - c.g);\n" \
-    "  if (U[16].y > 2.5) { a *= clamp((0.843 - lum(c)) / 0.667, 0.0, 1.0); c = col.rgb; }\n" \
+    "  if (U[16].y > 2.5) { a *= clamp((0.62 - lum(c)) / 0.45, 0.0, 1.0); c = col.rgb; }\n" \
     "  else if (U[16].y > 1.5) { a *= smoothstep(0.27, 0.78, lum(c)); c = col.rgb; }\n" \
     "  else if (U[16].y > 0.5) { a *= smoothstep(0.6, 0.92, lum(c)); c = col.rgb; }\n" \
     "  o = vec4(c, a);\n" \
@@ -381,6 +423,7 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "  }\n" \
     "  q.y = min(q.y, L.x);\n" \
     "  vec3 c = dsc(D.xy + q, aa);\n" \
+    "  if (aa < 0.667 && U[10].w < 0.5) c = crisp(D.xy + q, c, 1.0 / aa);\n" \
     "  if (L.z > 0.0 && over > 0.0 && r > D.w - 6.0) {\n" \
     "   float w = 0.5 * clamp((abs(th0) - 2.69) / 0.45, 0.0, 1.0), f = clamp((abs(th0) - 1.66) / 1.48, 0.0, 1.0);\n" \
     "   float tr = th0 < 0.0 ? -1.66 : 1.66;\n" \
@@ -2565,6 +2608,7 @@ static void xn_draw(int live)
         if (!ax) ax = 22.55f + 159.9f * (c & 1), ay = 60 + 60 * (c >> 1);
         if ((q = q_capsule(K_ART, x - ax * kk, y - ay * kk, kk, ax, ax, ay, XN_BADGE, XN_BADGE, -0.1f, 0))) {
             q->misc[2] = bot_res;
+            q->ext[0][3] = 1;        /* (a badge: see the shader) */
             xn_gate(q);
         }
         if (c == show) bx0 = x, by0 = y, br = r;
@@ -2762,6 +2806,8 @@ static const float XB_ARROW[3][2] = { { 0.3f, -18.2f }, { 2.8f, -13.8f }, { 11.3
 static int xb_state, xb_slots, xb_sel = -1;     /* the screen last read; the moves' places filled; what the arrow is on */
 static int xb_extras;                           /* the moves screen's further buttons: 1 Mega, 2 SHIFT, 4 and 8 the turns */
 static int xb_mega, xb_mega_on, xb_mega_quiet;  /* Mega Evolution's button is there; it is turned on; reads without red */
+static int xb_blurred;                          /* the screen read is the commands blurred (XB_DIM) */
+static int xb_fought;                           /* a battle's screen has been seen since there was last no box */
 static int xb_back2, xb_bagdim;                 /* the commands: Back where Run is (a second Pokemon); the Bag greyed */
 static int xb_cols, xb_cards, xb_ringed;        /* the targets: columns (2 or 3), the places with a card, those ringed */
 static float xb_pic[4];                         /* the commands: the Pokemon's picture in FIGHT, its bounds (x1 0: none) */
@@ -2844,7 +2890,7 @@ static int xb_worded(void)
 static int xb_screen(void)
 {
     int a[3], b[3], c[3], d[3];
-    xb_mega = 0;
+    xb_mega = xb_blurred = 0;
     /* black but for a speck (as a battle starts and ends): nothing to show, so not the program's box of it either */
     int lit = 0;
     for (int y = 12; y < 240; y += 24)
@@ -2867,6 +2913,10 @@ static int xb_screen(void)
     if (a[0] >= 15 && a[0] < 90 && a[0] > 3 * a[1] && a[0] > 3 * a[2] && b[0] >= 20 && b[0] < 110 && b[0] > b[1] && b[1] > b[2]
         && c[2] >= 20 && c[2] < 100 && c[2] > c[1] && c[1] > c[0] && d[1] >= 15 && d[1] < 100 && d[1] > d[0] && d[1] > d[2])
         return XB_DIM;
+    /* the commands blurred and without their words (as the Bag or the party opens or closes over them, and as a run
+       gets away): shown, it was the program's own screen flashing by */
+    if (a[0] >= 90 && a[0] > 3 * a[1] && a[0] > 3 * a[2] && b[0] > b[1] && b[1] > b[2] && b[0] - b[2] > 40
+        && c[2] > c[1] && c[1] > c[0] && d[1] > d[0] && d[1] > d[2] && !xb_worded()) { xb_blurred = 1; return XB_DIM; }
     /* (the moves and the targets have the back button lit: at two points, as the arrow on it covers one) */
     xb_at(298, 205, a); xb_at(272, 222, b);
     if (!(a[2] > 180 && a[1] > 150 && a[0] < 90) && !(b[2] > 180 && b[1] > 130 && b[0] < 90)) return XB_NONE;
@@ -3462,7 +3512,7 @@ static void xb_draw_targets(void)
 #define XB_HOLD 16      /* frames one screen takes to turn into the next */
 static int xb_layout(void)
 {
-    if (!box_on || !rb_ok || !one_screen()) { xb_state = XB_NONE; xb_known = 0; return 0; }
+    if (!box_on || !rb_ok || !one_screen()) { xb_state = XB_NONE; xb_known = xb_fought = 0; return 0; }
     if (xb_read_of != rb_frame) {
         xb_read_of = rb_frame;
         int s = xb_screen();
@@ -3510,6 +3560,13 @@ static int xb_layout(void)
                 ran = steady ? ran + 1 : 0;
                 memcpy(was, now, sizeof was);
                 memcpy(pic, xb_pic, sizeof pic);
+                /* back from another screen: a read like the last picture is taken at once, or FIGHT showed empty */
+                static float last[4];
+                if (pic[2] <= 0) {
+                    int alike = last[2] > 0;
+                    for (int i = 0; i < 4; i++) alike &= fabsf(now[i] - last[i]) <= 3;
+                    if (alike) memcpy(pic, now, sizeof pic);
+                }
                 if (ran) {
                     int alike = pic[2] > 0;
                     for (int i = 0; i < 4; i++) alike &= fabsf(now[i] - pic[i]) <= 3;
@@ -3519,6 +3576,7 @@ static int xb_layout(void)
                     } else if (pic[2] <= 0 || ran >= 8)
                         memcpy(pic, now, sizeof pic);
                 }
+                if (pic[2] > 0) memcpy(last, pic, sizeof last);
             } else {
                 memset(was, 0, sizeof was);
                 ran = 0;
@@ -3532,13 +3590,24 @@ static int xb_layout(void)
                    s == XB_TARGETS ? xb_cols : 0, s == XB_TARGETS ? xb_cards : 0, s == XB_TARGETS ? xb_ringed : 0,
                    s == XB_CMD && xb_back2, s == XB_CMD && xb_bagdim, pic[0], pic[2], pic[1], pic[3], sel);
             xb_state = s; xb_slots = slots; xb_sel = sel; memcpy(xb_pic, pic, sizeof pic); ringed_said = xb_ringed;
+            if (s == XB_CMD || s == XB_MOVES || s == XB_TARGETS) xb_fought = 1;
             /* (not for the black between the X menu and Save or the Bag: the next screen shows as soon as it is lit) */
-            if (s != XB_NONE && !(xy_closed && frame - xy_closed < 150 && rb_black())) xb_known = rb_frame;
+            /* (nor for the commands blurred: what follows them, the Bag or the party, shows no later for it) */
+            if (s != XB_NONE && !xb_blurred && !(xy_closed && frame - xy_closed < 150 && rb_black())) xb_known = rb_frame;
         }
     }
     if (art_slot < 0) return 0;
-    /* (changing from one of these screens to another, the box stays back a moment) */
-    if (xb_state == XB_NONE) return xb_known && rb_frame - xb_known < XB_HOLD;
+    if (xb_state == XB_NONE) {
+        /* (changing from one of these screens to another, the box stays back a moment) */
+        if (xb_known && rb_frame - xb_known < XB_HOLD) return 1;
+        /* the Bag or the party in a battle: the program's box, drawn by us from the copy that was read. Left to the
+           program it was a frame or two ahead of what had been read, and the commands blurred flashed by in it */
+        Quad *q = xb_fought ? q_add(K_ART, box[0], box[1], box[2], box[3]) : NULL;
+        if (!q) return 0;
+        q_src(q, 0, 0, 320, 240);
+        q->misc[2] = bot_res;
+        return 1;
+    }
     if (xb_state == XB_DIM) return 1;
     {
         const float s0 = box[2] / 404.0f, right = box[0] + box[2] + 12 * s0, foot = box[1] + box[3] + 5 * s0;
@@ -3669,6 +3738,9 @@ static const float PS_SRC[9][4] = { { 0, 5, 160, 66 }, { 163, 20, 155, 55 }, { 2
                                     { 163, 147, 155, 56 }, { 282.5f, 211, 25.5f, 27 }, { 82.5f, 212.5f, 55, 25.5f }, { 12.5f, 212.5f, 56, 25.5f } };
 static const float CHOICES_BG[3] = { 32 / 255.0f, 73 / 255.0f, 41 / 255.0f };   /* behind the choices */
 static const float PARTY_BG[3] = { 62 / 255.0f, 120 / 255.0f, 98 / 255.0f };    /* behind the party's slots */
+#define PS_BG_X 160                     /* a point of the party screen that is its background, whatever is on it */
+#define PS_BG_Y 200
+static int ps_black;                    /* it went black, and no party screen or choices have been told since */
 static int ps_screen;                   /* PS_..., from the last read-back that could tell */
 static int ps_msg_top, ps_msg_low;      /* a message box at the top, or over the buttons */
 static int ps_odd;                      /* one read-back has shown another screen */
@@ -3748,10 +3820,18 @@ static int col_held(const float *src)
     int k = col_row(src), i = ps_piece(src);
     if (ps_whole) return k >= 0 || i >= 0 || ps_question(src) || bag_piece(src);
     if (k >= 0) return (col_blank >> k & 1) || col_mine;
-    if (i < 0) return 0;
+    /* (the question too: q_box draws it, and can look whether the game's box is still there to show) */
+    if (i < 0) return col_mine && ps_question(src);
     if (ps_screen == PS_CHOICES) return 1;
     if (slots_mine) return 1;
     return ps_screen == PS_PARTY && ps_msg_low && i >= 7;   /* (the item and party buttons, under a message) */
+}
+/* is the screen fading, by the last read-back: its green at the background point, darker than it is (61,117,96),
+   or black? (The read-back is a frame old: at full strength the choices may be coming up, and wash it out) */
+static int ps_bg_point(void)
+{
+    const unsigned char *c = rb[PS_BG_Y][PS_BG_X];
+    return rb_ok && c[1] < 110 && c[1] >= c[0] && c[1] >= c[2];
 }
 /* the party screen's background, which the program makes of one pixel of the bottom screen, stretched: with a
    Pokemon in the right column's middle place that pixel is its slot's, and the whole screen went tan. Ours in its
@@ -3759,7 +3839,10 @@ static int col_held(const float *src)
 static const float *bg_held(const float *src)
 {
     if (fabsf(src[0] - 300) >= 1 || fabsf(src[1] - 120) >= 1 || src[2] >= 1.5f || src[3] >= 1.5f) return NULL;
-    return ps_screen == PS_CHOICES ? CHOICES_BG : ps_screen == PS_PARTY ? PARTY_BG : NULL;
+    if (ps_screen == PS_CHOICES) return CHOICES_BG;
+    if (ps_screen == PS_PARTY) return PARTY_BG;
+    /* (coming up out of black, not yet told which screen: theirs would still be the slot's colour) */
+    return ps_black && !ps_whole && ps_bg_point() ? PARTY_BG : NULL;
 }
 /* the party screen's green, as behind its buttons */
 static int party_green(int x, int y) { const unsigned char *c = rb[y][x]; return c[1] - c[0] >= 10 && c[0] < 215; }
@@ -3846,7 +3929,6 @@ static int ps_fading(void)
 }
 /* a screen change goes through black; what comes up out of it is another screen at once, unless it shows the party
    screen's green, however dim */
-static int ps_black;
 static int ps_dim;              /* the screen is partly faded: its dark parts are no message's box */
 static int ps_all_black(void)
 {
@@ -4149,7 +4231,11 @@ static void q_box(const float *s, const float *d)
             q->ext[0][1] = 1;       /* (the letters alone, as light as they are: sharp at any size) */
             q->misc[2] = bot_res;
         }
-        for (int i = from; i < nquads; i++) q_clip(&quads[i], part[p][0], part[p][1], part[p][2], part[p][3]);
+        /* (only while the game's box is still there: as the choices close, the slots are already under it) */
+        for (int i = from; i < nquads; i++) {
+            quads[i].col2[0] = 4; quads[i].col2[3] = 1;
+            q_clip(&quads[i], part[p][0], part[p][1], part[p][2], part[p][3]);
+        }
     }
 }
 /* one of the choices' pieces, as the program shows it: a button cut to its own outline (its ends are half ovals, the
@@ -4328,6 +4414,9 @@ static int party_layout(void)
             ps_msg_low = ps_dark(140, 225) && ps_dark(200, 215) && ps_dark(230, 215) && ps_dark(250, 225);
             ps_dim = xy_lum(20, 72) + xy_lum(100, 72) + xy_lum(205, 72) < 3 * 80;
             int s = ps_read(), was = ps_screen;
+            /* (coming up out of black the party screen is at first too dim for its green to be told at every point.
+               Taken for another screen, it showed the program's own layout for a frame or two) */
+            if (s == PS_OTHER && ps_dim && ps_dim_green()) s = ps_black ? PS_PARTY : PS_NONE;
             if (s == PS_PARTY || s == PS_CHOICES) { ps_keep(); ps_black = 0; }
             int came = ps_black && s != PS_PARTY && s != PS_CHOICES && !ps_dim_green();
             if (came) s = PS_OTHER;
@@ -4370,7 +4459,7 @@ static int party_layout(void)
             for (int i = 0; i < col_npcs; i++) {
                 const float *s = col_pcs[i].src, *d = col_pcs[i].dst;
                 if (ps_piece(s) >= 0 || (col_row(s) >= 0 && (col_blank >> col_row(s) & 1))) continue;
-                if (ps_question(s)) { if (pass == 0 && again) q_box(s, d); }
+                if (ps_question(s)) { if (pass == 0) q_box(s, d); }
                 else col_piece(s, d, pass);
             }
     /* and the party's slots, each cut to its own */
@@ -4704,6 +4793,7 @@ GLFN(void, glGetShaderInfoLog, (GLuint, GLsizei, GLsizei *, GLchar *))
 GLFN(GLuint, glCreateProgram, (void))
 GLFN(void, glAttachShader, (GLuint, GLuint))
 GLFN(void, glLinkProgram, (GLuint))
+GLFN(GLboolean, glIsProgram, (GLuint))
 GLFN(void, glGetProgramiv, (GLuint, GLenum, GLint *))
 GLFN(void, glGetProgramInfoLog, (GLuint, GLsizei, GLsizei *, GLchar *))
 GLFN(void, glGenVertexArrays, (GLsizei, GLuint *))
@@ -4783,6 +4873,7 @@ static struct { GLuint prog; GLint loc; float size[2]; } gl_uip[NUIP];
 static unsigned char gl_vshadow[65536]; static int gl_vshadow_n;
 typedef struct { GLint loc; int kind; float f[4]; } UVal;
 static struct { GLuint prog; UVal u[U_N]; unsigned long thread; } comp[NCOMP];
+static void *gl_current(void);          /* the graphics context current on this thread */
 static int comp_index(GLuint p) { for (int i = 0; i < NCOMP; i++) if (p && comp[i].prog == p) return i; return -1; }
 static int is_comp(GLuint p)
 {
@@ -4812,6 +4903,8 @@ static unsigned g_pbo_frame[NSLOT];
 static int g_busy[NSLOT];
 static GLint g_uU, g_ubot, g_uatlas;
 static int g_ready, g_failed;
+static int g_copy_w[NSLOT];             /* each copy's width now */
+static void *gl_ctx;                    /* the context ours are in */
 
 static GLuint gl_compile(GLenum type, const char *src)
 {
@@ -4830,7 +4923,7 @@ static int gl_load(void)
     L(glGetProgramiv) L(glGetProgramInfoLog) L(glGenVertexArrays) L(glGenSamplers) L(glSamplerParameteri)
     L(glGetIntegerv) L(glIsEnabled) L(glGetBooleanv) L(glGenFramebuffers) L(glFramebufferTexture2D) L(glReadPixels)
     L(glGenBuffers) L(glBufferData) L(glMapBufferRange) L(glUnmapBuffer) L(glFenceSync) L(glClientWaitSync) L(glDeleteSync)
-    L(glUseProgram) L(glBindVertexArray) L(glBindTexture) L(glActiveTexture) L(glBindSampler) L(glUniform4fv) L(glUniform1i) L(glUniform4i)
+    L(glUseProgram) L(glIsProgram) L(glGetActiveUniform) L(glGetUniformfv) L(glGetUniformiv) L(glBindVertexArray) L(glBindTexture) L(glActiveTexture) L(glBindSampler) L(glUniform4fv) L(glUniform1i) L(glUniform4i)
     L(glViewport) L(glScissor) L(glEnable) L(glDisable) L(glBlendFuncSeparate) L(glBlendEquationSeparate) L(glColorMask)
     L(glDrawArrays) L(glBindFramebuffer) L(glBindBuffer) L(glGetUniformLocation) L(glClear) L(glClearColor) L(glGetFloatv)
 #undef L
@@ -4894,6 +4987,7 @@ static int gl_init(void)
     for (int i = 0; i < NSLOT; i++) {
         r_glBindTexture(GL_TEXTURE_2D, g_copy[i]);
         r_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, CW, CH, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        g_copy_w[i] = CW;
         r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g_copyfb[i]);
@@ -4917,6 +5011,7 @@ static int gl_init(void)
     r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)ub);
     r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw_fb);
     g_failed = 0; g_ready = 1;
+    gl_ctx = gl_current();
     lg("GL: our drawing is ready");
     return 1;
 }
@@ -4978,6 +5073,13 @@ static void gl_quad(const Quad *q)
    drawn small (320x240) and read through a pixel buffer, picked up a frame or two later without
    making the program wait; we draw from the copy whose read-back we have, so what we show always
    matches what we read */
+/* a copy as fine as the program draws the bottom screen (four times the 3DS's at least, nine at most): shrunk into a
+   coarser one with a single sample, its letters came out ragged above 720p */
+static int copy_width(void)
+{
+    float k = bot_res < 4 ? 4 : bot_res > 9 ? 9 : bot_res;
+    return (int)lrintf(320 * k);
+}
 static void gl_copy_issue(void)
 {
     int slot = -1;
@@ -4988,10 +5090,21 @@ static void gl_copy_issue(void)
     q.info[0] = K_COPY; q.info[2] = 1;
     q.src[2] = 320; q.src[3] = 240;
     /* the program's texture into our copy */
+    int w = copy_width(), h = w * 3 / 4;
+    r_glActiveTexture(GL_TEXTURE0);
+    if (g_copy_w[slot] != w) {
+        GLint ub = 0;
+        r_glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &ub);
+        r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        r_glBindTexture(GL_TEXTURE_2D, g_copy[slot]);
+        r_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)ub);
+        g_copy_w[slot] = w;
+    }
     r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g_copyfb[slot]);
-    r_glViewport(0, 0, CW, CH);
-    r_glActiveTexture(GL_TEXTURE0); r_glBindTexture(GL_TEXTURE_2D, gl_bottom_tex);
-    q.dst[2] = CW; q.dst[3] = CH; q.win[0] = CW; q.win[1] = CH;
+    r_glViewport(0, 0, w, h);
+    r_glBindTexture(GL_TEXTURE_2D, gl_bottom_tex);
+    q.dst[2] = (float)w; q.dst[3] = (float)h; q.win[0] = (float)w; q.win[1] = (float)h;
     memcpy(q.uvm, bot_uvm, sizeof bot_uvm);
     gl_quad(&q);
     /* the copy, small, to read */
@@ -5100,6 +5213,20 @@ static GLint W_glGetUniformLocation(GLuint p, const GLchar *n)
     }
     return l;
 }
+/* what was noted of a program that had this number before (only one program at a time has it) */
+static void gl_drop_prog(GLuint p)
+{
+    int i = comp_index(p), n = 0;
+    if (i >= 0) memset(&comp[i], 0, sizeof comp[i]);
+    for (i = 0; i < NUIP; i++) if (gl_uip[i].prog && gl_uip[i].prog != p) gl_uip[n++] = gl_uip[i];
+    memset(gl_uip + n, 0, (NUIP - n) * sizeof gl_uip[0]);
+}
+static GLuint W_glCreateProgram(void)
+{
+    GLuint p = r_glCreateProgram();
+    if (p) gl_drop_prog(p);
+    return p;
+}
 static void W_glUniform1i(GLint l, GLint a) { if (ON_GL) { float f = (float)a; set_uval(l, 1, &f); } r_glUniform1i(l, a); }
 static void gl_ui_size(GLint l, float a, float b);
 static void W_glUniform2i(GLint l, GLint a, GLint b) { if (ON_GL) { float v[2] = { (float)a, (float)b }; set_uval(l, 2, v); gl_ui_size(l, v[0], v[1]); } r_glUniform2i(l, a, b); }
@@ -5162,6 +5289,7 @@ typedef struct {
 typedef struct { int n, used, bad, cover; UikDraw d[UIK_N]; unsigned char arena[UIK_ARENA]; } UikList;
 static UikList uik[2];
 static int uik_now, uik_drew;           /* the list this frame fills; the program drew its interface this frame */
+static int gl_gen;                      /* one more each time the program makes its graphics context anew */
 static unsigned uik_at;                 /* the frame the other list is from */
 static unsigned char uik_vs[32768], uik_is[16384];     /* the last vertices and indices uploaded */
 static int uik_vn, uik_in;
@@ -5216,13 +5344,23 @@ static void uik_bounds(float b[4])
 #define SEEN_N 32
 #define SEEN_OFF 12             /* (interface pixels each edge may differ by and still be the same place) */
 static struct { float at[4]; int field; unsigned run_at, last; double run_ms, last_ms; } uik_seen[SEEN_N];
+/* the corner of the window an interface draw with these bounds (in a w by h interface) belongs to: 0 top left,
+   1 top right, 2 bottom left, 3 bottom right, or -1. The party box with a full party is a strip from the bottom
+   left corner to past the middle. */
+static int uik_corner(const float b[4], float w, float h)
+{
+    if (!(w > 0 && h > 0)) return -1;
+    if (b[1] >= 0.55f * h && b[0] <= 0.1f * w && b[2] <= 0.8f * w) return 2;
+    if (!((b[2] <= 0.45f * w || b[0] >= 0.55f * w) && (b[3] <= 0.45f * h || b[1] >= 0.55f * h))) return -1;
+    return (b[0] >= 0.55f * w) + 2 * (b[1] >= 0.55f * h);
+}
 static int uik_hold(void)
 {
     int k = uik_prog();
     if (k < 0 || !(gl_uip[k].size[0] > 0) || !(gl_uip[k].size[1] > 0)) return 0;
     float b[4], w = gl_uip[k].size[0], h = gl_uip[k].size[1];
     uik_bounds(b);
-    if (!((b[2] <= 0.45f * w || b[0] >= 0.55f * w) && (b[3] <= 0.45f * h || b[1] >= 0.55f * h))) return 0;
+    if (uik_corner(b, w, h) < 0) return 0;
     double now = now_ms();
     int i = 0, oldest = 0;
     for (; i < SEEN_N; i++) {
@@ -5283,9 +5421,7 @@ static void uik_record(GLenum mode, GLsizei count, GLenum type, const void *offs
     uik_bounds(b);
     float w = gl_uip[k].size[0], h = gl_uip[k].size[1];
     if (w > 0 && b[2] - b[0] > 0.97f * w && b[3] - b[1] > 0.97f * h) L->cover = 1;
-    d->quad = -1;
-    if (w > 0 && h > 0 && (b[2] <= 0.45f * w || b[0] >= 0.55f * w) && (b[3] <= 0.45f * h || b[1] >= 0.55f * h))
-        d->quad = (b[0] >= 0.55f * w) + 2 * (b[1] >= 0.55f * h);
+    d->quad = uik_corner(b, w, h);
     d->kx = (int)(b[0] / 8); d->ky = (int)(b[1] / 8);
 }
 /* draw again the draws of L that pick[] marks (all of them without it) */
@@ -5337,7 +5473,11 @@ static void uik_keep(const UikList *now_up)
 {
     static UikList kept[4];
     static double kept_ms[4];
-    static int kept_screens[4];
+    static int kept_screens[4], kept_gen;
+    if (kept_gen != gl_gen) {               /* (their programs and buffers went with the old context) */
+        for (int q = 0; q < 4; q++) kept[q].n = 0;
+        kept_gen = gl_gen;
+    }
     if (!xy_legacy || fix_off || xm_hold || xn_since) {
         for (int q = 0; q < 4; q++) kept[q].n = 0;
         return;
@@ -5390,6 +5530,14 @@ static void uik_frame(void)
     uik_drew = 0;
 }
 
+/* the party screen's background as the program draws it, but from a point that is background: it then fades with
+   the rest of the screen, where a colour of ours stayed bright round slots gone dark */
+static void gl_draw_bg(GLenum mode, GLint f, GLsizei c, const UVal *w, float k)
+{
+    r_glUniform4f(w->loc, PS_BG_X * k, PS_BG_Y * k, w->f[2], w->f[3]);
+    r_glDrawArrays(mode, f, c);
+    r_glUniform4f(w->loc, w->f[0], w->f[1], w->f[2], w->f[3]);
+}
 static void W_glDrawArrays(GLenum mode, GLint f, GLsizei c)
 {
     if (ON_GL && gl_drawlog_on) lg("  gl draw arrays mode %x first %d count %d | prog %u fb %u tex0 %u | viewport %d,%d %dx%d", mode, f, c, cur_prog, draw_fb, bound_tex[0], vp[0], vp[1], vp[2], vp[3]);
@@ -5423,7 +5571,11 @@ static void W_glDrawArrays(GLenum mode, GLint f, GLsizei c)
             if (part && ((xm_hold && menu_piece_of(part) >= 0) || xy_early(part))) return;
             if (xy_whole(part) && xy_doubled()) return;
             const float *bg = xy_legacy && part ? bg_held(part) : NULL;
-            if (bg) { gl_fill(bg); return; }
+            if (bg) {
+                if (bg == PARTY_BG && ps_bg_point()) gl_draw_bg(mode, f, c, w, scr->f[1] / 240);
+                else gl_fill(bg);
+                return;
+            }
             if (xy_legacy && part && col_held(part)) return;
         } else if (scr->kind && scr->f[1] >= 120 && scr->f[0] * 240.0f >= scr->f[1] * 398.0f && scr->f[0] <= scr->f[1] * 4.0f) {
             /* the top screen: 400 x 240, or wider (428 for 16:9, more with "Fill screen") */
@@ -5570,6 +5722,7 @@ static const struct { const char *name; void **real; void *wrap; } gl_wraps[] = 
     WR(glViewport), WR(glScissor), WR(glEnable), WR(glDisable), WR(glBindSampler), WR(glClear),
     WR(glDrawArrays), WR(glDrawElements), WR(glDrawArraysInstanced), WR(glDrawElementsInstanced),
     WR(glBindBuffer), WR(glBufferData), WR(glBufferSubData), WR(glVertexAttribPointer), WR(glBindVertexArray),
+    WR(glCreateProgram),
 #undef WR
 };
 static void *gl_wrap_proc(const char *name, void *real)
@@ -5582,21 +5735,117 @@ static void *gl_wrap_proc(const char *name, void *real)
         }
     return real;
 }
+/* Changing Resolution, the program makes its graphics context anew, or draws from another thread from then on, or
+   both. What we made in an old context goes with it, and the numbers it went by then name the program's own things,
+   or nothing: kept on with them, our menus stayed gone until a restart, and drew over what the program had. */
+static void *gl_current(void)
+{
+    static void *(*get)(void);
+#ifdef _WIN32
+    if (!get) get = (void *(*)(void))gp("wglGetCurrentContext");
+#else
+    if (!get) get = (void *(*)(void))gp("eglGetCurrentContext");
+    if (!get) get = (void *(*)(void))dlsym(RTLD_DEFAULT, "eglGetCurrentContext");
+#endif
+    return get ? get() : NULL;
+}
+/* is what we made still here? (a new context can have the address of the last, and a program of ours' number) */
+static int gl_ours_gone(void)
+{
+    if (!g_ready) return 0;
+    if (gl_current() != gl_ctx) return 1;
+    return !r_glIsProgram(g_prog) || r_glGetUniformLocation(g_prog, "u_atlas") != g_uatlas;
+}
+/* all of it let go (not deleted: the numbers are the program's now), to be made again */
+static void gl_forget(void)
+{
+    lg("frame %u: the program's graphics context is a new one: ours made again", frame);
+    gl_ctx = NULL;
+    g_ready = g_failed = 0;
+    gl_gen++;
+    memset(g_fence, 0, sizeof g_fence); memset(g_busy, 0, sizeof g_busy); g_probe_fence = 0;
+    g_probe_tex = g_probe_fb = g_probe_pbo = 0; gl_bottom_tex = gl_top_tex = 0;
+    art_slot = -1; rb_ok = 0;
+    for (int i = 0; i < 2; i++) uik[i].n = uik[i].used = uik[i].bad = uik[i].cover = 0;
+    uik_at = 0; uik_drew = 0;
+    gl_vshadow_n = 0;
+}
+/* the program's bindings and uniforms read from OpenGL itself: after a move to another thread or context some were
+   set while we were not following */
+static void gl_resync(void)
+{
+    if (!r_glGetIntegerv || !r_glActiveTexture || !r_glIsEnabled || !r_glIsProgram) return;
+    GLint v = 0, unit = GL_TEXTURE0;
+    r_glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &v); draw_fb = (GLuint)v;
+    r_glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &v); read_fb = (GLuint)v;
+    r_glGetIntegerv(GL_CURRENT_PROGRAM, &v); cur_prog = (GLuint)v;
+    r_glGetIntegerv(GL_ACTIVE_TEXTURE, &unit); active_unit = (GLuint)(unit - GL_TEXTURE0);
+    for (int i = 0; i < 8; i++) {
+        r_glActiveTexture(GL_TEXTURE0 + i);
+        v = 0; r_glGetIntegerv(GL_TEXTURE_BINDING_2D, &v); bound_tex[i] = (GLuint)v;
+        v = 0; r_glGetIntegerv(GL_SAMPLER_BINDING, &v); sampler_of[i] = (GLuint)v;
+    }
+    r_glActiveTexture((GLenum)unit);
+    r_glGetIntegerv(GL_VIEWPORT, vp); r_glGetIntegerv(GL_SCISSOR_BOX, sc);
+    scissor_on = r_glIsEnabled(GL_SCISSOR_TEST);
+    for (int i = 0; i < NCOMP; i++) {
+        GLuint p = comp[i].prog;
+        if (!p) continue;
+        if (!r_glIsProgram(p)) { gl_drop_prog(p); continue; }
+        GLint nu = 0;
+        r_glGetProgramiv(p, 0x8B86 /* GL_ACTIVE_UNIFORMS */, &nu);
+        for (GLint j = 0; j < nu; j++) {
+            char name[64] = ""; GLsizei len = 0; GLint size = 0; GLenum t = 0;
+            r_glGetActiveUniform(p, (GLuint)j, sizeof name, &len, &size, &t, name);
+            for (int k = 0; k < U_N; k++) if (comp[i].u[k].loc >= 0 && !strcmp(name, u_names[k])) {
+                UVal *u = &comp[i].u[k];
+                int n = t == 0x8B50 || t == 0x8B53 ? 2 : t == 0x8B52 || t == 0x8B55 ? 4 : t == 0x8B51 || t == 0x8B54 ? 3 : 1;
+                if (t == 0x1406 || (t >= 0x8B50 && t <= 0x8B52)) {
+                    GLfloat f[4] = { 0 }; r_glGetUniformfv(p, u->loc, f);
+                    for (int c = 0; c < n; c++) u->f[c] = f[c];
+                } else {
+                    GLint a[4] = { 0 }; r_glGetUniformiv(p, u->loc, a);
+                    for (int c = 0; c < n; c++) u->f[c] = (float)a[c];
+                }
+                u->kind = n;
+            }
+        }
+    }
+    for (int i = 0; i < NUIP; i++) {
+        GLuint p = gl_uip[i].prog;
+        if (!p) break;
+        if (!r_glIsProgram(p)) { gl_drop_prog(p); i--; continue; }
+        GLfloat f[4] = { 0 }; r_glGetUniformfv(p, gl_uip[i].loc, f);
+        gl_uip[i].size[0] = f[0]; gl_uip[i].size[1] = f[1];
+    }
+}
 /* a frame shown on OpenGL: the thread that shows them is the one we watch */
 static void gl_swapping(void)
 {
     if (!gl_thread) gl_thread = cur_tid();
-    if (ON_GL && game_on) {
-        fix_off = file_here("usumfix_off.txt");
-        gl_frame_end();
-        pc_n = 0;
-        memset(clk, 0, sizeof clk);
-        ui_menu = 0;
-        if (gl_drawlog_on) { gl_drawlog_on = 0; lg("(gl draw log ends)"); }
-        if (debug_on && file_here("usumfix_drawlog.txt")) { remove(path_here("usumfix_drawlog.txt")); gl_drawlog_on = 1; lg("gl draw log, frame %u:", frame + 1); }
-        frame++;
-        box_on = 0; seen_bottom = 0; box_n = 0; top_seen = 0;
+    if (!game_on) return;
+    int moved = 0;
+    static unsigned long other;
+    static int others;
+    if (!ON_GL) {
+        /* another thread shows the window: the one to watch once it has done so a few times running */
+        if (cur_tid() != other) { other = cur_tid(); others = 0; }
+        if (++others < 3) return;
+        gl_thread = cur_tid(); moved = 1;
+        lg("frame %u: the program draws from another thread now", frame);
     }
+    others = 0;
+    if (gl_ours_gone()) { gl_forget(); moved = 1; }
+    if (moved) gl_resync();
+    fix_off = file_here("usumfix_off.txt");
+    gl_frame_end();
+    pc_n = 0;
+    memset(clk, 0, sizeof clk);
+    ui_menu = 0;
+    if (gl_drawlog_on) { gl_drawlog_on = 0; lg("(gl draw log ends)"); }
+    if (debug_on && file_here("usumfix_drawlog.txt")) { remove(path_here("usumfix_drawlog.txt")); gl_drawlog_on = 1; lg("gl draw log, frame %u:", frame + 1); }
+    frame++;
+    box_on = 0; seen_bottom = 0; box_n = 0; top_seen = 0;
 }
 #ifdef _WIN32
 static PROC WINAPI my_wglGetProcAddress(LPCSTR n) { return (PROC)gl_wrap_proc(n, (void *)real_wglGPA(n)); }
@@ -6396,6 +6645,26 @@ static void vk_fill(VkCommandBuffer c, const VkRect2D *r, const float *col)
         for (int i = 0; i < 3; i++) a.clearValue.color.float32[i] = powf((col[i] + 0.055f) / 1.055f, 2.4f);
     r_vkCmdClearAttachments(c, 1, &a, 1, &cr);
 }
+/* the party screen's background from its background point, as gl_draw_bg does: 0 if the block is not to hand */
+static int vk_draw_bg(VkCommandBuffer c, uint32_t vc, uint32_t ic, uint32_t fv, uint32_t fi)
+{
+    int sh;
+    if (!vk_ready || rec.ubo_len != sizeof rec.ubo) return 0;
+    unsigned slot = v_ubo_next++ % V_UBO_SLOTS;
+    unsigned char *m = v_ubo_map + slot * v_ubo_stride;
+    memcpy(m, rec.ubo, sizeof rec.ubo);
+    memcpy(&sh, rec.ubo + 5, sizeof sh);
+    float at[2] = { PS_BG_X * sh / 240.0f, PS_BG_Y * sh / 240.0f };
+    memcpy(m + 44 * 4, at, sizeof at);
+    VkDescriptorBufferInfo bi = { v_ubo, slot * v_ubo_stride, sizeof rec.ubo };
+    VkWriteDescriptorSet w = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET };
+    w.dstBinding = 65; w.descriptorCount = 1; w.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER; w.pBufferInfo = &bi;
+    r_vkCmdPushDescriptorSetKHR(c, VK_PIPELINE_BIND_POINT_GRAPHICS, rec.ubo_layout, rec.ubo_set, 1, &w);
+    r_vkCmdDraw(c, vc, ic, fv, fi);
+    w.pBufferInfo = &rec.ubo_bi;
+    r_vkCmdPushDescriptorSetKHR(c, VK_PIPELINE_BIND_POINT_GRAPHICS, rec.ubo_layout, rec.ubo_set, 1, &w);
+    return 1;
+}
 static void VKAPI_CALL W_vkCmdDraw(VkCommandBuffer c, uint32_t vc, uint32_t ic, uint32_t fv, uint32_t fi)
 {
     drawlog("plain", vc, fv);
@@ -6424,7 +6693,10 @@ static void VKAPI_CALL W_vkCmdDraw(VkCommandBuffer c, uint32_t vc, uint32_t ic, 
             if (part && ((xm_hold && menu_piece_of(part) >= 0) || xy_early(part))) return;
             if (xy_whole(part) && xy_doubled()) return;
             const float *bg = xy_legacy && part ? bg_held(part) : NULL;
-            if (bg) { vk_fill(c, &rec.scissor, bg); return; }
+            if (bg) {
+                if (!(bg == PARTY_BG && ps_bg_point() && vk_draw_bg(c, vc, ic, fv, fi))) vk_fill(c, &rec.scissor, bg);
+                return;
+            }
             if (xy_legacy && part && col_held(part)) return;
         } else if (e.height && (float)e.width / e.height > 0.25f && (float)e.width / e.height < 0.61f && e.width >= 200) {
             /* the top screen: stored turned, 240 wide and 400 tall, or more (428 for 16:9, more with "Fill screen") */
@@ -7054,8 +7326,13 @@ static void read_battle_size(void)
     FILE *f = fopen(path_here("config/settings.toml"), "rb");
     if (!f) return;
     char line[256];
+    art_redrawn = 0;
     while (fgets(line, sizeof line, f)) {
         int v;
+        char t[24];
+        if ((sscanf(line, "hd_textures = %23s", t) == 1 && !strcmp(t, "true")) ||
+            (sscanf(line, "upscale = \"%23[^\"]", t) == 1 && strcmp(t, "Off")))
+            art_redrawn = 1;
         if (sscanf(line, "battle_size = %d", &v) == 1) {
             float k = v / 100.0f;
             ui_scale = k < 0.5f ? 0.5f : k > 2.0f ? 2.0f : k;
