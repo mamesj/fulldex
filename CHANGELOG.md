@@ -58,6 +58,7 @@
 - **Switch: the game list with a single ROM.** With one ROM FullDex started it at once, and Quit Game left FullDex.
 - **Android: a home screen shortcut to a 3DS game** opens it instead of crashing.
 - **Export Save** says when the save is still empty, instead of exporting a blank file.
+- **Linux tar.gz: started from a frontend that is an AppImage, FullDex stays itself** (#417). It took the frontend's AppImage for its own: its data went to `~/.local/share/pokemon-ds-wide` instead of beside the program, its shortcuts started the frontend, and an update would have gone over the frontend's file. FullDex's own AppImage works as before.
 - **The keypad's Enter works in the pause menu** (#398).
 - **HeartGold and SoulSilver: trainers, battles and menus look right again** (PRs #388 and #390 by tripplyons). Trainers stay whole as they walk in and send out their Pokemon, the native battle and evolution wipes are back, the PC menus and Yes/No questions show their cursor, choosing a move to forget keeps its fifth row in view, and the level-up gains and totals stay clear of the battle message.
 

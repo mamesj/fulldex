@@ -1,5 +1,6 @@
 // Updates for the all-games program. See updater.h.
 #include "updater.h"
+#include "app_image.h"
 #include "ssr_os.h"
 #include "version.h"
 #include "sha256.h" // (a download is checked against the release's SHA256SUMS.txt)
@@ -233,8 +234,7 @@ Kind KindOf()
 #elif defined(__SWITCH__)
     return Kind::SwitchNro;
 #elif defined(__linux__) && !defined(__ANDROID__)
-    const char* appImage = getenv("APPIMAGE");
-    return appImage && *appImage ? Kind::AppImage : Kind::LinuxTar;
+    return AppImage::Path().empty() ? Kind::LinuxTar : Kind::AppImage;
 #else
     return Kind::None;
 #endif
@@ -643,7 +643,7 @@ void RunInstall()
     if (KindOf() == Kind::AppImage)
     {
         // The AppImage itself replaced; the old one kept beside it as .old.
-        const std::string target = getenv("APPIMAGE");
+        const std::string target = AppImage::Path();
         const std::string fresh = target + ".new", old = target + ".old";
         if (!WriteFile(fresh, data) || chmod(fresh.c_str(), 0755) != 0)
         {

@@ -33,6 +33,7 @@
 #include <mach-o/dyld.h>
 #endif
 
+#include "app_image.h"
 #include "launcher.h"
 #include "xdg_desktop_path.h"
 
@@ -473,8 +474,8 @@ inline int Make(const std::string& dir, const std::vector<Launcher::Game>& games
     }
     exe[n] = 0;
     // From an AppImage: the AppImage file itself (the program inside lives only while it runs).
-    if (const char* appImage = getenv("APPIMAGE"); appImage && *appImage && strlen(appImage) < sizeof exe)
-        strcpy(exe, appImage);
+    if (const std::string appImage = AppImage::Path(); !appImage.empty() && appImage.size() < sizeof exe)
+        strcpy(exe, appImage.c_str());
     const char* homeEnv = getenv("HOME");
     const std::string home = homeEnv ? homeEnv : "";
     // The applications menu (and Steam's "Add a Non-Steam Game" list on the Steam Deck).
@@ -658,7 +659,7 @@ inline std::string ExecutablePath()
     if (_NSGetExecutablePath(exe, &size) != 0) return std::string();
     return exe;
 #else
-    if (const char* appImage = getenv("APPIMAGE"); appImage && *appImage) return appImage;
+    if (const std::string appImage = AppImage::Path(); !appImage.empty()) return appImage;
     char exe[4096];
     const ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
     if (n <= 0) return std::string();

@@ -92,6 +92,8 @@ int main()
     setenv("XDG_CONFIG_HOME", (home / ".config").string().c_str(), 1);
     setenv("XDG_DATA_HOME", (home / ".local/share").string().c_str(), 1);
     setenv("APPIMAGE", app.string().c_str(), 1);
+    // (As its runtime sets it: the AppImage is mounted on the folder this program is in.)
+    setenv("APPDIR", fs::read_symlink("/proc/self/exe").parent_path().string().c_str(), 1);
 
     const std::string oldPath = getenv("PATH") ? getenv("PATH") : "";
     const fs::path notRunning = temp / "bin/notrunning";

@@ -1,4 +1,5 @@
 #include <chrono>
+#include "app_image.h"
 #include "folders.h"
 #include "picture_browser.h"
 #include "linux_folder_picker.h"
@@ -6222,7 +6223,7 @@ bool Start(int& argc, char**& argv)
     // the AppImage's own, read-only, so the ROMs, saves and settings are in the user's data
     // folder (~/.local/share/pokemon-ds-wide, O in the list opens its roms folder); the function
     // tables stay in the AppImage.
-    if (const char* appImage = getenv("APPIMAGE"); appImage && *appImage)
+    if (const std::string app = AppImage::Path(); !app.empty())
     {
         const char* xdg = getenv("XDG_DATA_HOME");
         const char* home = getenv("HOME");
@@ -6230,7 +6231,6 @@ bool Start(int& argc, char**& argv)
         fo.dir = base + "/pokemon-ds-wide";
         for (size_t i = 1; i <= fo.dir.size(); i++) // (each folder on the way, as mkdir -p)
             if (i == fo.dir.size() || fo.dir[i] == '/') MakeDir(fo.dir.substr(0, i));
-        const std::string app = appImage;
         const size_t slash = app.rfind('/');
         if (slash != std::string::npos && slash > 0) fo.besideApp = app.substr(0, slash);
     }
