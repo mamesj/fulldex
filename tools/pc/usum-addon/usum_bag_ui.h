@@ -61,8 +61,9 @@ static void bag_split(float *box, float *times, int t)
         }
     }
 }
-/* the item whose picture is at (x, y), matched again only when the pixels there change */
-static int bag_seen(int x, int y)
+/* the item whose picture is at (x, y), one of the n in ids (NULL: any), matched again only when the pixels there or the
+   ids change */
+static int bag_seen(int x, int y, const int *ids, int n)
 {
     static uint32_t was[2];
     static int item[2];
@@ -71,7 +72,8 @@ static int bag_seen(int x, int y)
     for (int j = -1; j <= 30; j++)
         for (int i = -1; i <= 30; i++)
             for (int c = 0; c < 3; c++) sum = (sum ^ rb[y + j][x + i][c]) * 16777619u;
-    if (sum != was[k] && bag_rom_open()) { was[k] = sum; item[k] = bag_match(x, y); }
+    for (int i = 0; ids && i < n; i++) sum = (sum ^ (uint32_t)ids[i]) * 16777619u;
+    if (sum != was[k] && bag_rom_open()) { was[k] = sum; item[k] = bag_match(x, y, ids, n); }
     return item[k];
 }
 /* the pocket an item's screen came from (a Full Restore is in two: the one last shown) */
@@ -81,13 +83,19 @@ static int bag_pocket_of(int item)
     if ((f & 0x6000) == 0x6000) return bag_ui.pocket == 2 ? 2 : 0;
     return f & 0x2000 ? 0 : f & 0x800 ? 1 : f & 0x4000 ? 2 : f & 0x1000 ? 3 : -1;
 }
+/* the list's page an item's screen is picked from (or the last used, from the pockets), the item of it the arrow was last
+   on, and what the item's screen was last seen to show */
+static int bag_page[6], bag_picked, bag_shown;
 static void bag_look(int s)
 {
+    if (s != XB_USE) bag_shown = 0;
     if (s == XB_POCKETS) {
         int c[3];
         xb_at(230, 215, c);
         bag_ui.has_last = c[0] > 220 && c[1] > 165;
-        bag_ui.item = bag_ui.has_last ? bag_seen(13, 200) : 0;
+        bag_ui.item = bag_ui.has_last ? bag_seen(13, 200, NULL, 0) : 0;
+        memset(bag_page, 0, sizeof bag_page);
+        bag_picked = bag_ui.item;
     } else if (s == XB_LIST) {
         int k = bag_pocket_shown();
         if (k >= 0) bag_ui.pocket = k;
@@ -105,8 +113,18 @@ static void bag_look(int s)
             bag_split(bag_ui.count[i], bag_ui.times[i], 185);
         }
         bag_ink(220, 203, 251, 218, 1, 150, bag_ui.page);
+        if (ok && memcmp(bag_page, bag_ui.items, sizeof bag_page)) {    /* (not the zeros read while a card is pressed) */
+            memcpy(bag_page, bag_ui.items, sizeof bag_page);
+            bag_picked = 0;
+        }
+        for (int i = 0; i < 6; i++)
+            if (bag_page[i] && xb_find_arrow(i & 1 ? 241.5f : 81.5f, 18.0f + 60 * (i / 2))) bag_picked = bag_page[i];
     } else if (s == XB_USE) {
-        bag_ui.item = bag_seen(35, 40);
+        int any = 0;
+        for (int i = 0; i < 6; i++) any |= bag_page[i];
+        int it = bag_seen(35, 40, any ? bag_page : NULL, 6);
+        if (it) bag_shown = it;
+        bag_ui.item = bag_shown ? bag_shown : bag_picked;      /* (the picture telling nothing: the card that was on) */
         int p = bag_pocket_of(bag_ui.item);
         if (p >= 0) bag_ui.pocket = p;
         bag_ink(70, 47, 206, 64, 1, 178, bag_ui.uname);

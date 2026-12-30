@@ -56,7 +56,7 @@ static int pk_screen(void)
         return XB_RESTORE;
     /* a summary or its moves: the two arrows and the button to the other */
     if (pk_arrow(35, 196) && pk_arrow(95, 196) && pk_green(140, 210) && pk_green(240, 210))
-        return pk_green(60, 60) ? XB_PMOVES : XB_SUMMARY;
+        return pk_green(30, 55) || pk_green(120, 55) ? XB_PMOVES : XB_SUMMARY;    /* (the first move's card, above its name) */
     /* a move's details: the four little moves */
     if (pk_green(120, 200) && pk_green(170, 200) && pk_green(120, 218) && pk_green(200, 218) && !pk_green(15, 210)
         && !pk_green(140, 210))

@@ -358,15 +358,18 @@ static int bag_pouches(void)
 }
 
 /* ================================================================== the item drawn on screen */
-/* the item whose picture the bottom screen shows with its corner at (x, y) (the game draws it a little soft), or 0 */
-static int bag_match(int x, int y)
+/* the item whose picture the bottom screen shows with its corner at (x, y) (the game draws it a little soft), or 0. ids:
+   the n it can be (NULL: any battle item). Filtered or upscaled textures are drawn less like the ROM's picture, so one
+   not near outright still counts when it is clearly the nearest */
+static int bag_match(int x, int y, const int *ids, int n)
 {
     static unsigned char soft[BAG_IDS][30 * 30 * 4];
     static signed char have[BAG_IDS];
     int best = 0;
-    float bd = 14;                              /* (the right one reads about 4 apart, the next nearest about 20) */
-    for (int it = 1; it < BAG_IDS; it++) {
-        if (!bag_battle_item(it)) continue;
+    float bd = 45, next = 60;       /* (drawn plainly, the right one reads about 4 apart, the next nearest about 20) */
+    for (int k = 0; k < (ids ? n : BAG_IDS - 1); k++) {
+        int it = ids ? ids[k] : k + 1;
+        if (it <= 0 || it >= BAG_IDS || it == best || !bag_battle_item(it)) continue;
         if (!have[it]) {
             const unsigned char *ic = bag_icon30(it);
             have[it] = -1;
@@ -390,22 +393,25 @@ static int bag_match(int x, int y)
             have[it] = 1;
         }
         if (have[it] < 0) continue;
+        float d = next;             /* (this one's nearest, given up on once past the second's) */
         for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++) {
                 float sum = 0;
-                int n = 0;
-                for (int j = 0; j < 30 && sum <= bd * 3 * 900; j++)
+                int m = 0;
+                for (int j = 0; j < 30 && sum <= d * 3 * 900; j++)
                     for (int i = 0; i < 30; i++) {
                         const unsigned char *s = soft[it] + 4 * (30 * j + i);
                         if (s[3] <= 230) continue;
                         const unsigned char *c = rb[y + dy + j][x + dx + i];
                         sum += abs(c[0] - s[0]) + abs(c[1] - s[1]) + abs(c[2] - s[2]);
-                        n++;
+                        m++;
                     }
-                if (n > 100 && sum / (3 * n) < bd) { bd = sum / (3 * n); best = it; }
+                if (m > 100 && sum / (3 * m) < d) d = sum / (3 * m);
             }
+        if (d < bd) { next = bd; bd = d; best = it; }
+        else if (d < next) next = d;
     }
-    return best;
+    return bd < 14 || bd < 0.7f * next ? best : 0;
 }
 
 /* the pockets' pictures, the speech bubbles of the game's own pockets screen: 42 x 42, RGBA, from that screen's

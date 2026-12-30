@@ -340,7 +340,7 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "   && green(bsc(15.5, 210.5)) && green(bsc(240.5, 210.5)); }\n" \
     " if (what == 12 || what == 13) { vec3 t = bsc(160.5, 10.5), a = bsc(35.5, 196.5);\n" \
     "  return t.r < 0.28 && t.g < 0.24 && t.b < 0.24 && a.g > 0.39 && a.g - a.r > 0.078 && a.b - a.r > -0.04\n" \
-    "   && green(bsc(140.5, 210.5)) && green(bsc(240.5, 210.5)) && green(bsc(60.5, 60.5)) == (what == 13); }\n" \
+    "   && green(bsc(140.5, 210.5)) && green(bsc(240.5, 210.5)) && (green(bsc(30.5, 55.5)) || green(bsc(120.5, 55.5))) == (what == 13); }\n" \
     " if (what == 14) { vec3 t = bsc(160.5, 10.5);\n" \
     "  return t.r < 0.28 && t.g < 0.24 && t.b < 0.24 && green(bsc(120.5, 200.5)) && green(bsc(170.5, 200.5))\n" \
     "   && green(bsc(120.5, 218.5)) && green(bsc(200.5, 218.5)) && !green(bsc(15.5, 210.5)) && !green(bsc(140.5, 210.5)); }\n" \
