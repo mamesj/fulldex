@@ -139,7 +139,10 @@ With Menus: Laid out, the program shows the party screen in pieces of the bottom
 piece cannot be seen. The add-on puts that right:
 
 - The six slots are cut to their own outlines on a green backdrop, and the choices (SUMMARY, ITEM and the
-  rest, and the ITEM sub-menu's narrower ones) to theirs, so nothing of what is behind shows round them.
+  rest, and the narrower ones of the ITEM sub-menu and of a Pokemon without field moves) to theirs, so nothing
+  of what is behind shows round them.
+- Behind the choices the party shows washed pale, as on the console. The program paints a plain green there,
+  so the slots are drawn from the party screen as it last stood still.
 - USE A MOVE's list of field moves (Fly, Dig, Teleport...) is drawn beside the choices. A click on a move
   takes the game's cursor to it and presses A, as no piece of the bottom screen lies under the list.
 - "You can't use that here." and "Move to where?" are drawn whole, not cut in two by the pieces.
@@ -154,12 +157,19 @@ piece cannot be seen. The add-on puts that right:
   buttons cannot be clicked there, and the game has no keys for them. Its rows are known in the game's own
   colours and in X Legacy's texture pack's.
 - The empty rows of ITEM's choices are not drawn as blank buttons.
+- The clock is not drawn while the choices are up: it lay over the question under them.
 - While the program's own menu (Esc) is up, here, over the X menu and in battles, the add-on draws nothing and
   leaves the mouse to the menu (the menu is told by a UI mesh over the whole window).
 - With the processor busy the program now and then shows the raw party layout for a few frames: the choices
   are drawn over it in the program's own style, so they do not flash.
 
 The field's own Bag list is still the program's layout.
+
+X Legacy and Y Legacy: Options
+------------------------------
+The program widens Options by stretching one column of the 3DS picture, which cuts through the left arrows
+(long bars) and parts the sentence in "Would you like to make these changes?". The add-on draws the screen
+again, widened where nothing is crossed, and without the clock, which lay over the description at the foot.
 
 Settings it works with
 ----------------------
@@ -207,9 +217,10 @@ Notes
   beside it. The Windows build compiles; it was not run on Windows.
 - X Legacy and Y Legacy: tried with X Legacy, on Linux with OpenGL ES (no GPU): the X menu (four and six
   options; the mouse, the keyboard and a virtual game controller, in both A/B layouts), wild, Double, Triple,
-  Multi, Rotation and Horde battles, the map and party box, and the party screen and Bag popups. The target
-  screen has not been seen in a Multi Battle since it was redrawn. Not tried: Y Legacy, Vulkan, Windows (the
-  build compiles), a real controller and a Steam Deck.
+  Multi, Rotation and Horde battles, the map and party box, and the party screen and Bag popups. With Vulkan
+  (lavapipe): the party screen and its choices, Options, the Bag's popups, a wild battle and a conversation.
+  The target screen has not been seen in a Multi Battle since it was redrawn. Not tried: Y Legacy, Windows
+  (the build compiles), a real controller and a Steam Deck.
 - While X Legacy's X menu dock is up it covers the 3DS program's on-screen clock.
 - Linux: Ultra Sun and Ultra Moon are left alone there for now (settings and all), until their battle
   buttons and X menu have been tried with the Linux program.

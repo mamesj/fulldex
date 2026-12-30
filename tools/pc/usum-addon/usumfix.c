@@ -157,10 +157,13 @@ static float bot_uvm[2][4] = { { 0, -1.0f / 240, 1, 0 }, { -1.0f / 320, 0, 1, 0 
 static float art_uvm[2][4] = { { 1.0f / 320, 0, 0, 0 }, { 0, 1.0f / 240, 0, 0 } };
 static const float art_uvm_gl[2][4] = { { 1.0f / 320, 0, 0, 0 }, { 0, -1.0f / 240, 1, 0 } };
 static const float art_uvm_vk[2][4] = { { 1.0f / 320, 0, 0, 0 }, { 0, 1.0f / 240, 0, 0 } };
-#define NSLOT 3              /* copies of the bottom screen, each read back; we draw from the one last read */
+#define NSLOT 5              /* copies of the bottom screen, each read back; we draw from the one last read (and
+                                behind the party screen's choices from the one of the party, see ps_behind) */
 #define CW 1280              /* a copy's size: four times the 3DS's */
 #define CH 960
-static int art_slot = -1;
+static int art_slot = -1, ps_kept = -1;   /* the copy we draw from; the copy of the party screen held for its choices */
+static int ps_held = -1;                   /* and of a later look at it, to take that one's place */
+static unsigned char quad_kept[MAXQ];      /* the quads drawn from that one */
 
 /* what the backends saw this frame */
 static float win_w = 1280, win_h = 720;   /* the picture's size */
@@ -186,13 +189,15 @@ static float xm_zone[4];                  /* where the program's L/R strip is: x
 static float clk[4];                      /* this frame's clock, bottom left: x0, y0, x1, y1 (window px from the top) */
 static int ui_menu;                       /* this frame's UI covers the whole window: the program's own menu (Esc) */
 static int xb_fought;                     /* a battle's screen has been seen since there was last no box */
-/* a mesh of the program's UI: noted if it lies in the clock's corner. 1 for the clock in a battle, where it lies over
-   the start of the game's messages ("What will ... do?", a message's second line): it is not to be drawn then */
+static int msg_menu;                      /* last frame had one of our menus with words where the clock goes */
+/* a mesh of the program's UI: noted if it lies in the clock's corner. 1 for the clock in a battle, or on Options or
+   the party screen's choices, where it lies over the start of the game's words ("What will ... do?", a message's
+   second line): it is not to be drawn then */
 static int saw_ui(float x0, float y0, float x1, float y1)
 {
     if (x0 < 0.02f * win_w && y0 < 0.02f * win_h && x1 > 0.98f * win_w && y1 > 0.98f * win_h) ui_menu = 1;
     if (x1 <= x0 || y1 <= y0 || x0 > 0.06f * win_w || x1 > 0.3f * win_w || y0 < 0.85f * win_h || y1 < 0.92f * win_h) return 0;
-    if (xb_fought && !fix_off && !ui_menu) return 1;
+    if ((xb_fought || msg_menu) && !fix_off && !ui_menu) return 1;
     if (clk[2] <= clk[0]) { clk[0] = x0; clk[1] = y0; clk[2] = x1; clk[3] = y1; return 0; }
     if (x0 < clk[0]) clk[0] = x0;
     if (y0 < clk[1]) clk[1] = y0;
@@ -240,12 +245,15 @@ static int one_screen(void)
 static unsigned char rb[240][320][4];
 static unsigned rb_frame;                 /* the frame it shows */
 static int rb_ok;
+static int rb_slot = -1;                  /* the copy it was read from */
+static unsigned copy_frame[NSLOT];        /* the frame each copy holds */
 
 static int art_redrawn;                 /* the program redraws its art (a texture pack, Texture Upscaling): left as it comes */
 static void q_reset(void) { nquads = 0; }
 static Quad *q_add(int kind, float x, float y, float w, float h)
 {
     if (nquads >= MAXQ) return NULL;
+    quad_kept[nquads] = 0;
     Quad *q = &quads[nquads++];
     memset(q, 0, sizeof *q);
     q->dst[0] = x; q->dst[1] = y; q->dst[2] = w; q->dst[3] = h;
@@ -383,7 +391,7 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "  else if (U[16].x > 0.5) a *= smoothstep(0.12, 0.35, c.r - c.g);\n" \
     "  if (U[16].y > 2.5) { a *= clamp((0.62 - lum(c)) / 0.45, 0.0, 1.0); c = col.rgb; }\n" \
     "  else if (U[16].y > 1.5) { a *= smoothstep(0.27, 0.78, lum(c)); c = col.rgb; }\n" \
-    "  else if (U[16].y > 0.5) { a *= smoothstep(0.6, 0.92, lum(c)); c = col.rgb; }\n" \
+    "  else if (U[16].y > 0.5) { a *= smoothstep(0.3, 0.8, lum(c)); c = col.rgb; }\n" \
     "  o = vec4(c, a);\n" \
     " } else if (kind == 1) {\n" \
     "  o = vec4(col.rgb, col.a * cover * misc.x);\n" \
@@ -3742,6 +3750,10 @@ static const float PS_SRC[9][4] = { { 0, 5, 160, 66 }, { 163, 20, 155, 55 }, { 2
                                     { 163, 147, 155, 56 }, { 282.5f, 211, 25.5f, 27 }, { 82.5f, 212.5f, 55, 25.5f }, { 12.5f, 212.5f, 56, 25.5f } };
 static const float CHOICES_BG[3] = { 32 / 255.0f, 73 / 255.0f, 41 / 255.0f };   /* behind the choices */
 static const float PARTY_BG[3] = { 62 / 255.0f, 120 / 255.0f, 98 / 255.0f };    /* behind the party's slots */
+/* and under the choices on the console: that, and the slots, 0.59 of the way to white */
+#define PS_WASH 0.59f
+#define WASHED(c) (((c) * (1 - PS_WASH) + 255 * PS_WASH) / 255.0f)
+static const float WASHED_BG[3] = { WASHED(62), WASHED(120), WASHED(98) };
 #define PS_BG_X 160                     /* a point of the party screen that is its background, whatever is on it */
 #define PS_BG_Y 200
 static int ps_black;                    /* it went black, and no party screen or choices have been told since */
@@ -3843,7 +3855,7 @@ static int ps_bg_point(void)
 static const float *bg_held(const float *src)
 {
     if (fabsf(src[0] - 300) >= 1 || fabsf(src[1] - 120) >= 1 || src[2] >= 1.5f || src[3] >= 1.5f) return NULL;
-    if (ps_screen == PS_CHOICES) return CHOICES_BG;
+    if (ps_screen == PS_CHOICES) return ps_kept >= 0 ? WASHED_BG : CHOICES_BG;
     if (ps_screen == PS_PARTY) return PARTY_BG;
     /* (coming up out of black, not yet told which screen: theirs would still be the slot's colour) */
     return ps_black && !ps_whole && ps_bg_point() ? PARTY_BG : NULL;
@@ -3879,6 +3891,18 @@ static int ml_cursor_on(int k)
     return 1;
 }
 /* what the last read-back shows of the choices: their empty rows, and the moves listed */
+/* a row of the choices column without its label, which is near black: the screen behind, the party washed pale too,
+   has nothing as dark */
+static int col_unlabelled(int k)
+{
+    int dark = 0;
+    for (int y = 64 + 30 * k; y <= 84 + 30 * k; y++)
+        for (int x = 236; x <= 312; x++) {
+            const unsigned char *c = rb[y][x];
+            dark += c[0] < 120 && c[1] < 120 && c[2] < 120;
+        }
+    return dark < 16;
+}
 static void col_read(void)
 {
     int was = ml_n;
@@ -3887,7 +3911,8 @@ static void col_read(void)
     ml_cur = -1;
     if (!ps_msg_top) return;            /* (the choices' question is in a box at the top) */
     for (int k = 0; k < 6; k++)
-        if (party_green(250, 65 + 30 * k) && party_green(270, 65 + 30 * k) && party_green(290, 65 + 30 * k)) col_blank |= 1 << k;
+        if ((party_green(250, 65 + 30 * k) && party_green(270, 65 + 30 * k) && party_green(290, 65 + 30 * k))
+            || col_unlabelled(k)) col_blank |= 1 << k;
     while (ml_n < ML_MAX && ml_entry(ml_n)) ml_n++;
     for (int k = 0; k < ml_n; k++)
         if (ml_cursor_on(k)) ml_cur = k;
@@ -4220,37 +4245,55 @@ static void q_box(const float *s, const float *d)
     float part[2][4] = { { 0, 0, win_w, win_h }, { 0, 0, 0, 0 } };
     int parts = 1;
     if (clk[2] > clk[0]) {
-        part[0][3] = clk[1];
-        part[1][0] = clk[2]; part[1][1] = clk[1]; part[1][2] = win_w; part[1][3] = win_h;
+        float cut = floorf(clk[1]);     /* (on a pixel's edge: no row is shared by the two parts) */
+        part[0][3] = cut;
+        part[1][0] = clk[2]; part[1][1] = cut; part[1][2] = win_w; part[1][3] = win_h;
         parts = 2;
     }
-    for (int p = 0; p < parts; p++) {
-        int from = nquads;
-        pan_solid(&o, EDGE, 1);
-        pan_solid(&in, FILL, 1);
-        Quad *q = q_add(K_ART, d[0], d[1], d[2], d[3]);
-        if (q) {
-            q_src(q, s[0], s[1], s[0] + s[2], s[1] + s[3]);
-            q_col(q, 0.95f, 0.96f, 0.96f, 1);
-            q->ext[0][1] = 1;       /* (the letters alone, as light as they are: sharp at any size) */
-            q->misc[2] = bot_res;
+    /* every part's box before any part's letters: a box's soft edge reaches past its cut, over the letters there */
+    for (int letters = 0; letters < 2; letters++)
+        for (int p = 0; p < parts; p++) {
+            int from = nquads;
+            if (!letters) {
+                pan_solid(&o, EDGE, 1);
+                pan_solid(&in, FILL, 1);
+            } else {
+                Quad *q = q_add(K_ART, d[0], d[1], d[2], d[3]);
+                if (q) {
+                    q_src(q, s[0], s[1], s[0] + s[2], s[1] + s[3]);
+                    q_col(q, 0.95f, 0.96f, 0.96f, 1);
+                    q->ext[0][1] = 1;       /* (the letters alone, as light as they are: sharp at any size) */
+                    q->misc[2] = bot_res;
+                }
+            }
+            /* (only while the game's box is still there: as the choices close, the slots are already under it) */
+            for (int i = from; i < nquads; i++) {
+                quads[i].col2[0] = 4; quads[i].col2[3] = 1;
+                q_clip(&quads[i], part[p][0], part[p][1], part[p][2], part[p][3]);
+            }
         }
-        /* (only while the game's box is still there: as the choices close, the slots are already under it) */
-        for (int i = from; i < nquads; i++) {
-            quads[i].col2[0] = 4; quads[i].col2[3] = 1;
-            q_clip(&quads[i], part[p][0], part[p][1], part[p][2], part[p][3]);
-        }
-    }
 }
 /* one of the choices' pieces, as the program shows it: a button cut to its own outline (its ends are half ovals, the
    background outside them left out, with a soft shadow under it: pass 0), and of its wider piece only the red
    cursor. Anything else whole */
-/* the narrower buttons of a submenu (USE/GIVE, TAKE, MOVE): their outline stands eleven pixels further in */
-static int col_narrow(int k)
+/* Is the choices' column drawn narrow, from x 231 (ITEM's own choices, and a Pokemon without field moves), and
+   not from x 220 (USE A MOVE among them)? A narrow button has its dark outline, or the screen behind, where a
+   wide one has its face. Judged for the column as a whole and against each button's own face: an outline can come
+   out light, and the cursor's red on it says nothing of the width. */
+static int col_narrow(void)
 {
-    int y = 66 + 30 * k;
-    for (int x = 231; x <= 236; x++)
-        if (rb[y][x][0] + rb[y][x][1] + rb[y][x][2] < 420) return 1;
+    for (int k = 0; k < 6; k++) {
+        int y = 66 + 30 * k, face = 0;
+        if (col_blank >> k & 1) continue;
+        for (int x = 258; x <= 312; x++)
+            if (ps_pill(x, y) && rb[y][x][0] + rb[y][x][1] + rb[y][x][2] > face) face = rb[y][x][0] + rb[y][x][1] + rb[y][x][2];
+        if (!face) continue;                                   /* (no button in this row) */
+        for (int x = 231; x <= 236; x++) {
+            const unsigned char *c = rb[y][x];
+            if (c[0] > 150 && c[1] < 120 && c[2] < 120) continue;
+            if ((c[0] + c[1] + c[2]) * 100 < face * 85) return 1;
+        }
+    }
     return 0;
 }
 static void col_piece(const float *s, const float *d, int pass)
@@ -4258,7 +4301,8 @@ static void col_piece(const float *s, const float *d, int pass)
     int k = col_row(s), wide = k >= 0 && s[2] > 101;
     float kx = d[2] / s[2], ky = d[3] / s[3], ox = d[0] - s[0] * kx, oy = d[1] - s[1] * ky, cy = 74.35f + 30 * k;
     if (k >= 0 && !wide) {
-        float cx = rb_ok && col_narrow(k) ? 242.5f : 231.5f;
+        int narrow = rb_ok && col_narrow();
+        float cx = narrow ? 242.5f : 231.5f;
         if (pass == 0) {
             Quad *q = q_capsule_xy(K_SOLID, ox, oy + 2 * ky, kx, ky, cx, 306.7f, cy, 11.1f, 13.65f, 0, 6);
             if (q) q_col(q, 0, 0, 0, 0.4f);
@@ -4268,7 +4312,7 @@ static void col_piece(const float *s, const float *d, int pass)
         Quad *q = q_capsule_xy(K_ART, ox, oy, kx, ky, cx, 306.7f, cy, 11.1f, 13.65f, -0.15f, 0);
         if (q) q->misc[2] = bot_res;
         /* (USE A MOVE's little arrow, at its left and out over the outline) */
-        if (rb_ok && xy_lum(223, (int)cy) < 90) {
+        if (rb_ok && !narrow && xy_lum(223, (int)cy) < 90) {
             float pts[6] = { 218.3f, cy, 227.5f, cy - 4.9f, 227.5f, cy + 4.9f };
             q = q_add(K_ART, ox + 217 * kx, oy + (cy - 6) * ky, 12 * kx, 12 * ky);
             if (q) { q_src(q, 217, cy - 6, 229, cy + 6); q_poly(q, 3, pts); q->misc[1] = 0.3f; q->misc[2] = bot_res; }
@@ -4305,7 +4349,23 @@ static void q_flip_x(Quad *q, float x)
     q->src[0] = 2 * x - q->src[0]; q->src[2] = 2 * x - q->src[2];
     for (int j = 0; j < (int)q->info[1]; j++) q->poly[j / 2][(j & 1) * 2] = 2 * x - q->poly[j / 2][(j & 1) * 2];
 }
-static void ps_slot_piece(int i, const float *s, const float *d)
+/* is the game's red cursor round slot i: most of its corners, on the read-back */
+static const float CURSOR_C[4][4] = { { 12.25f, 19.5f, -184, -82 }, { 147.75f, 19.5f, -98, 4 },
+                                      { 12.25f, 50.0f, 82, 184 }, { 147.75f, 50.0f, -4, 98 } };
+#define CURSOR_R 11.25f
+static int ps_cursor_on(int i)
+{
+    float bx = 160.0f * (i & 1), by = 65.0f * (i >> 1) + 10.0f * (i & 1);
+    int on = 0;
+    for (int c = 0; c < 4; c++) {
+        float a = (CURSOR_C[c][2] + CURSOR_C[c][3]) / 2 * 3.14159265f / 180;
+        on += ps_red(bx + CURSOR_C[c][0] + CURSOR_R * cosf(a), by + CURSOR_C[c][1] + CURSOR_R * sinf(a));
+    }
+    return rb_ok && on >= 3;
+}
+/* cursor: -1, as the read-back has it now (the slots of the screen itself); 0 or 1, as it was when the screen was
+   kept (behind the choices, where no message lies over a slot either) */
+static void ps_slot_piece(int i, const float *s, const float *d, int cursor)
 {
     float kx = d[2] / s[2], ky = d[3] / s[3], ox = d[0] - s[0] * kx, oy = d[1] - s[1] * ky;
     float bx = 160.0f * (i & 1), by = 65.0f * (i >> 1) + 10.0f * (i & 1);
@@ -4313,7 +4373,7 @@ static void ps_slot_piece(int i, const float *s, const float *d)
        there down only the slot's right end shows, past the message (x 279 on). The left end is drawn as that one's
        mirror and the run between as its first column; an empty slot lets the backdrop's shading through, so there they
        take the shades of the last clear row */
-    int cut = ps_msg_low && i == 5;
+    int cut = cursor < 0 && ps_msg_low && i == 5;
     float low = cut ? oy + 201.0f * ky : (float)win_h;
     Quad *q;
     for (int foot = 0; foot <= cut; foot++) {
@@ -4327,15 +4387,9 @@ static void ps_slot_piece(int i, const float *s, const float *d)
         }
     }
     /* each corner's centre, and the angles of its curve (down the screen is +90) */
-    static const float C[4][4] = { { 12.25f, 19.5f, -184, -82 }, { 147.75f, 19.5f, -98, 4 },
-                                   { 12.25f, 50.0f, 82, 184 }, { 147.75f, 50.0f, -4, 98 } };
-    const float R = 11.25f, D = 3.14159265f / 180;
-    int on = 0;
-    for (int c = 0; c < 4; c++) {
-        float a = (C[c][2] + C[c][3]) / 2 * D;
-        on += ps_red(bx + C[c][0] + R * cosf(a), by + C[c][1] + R * sinf(a));
-    }
-    if (!rb_ok || on < 3) return;
+    const float (*C)[4] = CURSOR_C;
+    const float R = CURSOR_R, D = 3.14159265f / 180;
+    if (!(cursor < 0 ? ps_cursor_on(i) : cursor)) return;
     for (int c = 0; c < 4; c++)
         for (int k = 0; k < 3; k++) {
             float a0 = C[c][2] + (C[c][3] - C[c][2]) * k / 3 - 3, a1 = C[c][2] + (C[c][3] - C[c][2]) * (k + 1) / 3 + 3;
@@ -4377,6 +4431,100 @@ static void ps_backdrop(const float *colour)
                     { -2, y0 - 1, x0 + 3, y1 - y0 + 2, 0, 1 }, { x1 - 1, y0 - 1, win_w - x1 + 3, y1 - y0 + 2, 0, 1 } };
     for (int i = 0; i < (y1 > y0 ? 4 : 1); i++) pan_solid(&part[i], colour, 1);
 }
+/* The program, laid out, shows a Pokemon's choices on an empty green: the console shows the party under them,
+   washed pale. So the party screen is kept as it last stood still, and drawn behind them like that. */
+typedef struct {
+    int n, cur;                     /* how many slots, and the one with the cursor (-1: none) */
+    float win[2];                   /* the window's size then (the pieces are where it had them) */
+    Pc card[6];                     /* the slots' pieces */
+    char cursor[6];                 /* and which of them had the cursor */
+} Cards;
+static Cards ps_cards, ps_next;     /* those drawn behind the choices (copy ps_kept), and the latest look (ps_held) */
+static unsigned char ps_next_rb[60][80][3];   /* the read-back of that look, every fourth pixel */
+static int ps_run;                  /* the read-backs running that have shown the same */
+static double ps_run_ms;
+static int ps_stale;                /* a message or another screen has come since ps_cards was taken */
+static unsigned char ps_last[15][20][3];
+/* the read-back as the one before it (a moving icon or the cursor aside): a screen fading or washing out is not */
+static int ps_stood(void)
+{
+    int moved = 0;
+    for (int j = 0; j < 15; j++)
+        for (int i = 0; i < 20; i++) {
+            const unsigned char *c = rb[8 + 16 * j][8 + 16 * i];
+            moved += abs(c[0] - ps_last[j][i][0]) > 6 || abs(c[1] - ps_last[j][i][1]) > 6 || abs(c[2] - ps_last[j][i][2]) > 6;
+            memcpy(ps_last[j][i], c, 3);
+        }
+    return moved <= 12;
+}
+/* the cards as the read-back has them, into c: 0 if they are not all to hand */
+static int ps_take(Cards *c)
+{
+    if (rb_slot < 0 || copy_frame[rb_slot] != rb_frame) return 0;
+    Cards t = { 0 };
+    t.cur = -1;
+    for (int i = 0; i < pc_n && t.n < 6; i++) {
+        int k = ps_piece(pc_cur[i].src);
+        if (k < 0 || k >= 6) continue;
+        t.card[t.n] = pc_cur[i];
+        if ((t.cursor[t.n++] = (char)ps_cursor_on(k))) t.cur = k;
+    }
+    if (t.n < 4) return 0;
+    t.win[0] = win_w; t.win[1] = win_h;
+    *c = t;
+    return 1;
+}
+/* does the read-back show what the one before it did? (The Pokemon's icons, down the left of the slots, bounce:
+   left out. The rest hardly moves while the screen is left alone, and a press or a swap moves much of it) */
+static int ps_same(void)
+{
+    int moved = 0;
+    for (int j = 0; j < 60; j++)
+        for (int i = 0; i < 80; i++) {
+            const unsigned char *c = rb[2 + 4 * j][2 + 4 * i];
+            if (i < 10 || (i >= 41 && i < 51)) continue;
+            unsigned char *was = ps_next_rb[j][i];
+            moved += abs(c[0] - was[0]) > 24 || abs(c[1] - was[1]) > 24 || abs(c[2] - was[2]) > 24;
+            memcpy(was, c, 3);
+        }
+    return moved <= 60;
+}
+/* What the cards behind the choices are to be, after each read-back (clean: the party screen standing still with
+   nothing over it). A look at them is taken up once it has lasted: a press shrinks the card pressed before its
+   choices come up, and a swap slides two cards about, holding some of those looks for a few frames. The cursor
+   moves with no animation, so a look with it newly moved is good at once */
+static void ps_watch(int clean)
+{
+    int elsewhere = ps_held >= 0 && ps_next.cur >= 0 && ps_next.cur != ps_cards.cur;
+    if (ps_screen == PS_CHOICES) {
+        if (ps_held >= 0 && (ps_kept < 0 || ps_stale || elsewhere)) { ps_cards = ps_next; ps_kept = ps_held; ps_stale = 0; }
+        ps_held = -1;
+    } else if (ps_screen != PS_PARTY || ps_msg_top || ps_msg_low) {
+        ps_stale = 1; ps_held = -1; ps_run = 0;
+    } else if (clean) {
+        if (!ps_same() || !ps_run) { ps_run = 0; ps_run_ms = now_ms(); }
+        ps_run++;
+        ps_held = ps_take(&ps_next) ? rb_slot : -1;
+        if (ps_held < 0) return;
+        int moved = !ps_stale && ps_next.cur >= 0 && ps_next.cur != ps_cards.cur;
+        if (ps_kept < 0 || moved || (ps_run >= 8 && now_ms() - ps_run_ms >= 300)) {
+            ps_cards = ps_next; ps_kept = ps_held; ps_stale = 0;
+        }
+    }
+}
+static void ps_behind(void)
+{
+    ps_backdrop(WASHED_BG);     /* (over the program's own green, which it paints under the choices) */
+    int from = nquads;
+    for (int n = 0; n < ps_cards.n; n++)
+        ps_slot_piece(ps_piece(ps_cards.card[n].src), ps_cards.card[n].src, ps_cards.card[n].dst, ps_cards.cursor[n]);
+    for (int j = from; j < nquads; j++) {
+        quads[j].col[0] = quads[j].col[1] = quads[j].col[2] = 1;
+        quads[j].misc[3] = PS_WASH;
+        quad_kept[j] = 1;
+    }
+}
+
 /* the frame's party screen: what to hold back, and what to draw over it. 1 if anything was drawn */
 static int party_layout(void)
 {
@@ -4405,9 +4553,11 @@ static int party_layout(void)
         ps_seen = frame;
     }
     int live = ps_seen && frame - ps_seen <= 4;   /* (a frame now and then has none) */
+    if (!live || ps_cards.win[0] != win_w || ps_cards.win[1] != win_h) ps_kept = -1;
+    if (!live || ps_next.win[0] != win_w || ps_next.win[1] != win_h) ps_held = -1;
     if (!live) {
         ps_screen = PS_NONE; col_blank = 0; ml_n = 0; col_npcs = 0; ps_msg_top = ps_msg_low = 0; ps_whole = 0;
-        btn_rows = 0; bag_tab = -1; again_at = 0;
+        btn_rows = 0; bag_tab = -1; again_at = 0; ps_run = 0;
     }
     else if (rb_ok && ps_read_of != rb_frame && rb_frame >= ps_since) {   /* (not a read-back from before) */
         ps_read_of = rb_frame;
@@ -4428,9 +4578,12 @@ static int party_layout(void)
             if (s == PS_OTHER && ps_screen != PS_OTHER && !ps_odd && !came) ps_odd = 1;
             else if (s != PS_NONE) { ps_screen = s; ps_odd = 0; }
             if (ps_screen != was) lg("frame %u: laid out as the party screen: screen %d", frame, ps_screen);
+            int still = ps_stood();
+            ps_watch(s == PS_PARTY && still && !col && !ps_dim);
             if (col || ps_screen == PS_CHOICES) col_read();
             else { col_blank = 0; ml_n = 0; }
             btn_read();
+            if (ps_screen == PS_CHOICES) btn_rows &= ~col_blank;   /* (the party behind them has light greys of its own) */
             btn_dy = 0;
             if (!btn_rows && ps_msg_top && ps_screen == PS_OTHER) btn_rows = popup_rows(&btn_dy, &btn_cur);
             if (ps_screen == PS_OTHER) bag_read();
@@ -4458,6 +4611,8 @@ static int party_layout(void)
     if (again) again_at = frame;
     /* the choices' buttons, cut to their own outlines: in the program's place, and by us when it draws none */
     col_mine = !whole && art_slot >= 0 && (again || (col && ps_screen == PS_CHOICES));
+    /* the party, washed pale, behind them (only when they are ours: it would cover the program's) */
+    if (col_mine && live && ps_screen == PS_CHOICES && ps_kept >= 0) ps_behind();
     if (col_mine)
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < col_npcs; i++) {
@@ -4471,7 +4626,7 @@ static int party_layout(void)
     if (slots_mine)
         for (int i = 0; i < pc_n; i++) {
             int k = ps_piece(pc_cur[i].src);
-            if (k >= 0 && k < 6) ps_slot_piece(k, pc_cur[i].src, pc_cur[i].dst);
+            if (k >= 0 && k < 6) ps_slot_piece(k, pc_cur[i].src, pc_cur[i].dst, -1);
             else if (k == 6 || (k > 6 && !ps_msg_low)) ps_button(k, pc_cur[i].src, pc_cur[i].dst);
         }
     if (list) ml_draw();
@@ -4522,11 +4677,63 @@ static int party_layout(void)
     return nquads > drawn;
 }
 
+/* Options, laid out: the program widens its list by stretching the one column of the 3DS picture at x 150. That
+   cuts through the left arrows (they come out as long bars) and parts the sentence in the "make these changes?"
+   box. We draw the same picture over it, widened at columns that cross nothing: x 140 for the list (between the
+   names and the arrows), x 308 for the box (by its right end). */
+static int options_is(void)
+{
+    /* the red cross of its bottom bar (darker under the box's shade), and plain grey where the list is cut */
+    const unsigned char *x = rb[224][60];
+    if (x[0] < 40 || x[1] * 4 > x[0] || x[2] * 4 > x[0]) return 0;
+    for (int y = 75; y <= 195; y += 30) {
+        const unsigned char *c = rb[y][140];
+        if (abs(c[0] - c[1]) > 14 || abs(c[1] - c[2]) > 14) return 0;
+    }
+    return 1;
+}
+/* rows y0..y1 of the bottom screen over the program's pieces, widened at column c (the picture's left end is at
+   x0 and its width w on the window, a 3DS pixel kx by ky, its top at y0w) */
+static void options_rows(float x0, float y0w, float w, float kx, float ky, float y0, float y1, float c)
+{
+    float l = x0 + c * kx, r = x0 + w - (320 - c) * kx, over = 24;
+    /* first the middle, from the few plain columns left of c, a little wide so that no seam shows where the
+       ends meet it; it is sampled as finely down the screen as the ends are, or its lines would not match theirs */
+    Quad *q = q_add(K_ART, l - over, y0w + y0 * ky, r - l + 2 * over, (y1 - y0) * ky);
+    if (q) { q_src(q, c - 6, y0, c, y1); q->info[2] = 1 / ky; q->misc[2] = bot_res; }
+    q = q_add(K_ART, x0, y0w + y0 * ky, c * kx, (y1 - y0) * ky);
+    if (q) { q_src(q, 0, y0, c, y1); q->misc[2] = bot_res; }
+    q = q_add(K_ART, r, y0w + y0 * ky, (320 - c) * kx, (y1 - y0) * ky);
+    if (q) { q_src(q, c, y0, 320, y1); q->misc[2] = bot_res; }
+}
+static int options_layout(void)
+{
+    const Pc *l = NULL, *m = NULL, *r = NULL;
+    for (int i = 0; i < pc_n; i++) {
+        const float *s = pc_cur[i].src;
+        if (s[1] > 0.5f || fabsf(s[3] - 206) > 1) continue;
+        if (s[0] < 0.5f && fabsf(s[2] - 150) < 1) l = &pc_cur[i];
+        else if (fabsf(s[0] - 150) < 1 && s[2] < 2) m = &pc_cur[i];
+        else if (fabsf(s[0] - 150) < 1 && fabsf(s[2] - 170) < 1) r = &pc_cur[i];
+    }
+    if (!l || !m || !r || !rb_ok || art_slot < 0 || !options_is()) return 0;
+    float kx = l->dst[2] / l->src[2], ky = l->dst[3] / l->src[3];
+    float x0 = l->dst[0], y0 = l->dst[1], w = r->dst[0] + r->dst[2] - x0;
+    /* the box: dark where its text is not, and much darker than the list under it */
+    int box = ps_dark(16, 28) && ps_dark(100, 28) && ps_dark(200, 28) && ps_dark(306, 20) && ps_dark(306, 40)
+              && ps_dark(100, 48) && xy_lum(16, 28) < 0.6f * xy_lum(140, 75);
+    /* (to y 211: the bottom bar's own cut, at x 86, runs through the half-shown row above its buttons. The box
+       from y 50 down is widened as the list is: its lower edge lets the list show through) */
+    if (box) options_rows(x0, y0, w, kx, ky, 0, 50, 308);
+    options_rows(x0, y0, w, kx, ky, box ? 50 : 0, 211, 140);
+    return 1;
+}
+
 /* switched off (usumfix_off.txt): nothing of the party screen's stays in force, and no key of ours stays down */
 static void party_off(void)
 {
     ps_seen = 0; ps_screen = PS_NONE; ps_whole = 0; col_blank = 0; ml_n = 0; col_npcs = 0; ps_msg_top = ps_msg_low = 0;
-    col_mine = slots_mine = 0;
+    col_mine = slots_mine = 0; ps_kept = ps_held = -1;
     btn_rows = 0; bag_tab = -1; again_at = 0; tg_kind = T_NONE; tg_new = 0; tg_key = 0; scroll_want = 0;
     EnterCriticalSection(&lay_cs);
     ml_pub.n = 0; cl_pub.on = 0;
@@ -4556,7 +4763,7 @@ static void layout_frame(void)
     nhit_new = 0;
     npieces = 0;
     int held = xm_hold, held_box = ui_box;
-    ui_on = 0; ui_box = 0; xm_hold = 0; lay_off[0] = lay_off[1] = 0; xy_grab = 0;
+    ui_on = 0; ui_box = 0; xm_hold = 0; lay_off[0] = lay_off[1] = 0; xy_grab = 0; msg_menu = 0;
     /* the X menu, in pieces: drawn anew, presses going to the program as they are */
     /* X Legacy and Y Legacy: their X menu, or their battle buttons, and their party screen and Bag popups */
     if (xy_legacy) {
@@ -4571,7 +4778,8 @@ static void layout_frame(void)
         } else if (!fix_off) {
             if (xn_layout()) { xm_hold = 1; ui_on = 1; }
             else if (xb_layout()) { ui_on = 1; ui_box = 1; }
-            if (party_layout()) ui_on = 1;
+            if (party_layout()) { ui_on = 1; msg_menu = ps_screen == PS_CHOICES; }
+            if (options_layout()) { ui_on = 1; msg_menu = 1; }
             for (int i = 0; i < nquads; i++) {
                 quads[i].win[0] = win_w; quads[i].win[1] = win_h;
                 memcpy(quads[i].uvm, art_uvm, sizeof art_uvm);
@@ -5180,7 +5388,7 @@ static int copy_width(void)
 static void gl_copy_issue(void)
 {
     int slot = -1;
-    for (int i = 0; i < NSLOT; i++) if (!g_busy[i] && i != art_slot) { slot = i; break; }
+    for (int i = 0; i < NSLOT; i++) if (!g_busy[i] && i != art_slot && i != ps_kept && i != ps_held) { slot = i; break; }
     if (slot < 0 || !gl_bottom_tex) return;
     r_glDisable(GL_BLEND);
     Quad q; memset(&q, 0, sizeof q);
@@ -5216,7 +5424,7 @@ static void gl_copy_issue(void)
     r_glPixelStorei(GL_PACK_ALIGNMENT, 4);
     r_glReadPixels(0, 0, 320, 240, GL_RGBA, GL_UNSIGNED_BYTE, (void *)0);
     g_fence[slot] = r_glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-    g_busy[slot] = 1; g_pbo_frame[slot] = frame;
+    g_busy[slot] = 1; g_pbo_frame[slot] = copy_frame[slot] = frame;
 }
 static void gl_probe_issue(void)
 {
@@ -5267,7 +5475,7 @@ static void gl_copy_collect(void)
         if (m) {
             for (int y = 0; y < 240; y++) memcpy(rb[y], m + (size_t)(239 - y) * 320 * 4, 320 * 4);   /* GL rows go up */
             r_glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
-            rb_frame = g_pbo_frame[best]; rb_ok = 1;
+            rb_frame = g_pbo_frame[best]; rb_ok = 1; rb_slot = best;
             if (art_slot < 0 || !xy_frozen()) art_slot = best;
             rb_arrived();
         }
@@ -5872,7 +6080,11 @@ static void gl_frame_end(void)
         r_glEnable(GL_BLEND);
         r_glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
         r_glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
-        for (int i = 0; i < nquads; i++) gl_quad(&quads[i]);
+        for (int i = 0, bound = art_slot; i < nquads; i++) {
+            int from = quad_kept[i] && ps_kept >= 0 ? ps_kept : art_slot;
+            if (from != bound) r_glBindTexture(GL_TEXTURE_2D, g_copy[bound = from]);
+            gl_quad(&quads[i]);
+        }
     }
     if (seen_bottom && gl_bottom_tex) gl_copy_issue();
     gl_probe_issue();
@@ -5931,7 +6143,7 @@ static void gl_forget(void)
     memset(g_fence, 0, sizeof g_fence); memset(g_busy, 0, sizeof g_busy); g_probe_fence = 0;
     g_probe_tex = g_probe_fb = g_probe_pbo = 0; gl_bottom_tex = gl_top_tex = 0;
     g_msg_prog = g_msg_tex = g_msg_fb = g_undo_prog = g_undo_tex = 0;
-    art_slot = -1; rb_ok = 0;
+    art_slot = ps_kept = ps_held = -1; rb_ok = 0;
     for (int i = 0; i < 2; i++) uik[i].n = uik[i].used = uik[i].bad = uik[i].cover = 0;
     uik_at = 0; uik_drew = 0;
     gl_vshadow_n = 0;
@@ -6365,7 +6577,7 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
         if (best >= 0) {
             const unsigned char *m = v_rbmap + (size_t)best * 320 * 240 * 4;
             for (int y = 0; y < 240; y++) memcpy(rb[y], m + (size_t)y * 320 * 4, 320 * 4);
-            rb_frame = v_rbframe[best]; rb_ok = 1;
+            rb_frame = v_rbframe[best]; rb_ok = 1; rb_slot = best;
             if (art_slot < 0 || !xy_frozen()) art_slot = best;
             rb_arrived();
         }
@@ -6428,7 +6640,10 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
         VkRect2D s = { { 0, 0 }, { (uint32_t)win_w, (uint32_t)win_h } };
         r_vkCmdSetViewport(c, 0, 1, &v);
         r_vkCmdSetScissor(c, 0, 1, &s);
-        for (int i = 0; i < nquads; i++) { quads[i].win[2] = (float)v_flip; vk_push_and_draw(c, &quads[i], v_copyview[art_slot], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL); }
+        for (int i = 0; i < nquads; i++) {
+            quads[i].win[2] = (float)v_flip;
+            vk_push_and_draw(c, &quads[i], v_copyview[quad_kept[i] && ps_kept >= 0 ? ps_kept : art_slot], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        }
         r_vkCmdEndRendering(c);
         vk_barrier_img(c, win, draw_layout, win_layout, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
                        VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
@@ -6437,7 +6652,7 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
     /* this frame's bottom screen: into a free copy, and small into the read-back */
     if (seen_bottom && vk_bottom_view && v_rbqueued < 0) {
         int slot = -1;
-        for (int i = 0; i < NSLOT; i++) if (!v_rbbusy[i] && i != art_slot) { slot = i; break; }
+        for (int i = 0; i < NSLOT; i++) if (!v_rbbusy[i] && i != art_slot && i != ps_kept && i != ps_held) { slot = i; break; }
         if (slot >= 0) {
             Quad q; memset(&q, 0, sizeof q);
             q.info[0] = K_COPY; q.info[2] = 1; q.src[2] = 320; q.src[3] = 240;
@@ -6460,7 +6675,7 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
             r.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT; r.imageSubresource.layerCount = 1;
             r.imageExtent.width = 320; r.imageExtent.height = 240; r.imageExtent.depth = 1;
             r_vkCmdCopyImageToBuffer(c, v_rbimg, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, v_rbbuf, 1, &r);
-            v_rbqueued = slot; v_rbframe[slot] = frame; v_rbcb = c;
+            v_rbqueued = slot; v_rbframe[slot] = copy_frame[slot] = frame; v_rbcb = c;
         }
     }
 }
