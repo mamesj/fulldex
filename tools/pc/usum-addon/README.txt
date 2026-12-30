@@ -5,8 +5,8 @@ In the 3DS program's one-screen layout (Settings > Display > Layout: One screen)
 
 - Ultra Sun and Ultra Moon (Windows): real single-screen battle buttons and a cleaner X menu;
 - X and Y (Windows and Linux): the X menu, its options cut out of the grey;
-- X Legacy and Y Legacy (Windows and Linux): the X menu as a dock of its badges, the battle buttons, the party
-  screen and Bag popups, and a steady minimap;
+- X Legacy and Y Legacy (Windows and Linux): the X menu as a dock of its badges, the battle buttons (with a
+  battle's Bag and Pokemon screens), the party screen and Bag popups, and a steady minimap;
 
 all made live from the game's own bottom screen. In every other game's folder it does nothing.
 
@@ -116,10 +116,22 @@ It draws them with the pack on or off.
 - Only the button the game's arrow is on lights up, so the keyboard and controllers show where they are, and a
   button under the mouse pointer brightens. Clicks and taps press the same spot of the game's bottom screen.
 
-While a turn plays out nothing is drawn. On any other battle screen (the Bag, the party, a question) the
-program's own box shows. This needs Battle buttons set to "Whole screen", which the add-on sets for X Legacy and
-Y Legacy as for Ultra Sun and Ultra Moon. While the program's own menu (Esc) is up the buttons step aside.
-Battle button size scales them, from the bottom right corner.
+The screens behind the commands are drawn the same way:
+
+- Bag: the last used item over the four pockets; a pocket's page of items on six cards with their pictures;
+  an item's screen with how many there are, what it does and USE.
+- A question (a nickname for the Pokemon just caught?): YES and NO on their own, with nothing behind them.
+- Pokemon: the team as six cards; a Pokemon's card with SWITCH, SUMMARY, MOVES and RESTORE; its summary, its
+  moves, a move's details and Restore. From a Pokemon's card on, the D-pad and left stick go from button to
+  button and A presses the one they are on (B stays the game's).
+
+The pictures of items and Pokemon are read from the player's own ROM as it runs. None of the game's art is in
+the add-on.
+
+While a turn plays out nothing is drawn. On any other battle screen (such as the keyboard) the program's own
+box shows. This needs Battle buttons set to "Whole screen", which the add-on sets for X Legacy and Y Legacy as
+for Ultra Sun and Ultra Moon. While the program's own menu (Esc) is up the buttons step aside. Battle button
+size scales them, from the bottom right corner.
 
 Switching Mega Evolution on or off sends a burst of light across the bottom screen; the buttons stay as they were
 till it has passed.

@@ -1,5 +1,5 @@
-# Writes usum_labels.h: the words on X Legacy and Y Legacy's corner battle buttons (FIGHT, BAG, RUN, POKEMON) and the back arrow
-# that takes RUN's place, as signed distance fields (8 steps a texel, 128 on the edge, less inside), so their fill
+# Writes usum_labels.h: the words on X Legacy and Y Legacy's corner battle buttons (FIGHT, BAG, RUN, POKEMON), the back arrow
+# that takes RUN's place, and single letters for other text, as signed distance fields (8 steps a texel, 128 on the edge, less inside), so their fill
 # and their outline stay sharp at any window size.
 #   python3 gen_labels.py [Roboto[wdth,wght].ttf] > usum_labels.h
 # The lettering is Roboto Condensed Bold (SIL Open Font License), as FullDex's corner buttons draw theirs.
@@ -13,7 +13,9 @@ S = 4                      # pixels drawn a texel
 SIZE = 40                  # the font size in texels
 PAD = 10                   # texels round the ink (room for the outline and its softening)
 STEPS = 8.0
-WORDS = ['FIGHT', 'BAG', 'RUN', 'POKÉMON', '<back>']   # (<back>: the arrow)
+WORDS = ['FIGHT', 'BAG', 'RUN', 'POKÉMON', '<back>',   # (<back>: the arrow)
+         'HP/PP', 'RESTORE', 'POKÉ', 'BALLS', 'STATUS', 'BATTLE', 'ITEMS', 'USE',   # (the battle Bag's)
+         'LAST USED ITEM', 'YES', 'NO']                          # (and a battle's question)
 
 font = ImageFont.truetype(FONT, SIZE * S)
 font.set_variation_by_axes([700, 75])          # weight, width: bold condensed
@@ -87,12 +89,38 @@ def sdf(w, h, capmid, a):
     return w, h, capmid, q
 
 
+# single letters for text of any words (names, abilities, items), smaller, each placed by its baseline: its tile's left
+# from the pen (left), the capitals' middle down the tile (mid) and how far the pen moves (adv)
+TX_SIZE = 32
+TX_PAD = 7
+TX_CHARS = ''.join(chr(c) for c in range(33, 127)) + 'éÉ’‘“”…×♂♀'
+SYMBOLS = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'     # (Roboto has no ♂ ♀; Bitstream Vera licence)
+txfont = ImageFont.truetype(FONT, TX_SIZE * S)
+txfont.set_variation_by_axes([700, 75])
+symfont = ImageFont.truetype(SYMBOLS, TX_SIZE * S)
+TX_CAPS = -txfont.getbbox('H', anchor='ls')[1] / S
+
+
+def glyph(ch):
+    f = symfont if ch in '♂♀' else txfont
+    l, t, r, b = f.getbbox(ch, anchor='ls')
+    left, right = int(np.floor(l / S)) - TX_PAD, int(np.ceil(r / S)) + TX_PAD
+    top, bottom = int(np.floor(min(t / S, -TX_CAPS))) - TX_PAD, int(np.ceil(max(b / S, 0))) + TX_PAD
+    w, h = right - left, bottom - top
+    im = Image.new('L', (w * S, h * S), 0)
+    ImageDraw.Draw(im).text((-left * S, -top * S), ch, fill=255, font=f, anchor='ls')
+    a = (np.asarray(im) > 127).astype(np.uint8)
+    q = sdf(w, h, 0, a)[3]
+    return w, h, q, left, -top - TX_CAPS / 2, f.getlength(ch) / S
+
+
 fields = [field(word) for word in WORDS]
+glyphs = [glyph(ch) for ch in TX_CHARS]
 # packed into rows of a 512-wide sheet, left to right
 AW = 512
 x = y = rowh = 0
 at = []
-for w, h, c, q in fields:
+for w, h in [(w, h) for w, h, c, q in fields] + [(g[0], g[1]) for g in glyphs]:
     if x + w > AW:
         x, y, rowh = 0, y + rowh + 1, 0
     at.append((x, y))
@@ -105,7 +133,7 @@ print('/* usum_labels.h: made by gen_labels.py from %s. The corner battle button
       os.path.basename(FONT))
 print('   (%g steps a texel, 128 on the edge, less inside), drawn at a font size of %d texels.' % (STEPS, SIZE))
 print('   Roboto: Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic), under the SIL Open')
-print('   Font License 1.1 (frontend/fonts/FONT-LICENSES.txt). */')
+print('   Font License 1.1 (frontend/fonts/FONT-LICENSES.txt). The two gender signs are DejaVu Sans Bold\'s. */')
 print('#define LB_W %d' % AW)
 print('#define LB_H %d' % AH)
 print('#define LB_SIZE %d.0f' % SIZE)
@@ -118,8 +146,18 @@ print('static const struct { short x, y, w, h; float mid; } LB[LB_N] = {')
 for (w, h, c, q), (ax, ay), word in zip(fields, at, WORDS):
     print('    { %d, %d, %d, %d, %.2ff },   /* %s */' % (ax, ay, w, h, c, word.replace('É', 'E')))
 print('};')
+print('#define TX_CAP %.2ff' % TX_CAPS)
+print('#define TX_SPACE %.2ff' % (txfont.getlength(' ') / S))
+print('#define TX_N %d' % len(TX_CHARS))
+print('/* each letter, by its code: its tile (x, y, w, h), its left from the pen, the capitals\' middle down it, the pen\'s step */')
+print('static const struct { unsigned short c; short x, y, w, h; float left, mid, adv; } TX[TX_N] = {')
+for ch, (w, h, q, left, mid, adv), (ax, ay) in sorted(zip(TX_CHARS, glyphs, at[len(fields):]), key=lambda t: ord(t[0])):
+    print('    { 0x%04x, %d, %d, %d, %d, %.1ff, %.2ff, %.2ff },' % (ord(ch), ax, ay, w, h, left, mid, adv))
+print('};')
 sheet = np.full((AH, AW), 255, np.uint8)
 for (w, h, c, q), (ax, ay) in zip(fields, at):
+    sheet[ay:ay + h, ax:ax + w] = q
+for (w, h, q, left, mid, adv), (ax, ay) in zip(glyphs, at[len(fields):]):
     sheet[ay:ay + h, ax:ax + w] = q
 # the sheet is smooth: kept as the change from the texel before (rows end to end), run-length encoded (count, change)
 flat = sheet.reshape(-1).astype(np.int32)

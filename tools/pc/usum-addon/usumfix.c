@@ -120,9 +120,10 @@ static float bot_res = 1;   /* the program's pixels to one of the 3DS's on the b
  * itself, so their outlines are in window pixels. K_DISC is one of the game's round buttons as a whole circle: src is
  * measured from its centre (bottom-screen px), [13] that centre, the circle's radius and its face's, [14] the foot and
  * right edge of the bottom screen from the centre (past them the ring runs on round, mirrored), the hue its colours turn
- * to at the foot there, [15] a label on its face moved to the middle and enlarged [16] (x: how much). The layout of 24
- * vec4s is the one the shaders read. */
-enum { K_ART, K_SOLID, K_GLOW, K_ATLAS, K_COPY, K_BODY, K_ARTBODY, K_GRAD, K_DISC };
+ * to at the foot there, [15] a label on its face moved to the middle and enlarged [16] (x: how much). K_ICON is an item's
+ * picture from our own texture (usum_bag.h; src its pixels), bound where the atlas is; tinted by misc[3] as K_ART. The
+ * layout of 24 vec4s is the one the shaders read. */
+enum { K_ART, K_SOLID, K_GLOW, K_ATLAS, K_COPY, K_BODY, K_ARTBODY, K_GRAD, K_DISC, K_ICON };
 typedef struct {
     float dst[4];      /* x, y, w, h: window pixels from the top left */
     float src[4];      /* x0, y0, x1, y1: bottom-screen pixels (K_ART), atlas pixels (K_ATLAS) */
@@ -142,13 +143,14 @@ typedef struct {
                           K_ART: [2] something covers what is left of column x: there the picture is that right of it mirrored about
                           the line y, or else column x itself (column x, line y, row z, w: in the shades row z has up to w each
                           side of the line, or < 0 as it is);
+                          K_ART: [0].y 4: the alpha from the pixel's shade between [1].z (none) and [1].w (all), in col (ink);
                           K_ART, K_SOLID, K_GLOW, K_GRAD: [5] an ellipse-ended shape instead of the polygon (end radius across, the line
                           K_ART mirrors off-screen points about, mirror on, shape on), [6] (the ends' centres x0, x1, their
                           y, the radius up and down); any kind: [7] the shape from our atlas instead (on, atlas x, y of src
                           0, 0, steps a src unit) */
 } Quad;                /* 384 bytes, 24 vec4 */
 #define NU 24
-#define MAXQ 200
+#define MAXQ 900      /* (the party screen's six cards, their letters) */
 typedef char quad_is_384[sizeof(Quad) == 384 ? 1 : -1];
 static Quad quads[MAXQ];
 static int nquads;
@@ -328,7 +330,23 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "bool dark(vec3 b){ return max(max(b.r, b.g), b.b) < 0.34; }\n" \
     "bool red(vec3 b){ return b.r > 0.27 && b.g < 0.3 && b.b < 0.27 && b.r > 2.0 * b.g; }\n" \
     "bool edge(float x, float y){ return dark(bsc(x, y - 2.5)) || dark(bsc(x, y - 0.5)) || dark(bsc(x, y + 1.5)) || dark(bsc(x, y + 3.0)); }\n" \
+    "bool green(vec3 b){ return b.g > 0.47 && b.g - b.r > 0.19 && b.g - b.b > 0.155; }\n" \
     "bool shown(int what){\n" \
+    " if (what == 10) { vec3 a = bsc(3.5, 30.5), b = bsc(4.5, 12.5), c = bsc(145.5, 45.5), m = bsc(4.5, 222.5);\n" \
+    "  return (green(a) || a.r - a.g > 0.23) && (green(b) || b.r - b.g > 0.23) && (green(c) || c.r - c.g > 0.23)\n" \
+    "   && m.r > 0.31 && m.r < 0.67 && m.g > 0.155 && m.g < 0.47 && m.b < 0.28 && m.r - m.b > 0.155; }\n" \
+    " if (what == 11) { vec3 t = bsc(160.5, 10.5);\n" \
+    "  return t.r < 0.28 && t.g < 0.24 && t.b < 0.24 && green(bsc(20.5, 115.5)) && green(bsc(300.5, 115.5))\n" \
+    "   && green(bsc(15.5, 210.5)) && green(bsc(240.5, 210.5)); }\n" \
+    " if (what == 12 || what == 13) { vec3 t = bsc(160.5, 10.5), a = bsc(35.5, 196.5);\n" \
+    "  return t.r < 0.28 && t.g < 0.24 && t.b < 0.24 && a.g > 0.39 && a.g - a.r > 0.078 && a.b - a.r > -0.04\n" \
+    "   && green(bsc(140.5, 210.5)) && green(bsc(240.5, 210.5)) && green(bsc(60.5, 60.5)) == (what == 13); }\n" \
+    " if (what == 14) { vec3 t = bsc(160.5, 10.5);\n" \
+    "  return t.r < 0.28 && t.g < 0.24 && t.b < 0.24 && green(bsc(120.5, 200.5)) && green(bsc(170.5, 200.5))\n" \
+    "   && green(bsc(120.5, 218.5)) && green(bsc(200.5, 218.5)) && !green(bsc(15.5, 210.5)) && !green(bsc(140.5, 210.5)); }\n" \
+    " if (what == 15) { vec3 t = bsc(160.5, 10.5);\n" \
+    "  return t.r < 0.28 && t.g < 0.24 && t.b < 0.24 && green(bsc(15.5, 175.5)) && green(bsc(240.5, 175.5))\n" \
+    "   && green(bsc(15.5, 210.5)) && green(bsc(240.5, 210.5)) && !green(bsc(20.5, 115.5)); }\n" \
     " if (what == 1) { vec3 a = bsc(100.5, 100.5), b = bsc(20.5, 230.5), c = bsc(188.5, 231.5), e = bsc(305.5, 231.5);\n" \
     "  return a.r > 0.55 && a.r - a.g > 0.35 && b.r > 0.35 && b.g > 0.23 && b.r - b.b > 0.19 && c.b > 0.65 && c.r < 0.45 && e.g > 0.49 && e.r < 0.39; }\n" \
     " if (what == 2 || what == 3) { vec3 f = bsc(298.5, 205.5), h = bsc(272.5, 222.5);\n" \
@@ -337,6 +355,18 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "  return edge(40.5, 42.0) && edge(100.5, 42.0) && edge(40.5, 98.0) && edge(100.5, 98.0); }\n" \
     " if (what == 4) return lum(bsc(16.5, 28.5)) < 0.235 && lum(bsc(100.5, 28.5)) < 0.235 && lum(bsc(200.5, 28.5)) < 0.235\n" \
     "  && lum(bsc(306.5, 20.5)) < 0.235 && lum(bsc(306.5, 40.5)) < 0.235;\n" \
+    " if (what == 5) { vec3 a = bsc(14.5, 24.5), b = bsc(174.5, 24.5), c = bsc(14.5, 110.5), e = bsc(174.5, 110.5);\n" \
+    "  return a.b > 0.55 && a.r < 0.3 && b.r > 0.62 && b.g < 0.38 && c.g > 0.47 && c.r < 0.34 && e.b > 0.59 && e.r > 0.37 && e.r < 0.85; }\n" \
+    " if (what == 6) { vec3 g = bsc(130.5, 192.5);\n" \
+    "  if (max(max(g.r, g.g), g.b) - min(min(g.r, g.g), g.b) > 0.07 || g.r < 0.14 || g.r > 0.34) return false;\n" \
+    "  for (int i = 0; i < 6; i++) { vec3 q = bsc(i % 2 == 1 ? 168.5 : 8.5, 29.5 + 60.0 * float(i / 2));\n" \
+    "   if (q.r > 0.9 && q.g > 0.63 && q.b < 0.42) return true; }\n" \
+    "  return false; }\n" \
+    " if (what == 7) { vec3 a = bsc(24.5, 215.5), b = bsc(220.5, 215.5), c = bsc(10.5, 60.5), e = bsc(310.5, 60.5);\n" \
+    "  return a.r > 0.83 && a.g > 0.63 && a.b < 0.46 && b.r > 0.83 && b.g > 0.63 && b.b < 0.46\n" \
+    "   && abs(c.r - c.b) < 0.06 && c.r > 0.29 && c.r < 0.52 && abs(e.r - e.b) < 0.06 && e.r > 0.29 && e.r < 0.52; }\n" \
+    " if (what == 8) { vec3 a = bsc(40.5, 108.5), b = bsc(240.5, 108.5), c = bsc(40.5, 178.5), e = bsc(240.5, 178.5);\n" \
+    "  return a.g > 0.6 && a.g - a.r > 0.2 && b.g > 0.6 && b.g - b.r > 0.2 && c.b > 0.65 && c.b - c.r > 0.25 && e.b > 0.65 && e.b - e.r > 0.25; }\n" \
     " return navy(bsc(40.5, 8.5)) && navy(bsc(280.5, 8.5)) && grey(bsc(160.5, 95.5)) && grey(bsc(160.5, 150.5)); }\n" \
     "void shade(vec2 px){\n" \
     " vec4 dst = U[0], src = U[1], info = U[2], col = U[3], col2 = U[4], misc = U[9];\n" \
@@ -389,7 +419,11 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "  if (U[16].x > 2.5) a *= smoothstep(0.35, 0.55, c.r - max(c.g, c.b));\n" \
     "  else if (U[16].x > 1.5) a *= smoothstep(0.38, 0.55, c.r - c.g);\n" \
     "  else if (U[16].x > 0.5) a *= smoothstep(0.12, 0.35, c.r - c.g);\n" \
-    "  if (U[16].y > 2.5) { a *= clamp((0.62 - lum(c)) / 0.45, 0.0, 1.0); c = col.rgb; }\n" \
+    "  if (U[16].y > 4.5) { float g = lum(c); for (int i = 0; i < 8; i++) { float k = float(i) * 0.7854;\n" \
+    "    g = min(g, lum(bsc(sa.x + 2.0 * cos(k), sa.y + 2.0 * sin(k)))); }\n" \
+    "   a *= clamp(((lum(c) - g) / max(0.92 - g, 0.2) - U[17].z) / (U[17].w - U[17].z), 0.0, 1.0); c = col.rgb; }\n" \
+    "  else if (U[16].y > 3.5) { a *= clamp((lum(c) - U[17].z) / (U[17].w - U[17].z), 0.0, 1.0); c = col.rgb; }\n" \
+    "  else if (U[16].y > 2.5) { a *= clamp((0.62 - lum(c)) / 0.45, 0.0, 1.0); c = col.rgb; }\n" \
     "  else if (U[16].y > 1.5) { a *= smoothstep(0.27, 0.78, lum(c)); c = col.rgb; }\n" \
     "  else if (U[16].y > 0.5) { a *= smoothstep(0.3, 0.8, lum(c)); c = col.rgb; }\n" \
     "  o = vec4(c, a);\n" \
@@ -457,6 +491,9 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "  c += (1.0 - c) * U[14].x * clamp(1.0 - v / 0.42, 0.0, 1.0);\n" \
     "  c *= 1.0 - U[14].y * clamp((v - 0.55) / 0.45, 0.0, 1.0);\n" \
     "  o = vec4(c, cover * misc.x * col.a);\n" \
+    " } else if (kind == 9) {\n" \
+    "  vec4 c = texture(u_atlas, s / vec2(textureSize(u_atlas, 0)));\n" \
+    "  o = vec4(mix(c.rgb, col.rgb, misc.w), c.a * col.a * cover * misc.x);\n" \
     " } else {\n" \
     "  vec4 c = texture(u_atlas, s / vec2(textureSize(u_atlas, 0)));\n" \
     "  o = vec4(col.rgb, col.a * c.r * cover * misc.x);\n" \
@@ -492,7 +529,7 @@ static const char *gl_fs =
  * below them the Pokemon's icons as cut out of the arena while the commands are up. */
 #include "usum_masks.h"
 #define ATLAS_W 512
-#define ATLAS_H 1216
+#define ATLAS_H 1600
 #define MASK_W 256              /* the lettering's masks: the top left */
 #define ICON_AY 136             /* the icons' masks: four boxes of ICON_W x ICON_H side by side */
 #define ICON_W 46
@@ -2803,10 +2840,15 @@ static int xy_strip(float x, float ytop, float w, float h)
  * drawn here with the game's own pictures and lettering on them (HD textures show), and with what that design has no
  * button for: Mega Evolution, a Triple Battle's SHIFT and a Rotation Battle's two turns (above the moves), Back where
  * a second or third Pokemon has it in place of Run, and cards for the targets of Double, Triple, Multi and Horde
- * Battles. Only what the game's arrow is on lights up. Between turns (the commands dimmed) nothing is drawn; on any
- * other screen of a battle (the Bag, the party, a question) the program's own box is shown. */
-enum { XB_NONE, XB_CMD, XB_MOVES, XB_TARGETS, XB_DIM };
-static const char *const XB_NAME[5] = { "the program's box", "the commands", "the moves", "the targets", "between turns" };
+ * Battles. The Bag's pockets, its lists and an item's screen are drawn the same way (usum_bag_ui.h), and a Yes or No
+ * question as two buttons of its own. Only what the game's arrow is on lights up. Between turns (the commands dimmed)
+ * nothing is drawn; on any other screen of a battle (the party, the keyboard) the program's own box is shown. */
+enum { XB_NONE, XB_CMD, XB_MOVES, XB_TARGETS, XB_DIM, XB_YESNO, XB_POCKETS, XB_LIST, XB_USE,
+       XB_PARTY, XB_PICK, XB_SUMMARY, XB_PMOVES, XB_MOVEINFO, XB_RESTORE };     /* (the last six: usum_party.h) */
+enum { YN_YES = 130, YN_NO };              /* a question's answers (usum_bag_ui.h has the Bag's) */
+static const char *const XB_NAME[15] = { "the program's box", "the commands", "the moves", "the targets", "between turns",
+    "a question", "the Bag's pockets", "a Bag pocket", "an item", "the party", "a Pokemon's choices", "a summary",
+    "its moves", "a move's details", "Restore" };
 /* what can be chosen: the arrow's tip there, and where a press on it goes (bottom-screen px) */
 enum { XI_FIGHT, XI_BAG, XI_RUN, XI_MON, XI_MOVE, XI_BACK = XI_MOVE + 4, XI_MEGA, XI_SHIFT, XI_CCW, XI_CW, XI_TARGET,
        XI_N = XI_TARGET + 6 };
@@ -2821,6 +2863,11 @@ static int xb_extras;                           /* the moves screen's further bu
 static int xb_mega, xb_mega_on, xb_mega_quiet;  /* Mega Evolution's button is there; it is turned on; reads without red */
 static int xb_blurred;                          /* the screen read is the commands blurred (XB_DIM) */
 static int xb_back2, xb_bagdim;                 /* the commands: Back where Run is (a second Pokemon); the Bag greyed */
+/* the cursor on the screens about one Pokemon (its choices, summary, moves, a move's details, Restore) is ours once the
+   D-pad or A is used there, till a touch, as our buttons do not stand where the game's cursor goes (see pick_press).
+   pk_grab: this frame they are drawn; pk_pad_on: as published. pk_mem: where it is on each of the five (as xb_sel) */
+static int pk_grab, pk_pad_on;
+static volatile int pk_keys, pk_mem[5] = { -1, -1, -1, -1, -1 };
 static int xb_cols, xb_cards, xb_ringed;        /* the targets: columns (2 or 3), the places with a card, those ringed */
 static float xb_pic[4];                         /* the commands: the Pokemon's picture in FIGHT, its bounds (x1 0: none) */
 static unsigned xb_read_of, xb_known;           /* the read-back last read; the last one that showed a screen we draw */
@@ -2840,6 +2887,8 @@ static int rb_black(void)
         for (int x = 16; x < 320; x += 32) { xb_at(x, y, a); lit += a[0] > 40 || a[1] > 40 || a[2] > 40; }
     return lit <= 2;
 }
+#include "usum_bag.h"
+#include "usum_party.h"
 /* the targets: the columns' middles, and the two rows' */
 static float xt_cx(int cols, int i) { return cols == 3 ? (i % 3 == 0 ? 51.5f : i % 3 == 1 ? 161.0f : 271.0f) : i % 2 ? 240.0f : 80.0f; }
 static float xt_cy(int cols, int i) { return i < cols ? 75.0f : 150.0f; }
@@ -2898,6 +2947,44 @@ static int xb_worded(void)
         }
     return n > 50;
 }
+/* a battle's question, Yes or No (a nickname for the one just caught?): the game's green bar over its blue one across
+   a dimmed band. It comes and goes whole, with no half-faded frame, and a bar pressed only grows */
+static int xb_yesno(void)
+{
+    int c[3];
+    for (int x = 40; x <= 240; x += 200) {
+        xb_at(x, 108, c);
+        if (!(c[1] > 170 && c[1] - c[0] > 60 && c[1] - c[2] > 60)) return 0;
+        xb_at(x, 178, c);
+        if (!(c[2] > 180 && c[2] - c[0] > 80 && c[1] > 130 && c[1] < 230)) return 0;
+    }
+    for (int x = 10; x <= 310; x += 300) {
+        xb_at(x, 150, c);
+        if (c[0] > 125 || c[1] > 125 || c[2] > 125) return 0;
+    }
+    return 1;
+}
+/* whether its words read YES and NO, so ours can stand for them: dark where their strokes are, light between */
+static int yn_reads(void)
+{
+    static const unsigned char DARK[19][2] = {
+        { 149, 104 }, { 154, 104 }, { 151, 112 }, { 157, 111 }, { 159, 103 }, { 159, 108 }, { 159, 114 }, { 167, 103 },
+        { 167, 114 }, { 169, 111 }, { 152, 175 }, { 152, 182 }, { 157, 175 }, { 157, 182 }, { 154, 178 }, { 161, 179 },
+        { 167, 179 }, { 163, 173 }, { 163, 184 } };
+    static const unsigned char LIGHT[12][2] = {
+        { 151, 104 }, { 147, 108 }, { 155, 112 }, { 161, 111 }, { 165, 111 }, { 172, 108 }, { 155, 174 }, { 148, 178 },
+        { 153, 182 }, { 164, 178 }, { 159, 178 }, { 170, 178 } };
+    int miss = 0;
+    for (int i = 0; i < 19; i++) {
+        const unsigned char *c = rb[DARK[i][1]][DARK[i][0]];
+        miss += (2 * c[0] + 5 * c[1] + c[2]) / 8 > 100;
+    }
+    for (int i = 0; i < 12; i++) {
+        const unsigned char *c = rb[LIGHT[i][1]][LIGHT[i][0]];
+        miss += (2 * c[0] + 5 * c[1] + c[2]) / 8 < 115;
+    }
+    return miss <= 3;
+}
 /* which screen of a battle the read-back shows */
 static int xb_screen(void)
 {
@@ -2929,9 +3016,19 @@ static int xb_screen(void)
        gets away): shown, it was the program's own screen flashing by */
     if (a[0] >= 90 && a[0] > 3 * a[1] && a[0] > 3 * a[2] && b[0] > b[1] && b[1] > b[2] && b[0] - b[2] > 40
         && c[2] > c[1] && c[1] > c[0] && d[1] > d[0] && d[1] > d[2] && !xb_worded()) { xb_blurred = 1; return XB_DIM; }
+    if (xb_yesno()) return XB_YESNO;
+    /* (the party's screens: the battle's, not the one outside) */
+    if (xb_fought) {
+        int party = pk_screen();
+        if (party) return party;
+    }
     /* (the moves and the targets have the back button lit: at two points, as the arrow on it covers one) */
     xb_at(298, 205, a); xb_at(272, 222, b);
     if (!(a[2] > 180 && a[1] > 150 && a[0] < 90) && !(b[2] > 180 && b[1] > 130 && b[0] < 90)) return XB_NONE;
+    /* (the Bag's screens have it too: the battle's, not the one outside) */
+    if (xb_fought && bag_is_pockets()) return XB_POCKETS;
+    if (xb_fought && bag_list_pills()) return XB_LIST;
+    if (xb_fought && bag_is_use()) return XB_USE;
     /* the targets: foes' ovals in the top row and the player's side's in the bottom one */
     int cols = xt_oval(161, 75) || xt_oval(161, 150) ? 3 : 2, cards = 0, ringed = 0, foe = 0, own = 0;
     for (int i = 0; i < 2 * cols; i++) {
@@ -3036,6 +3133,8 @@ static int xb_selected(int state)
             if ((xb_cards >> i & 1) && xb_find_arrow(xt_cx(xb_cols, i) + (xb_cols == 3 ? 10 : 11.7f), xt_cy(xb_cols, i) - 1.8f))
                 return XI_TARGET + i;
         if (xb_find_arrow(XI_TIP[XI_BACK][0], XI_TIP[XI_BACK][1])) return XI_BACK;
+    } else if (state == XB_YESNO) {
+        for (int i = 0; i < 2; i++) if (xb_find_arrow(162.3f, 97.0f + 70 * i)) return YN_YES + i;
     }
     return -1;
 }
@@ -3520,6 +3619,32 @@ static void xb_draw_targets(void)
     float bx = left - 34 < 857 ? left - 34 : 857;
     xb_draw_back(bx - 22.5f);
 }
+#include "usum_bag_ui.h"
+#include "usum_party_ui.h"
+/* a battle's question, Yes or No (a nickname for the one just caught?): the two answers as the battle buttons are, with
+   nothing behind them. Their words are ours where the screen's read YES and NO (held while the question stays), else
+   the screen's own, cut out */
+static int yn_ours;
+static float yn_box[2][4];      /* the screen's words' places */
+static void xb_draw_yesno(void)
+{
+    static const DaBtn B[2] = {
+        { { 874, 1264, 866, 1272, 416, 474 }, 0x1c5a1e, 0xa4f0a4, 0x78de78, 0x58d258, 0x47ad47, 0x0c3a0c, 0xe6ffe6, 440, 464 },
+        { { 874, 1264, 866, 1272, 484, 542 }, 0x143c6e, 0xa8def8, 0x7ccaf2, 0x5ab2ea, 0x4e9cda, 0x0a2a4c, 0xe2f4ff, 508, 532 },
+    };
+    for (int i = 0; i < 2; i++) {
+        const DaBtn *b = &B[i];
+        float y = (b->t.y0 + b->t.y1) / 2 + 0.5f;
+        da_button(b, xb_sel == YN_YES + i, 0);
+        bag_hit(&b->t, 160, 108 + 70 * i);
+        if (yn_ours) { da_word(i ? LB_NO : LB_YES, 1069, y, 23, b->word, b->halo, 1.7f, 1); continue; }
+        const float *box = yn_box[i];
+        float k = bag_fit(box, 1.9f, 360);
+        for (int o = 0; o < 5; o++)     /* (their edge first, four ways round) */
+            bag_cut(box, box[1] - 0.75f, box[3] + 0.75f, 1069 + (o == 4 ? 0 : o & 1 ? 1.5f : -1.5f),
+                    y + (o == 4 ? 0 : o & 2 ? 1.5f : -1.5f), k, 0, o == 4 ? b->word : b->halo, 0.5f, 0.3f);
+    }
+}
 /* the frame's battle screen: 1 if the program's box is held back */
 #define XB_HOLD 16      /* frames one screen takes to turn into the next */
 static int xb_layout(void)
@@ -3593,7 +3718,20 @@ static int xb_layout(void)
                 memset(was, 0, sizeof was);
                 ran = 0;
             }
-            int sel = xb_selected(s);
+            if (s >= XB_POCKETS && s <= XB_USE) bag_look(s);
+            else if (s == XB_PARTY) pk_look_list();
+            else if (s == XB_PICK) pk_look_pick();
+            else if (s > XB_PICK) pk_look_sub(s);
+            if (s != XB_YESNO) yn_ours = 0;
+            else if (!(yn_ours |= yn_reads()))
+                for (int i = 0; i < 2; i++) bag_ink(60, 98 + 70 * i, 260, 119 + 70 * i, 0, 100, yn_box[i]);
+            int sel = s >= XB_PARTY ? pk_selected(s) : s >= XB_POCKETS ? bag_selected(s) : xb_selected(s);
+            /* (the game's cursor till ours is moved; ours is kept for each screen while they are up) */
+            if (s >= XB_PICK) {
+                if (!pk_keys) pk_mem[s - XB_PICK] = sel;
+                else sel = pk_mem[s - XB_PICK] >= 0 ? pk_mem[s - XB_PICK] : pk_first(s);
+            } else if (s != XB_NONE)
+                for (int i = 0; i < 5; i++) pk_mem[i] = -1;
             if (s == XB_MOVES && xb_mega) { xb_kept = art_slot; clean = 1; }
             static int ringed_said;
             if (s != xb_state || slots != xb_slots || sel != xb_sel || (s == XB_TARGETS && xb_ringed != ringed_said) || memcmp(pic, xb_pic, sizeof pic))
@@ -3601,6 +3739,13 @@ static int xb_layout(void)
                    rb_frame, XB_NAME[s], slots & 1, slots >> 1 & 1, slots >> 2 & 1, slots >> 3 & 1, extras,
                    s == XB_TARGETS ? xb_cols : 0, s == XB_TARGETS ? xb_cards : 0, s == XB_TARGETS ? xb_ringed : 0,
                    s == XB_CMD && xb_back2, s == XB_CMD && xb_bagdim, pic[0], pic[2], pic[1], pic[3], sel);
+            static unsigned bag_said;
+            unsigned bag_now = s < XB_POCKETS || s > XB_USE ? 0 : 1u + bag_ui.pocket + 4 * bag_ui.pills + 256u * (bag_ui.item + 1024 * bag_ui.items[0]);
+            if (bag_now != bag_said && bag_now)
+                lg("frame %u: Bag: pocket %d, places %02x, items %d %d %d %d %d %d, item %d", rb_frame, bag_ui.pocket, bag_ui.pills,
+                   bag_ui.items[0], bag_ui.items[1], bag_ui.items[2], bag_ui.items[3], bag_ui.items[4], bag_ui.items[5], bag_ui.item);
+            bag_said = bag_now;
+            if (s >= XB_PARTY) pk_say(s);
             xb_state = s; xb_slots = slots; xb_sel = sel; memcpy(xb_pic, pic, sizeof pic); ringed_said = xb_ringed;
             if (s == XB_CMD || s == XB_MOVES || s == XB_TARGETS) xb_fought = 1;
             /* (not for the black between the X menu and Save or the Bag: the next screen shows as soon as it is lit) */
@@ -3626,14 +3771,24 @@ static int xb_layout(void)
         da_s = s0 * ui_scale;
         da_x = right - 1280 * da_s;
         da_y = foot - 587 * da_s;
+        /* (a question sits over the text box asking it, wherever the program has put its own box) */
+        if (xb_state == XB_YESNO) da_y = top_rect[1] + 0.752f * top_rect[3] - 542 * da_s;
         static float at[3];         /* (the program moves its box up and down with the battle) */
         if (fabsf(da_x - at[0]) + fabsf(da_y - at[1]) + 100 * fabsf(da_s - at[2]) > 1) {
             lg("frame %u: battle buttons at %.0f,%.0f x%.3f", rb_frame, da_x, da_y, da_s);
             at[0] = da_x; at[1] = da_y; at[2] = da_s;
         }
     }
-    da_what = xb_state == XB_CMD ? 1 : xb_state == XB_MOVES ? 2 : 3;
+    da_what = xb_state == XB_CMD ? 1 : xb_state == XB_MOVES ? 2 : xb_state == XB_TARGETS ? 3
+            : xb_state == XB_POCKETS ? 5 : xb_state == XB_LIST ? 6 : xb_state == XB_USE ? 7
+            : xb_state >= XB_PARTY ? 10 + xb_state - XB_PARTY : 8;
     if (xb_state == XB_CMD) xb_draw_cmd();
+    else if (xb_state == XB_POCKETS) bag_draw_pockets();
+    else if (xb_state == XB_LIST) bag_draw_list();
+    else if (xb_state == XB_USE) bag_draw_use();
+    else if (xb_state == XB_YESNO) xb_draw_yesno();
+    else if (xb_state == XB_PARTY) pk_draw_list();
+    else if (xb_state >= XB_PICK) { pk_draw_sub(xb_state); pk_grab = 1; }
     else if (xb_state == XB_MOVES) {
         for (int i = 0; i < 4; i++) {
             if (xb_slots >> i & 1) { xb_draw_move(i, xb_sel == XI_MOVE + i); da_hit(&DA_CARD[i], XI_MOVE + i); }
@@ -4763,7 +4918,7 @@ static void layout_frame(void)
     nhit_new = 0;
     npieces = 0;
     int held = xm_hold, held_box = ui_box;
-    ui_on = 0; ui_box = 0; xm_hold = 0; lay_off[0] = lay_off[1] = 0; xy_grab = 0; msg_menu = 0;
+    ui_on = 0; ui_box = 0; xm_hold = 0; lay_off[0] = lay_off[1] = 0; xy_grab = 0; msg_menu = 0; pk_grab = 0;
     /* the X menu, in pieces: drawn anew, presses going to the program as they are */
     /* X Legacy and Y Legacy: their X menu, or their battle buttons, and their party screen and Bag popups */
     if (xy_legacy) {
@@ -4787,6 +4942,10 @@ static void layout_frame(void)
             ui_watch = ui_on;            /* (the battle buttons too have to step aside for the program's menu) */
         } else { ui_watch = 0; party_off(); }
         dock_pub.on = xy_grab;
+        EnterCriticalSection(&lay_cs);
+        pk_pad_on = pk_grab;
+        if (pk_grab) pk_navpub = pk_nav;
+        LeaveCriticalSection(&lay_cs);
         publish(nhit_new > 0);     /* (presses on what we draw) */
         return;
     }
@@ -5114,7 +5273,7 @@ static GLsync g_probe_fence;
 static GLuint g_msg_prog, g_msg_tex, g_msg_fb, g_undo_prog, g_undo_tex;
 static GLint g_msg_utop, g_msg_uat, g_undo_uwin, g_undo_ubox;
 static int g_undo_w, g_undo_h;
-static GLuint g_prog, g_vao, g_samp, g_atlas, g_rbtex, g_rbfb, g_pbo[NSLOT], g_copy[NSLOT], g_copyfb[NSLOT];
+static GLuint g_prog, g_vao, g_samp, g_atlas, g_bagtex, g_rbtex, g_rbfb, g_pbo[NSLOT], g_copy[NSLOT], g_copyfb[NSLOT];
 static GLsync g_fence[NSLOT];
 static unsigned g_pbo_frame[NSLOT];
 static int g_busy[NSLOT];
@@ -5265,6 +5424,11 @@ static int gl_init(void)
     r_glGenTextures(1, &g_atlas);
     r_glBindTexture(GL_TEXTURE_2D, g_atlas);
     r_glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, ATLAS_W, ATLAS_H, 0, GL_RED, GL_UNSIGNED_BYTE, atlas_px);
+    r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    r_glGenTextures(1, &g_bagtex);                  /* (the Bag's item pictures) */
+    r_glBindTexture(GL_TEXTURE_2D, g_bagtex);
+    r_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, BAG_TW, BAG_TH, 0, GL_RGBA, GL_UNSIGNED_BYTE, bag_tex);
     r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     r_glGenTextures(1, &g_rbtex);
@@ -6064,6 +6228,22 @@ static void gl_frame_end(void)
         r_glPixelStorei(GL_UNPACK_ROW_LENGTH, rl);
         atlas_dy0 = atlas_dy1 = 0;
     }
+    if (bag_tex_dirty) {
+        GLint ub = 0, ua = 4, rl = 0;
+        r_glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &ub);
+        r_glGetIntegerv(GL_UNPACK_ALIGNMENT, &ua);
+        r_glGetIntegerv(GL_UNPACK_ROW_LENGTH, &rl);
+        r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        r_glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        r_glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+        r_glActiveTexture(GL_TEXTURE0 + 1);
+        r_glBindTexture(GL_TEXTURE_2D, g_bagtex);
+        r_glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, BAG_TW, BAG_TH, GL_RGBA, GL_UNSIGNED_BYTE, bag_tex);
+        r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)ub);
+        r_glPixelStorei(GL_UNPACK_ALIGNMENT, ua);
+        r_glPixelStorei(GL_UNPACK_ROW_LENGTH, rl);
+        bag_tex_dirty = 0;
+    }
     uik_frame();
     r_glUseProgram(g_prog);
     r_glBindVertexArray(g_vao);
@@ -6083,7 +6263,10 @@ static void gl_frame_end(void)
         for (int i = 0, bound = art_slot; i < nquads; i++) {
             int from = quad_kept[i] && ps_kept >= 0 ? ps_kept : art_slot;
             if (from != bound) r_glBindTexture(GL_TEXTURE_2D, g_copy[bound = from]);
+            int icon = (int)(quads[i].info[0] + 0.5f) == K_ICON;    /* (the item pictures' texture where the atlas is) */
+            if (icon) { r_glActiveTexture(GL_TEXTURE0 + 1); r_glBindTexture(GL_TEXTURE_2D, g_bagtex); r_glActiveTexture(GL_TEXTURE0); }
             gl_quad(&quads[i]);
+            if (icon) { r_glActiveTexture(GL_TEXTURE0 + 1); r_glBindTexture(GL_TEXTURE_2D, g_atlas); r_glActiveTexture(GL_TEXTURE0); }
         }
     }
     if (seen_bottom && gl_bottom_tex) gl_copy_issue();
@@ -6307,6 +6490,8 @@ static VkPipeline v_pipe, v_pipe_copy;
 static VkFormat v_pipe_fmt;
 static VkSampler v_samp;
 static VkImage v_atlas; static VkImageView v_atlas_view; static int v_atlas_ready;
+static VkImage v_bagimg; static VkImageView v_bagview; static int v_bag_ready;    /* the Bag's item pictures */
+static VkBuffer v_bagstage; static unsigned char *v_bagstage_map;
 static VkBuffer v_ubo; static unsigned char *v_ubo_map; static VkDeviceSize v_ubo_stride = 512;
 static VkBuffer v_stage; static unsigned char *v_stage_map;
 static VkImage v_rbimg; static VkImageView v_rbview;
@@ -6445,6 +6630,8 @@ static int vk_init(VkFormat win_fmt)
         if (!vk_buffer(V_UBO_SLOTS * v_ubo_stride, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, &v_ubo, &v_ubo_map)) { lg("Vulkan: uniform buffer"); return 0; }
         if (!vk_buffer(3 * ATLAS_W * ATLAS_H, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, &v_stage, &v_stage_map)) { lg("Vulkan: staging buffer"); return 0; }
         if (!vk_image(ATLAS_W, ATLAS_H, VK_FORMAT_R8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, &v_atlas, &v_atlas_view)) { lg("Vulkan: atlas"); return 0; }
+        if (!vk_buffer(3 * BAG_TW * BAG_TH * 4, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, &v_bagstage, &v_bagstage_map)
+            || !vk_image(BAG_TW, BAG_TH, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, &v_bagimg, &v_bagview)) { lg("Vulkan: item pictures"); return 0; }
         if (!vk_image(320, 240, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, &v_rbimg, &v_rbview)) { lg("Vulkan: read-back image"); return 0; }
         if (!vk_buffer(NSLOT * 320 * 240 * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, &v_rbbuf, &v_rbmap)) { lg("Vulkan: read-back buffer"); return 0; }
         for (int i = 0; i < NSLOT; i++)
@@ -6476,7 +6663,8 @@ static void vk_push_and_draw(VkCommandBuffer c, const Quad *q, VkImageView botto
 {
     unsigned slot = v_ubo_next++ % V_UBO_SLOTS;
     memcpy(v_ubo_map + slot * v_ubo_stride, q, sizeof *q);
-    VkDescriptorImageInfo ii[2] = { { v_samp, bottom, bl }, { v_samp, v_atlas_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL } };
+    VkImageView second = (int)(q->info[0] + 0.5f) == K_ICON ? v_bagview : v_atlas_view;
+    VkDescriptorImageInfo ii[2] = { { v_samp, bottom, bl }, { v_samp, second, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL } };
     VkDescriptorBufferInfo bi = { v_ubo, slot * v_ubo_stride, sizeof(Quad) };
     VkWriteDescriptorSet w[3] = { { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET }, { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET }, { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET } };
     w[0].dstBinding = 0; w[0].descriptorCount = 1; w[0].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER; w[0].pImageInfo = &ii[0];
@@ -6623,6 +6811,23 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
         vk_barrier_img(c, v_atlas, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT,
                        VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
         v_atlas_ready = 1;
+    }
+    if (!v_bag_ready || bag_tex_dirty) {
+        static unsigned ring;
+        unsigned slot = ring++ % 3;
+        memcpy(v_bagstage_map + (size_t)slot * sizeof bag_tex, bag_tex, sizeof bag_tex);
+        bag_tex_dirty = 0;
+        vk_barrier_img(c, v_bagimg, v_bag_ready ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                       v_bag_ready ? VK_ACCESS_SHADER_READ_BIT : 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+                       v_bag_ready ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+        VkBufferImageCopy r = { 0 };
+        r.bufferOffset = (VkDeviceSize)slot * sizeof bag_tex;
+        r.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT; r.imageSubresource.layerCount = 1;
+        r.imageExtent.width = BAG_TW; r.imageExtent.height = BAG_TH; r.imageExtent.depth = 1;
+        r_vkCmdCopyBufferToImage(c, v_bagstage, v_bagimg, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &r);
+        vk_barrier_img(c, v_bagimg, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT,
+                       VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+        v_bag_ready = 1;
     }
     VkImageLayout draw_layout = win_layout == VK_IMAGE_LAYOUT_GENERAL ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     if (nquads && ui_on && art_slot >= 0) {
@@ -7299,7 +7504,7 @@ static int remap(float *x, float *y, int is_down, int is_up)
     float ox = *x, oy = *y;
     EnterCriticalSection(&lay_cs);
     ptr_x = ox; ptr_y = oy;
-    if (is_down) swallowing = drag_on = 0;
+    if (is_down) swallowing = drag_on = pk_keys = 0;    /* (a touch: the cursor on a Pokemon's screens is the game's) */
     for (int k = 0; is_down && k < ml_pub.n; k++)
         if (in_rect(ml_pub.r[k], ox, oy)) {   /* a listed field move: chosen with the keys (party_layout) */
             if (tg_kind == T_NONE && !tg_key) { tg_kind = T_MOVE; tg_want = k; tg_new = 1; tg_pressed = frame; lg("field move %d pressed at %.0f,%.0f", k, ox, oy); }
@@ -7389,6 +7594,8 @@ static unsigned dk_held;        /* what went down while the dock was up: kept fr
 static unsigned dock_win;       /* the window the program's events name */
 static struct { int stage; unsigned at; float x, y; } dk_tap;   /* A's touch, going out as the program's own events */
 static int dock_on(void) { return xy_legacy && dock_pub.on && !fix_off; }
+static int pick_on(void) { return xy_legacy && pk_pad_on && !fix_off; }
+static int pad_ours(void) { return dock_on() || pick_on(); }    /* (the D-pad, left stick and A are kept from the program) */
 static int key_a(void) { return ab_swapped ? SC_B : SC_A; }
 static int pad_a(void) { return ab_swapped ? 1 : 0; }           /* (SDL's buttons: 0 and 1, south and east) */
 
@@ -7408,7 +7615,33 @@ static void dock_press(int dir)
     }
     LeaveCriticalSection(&lay_cs);
 }
-/* an event of the program's: 1 if it is the dock's, not the program's */
+/* on a screen about one Pokemon: the D-pad and left stick go to the next of our buttons that way, A presses the one they
+   are on. B stays the game's */
+static void pick_press(int dir)
+{
+    EnterCriticalSection(&lay_cs);
+    int s = pk_navpub.screen, from = -1;
+    if (s >= XB_PICK && s <= XB_RESTORE) {
+        int at = pk_mem[s - XB_PICK];
+        if (at < 0 && pk_keys) at = pk_first(s);    /* (as drawn) */
+        for (int i = 0; i < pk_navpub.n; i++) if (pk_navpub.it[i].code == at) from = i;
+        if (from < 0) at = pk_first(s);             /* (the first press only shows it, as in the game) */
+        else if (dir) {
+            int to = pk_toward(&pk_navpub, from, dir);
+            if (to >= 0) at = pk_navpub.it[to].code;
+        } else if (!dk_tap.stage && lay_pub.box[2] > 0) {
+            float x = pk_navpub.it[from].ax, y = pk_navpub.it[from].ay;
+            dk_tap.x = lay_pub.box[0] + x / 320 * lay_pub.box[2];
+            dk_tap.y = lay_pub.box[1] + y / 240 * lay_pub.box[3];
+            dk_tap.stage = 1;
+            lg("frame %u: A: %.0f,%.0f of the screen %d touched", frame, x, y, s);
+        }
+        pk_mem[s - XB_PICK] = at;
+        pk_keys = 1;
+    }
+    LeaveCriticalSection(&lay_cs);
+}
+/* an event of the program's: 1 if it is the dock's or the choices', not the program's */
 static int dock_event(uint32_t type, const unsigned char *e)
 {
     unsigned bit;
@@ -7421,7 +7654,7 @@ static int dock_event(uint32_t type, const unsigned char *e)
         else if (sc != key_a()) return 0;
         bit = dir ? (unsigned)dir : DK_KEY_A;
         down = type == 0x300;
-        if (down && e[13]) return (dk_held & bit) != 0 || dock_on();
+        if (down && e[13]) return (dk_held & bit) != 0 || pad_ours();
     } else if (type == 0x651 || type == 0x652) {            /* a controller's button: the D-pad is 11 to 14 */
         if (e[12] >= 11 && e[12] <= 14) dir = 1 << (e[12] - 11); else if (e[12] != pad_a()) return 0;
         bit = dir ? (unsigned)dir << 8 : DK_PAD_A;
@@ -7436,14 +7669,14 @@ static int dock_event(uint32_t type, const unsigned char *e)
             return was;
         }
         bit = v > 0 ? pos : neg;
-        if ((v > -18000 && v < 18000) || dk_held & bit) return (dk_held & (neg | pos)) != 0 || dock_on();
+        if ((v > -18000 && v < 18000) || dk_held & bit) return (dk_held & (neg | pos)) != 0 || pad_ours();
         down = 1;
         dir = (int)(bit >> 16);
     } else return 0;
     if (down) {
-        if (!dock_on()) return 0;
+        if (!pad_ours()) return 0;
         dk_held |= bit;
-        dock_press(dir);
+        if (dock_on()) dock_press(dir); else pick_press(dir);
         return 1;
     }
     if (!(dk_held & bit)) return 0;     /* (it went down before the dock came up: its release is the program's) */
@@ -7477,7 +7710,7 @@ static int tap_event(unsigned char *ev)
 static void dock_keys(unsigned char *k)
 {
     static const int SC[4] = { SC_UP, SC_DOWN, SC_LEFT, SC_RIGHT };
-    int on = dock_on();
+    int on = pad_ours();
     for (int i = 0; i < 4; i++) if (on || dk_held & (1u << i)) k[SC[i]] = 0;
     if (on || dk_held & DK_KEY_A) k[key_a()] = 0;
 }
@@ -7499,8 +7732,8 @@ static uint8_t get_button(void *gc, int b)
     }
     uint8_t v = real_GetButton(gc, b);
     if (!xy_legacy) return v;
-    if (b >= 11 && b <= 14) return dock_on() || dk_held & (1u << (b - 11) << 8) ? 0 : v;
-    if (b == pad_a()) return dock_on() || dk_held & DK_PAD_A ? 0 : v;
+    if (b >= 11 && b <= 14) return pad_ours() || dk_held & (1u << (b - 11) << 8) ? 0 : v;
+    if (b == pad_a()) return pad_ours() || dk_held & DK_PAD_A ? 0 : v;
     return v;
 }
 static int16_t get_axis(void *gc, int a)
@@ -7515,7 +7748,7 @@ static int16_t get_axis(void *gc, int a)
 #endif
     }
     int16_t v = real_GetAxis(gc, a);
-    if (xy_legacy && (a == 0 || a == 1) && (dock_on() || dk_held & (0xfu << 16))) return 0;
+    if (xy_legacy && (a == 0 || a == 1) && (pad_ours() || dk_held & (0xfu << 16))) return 0;
     return v;
 }
 typedef const unsigned char *(*GetKeys_t)(int *);
