@@ -219,6 +219,76 @@ inline std::string CheatsOf(const std::string& save) { return DirName(save) + "/
 // --- Moving a game's files from the old places into its folder (the launcher, once for each game). ---
 
 inline bool IsFile(const std::string& p) { std::error_code e; return fs::is_regular_file(fs::u8path(p), e); }
+
+// --- ONE FOLDER PER ROM: beside each ROM, a folder named after it (roms/X Legacy v1.0.3ds: roms/X Legacy
+// v1.0/) with its save.sav, cheats.txt, cover picture and states/. A new version of a hack keeps everything
+// by renaming the folder. The launcher sets them up (rom_folders.h); the file kAbout marks them. ---
+
+constexpr const char* kAbout = "fulldex.txt";
+// A ROM's file name without its extension (a 3DS hack made of mods is a folder: its whole name).
+inline std::string RomStem(const std::string& rom)
+{
+    std::error_code e;
+    std::string n = BaseName(rom);
+    if (!fs::is_directory(fs::u8path(rom), e))
+    {
+        const size_t dot = n.find_last_of('.');
+        if (dot != std::string::npos && dot > 0) n.resize(dot);
+    }
+    while (!n.empty() && (n.back() == ' ' || n.back() == '.')) n.pop_back(); // (Windows drops them from a folder's name)
+    return n;
+}
+// The console a ROM file is for, by its name; a patch is its own kind, its game being another file. ""
+// when the name doesn't say (a .zip, a folder of mods).
+inline std::string SystemOf(const std::string& rom)
+{
+    const std::string n = Lower(BaseName(rom));
+    const size_t dot = n.find_last_of('.');
+    const std::string e = dot == std::string::npos ? std::string() : n.substr(dot + 1);
+    auto is = [&](std::initializer_list<const char*> l) { for (const char* x : l) if (e == x) return true; return false; };
+    if (is({ "nds", "srl", "dsi" })) return "ds";
+    if (is({ "gba", "agb" })) return "gba";
+    if (is({ "gb", "gbc", "sgb" })) return "gb";
+    if (is({ "3ds", "cci", "cxi", "cia", "app", "3dsx" })) return "3ds";
+    if (is({ "ips", "ups", "bps", "xdelta", "vcdiff" })) return "patch";
+    return "";
+}
+// The console a folder was made for (a line of its fulldex.txt), "" when it doesn't say.
+inline std::string FolderSystem(const std::string& folder)
+{
+    FILE* f = fopen((folder + "/" + kAbout).c_str(), "r");
+    if (!f) return "";
+    char buf[512];
+    std::string system;
+    while (fgets(buf, sizeof buf, f))
+        if (strncmp(buf, "system: ", 8) == 0)
+        {
+            system = buf + 8;
+            while (!system.empty() && (system.back() == '\n' || system.back() == '\r' || system.back() == ' ')) system.pop_back();
+        }
+    fclose(f);
+    return system;
+}
+// Where a ROM's folder is, or goes: beside it, with its name. Where a ROM for another console already has
+// that folder (Emerald.gba beside Emerald.gbc), or a patch and its game share a name, the second one's
+// folder says which it is, so the two never share a save.
+inline std::string HomeOf(const std::string& rom)
+{
+    const std::string stem = RomStem(rom);
+    if (stem.empty() || stem == "." || stem == "..") return std::string();
+    const std::string home = DirName(rom) + "/" + stem;
+    const std::string system = SystemOf(rom);
+    if (system.empty()) return home;
+    const std::string made = FolderSystem(home);
+    return made.empty() || made == system ? home : home + " (" + Upper(system) + ")";
+}
+// The ROM's folder where one has been set up, else "" (its files are in the saves folder, as before).
+inline std::string Home(const std::string& rom)
+{
+    const std::string home = HomeOf(rom);
+    return !home.empty() && IsFile(home + "/" + kAbout) ? home : std::string();
+}
+
 inline bool SameBytes(const fs::path& a, const fs::path& b)
 {
     std::error_code e;

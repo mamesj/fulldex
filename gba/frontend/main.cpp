@@ -814,6 +814,7 @@ struct App
 {
     // Where things are
     std::string data, roms, saves, states;
+    std::string home; // the running game's own folder (RomHome), or ""
     Settings set;
 
     SDL_Window* win = nullptr;
@@ -1239,8 +1240,10 @@ struct App
         std::vector<std::string> files = { folder + "/" + stem + ".txt", folder + "/" + code + ".txt" };
         if (!FolderSet::CheatsDir().empty() && FolderSet::CheatsDir() != folder)
             for (const std::string& name : { stem, code }) files.push_back(FolderSet::CheatsDir() + "/" + name + ".txt");
-        for (const std::string& file : files)
-            if (!code.empty() && ReadText(file, text)) { from = file; break; }
+        if (!home.empty() && ReadText(home + "/cheats.txt", text)) from = home + "/cheats.txt"; // (the ROM folder's)
+        else
+            for (const std::string& file : files)
+                if (!code.empty() && ReadText(file, text)) { from = file; break; }
         if (from.empty()) return;
         fprintf(stderr, "[gba] codes of your own: %s\n", from.c_str());
         // (A code line: hex digits, with spaces or a colon between, 12 or more of them. Anything else
@@ -1657,6 +1660,15 @@ struct App
     // -----------------------------------------------------------------------------------------
     // The game
 
+    // ONE FOLDER PER ROM (game_folders.h): the folder beside a game's ROM (or a hack's patch) that the game list
+    // set up, with its save.sav, cheats.txt and states; "" where there is none.
+    static std::string RomHome(const Games::Game& g)
+    {
+        if (getenv("SSR_NO_GAME_FOLDERS") || getenv("SSR_NO_ROM_FOLDERS")) return std::string();
+        return GameFolders::Home(g.ips.empty() ? g.rom : g.ips);
+    }
+    // A game's state files: <data>/states/<key>.*, or states/save.* in its ROM's folder.
+    std::string StateBase(const std::string& key) const { return home.empty() ? states + "/" + key : home + "/states/save"; }
     bool Start(const Games::Game& g)
     {
         std::vector<uint8_t> rom, sold;
@@ -1758,8 +1770,11 @@ struct App
         }
         // The save: saves/<game>.sav, or one put beside the ROM, copied in the first time.
         // (ONE FOLDER PER GAME: saves/<game>/save.sav, a save from before moved there first; game_folders.h.)
-        const std::string save = getenv("SSR_NO_GAME_FOLDERS") ? saves + "/" + g.key + ".sav" : GameFolders::Use(saves, g.key + ".sav", GameFolders::GbaFolderFor(saves, g.key, g.name, g.fileName));
-        ExploredLoad(saves + "/" + g.key + ".explored");
+        home = RomHome(g);
+        if (!home.empty()) Games::MakeDir(home + "/states");
+        const std::string save = !home.empty() ? home + "/" + GameFolders::kSave
+            : getenv("SSR_NO_GAME_FOLDERS") ? saves + "/" + g.key + ".sav" : GameFolders::Use(saves, g.key + ".sav", GameFolders::GbaFolderFor(saves, g.key, g.name, g.fileName));
+        ExploredLoad(!home.empty() ? save + ".explored" : saves + "/" + g.key + ".explored");
         if (!Games::Exists(save) && Games::Exists(Games::SaveBeside(g)))
         {
             std::vector<uint8_t> s;
@@ -1771,14 +1786,14 @@ struct App
 #ifdef GBAW_CHEATS
         if (!gb) {
         cheatBus.core = core;
-        cheatsFile = GbaCheats::FolderFor(saves) + "/" + g.key + "-on.txt";
+        cheatsFile = !home.empty() ? home + "/cheats-on.txt" : GbaCheats::FolderFor(saves) + "/" + g.key + "-on.txt";
         // (Test scripts play test builds of the games, which no one else has: taken as known.)
         if (cheats.Start(cheatBus, Games::Header(rom, 0xAC, 4), rom.size() > 0xBC ? rom[0xBC] : 0, g.known || testMode))
         {
             cheats.Load(cheatsFile);
             fprintf(stderr, "[gba] cheats: %s, %d on\n", cheats.GameName(), cheats.OnCount());
         }
-        userCheatsFile = GbaCheats::FolderFor(saves) + "/" + g.key + "-codes-on.txt";
+        userCheatsFile = !home.empty() ? home + "/codes-on.txt" : GbaCheats::FolderFor(saves) + "/" + g.key + "-codes-on.txt";
         LoadUserCheats(GbaCheats::FolderFor(saves), g.rom, Games::Header(rom, 0xAC, 4));
         } // (!gb)
         CheatsToHost();
@@ -1887,7 +1902,7 @@ struct App
         else if (g.forced && !ownShape) Toast("ROM HACK: GLITCHY SIDES? TRY ASPECT RATIO 3:2", 6000);
 #ifdef GBAW_EMBEDDED
         // The ROM RetroAchievements knows is the one sold (sold), not the widescreen patch.
-        autoStatePath = AutoState::Path(states + "/" + g.key + ".ss", doCrc32(rom.data(), rom.size()), rom.size());
+        autoStatePath = AutoState::Path(StateBase(g.key) + ".ss", doCrc32(rom.data(), rom.size()), rom.size());
         autoStateBlocked = false;
         autoStatePlayed = false;
         autoStateTimer = {};
@@ -2040,7 +2055,7 @@ struct App
 #endif
     std::vector<uint32_t> slotThumb[StateSlots]; // (the slots' pictures while SAVE or LOAD is open)
     int slotThumbW[StateSlots] = {}, slotThumbH[StateSlots] = {};
-    std::string StatePath(int slot = 0) const { return states + "/" + game.key + (slot > 0 ? "." + std::to_string(slot + 1) : std::string()) + ".ss"; }
+    std::string StatePath(int slot = 0) const { return StateBase(game.key) + (slot > 0 ? "." + std::to_string(slot + 1) : std::string()) + ".ss"; }
     // When the slot was saved ("12 NOV 21:05"); empty: nothing in it.
     std::string StateDate(int slot) const
     {
@@ -2059,7 +2074,7 @@ struct App
         return out;
     }
     // RETRY LAST BATTLE: the game as it was when the last battle began, in its own file.
-    std::string BattleRetryPath() const { return states + "/" + game.key + ".battle.ss"; }
+    std::string BattleRetryPath() const { return StateBase(game.key) + ".battle.ss"; }
     void SaveBattleRetry()
     {
         const bool ok = GbaStateFile::Save(BattleRetryPath(), [&](const std::string& pending) {
@@ -5495,7 +5510,9 @@ struct App
         std::vector<uint8_t> wide, plain;
         std::string error;
         if (!Games::Prepare(o, wide, error, &plain, false)) { Toast(error); return; }
-        const std::string sv = getenv("SSR_NO_GAME_FOLDERS") ? saves + "/" + o.key + ".sav" : saves + "/" + GameFolders::GbaFolderFor(saves, o.key, o.name, o.fileName) + "/" + GameFolders::kSave;
+        const std::string other = RomHome(o);
+        const std::string sv = !other.empty() ? other + "/" + GameFolders::kSave
+            : getenv("SSR_NO_GAME_FOLDERS") ? saves + "/" + o.key + ".sav" : saves + "/" + GameFolders::GbaFolderFor(saves, o.key, o.name, o.fileName) + "/" + GameFolders::kSave;
         if (!Games::Exists(sv) && Games::Exists(Games::SaveBeside(o)))
         {
             std::vector<uint8_t> s;
@@ -6208,7 +6225,7 @@ struct App
 
     // FULLDEX NAV. Its apps, in fulldex_nav.h's order.
     enum { NAV_FLY, NAV_PARTY, NAV_PC, NAV_REPEL, NAV_COUNT, NAV_RESET, NAV_MAP, NAV_DEX, NAV_BAG, NAV_APPS };
-    std::string NavCountFile() const { return states + "/" + game.key + ".counter"; }
+    std::string NavCountFile() const { return StateBase(game.key) + ".counter"; }
     void NavLoadCount()
     {
         navCountLoaded = true;

@@ -139,6 +139,7 @@ struct List
     std::vector<Cheat> items;
     std::vector<Folder> folders;
     std::string folder, code, profile;
+    bool romHome = false; // the folder is a ROM's own (game_folders.h): cheats.txt, cheats-on.txt
     std::string shared; // (the cheats folder all the games share: read for what folder lacks)
     std::vector<std::string> messages; // Player-readable failures and missing game entries.
     std::vector<std::string> sources; // what was read, for game.log
@@ -223,6 +224,7 @@ struct List
         sources.clear();
         folder = cheatFolder;
         shared = sharedFolder == cheatFolder ? std::string() : sharedFolder;
+        romHome = GameFolders::IsFile(cheatFolder + "/" + GameFolders::kAbout); // (a ROM's own folder)
         code = gameCode;
         const size_t slash = romPath.find_last_of("/\\");
         std::string stem = romPath.substr(slash == std::string::npos ? 0 : slash + 1);
@@ -253,8 +255,8 @@ struct List
             }
             sources.push_back("built in (" + std::to_string(g->count) + " codes)");
         }
-        // Codes of one's own: a name line, then code lines.
-        const std::string txt = Pick(fileCode + ".txt");
+        // Codes of one's own: a name line, then code lines. (A ROM's folder: its cheats.txt.)
+        const std::string txt = romHome && Exists(folder + "/cheats.txt") ? folder + "/cheats.txt" : Pick(fileCode + ".txt");
         if (FILE* f = fopen(txt.c_str(), "r"))
         {
             char buf[512];
@@ -359,11 +361,13 @@ struct List
         }
     }
 
-    std::string OnFile() const { return folder + "/" + profile + "-on.txt"; }
+    std::string OnFile() const { return romHome ? folder + "/cheats-on.txt" : folder + "/" + profile + "-on.txt"; }
     // A file of this game's cheats: in its own folder, else the shared one.
     std::string Pick(const std::string& name) const
     {
-        const std::string own = folder + "/" + name;
+        std::string own = folder + "/" + name;
+        // (A ROM's folder: its own cheat files, then those brought along in its cheats folder.)
+        if (romHome && !Exists(own) && Exists(folder + "/cheats/" + name)) own = folder + "/cheats/" + name;
         // (An empty file in the game's folder is the one a failed copy left there (1.9.4's test builds on the Switch,
         // which copied the shared cheats in): the shared one is read past it, or that game had no cheats.)
         struct stat st;
@@ -435,7 +439,9 @@ inline std::string SharedFolderFor(const std::string& save)
 }
 inline std::string FolderFor(const std::string& save)
 {
-    if (GameFolders::InFolder(save)) return GameFolders::CheatsOf(save); // (ONE FOLDER PER GAME: its own cheats)
+    // (ONE FOLDER PER ROM: the folder itself, with its cheats.txt. ONE FOLDER PER GAME: its own cheats folder.)
+    if (GameFolders::InFolder(save))
+        return GameFolders::IsFile(GameFolders::DirName(save) + "/" + GameFolders::kAbout) ? GameFolders::DirName(save) : GameFolders::CheatsOf(save);
     if (!FolderSet::CheatsDir().empty()) return FolderSet::CheatsDir(); // (FOLDERS: a cheats folder of the player's own)
     const size_t slash = save.find_last_of("/\\");
     const std::string dir = slash == std::string::npos ? "." : save.substr(0, slash);

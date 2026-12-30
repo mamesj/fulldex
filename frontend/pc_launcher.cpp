@@ -411,7 +411,7 @@ std::string PrepareLaunch(const Launcher::Game& game)
     std::error_code ec;
     std::filesystem::create_directories(game.folder, ec);
     if (ec) return "CANNOT CREATE THE SAVES FOLDER";
-    const std::string save = game.folder + "/" + game.saveName;
+    const std::string save = Launcher::SaveFile(game.folder, game);
     // (One folder per game: a game not saved yet has its folder made here, saves/<game>/, before the checks.)
     std::filesystem::create_directories(std::filesystem::path(save).parent_path(), ec);
     if (ec) return "CANNOT CREATE THE SAVES FOLDER";
@@ -613,6 +613,21 @@ uint64_t RomFoldersStamp(const Folders& fo)
 }
 
 // The ROMs in the roms folder (and any left beside the program), their saves in saves/.
+// Each game's folder beside its ROM (rom_folders.h, launcher.h AssignRomFolders), with the 3DS program's cheats.
+static void SetUpRomFolders(const Folders& fo, std::vector<Launcher::Game>& games)
+{
+    Launcher::AssignRomFolders(games, fo.saves, fo.states, fo.dir + "/states", fo.settings,
+                               [](const Launcher::Game& g, RomFolders::Files& f) {
+#ifdef SSR_N3DS_PC
+                                   if (g.platform != Launcher::N3DS) return;
+                                   const std::string cheats = g.folder + "/data/cheats/" + N3ds::IdOf(g);
+                                   f.cheats = { cheats + ".txt" };
+                                   f.cheatsOn = { cheats + ".on" };
+#else
+                                   (void)g; (void)f;
+#endif
+                               });
+}
 std::vector<Launcher::Game> FindGames(const Folders& fo, std::map<std::string, std::vector<uint32_t>>& artCache)
 {
     static std::map<std::string, Launcher::Game::SharedArt> sharedArtCache;
@@ -776,13 +791,17 @@ std::vector<Launcher::Game> FindGames(const Folders& fo, std::map<std::string, s
     for (Launcher::Game& g : games)
         if (g.platform == Launcher::N3DS) g.built = JavaBoolStringArg("threeDsBuilt", N3ds::IdOf(g));
 #endif
-    // (Their saves: the copy in the saves folder and the game's own kept the same, n3ds.h.)
+    for (Launcher::Game& g : games)
+        if (g.platform == Launcher::N3DS) g.saveName = N3ds::SaveName(g); // (a ROM hack: its own, hack-....sav)
+    // (Each game's folder beside its ROM, rom_folders.h.)
+    SetUpRomFolders(fo, games);
+    // (The 3DS saves: FullDex's copy and the game's own kept the same, n3ds.h.)
     for (Launcher::Game& g : games)
         if (g.platform == Launcher::N3DS)
         {
-            g.saveName = N3ds::SaveName(g); // (a ROM hack: its own, hack-....sav)
-            N3ds::SyncSave(g, fo.saves + "/" + g.saveName);
-            g.hasSave = N3ds::IsFile(fo.saves + "/" + g.saveName);
+            const std::string copy = Launcher::SaveFile(fo.saves, g);
+            N3ds::SyncSave(g, copy);
+            g.hasSave = N3ds::IsFile(copy);
         }
     Launcher::AddComingSoon(games);
     Launcher::ShowMissingGames() = Launcher::ConfigValue(fo.cfg, "list_show_missing") == "1"; // (read here: the first list is made before the list's look is)
@@ -2009,7 +2028,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         {
             Launcher::ConfirmHack(games, (size_t)gi, fo.settings,
                                   [&fo](const Launcher::Game&, const std::string& name) { return fo.saves + "/" + name; });
-            Launcher::OpenSaves(games[gi], fo.saves + "/" + games[gi].saveName);
+            Launcher::OpenSaves(games[gi], Launcher::SaveFile(fo.saves, games[gi]));
             fprintf(stderr, "test: saves page for %s\n", Launcher::Saves().name.c_str());
             if (const char* k = strchr(sv, ',')) Launcher::Focus().pact = atoi(k + 1);
             if (const char* all = getenv("SSR_LIST_SAVESDO"))
@@ -2496,7 +2515,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         if (Launcher::NativeGbaBuildable(games[selected]) && !N3ds::EmeraldPhoneCode().empty())
         {
             const Launcher::Game& g = games[selected];
-            EmeraldPhonePlay(g, !g.folder.empty() ? g.folder + "/" + g.saveName : fo.saves + "/" + g.saveName);
+            EmeraldPhonePlay(g, Launcher::SaveFile(!g.folder.empty() ? g.folder : fo.saves, g));
             std::string name = Launcher::TitleCase(g.name);
             for (char& c : name) c = (char)toupper((unsigned char)c);
             note = "STARTING " + name;
@@ -2534,7 +2553,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 note = "ADDING " + name + " TO FULLDEX (ONE TIME, ABOUT " + N3ds::DumpGb(g) + " GB): IT STARTS WHEN READY";
                 return;
             }
-            N3ds::SyncSave(g, fo.saves + "/" + g.saveName, true); // (a save brought in since the list was made)
+            N3ds::SyncSave(g, Launcher::SaveFile(fo.saves, g), true); // (a save brought in since the list was made)
             JavaStringArg("threeDsPlay", N3ds::IdOf(g));
             note = "STARTING " + name;
             return;
@@ -2545,7 +2564,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             // (A ROM not yet checked is, now: a hack plays with a save of its own.)
             Launcher::ConfirmHack(games, (size_t)selected, fo.settings,
                                   [&fo](const Launcher::Game&, const std::string& name) { return fo.saves + "/" + name; });
-            if (Launcher::SavesPlayCheck(games[selected], fo.saves + "/" + games[selected].saveName)) return; // (a save with a problem: says so first)
+            if (Launcher::SavesPlayCheck(games[selected], Launcher::SaveFile(fo.saves, games[selected]))) return; // (a save with a problem: says so first)
             note = PrepareLaunch(games[selected]);
             if (!note.empty()) { fprintf(stderr, "[launcher] launch blocked: %s: %s\n", games[selected].rom.c_str(), note.c_str()); return; }
             result = selected;
@@ -2642,7 +2661,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     }
                     else
                     {
-                        std::string url = "file:///" + rom.substr(0, rom.find_last_of("/\\"));
+                        // (A game with a folder of its own: that one, where its save, cheats and cover are.)
+                        std::string url = "file:///" + (roms[F.prow].home.empty() ? rom.substr(0, rom.find_last_of("/\\")) : roms[F.prow].home);
                         for (char& ch : url) if (ch == '\\') ch = '/';
                         if (SDL_OpenURL(url.c_str()) != 0) fprintf(stderr, "[launcher] could not open %s: %s\n", url.c_str(), SDL_GetError());
                     }
@@ -2911,7 +2931,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     if (JavaBool("threeDsBusy")) { note = JavaString("threeDsNote"); if (note.empty()) note = "WAIT FOR THE GAME TO FINISH"; return; }
                     if (!JavaBool("threeDsCanForceOpenGl")) { note = "THIS VERSION OF THE 3DS GAMES CANNOT LAUNCH WITH OPENGL"; return; }
                     if (!N3ds::Added(g)) { note = "CHOOSE THE GAME ONCE FIRST: THAT ADDS IT TO FULLDEX"; return; }
-                    N3ds::SyncSave(g, fo.saves + "/" + g.saveName, true); // (a save brought in since the list was made, as Play)
+                    N3ds::SyncSave(g, Launcher::SaveFile(fo.saves, g), true); // (a save brought in since the list was made, as Play)
                     JavaStringArg("threeDsPlayOpenGl", N3ds::IdOf(g));
                     note = name + ": STARTING WITH OPENGL"; // (the name kept, the rest in the menus' language)
                     return;
@@ -2976,8 +2996,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                 if (item == 4 && valid && games[selected].platform == Launcher::N3DS)
                 {
                     // (Its save as the game last left it, then the page.)
-                    N3ds::SyncSave(games[selected], fo.saves + "/" + games[selected].saveName);
-                    Launcher::OpenSaves(games[selected], fo.saves + "/" + games[selected].saveName);
+                    N3ds::SyncSave(games[selected], Launcher::SaveFile(fo.saves, games[selected]));
+                    Launcher::OpenSaves(games[selected], Launcher::SaveFile(fo.saves, games[selected]));
                     return;
                 }
                 if (item == 4 && valid)
@@ -2986,7 +3006,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     // checked is, first, so that a hack shows its own save, not its game's.
                     Launcher::ConfirmHack(games, (size_t)selected, fo.settings,
                                           [&fo](const Launcher::Game&, const std::string& name) { return fo.saves + "/" + name; });
-                    Launcher::OpenSaves(games[selected], fo.saves + "/" + games[selected].saveName);
+                    Launcher::OpenSaves(games[selected], Launcher::SaveFile(fo.saves, games[selected]));
                     return;
                 }
                 // (Play (Emulator): played as Play is, but in the emulator this once, not its native build)
@@ -3201,9 +3221,13 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             if (searching && !Launcher::SettingsQuery().empty()) page.Search(Launcher::SettingsQuery());
         }
     };
+    auto homeOfRom = [&](const std::string& rom) {
+        for (const Launcher::Game& g : games) if (g.rom == rom) return g.home;
+        return std::string();
+    };
     auto importPicture = [&](const std::string& rom, const std::string& path) {
         std::string error;
-        const bool ok = Launcher::ImportArt(rom, fo.settings, path, error);
+        const bool ok = Launcher::ImportArt(rom, fo.settings, path, error, homeOfRom(rom));
         fprintf(stderr, "[launcher] picture for %s: %s (%s)\n", rom.c_str(), path.c_str(), ok ? "kept" : error.c_str());
         if (ok) { dialogClose(); reorderLibrary(); note = "PICTURE CHANGED"; }
         else { note = error; Launcher::Focus().dMsg = error; }
@@ -3471,7 +3495,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
         if (F.dialog >= 5)
         {
             const std::string pick = F.drow >= 0 && F.drow < (int)F.dPaths.size() ? F.dPaths[F.drow] : std::string("#close");
-            const std::string save = noGame ? std::string() : fo.saves + "/" + games[selected].saveName;
+            const std::string save = noGame ? std::string() : Launcher::SaveFile(fo.saves, games[selected]);
             if (pick == "#close" || pick.empty()) { dialogClose(); return; }
             if (F.dialog == 8 || F.dialog == 9 || F.dialog == 13 || F.dialog == 14)
             {
@@ -3551,6 +3575,8 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
             }
             if (F.drow == 2 || F.drow == 3)
             {
+                // (ORIGINAL PICTURE: the ROM folder's cover is set aside, as cover.old.)
+                if (F.drow == 3 && !homeOfRom(rom).empty()) RomFolders::SetCoverAside(homeOfRom(rom));
                 const bool ok = Launcher::SetPair(artList, rom, F.drow == 2 ? "placeholder" : "");
                 dialogClose();
                 reorderLibrary();
@@ -5125,7 +5151,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     // (Back from a game: its save copied to the saves folder.)
                     if (!busy3ds)
                         for (const Launcher::Game& g : games)
-                            if (g.platform == Launcher::N3DS) N3ds::SyncSave(g, fo.saves + "/" + g.saveName);
+                            if (g.platform == Launcher::N3DS) N3ds::SyncSave(g, Launcher::SaveFile(fo.saves, g));
                     // (The first Play's copy done: the game starts.)
                     std::string& afterAdd = N3dsAfterAdd();
                     if (!afterAdd.empty() && !busy3ds)
@@ -5149,7 +5175,7 @@ int PickGame(Folders& fo, std::vector<Launcher::Game>& games, int selected, bool
                     if (!autoPlay.empty() && !busy3ds && !takingCode)
                     {
                         for (const Launcher::Game& g : games)
-                            if (g.platform == Launcher::N3DS && g.folder == autoPlay && N3ds::Added(g)) { N3ds::SyncSave(g, fo.saves + "/" + g.saveName, true); JavaStringArg("threeDsPlay", N3ds::IdOf(g)); note = "STARTING " + g.name; } // (as Play: the save, and where it is, told to the game first)
+                            if (g.platform == Launcher::N3DS && g.folder == autoPlay && N3ds::Added(g)) { N3ds::SyncSave(g, Launcher::SaveFile(fo.saves, g), true); JavaStringArg("threeDsPlay", N3ds::IdOf(g)); note = "STARTING " + g.name; } // (as Play: the save, and where it is, told to the game first)
                         autoPlay.clear();
                     }
                 }
@@ -5917,7 +5943,7 @@ void ResolveFolders(Folders& fo, bool atStart)
     FolderSet::CheatsDir() = fo.cheats;
     // (Cloud saves: the Hub syncs the save the game reads, in the saves folder, not the one beside
     // the settings. Refreshed here so a change of saves folder is followed.)
-    Launcher::PlatformSavePath() = [saves = fo.saves](const Launcher::Game& g) { return saves + "/" + g.saveName; };
+    Launcher::PlatformSavePath() = [saves = fo.saves](const Launcher::Game& g) { return Launcher::SaveFile(saves, g); };
     // (said when it changes: Android looks at the folders again every second while it waits for one to be chosen)
     static std::string said;
     const std::string line = (layout.empty() ? std::string("classic (for now)") : layout) + ": saves " + fo.saves + ", states " +
@@ -6375,6 +6401,7 @@ bool Start(int& argc, char**& argv)
                 {
                     games.push_back(N3ds::Make(*t, directRom, folder, &hack));
                     games.back().saveName = N3ds::SaveName(games.back());
+                    SetUpRomFolders(fo, games);
                     games.back().built = N3ds::Prepared(games.back());
                     directGame = (int)games.size() - 1;
                 }
@@ -6421,7 +6448,7 @@ bool Start(int& argc, char**& argv)
     if (directGame >= 0 && Launcher::NativeGbaBuildable(games[directGame]) && !N3ds::EmeraldPhoneCode().empty())
     {
         const Launcher::Game& g = games[directGame];
-        EmeraldPhonePlay(g, !g.folder.empty() ? g.folder + "/" + g.saveName : fo.saves + "/" + g.saveName);
+        EmeraldPhonePlay(g, Launcher::SaveFile(!g.folder.empty() ? g.folder : fo.saves, g));
         chosen = directGame;
         directGame = -1;
     }
@@ -6461,7 +6488,7 @@ bool Start(int& argc, char**& argv)
         {
             Launcher::ConfirmHack(games, (size_t)chosen, fo.settings,
                                   [&fo](const Launcher::Game&, const std::string& name) { return fo.saves + "/" + name; });
-            if (Launcher::SavesPlayCheck(games[chosen], fo.saves + "/" + games[chosen].saveName)) { directGame = -1; continue; }
+            if (Launcher::SavesPlayCheck(games[chosen], Launcher::SaveFile(fo.saves, games[chosen]))) { directGame = -1; continue; }
             const std::string error = PrepareLaunch(games[chosen]);
             if (!error.empty()) { fprintf(stderr, "[launcher] %s\n", error.c_str()); directGame = -1; continue; }
         }
@@ -6480,13 +6507,13 @@ bool Start(int& argc, char**& argv)
             }
             DiscordPresence::Playing(Launcher::TitleCase(games[chosen].name));
             const auto start = std::chrono::steady_clock::now();
-            N3ds::SyncSave(games[chosen], fo.saves + "/" + games[chosen].saveName, true); // (a save brought in since the list was made)
+            N3ds::SyncSave(games[chosen], Launcher::SaveFile(fo.saves, games[chosen]), true); // (a save brought in since the list was made)
 #ifdef SSR_N3DS_IOS
             MobileOrientation::Game(false); // (the 3DS games sideways, as the DS games' wide view)
 #endif
             // (FPS COUNTER and SMOOTH SCALING as the DS and GBA games have them, and back if changed there.)
 #ifdef SSR_N3DS_PC
-            if (inEmulator) N3ds::PlayEmulator(fo.dir, games[chosen], fo.saves + "/" + games[chosen].saveName, fo.states, fullscreen, fo.cfg);
+            if (inEmulator) N3ds::PlayEmulator(fo.dir, games[chosen], Launcher::SaveFile(fo.saves, games[chosen]), fo.states, fullscreen, fo.cfg);
             else
             {
                 const std::string n3dsToml = N3ds::ProgramDir(fo.dir) + "/config/settings.toml";
@@ -6527,7 +6554,7 @@ bool Start(int& argc, char**& argv)
                 DiscordPresence::Playing(Launcher::TitleCase(games[chosen].name));
                 const auto start = std::chrono::steady_clock::now();
                 const std::string save = games[chosen].platform == Launcher::GBA && !games[chosen].folder.empty()
-                                       ? games[chosen].folder + "/" + games[chosen].saveName : fo.saves + "/" + games[chosen].saveName;
+                                       ? Launcher::SaveFile(games[chosen].folder, games[chosen]) : Launcher::SaveFile(fo.saves, games[chosen]);
                 // (One folder per game: a game not saved yet has no saves/<game>/ until something makes it, and the
                 // native program could not write its save there; PrepareLaunch makes it for the emulator.)
                 { std::error_code mk; std::filesystem::create_directories(std::filesystem::u8path(save).parent_path(), mk); }
@@ -6609,7 +6636,7 @@ bool Start(int& argc, char**& argv)
             Launcher::SyncGbaSettings(fo.cfg, o.data);
             fprintf(stderr, "[launcher] GBA: %s\n", rom.c_str());
             // (Cloud saves: a newer save comes down first; the save goes up when the game closes.)
-            CloudAuto::Start(fo.settings, games[chosen].folder + "/" + games[chosen].saveName);
+            CloudAuto::Start(fo.settings, Launcher::SaveFile(games[chosen].folder, games[chosen]));
             const auto gbaStart = std::chrono::steady_clock::now();
             GbaRa::Play(rom, o, fo.cfg);
             PlayTime::Add(fo.settings, (long long)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - gbaStart).count(), rom);
@@ -6638,10 +6665,12 @@ bool Start(int& argc, char**& argv)
         fprintf(f, "%s\n", game.rom.c_str());
         fclose(f);
     }
-    fprintf(stderr, "[launcher] %s (game code %s), save %s/%s\n", game.rom.c_str(), game.code.c_str(), fo.saves.c_str(),
-        game.saveName.c_str());
-    g_args = { argc > 0 && argv[0] ? argv[0] : "pokemon-ds-wide", game.rom, "--save", fo.saves + "/" + game.saveName,
+    const std::string gameSave = Launcher::SaveFile(fo.saves, game);
+    fprintf(stderr, "[launcher] %s (game code %s), save %s\n", game.rom.c_str(), game.code.c_str(), gameSave.c_str());
+    g_args = { argc > 0 && argv[0] ? argv[0] : "pokemon-ds-wide", game.rom, "--save", gameSave,
                "--config", fo.cfg, "--cloud-dir", fo.settings };
+    // (A game with a folder of its own: the saves folder, for what all the games share there.)
+    if (!game.home.empty()) { g_args.push_back("--saves-dir"); g_args.push_back(fo.saves); }
     if (!fo.states.empty()) { g_args.push_back("--states"); g_args.push_back(fo.states); } // (FOLDERS)
     if (!fo.cheats.empty()) { g_args.push_back("--cheats"); g_args.push_back(fo.cheats); }
     if (game.hack) g_args.push_back("--rom-hack"); // (says once that widescreen is tried on it)

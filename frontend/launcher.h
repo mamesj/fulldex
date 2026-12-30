@@ -16,6 +16,7 @@
 #include <filesystem>
 #include "config_lines.h"
 #include "folders.h" // (FOLDERS; here, outside any namespace: saves_page.h, inside one, includes it too)
+#include "rom_folders.h" // (ONE FOLDER PER ROM)
 #include "regional_profiles.h"
 #include <cstdint>
 #include <cstdio>
@@ -269,10 +270,15 @@ struct Game
     int platform = DS;
     bool built = false;   // (a 3DS game: its game code is made, so it plays at its best)
     std::string rom;      // the ROM's full path
+    std::string source;   // a DS hack made from a patch file: that file (rom is the copy made from it)
+    // ONE FOLDER PER ROM (rom_folders.h): the folder beside the ROM (or patch) with its save.sav, cheats and
+    // cover, or "" when its files are in the saves folder.
+    std::string home;
     std::string folder;   // where its save (and a funcs.txt of the player's own) live
     std::string code;     // the game code, e.g. IREO
     std::string name;     // as shown, e.g. POKEMON BLACK 2
     std::string saveName; // e.g. black2.sav
+    std::string gbaKey;   // a GBA game's key: its states are <data>/states/<key>.*
     bool known = false;   // one of the games this program plays
     bool hasSave = false;
     bool hasIcon = false;
@@ -1311,13 +1317,22 @@ inline bool LoadSquareArt(const unsigned char* data, size_t size, std::vector<ui
 }
 // Keep imported pictures by their contents, so ROMs with the same filename in different
 // library folders never replace each other's artwork. The original image is only read.
-inline bool ImportArt(const std::string& rom, const std::string& savesDir, const std::string& picture, std::string& error)
+// home: the ROM's folder (rom_folders.h), where the picture is kept as its cover instead.
+inline bool ImportArt(const std::string& rom, const std::string& savesDir, const std::string& picture, std::string& error,
+                      const std::string& home = std::string())
 {
     error.clear();
     std::vector<unsigned char> data;
     std::vector<uint32_t> decoded;
     if (!ReadFile(picture, data) || !LoadSquareArt(data.data(), data.size(), decoded))
     { error = "THAT PICTURE COULD NOT BE READ: PNG OR JPG ONLY"; return false; }
+    if (!home.empty())
+    {
+        if (!RomFolders::SetCover(home, data)) { error = "COULD NOT KEEP THE PICTURE"; return false; }
+        if (SetPair(savesDir + "/fulldex-art.txt", rom, "")) return true;
+        error = "COULD NOT SAVE THE PICTURE CHOICE";
+        return false;
+    }
     SHA1_CTX ctx; SHA1Init(&ctx); SHA1Update(&ctx, data.data(), (uint32_t)data.size());
     unsigned char digest[20]; SHA1Final(digest, &ctx);
     char hex[41] = {};
@@ -1356,8 +1371,35 @@ inline bool ImportArt(const std::string& rom, const std::string& savesDir, const
     return false;
 }
 
+// The cover.png or cover.jpg of a ROM's folder, read again only when it changes.
+inline bool LoadHomeCover(Game& g)
+{
+    const std::string path = RomFolders::CoverIn(g.home);
+    if (path.empty()) return false;
+    struct Kept { std::filesystem::file_time_type when {}; uintmax_t size = 0; Game::SharedArt art; };
+    static std::map<std::string, Kept> kept;
+    std::error_code e;
+    const std::filesystem::path p = std::filesystem::u8path(path);
+    const auto when = std::filesystem::last_write_time(p, e);
+    const uintmax_t size = std::filesystem::file_size(p, e);
+    Kept& k = kept[path];
+    if (k.art.empty() || k.when != when || k.size != size)
+    {
+        std::vector<unsigned char> data;
+        std::vector<uint32_t> art;
+        k = Kept();
+        if (!ReadFile(path, data) || !LoadSquareArt(data.data(), data.size(), art)) return false;
+        k.when = when;
+        k.size = size;
+        k.art = std::move(art);
+    }
+    g.art = k.art;
+    return true;
+}
+
 // The pictures chosen with Change Picture (fulldex-art.txt beside the saves: a ROM's path, a tab, the
-// picture's file in saves/artwork, or placeholder for the plain card), over each game's own picture.
+// picture's file in saves/artwork, or placeholder for the plain card), and each ROM folder's cover, over each
+// game's own picture.
 inline void ApplyArt(std::vector<Game>& games, const std::string& savesDir)
 {
     const auto chosen = ReadPairs(savesDir + "/fulldex-art.txt");
@@ -1367,8 +1409,8 @@ inline void ApplyArt(std::vector<Game>& games, const std::string& savesDir)
         g.art = g.ownArt;
         g.hasIcon = g.ownIcon;
         const auto it = chosen.find(g.rom);
-        if (it == chosen.end()) continue;
-        if (it->second == "placeholder") { g.art.clear(); g.hasIcon = false; continue; }
+        if (it != chosen.end() && it->second == "placeholder") { g.art.clear(); g.hasIcon = false; continue; }
+        if (LoadHomeCover(g) || it == chosen.end()) continue;
         std::vector<unsigned char> data;
         std::vector<uint32_t> art;
         if (ReadFile(savesDir + "/artwork/" + it->second, data) && LoadSquareArt(data.data(), data.size(), art)) g.art = art;
@@ -1406,6 +1448,113 @@ inline void FindArt(Game& g, const std::string& listFolder, bool nroIcons = true
         std::sort(nros.begin(), nros.end());
         for (const std::string& nro : nros)
             if (NroIcon(nro, data) && LoadArt(data.data(), data.size(), g.art)) return;
+    }
+}
+
+// ONE FOLDER PER ROM (rom_folders.h): each game's folder beside its ROM, with its save.sav, cheats and cover.
+// On a computer (a Steam Deck too); phones and the Switch keep their files where they were.
+// (SSR_NO_ROM_FOLDERS, or SSR_NO_GAME_FOLDERS: as before.)
+inline bool RomFoldersHere()
+{
+#if defined(__ANDROID__) || defined(__SWITCH__) || defined(SSR_IOS)
+    return false;
+#else
+    return !getenv("SSR_NO_ROM_FOLDERS") && !getenv("SSR_NO_GAME_FOLDERS");
+#endif
+}
+// A game's save: in its ROM's folder, else in the saves folder as before.
+inline std::string SaveFile(const std::string& savesDir, const Game& g)
+{
+    return g.home.empty() ? savesDir + "/" + g.saveName : g.home + "/" + GameFolders::kSave;
+}
+// A game's files as they are now, for its folder's first setup: its save, its cheats and which are on, and a
+// picture of the player's own (chosen with Change Picture, or beside the ROM with its name).
+inline RomFolders::Files FilesNow(const Game& g, const std::string& savesDir, const std::string& statesDir,
+                                  const std::string& gbaStatesDir, const std::map<std::string, std::string>& art,
+                                  const std::string& settingsDir)
+{
+    using GameFolders::IsFile;
+    RomFolders::Files f;
+    f.save = savesDir + "/" + g.saveName;
+    f.states = statesDir;
+    if (g.hack) f.official = g.baseSave;
+    const std::string rom = g.source.empty() ? g.rom : g.source;
+    const std::string stem = GameFolders::RomStem(g.rom);
+    const std::string beside = GameFolders::BaseName(savesDir) == "saves" ? GameFolders::DirName(savesDir) + "/cheats" : savesDir + "/cheats";
+    const std::string shared = FolderSet::CheatsDir().empty() ? beside : FolderSet::CheatsDir();
+    if (g.platform == DS)
+    {
+        // (As cheats.h Load picks them: the game's own cheats folder first, then the shared one.)
+        const std::string own = GameFolders::InFolder(f.save) ? GameFolders::CheatsOf(f.save) : shared;
+        auto pick = [&](const std::string& name) {
+            std::vector<std::string> v = { own + "/" + name };
+            if (shared != own) v.push_back(shared + "/" + name);
+            return v;
+        };
+        auto there = [&](const std::string& name) {
+            for (const std::string& p : pick(name)) if (IsFile(p)) return true;
+            return false;
+        };
+        const bool ownFiles = there(stem + ".txt") || there(stem + ".mch");
+        f.cheats = pick((ownFiles ? stem : g.code) + ".txt");
+        f.cheatsOn = pick((g.hack || ownFiles ? stem : g.code) + "-on.txt");
+    }
+    else if (g.platform == GBA && !g.gbaKey.empty())
+    {
+        f.gbaStates = gbaStatesDir;
+        f.gbaKey = g.gbaKey;
+        f.explored = savesDir + "/" + g.gbaKey + ".explored";
+        // (As the GBA player: gba_cheats.h FolderFor; its own codes <ROM name>.txt, else <game code>.txt.)
+        f.cheatsOn = { beside + "/" + g.gbaKey + "-on.txt" };
+        f.codesOn = { beside + "/" + g.gbaKey + "-codes-on.txt" };
+        std::string code;
+        const std::string low = GameFolders::Lower(g.rom);
+        if (low.size() > 4 && low.compare(low.size() - 4, 4, ".gba") == 0)
+            if (FILE* r = fopen(g.rom.c_str(), "rb"))
+            {
+                char c[4] = {};
+                if (fseek(r, 0xAC, SEEK_SET) == 0 && fread(c, 1, 4, r) == 4) code.assign(c, 4);
+                fclose(r);
+            }
+        std::vector<std::string> names = { stem + ".txt" };
+        if (!code.empty()) names.push_back(code + ".txt");
+        for (const std::string& n : names) f.cheats.push_back(beside + "/" + n);
+        if (shared != beside)
+            for (const std::string& n : names) f.cheats.push_back(shared + "/" + n);
+    }
+    const auto chosen = art.find(g.rom);
+    if (chosen != art.end() && chosen->second != "placeholder") f.covers.push_back(settingsDir + "/artwork/" + chosen->second);
+    const std::string base = ArtStem(rom);
+    for (const char* e : { ".png", ".jpg", ".jpeg" }) f.covers.push_back(base + e);
+    return f;
+}
+// Each game that can be played gets its folder (RomFoldersHere). more: a platform's own files (the 3DS
+// program's cheats). A game whose folder can't be set up keeps its files where they were.
+inline void AssignRomFolders(std::vector<Game>& games, const std::string& savesDir, const std::string& statesDir,
+                             const std::string& gbaStatesDir, const std::string& settingsDir,
+                             const std::function<void(const Game&, RomFolders::Files&)>& more = {})
+{
+    if (!RomFoldersHere()) return;
+    RomFolders::Record record;
+    record.Load(savesDir);
+    const auto art = ReadPairs(settingsDir + "/fulldex-art.txt");
+    for (Game& g : games)
+    {
+        if (!g.home.empty() || g.comingSoon || g.addRom || g.needsSetup || g.encryptedDump || !g.problem.empty() ||
+            g.saveName.empty() || g.rom.empty() || (g.platform == DS && !g.known)) continue;
+        const std::string rom = g.source.empty() ? g.rom : g.source;
+        std::error_code e;
+        if (!std::filesystem::exists(std::filesystem::u8path(rom), e)) continue;
+        RomFolders::Files f = FilesNow(g, savesDir, statesDir, gbaStatesDir, art, settingsDir);
+        if (more) more(g, f);
+        std::string log;
+        g.home = RomFolders::Prepare(rom, f, record, log);
+        if (!log.empty())
+        {
+            if (FILE* out = fopen((savesDir + "/game-folders.txt").c_str(), "a")) { fputs(log.c_str(), out); fclose(out); }
+            fprintf(stderr, "[rom folders] %s: %s", GameFolders::BaseName(rom).c_str(), log.c_str());
+        }
+        if (!g.home.empty()) g.hasSave = GameFolders::IsFile(g.home + "/" + GameFolders::kSave);
     }
 }
 
@@ -1469,12 +1618,24 @@ inline void AddPatchedHacks(const std::vector<std::string>& folders, const std::
     for (const Game& g : games)
         if (g.platform == DS && g.known && !g.hack) clean.push_back(g.rom);
     std::vector<RomHacks::Problem> problems;
-    for (const std::string& rom : RomHacks::MakeDsHacks(folders, clean, outDir, *ScanCache(), problems, wait || ScanWaits(), status))
+    std::vector<std::string> patches;
+    const std::vector<std::string> made = RomHacks::MakeDsHacks(folders, clean, outDir, *ScanCache(), problems, wait || ScanWaits(), status, &patches);
+    for (size_t i = 0; i < made.size(); i++)
     {
+        const std::string& rom = made[i];
         bool dup = false;
-        for (const Game& g : games) dup |= g.rom == rom;
+        for (Game& g : games)
+            if (g.rom == rom)
+            {
+                dup = true;
+                if (i < patches.size()) g.source = patches[i];
+            }
         Game g;
-        if (!dup && ReadGame(rom, savesFolder, g)) games.push_back(g);
+        if (!dup && ReadGame(rom, savesFolder, g))
+        {
+            if (i < patches.size()) g.source = patches[i]; // (its folder is beside the patch, not the made ROM)
+            games.push_back(g);
+        }
     }
     for (const RomHacks::Problem& p : problems)
     {
@@ -1496,7 +1657,7 @@ inline void AdoptHackSaves(std::vector<Game>& games, const std::function<std::st
 {
     for (Game& h : games)
     {
-        if (!h.hack || h.baseSave.empty()) continue;
+        if (!h.hack || h.baseSave.empty() || !h.home.empty()) continue; // (a ROM with its own folder has its save there)
         bool cleanToo = false;
         for (const Game& g : games) cleanToo |= g.platform == DS && !g.hack && g.known && g.code == h.code && g.folder == h.folder;
         if (cleanToo) continue;
@@ -1628,7 +1789,12 @@ inline void ConfirmHack(std::vector<Game>& games, size_t index, const std::strin
     g.baseSave = k->save;
     g.name = HackName(g.rom);
     g.saveName = HackSave(g.rom);
-    g.hasSave = RomHacks::Exists(savePath(g, g.saveName));
+    if (!g.home.empty())
+    {
+        g.hasSave = GameFolders::IsFile(g.home + "/" + GameFolders::kSave);
+        RomFolders::OwnCloudName(g.home, g.baseSave, GameFolders::FileKey(savePath(g, g.saveName)));
+    }
+    else g.hasSave = RomHacks::Exists(savePath(g, g.saveName));
     AdoptHackSaves(games, savePath);
     UseGameFolder(g, g.folder); // (found to be a hack after its game's folder was chosen: its own folder)
 }
@@ -3345,6 +3511,7 @@ inline int RomActions()
 // to be found by itself. Not for the 3DS games (their saves are their program's).
 inline std::string RomSaveFolder(const Game& g)
 {
+    if (!g.home.empty()) return GameFolders::BaseName(g.home); // (its own folder, beside it)
     return g.platform != N3DS && GameFolders::InFolder(g.saveName) ? g.saveName.substr(0, g.saveName.size() - strlen(GameFolders::kSave) - 1) : std::string();
 }
 inline std::function<std::string(const Game&)>& PlatformSavePath();
@@ -3365,6 +3532,7 @@ inline bool SaveFolderSuits(const Game& g, const std::string& save)
 }
 inline std::string RomSaveFolderNext(const Game& g)
 {
+    if (!g.home.empty()) return "IT HAS ITS OWN FOLDER BESIDE THE ROM: RENAME THAT FOLDER TO MOVE ITS SAVE";
     const std::string now = RomSaveFolder(g);
     if (now.empty()) return "NOT FOR THIS GAME";
     const std::string save = PlatformSavePath() ? PlatformSavePath()(g) : g.folder + "/" + g.saveName;
@@ -3820,6 +3988,7 @@ inline std::string WhereName(const std::string& w) { return w.rfind("IN ", 0) ==
 inline std::function<std::string(const Game&)>& PlatformSavePath() { static std::function<std::string(const Game&)> f; return f; }
 inline std::string HubSavePath(const Game& g)
 {
+    if (!g.home.empty()) return g.home + "/" + GameFolders::kSave; // (ONE FOLDER PER ROM)
     if (g.platform == GBA) return g.folder + "/" + g.saveName;
     if (PlatformSavePath()) return PlatformSavePath()(g);
 #ifdef __SWITCH__

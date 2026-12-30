@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 P = (ROOT / 'frontend/pc_launcher.cpp').read_text(encoding='utf-8')
 G = (ROOT / 'tools/android/allgames/java/io/github/mamesj/pokemonds/GameActivity.java').read_text(encoding='utf-8')
 F = (ROOT / 'tools/android/n3ds/java/io/github/mamesj/omeganx/FullDex3ds.java').read_text(encoding='utf-8')
-SYNC = 'N3ds::SyncSave(g, fo.saves + "/" + g.saveName, true);'
+SYNC = 'N3ds::SyncSave(g, Launcher::SaveFile(fo.saves, g), true);'
 def block(start, end):
     i = P.index(start); return P[i:P.index(end, i)]
 class LaunchOpenGlSourceTests(unittest.TestCase):
