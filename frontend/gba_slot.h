@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "GBACart.h"
+#include "game_folders.h"
 #include "NDS.h"
 
 namespace GbaSlot
@@ -137,7 +138,15 @@ inline bool Insert(melonDS::NDS& nds, const Choice& c, const std::string& savesD
     std::vector<char> rom((std::istreambuf_iterator<char>(rf)), std::istreambuf_iterator<char>());
     if (rom.size() < 0xC0 || rom.size() > (32u << 20)) { fprintf(stderr, "[gba slot] can't read %s\n", c.rom.c_str()); return false; }
     State s;
-    s.path = savesDir + "/" + c.key + ".sav";
+    // (The game's save: in its ROM's folder, else in its game folder, else beside the list as before.)
+    s.path = GameFolders::Home(c.rom);
+    if (!s.path.empty()) s.path += std::string("/") + GameFolders::kSave;
+    else
+    {
+        s.path = savesDir + "/" + c.key + ".sav";
+        const std::string folder = savesDir + "/" + GameFolders::GbaFolderFor(savesDir, c.key, c.name, c.rom) + "/" + GameFolders::kSave;
+        if (!GameFolders::IsFile(s.path) && GameFolders::IsFile(folder)) s.path = folder;
+    }
     std::ifstream sf(std::filesystem::u8path(s.path), std::ios::binary);
     std::vector<char> sav((std::istreambuf_iterator<char>(sf)), std::istreambuf_iterator<char>());
     // (The save memory is 32, 64 or 128 KB; what mGBA puts after it, its clock, is kept for the file.)

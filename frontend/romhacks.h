@@ -1579,7 +1579,8 @@ inline bool IsGbaSizedVcdiff(const std::vector<uint8_t>& patch)
 // wait false: a ROM still being read (Hasher) is left for a later look, and so is its patch.
 inline std::vector<std::string> MakeDsHacks(const std::vector<std::string>& folders, const std::vector<std::string>& cleanRoms,
                                             const std::string& outDir, Cache& cache, std::vector<Problem>& problems, bool wait,
-                                            const std::function<void(const std::string&)>& status = {})
+                                            const std::function<void(const std::string&)>& status = {},
+                                            std::vector<std::string>* sources = nullptr) // (each one's patch, in the same order)
 {
     std::vector<std::string> made;
     std::vector<std::string> patches;
@@ -1612,6 +1613,7 @@ inline std::vector<std::string> MakeDsHacks(const std::vector<std::string>& fold
             if (v.compare(0, 5, "made\t") == 0 && Cache::Key(out, "out") == v.substr(5))
             {
                 made.push_back(out);
+                if (sources) sources->push_back(patchPath);
                 continue;
             }
             if (v.compare(0, 8, "problem\t") == 0)
@@ -1754,6 +1756,7 @@ inline std::vector<std::string> MakeDsHacks(const std::vector<std::string>& fold
         cache.Put(key, "made\t" + Cache::Key(out, "out"));
         cache.Put(Cache::Key(out, "ds"), "modified"); // (no need to read it to know)
         made.push_back(out);
+        if (sources) sources->push_back(patchPath);
     }
     return made;
 }

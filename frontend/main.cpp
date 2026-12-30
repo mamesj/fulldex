@@ -847,6 +847,7 @@ struct Options
 {
     std::string rom;
     std::string save;
+    std::string savesDir; // the saves folder when the save is in the ROM's own folder, else ""
     std::string script;
     std::string shotDir;
     std::set<uint32_t> shotAt;
@@ -973,6 +974,7 @@ static bool ParseArgs(int argc, char** argv, Options& o)
         if (a == "--save") o.save = next();
         else if (a == "--states") FolderSet::States() = next(); // (FOLDERS: the save states' folder)
         else if (a == "--cheats") FolderSet::CheatsDir() = next(); // (FOLDERS: the cheats' folder)
+        else if (a == "--saves-dir") o.savesDir = next(); // (ONE FOLDER PER ROM: the saves folder, for what all games share)
         else if (a == "--no-save") o.noSave = true;
         else if (a == "--layout") { o.layout = next(); o.layoutGiven = true; }
         else if (a == "--config") { o.config = next(); o.configGiven = true; }
@@ -2660,6 +2662,7 @@ int main(int argc, char** argv)
         Host::FirmwarePath = (fwSlash == std::string::npos ? std::string(".") : opt.save.substr(0, fwSlash)) + "/firmware.bin";
         // (ONE FOLDER PER GAME: still one for all the games, in saves, not one in each game's folder.)
         if (GameFolders::InFolder(opt.save)) Host::FirmwarePath = GameFolders::DirName(GameFolders::DirName(opt.save)) + "/firmware.bin";
+        if (!opt.savesDir.empty()) Host::FirmwarePath = opt.savesDir + "/firmware.bin";
     }
     auto nds = MakeConsole(rom, sav, opt.headless);
     if (!nds) return 1;
@@ -2720,7 +2723,9 @@ int main(int argc, char** argv)
 #endif
     if (!opt.lockstep && rom.size() >= 0x200)
     {
-        cheats.Load(Cheats::FolderFor(opt.save), gameCode, rom.data(), opt.rom, opt.romHack, Cheats::SharedFolderFor(opt.save));
+        // (A save in the ROM's own folder: the shared cheats are still beside the saves folder.)
+        cheats.Load(Cheats::FolderFor(opt.save), gameCode, rom.data(), opt.rom, opt.romHack,
+                    Cheats::SharedFolderFor(opt.savesDir.empty() ? opt.save : opt.savesDir + "/x.sav"));
         cheats.Apply(nds->AREngine);
         fprintf(stderr, "[cheats] %zu for %s in %s, %d on, %zu folders\n", cheats.items.size(), gameCode.c_str(), cheats.folder.c_str(), cheats.On(), cheats.folders.size());
         for (const std::string& src : cheats.sources) fprintf(stderr, "[cheats]   from %s\n", src.c_str());
@@ -2936,6 +2941,7 @@ int main(int argc, char** argv)
     std::string dir = slash == std::string::npos ? "." : opt.save.substr(0, slash);
     // (ONE FOLDER PER GAME: saves/<game>/save.sav; the folder made if it's new, the settings one up, in saves.)
     if (GameFolders::InFolder(opt.save)) { FolderSet::MakeDirs(dir); FolderSet::MakeDirs(GameFolders::StatesOf(opt.save)); dir = GameFolders::DirName(dir); }
+    if (!opt.savesDir.empty()) dir = opt.savesDir;
     if (opt.config.empty()) opt.config = dir + "/ssrecomp.cfg";
     if (!FolderSet::States().empty()) FolderSet::MakeDirs(FolderSet::States());
     const std::string quickState = FolderSet::StateOf(opt.save); // (FOLDERS: in the states folder, or beside the save)
@@ -3065,7 +3071,7 @@ int main(int argc, char** argv)
     if (!opt.sets.empty() || opt.keepSettings) cfg.readOnly = true;
     // GBA GAME IN SLOT 2 (gba_slot.h): Diamond, Pearl and Platinum, with the player's GBA games the list found.
     const size_t savesSlash = opt.save.find_last_of("/\\");
-    const std::string savesDir = savesSlash == std::string::npos ? std::string(".") : opt.save.substr(0, savesSlash);
+    const std::string savesDir = !opt.savesDir.empty() ? opt.savesDir : savesSlash == std::string::npos ? std::string(".") : opt.save.substr(0, savesSlash);
     const std::vector<GbaSlot::Choice> gbaSlotChoices = GbaSlot::Takes(gameCode) && !opt.lockstep ? GbaSlot::Find(savesDir) : std::vector<GbaSlot::Choice>();
     GbaSlot::NoWrite() = opt.noSave;
     if (!cfg.gbaSlot.empty())

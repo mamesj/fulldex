@@ -23,6 +23,7 @@
 #pragma once
 #include "native_firmware.h" // (native programs: the DS settings file they need, n3ds_setup.h, native_pc_linux.h, native_pc_mac.h)
 #include "thread_release.h" // (n3ds_setup.h's background tasks; included out here, as n3ds_setup.h is read inside namespace N3ds)
+#include "rom_folders.h" // (ONE FOLDER PER ROM: the game's cheats, and which dump to list)
 #include <algorithm>
 #include <chrono>
 #include <atomic>
@@ -1120,6 +1121,8 @@ inline int PlayEmulator(const std::string& appDir, const Launcher::Game& g, cons
     if (!settings.empty()) { args.push_back("--settings"); args.push_back(settings); }
     const std::string cheats = ProgramDir(appDir) + "/titles/" + IdOf(g) + "/cheats.txt";
     if (IsFile(cheats)) { args.push_back("--cheat-list"); args.push_back(cheats); }
+    // (ONE FOLDER PER ROM: the player's own codes in the game's folder.)
+    if (!g.home.empty() && IsFile(g.home + "/cheats.txt")) { args.push_back("--cheat-list"); args.push_back(g.home + "/cheats.txt"); }
     {
         std::error_code tec;
         for (const auto& e : std::filesystem::directory_iterator(W(g.folder + "/data/hd-textures"), tec))
@@ -1399,9 +1402,19 @@ inline void AddPc(const std::vector<std::string>& romDirs, const std::string& ap
             if (!ProgramPlays(*t)) { Skip(path, kTooOld, 3); continue; }
             // (One tile a folder: a game's dump found twice is listed once; a hack beside its game is its own.)
             const std::string folder = appDir + "/3ds/" + FolderId(*t, &hack);
-            bool dup = false;
-            for (const Launcher::Game& o : games) dup |= o.platform == Launcher::N3DS && o.folder == folder;
-            if (dup) continue;
+            Launcher::Game* dup = nullptr;
+            for (Launcher::Game& o : games) if (o.platform == Launcher::N3DS && o.folder == folder) dup = &o;
+            if (dup)
+            {
+                // (Two dumps of one game, say two versions of a hack: the one whose own folder has the newer save
+                // (rom_folders.h) is listed, so renaming a folder switches to the other version.)
+                if (RomFolders::SavedMoreLately(path, dup->rom))
+                {
+                    *dup = Make(*t, path, folder, &hack);
+                    fprintf(stderr, "[3ds] %s: %s listed (its folder has the save)\n", dup->name.c_str(), path.c_str());
+                }
+                continue;
+            }
             games.push_back(Make(*t, path, folder, &hack));
             if (SaidOnce(path)) fprintf(stderr, "[3ds] %s: %s\n", games.back().name.c_str(), path.c_str());
         }
@@ -1847,12 +1860,27 @@ inline std::vector<std::string> EnvWith(const std::string& name, const std::stri
 }
 #endif
 
+// ONE FOLDER PER ROM (rom_folders.h): the game's folder's cheats.txt handed to the program (which of them are on
+// too) before it plays, and which it left on brought back after.
+struct FolderCheats
+{
+    std::string home, base;
+    explicit FolderCheats(const Launcher::Game& g) : home(g.home), base(g.folder + "/data/cheats/" + IdOf(g))
+    {
+        if (!home.empty()) RomFolders::CheatsToProgram(home, base);
+    }
+    ~FolderCheats()
+    {
+        if (!home.empty()) RomFolders::CheatsFromProgram(home, base);
+    }
+};
 // Plays it (its window, until it quits); "Restart game" (exit code 3) starts it again.
 inline int Play(const std::string& appDir, const Launcher::Game& g)
 {
     // (A ROM hack plays only from its copy, with the code built from it: never code of another version.)
     if (g.hack && !Prepared(g)) { fprintf(stderr, "[3ds] %s: not prepared from its dump as it is now\n", g.name.c_str()); return -1; }
     if (!MakeFolder(appDir, g)) return -1; // (rom.txt says where the dump is now)
+    const FolderCheats cheats(g);
 #ifndef _WIN32
     for (;;)
     {

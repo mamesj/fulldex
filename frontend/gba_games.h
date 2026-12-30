@@ -130,6 +130,7 @@ inline void Add(const std::string& roms, const std::string& saves, std::vector<L
         }
         g.name = l.name;
         g.saveName = l.key + ".sav";
+        g.gbaKey = l.key;
         g.known = true; // (any GBA game plays: with widescreen when it is one of these)
         g.hasSave = l.hasSave;
         if (!l.keyBefore194.empty() && CarrySave194(saves, l)) g.hasSave = true;
