@@ -198,6 +198,12 @@ its screen loads, and when the program skipped that frame's drawing to catch up,
 yellow, green and blue. A machine that cannot keep up now slows for a moment instead. A frame_skip of 1 or 2
 in data/settings.toml, or a ZAKURO_FRAMESKIP already set, is left as it is.
 
+With frame interpolation on, X Legacy and Y Legacy showed broken letters while a line of text typed out, in
+the pictures the program makes between the game's own. In those pictures the add-on now takes from the game's
+next one whatever stands still in the lower part of the screen, so the words of any box come whole, and the
+talk box, signs and the battle's messages even while the picture moves behind them. Walking and camera moves
+are left to the in-between pictures, so they stay smooth.
+
 In FullDex's download
 ---------------------
 tools/pc/build_all.sh builds the add-on when it packs the 3DS program: for Windows (SSR_3DS_WIN_DIR),

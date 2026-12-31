@@ -159,13 +159,15 @@ static float bot_uvm[2][4] = { { 0, -1.0f / 240, 1, 0 }, { -1.0f / 320, 0, 1, 0 
 static float art_uvm[2][4] = { { 1.0f / 320, 0, 0, 0 }, { 0, 1.0f / 240, 0, 0 } };
 static const float art_uvm_gl[2][4] = { { 1.0f / 320, 0, 0, 0 }, { 0, -1.0f / 240, 1, 0 } };
 static const float art_uvm_vk[2][4] = { { 1.0f / 320, 0, 0, 0 }, { 0, 1.0f / 240, 0, 0 } };
-#define NSLOT 5              /* copies of the bottom screen, each read back; we draw from the one last read (and
-                                behind the party screen's choices from the one of the party, see ps_behind) */
+#define NSLOT 6              /* copies of the bottom screen, each read back; we draw from the one last read (and
+                                behind the party screen's choices from the one of the party, see ps_behind, and while
+                                two of the party change places from the one of the screen before, see sw_draw) */
 #define CW 1280              /* a copy's size: four times the 3DS's */
 #define CH 960
 static int art_slot = -1, ps_kept = -1;   /* the copy we draw from; the copy of the party screen held for its choices */
 static int ps_held = -1;                   /* and of a later look at it, to take that one's place */
-static unsigned char quad_kept[MAXQ];      /* the quads drawn from that one */
+static int sw_ref = -1;                    /* and of the party as it was asked to move one of its own */
+static unsigned char quad_kept[MAXQ];      /* the quads drawn from a held copy: 1, ps_kept; 2, sw_ref */
 
 /* what the backends saw this frame */
 static float win_w = 1280, win_h = 720;   /* the picture's size */
@@ -3876,6 +3878,163 @@ static void bar_read(const unsigned char *px, unsigned at)
     bar_on = bar_seen = 0;
 }
 
+/* ============================================================= the in-between frames' text
+ * With frame interpolation on, the program shows between two of the game's pictures one made by drawing the last
+ * one's shapes again, moved. The letters of a line typing out are not the same shapes from one picture to the next, so
+ * in such a frame they land in the wrong places. So there, parts of the newest picture, which the program has just
+ * saved away (to work its next in-between frame from) and shows next, are drawn over it: whatever stands still, so
+ * that any box's words come from it, and a message box even when the picture moves about it. The rest stays the
+ * in-between one. Both are told from the saved picture a look behind, without making the program wait: a grid over
+ * the whole of it against the look before for what stands still; rows one colour from side to side for the talk box
+ * and the signs' (as msg_fs); and for the battle's, the thin bright arc along its top. */
+#define HW_COLS 12                       /* seven about the middle (the talk and signs' boxes keep the 3DS's width), five across */
+#define HW_R0 174                        /* the first row read for the boxes, of the 3DS's 240, and how many */
+#define HW_ROWS 57
+#define HW_BOXW (3 * HW_COLS)            /* (the picture read: the boxes' columns, one of ours in the middle of every three */
+#define HW_GW 8                          /*  and to their right the grid: the screen's tiles across and down, ... */
+#define HW_GH 12
+#define HW_GSX 6                         /*  ... and the points across and down each) */
+#define HW_GSY 4
+#define HW_W (HW_BOXW + HW_GW * HW_GSX)
+#define HW_QUADS (HW_COLS + 1)
+#define HW_TILES (HW_GW * HW_GH)
+#define HW_STILL (HW_GSX * HW_GSY / 3)   /* a tile stands still when no more of its points than this changed: typing changes few */
+#define HW_TOP 7                         /* the first row of tiles drawn over (text comes low down; above, small movers stay smooth) */
+#define HW_PARTS (2 + HW_TILES / 2)      /* what is drawn over, at most: two boxes' parts, and the still tiles joined up */
+#define HW_HOLD 3                        /* a box seen stays drawn over for this many looks that miss it */
+static int hw_talk, hw_sign, hw_band, hw_band_top = 240;
+static unsigned char hw_still[HW_TILES];    /* each tile: whether it stands still and is drawn over */
+static void hw_quads(Quad *q, const int *screen, int upright)
+{
+    static const float across[5] = { 0.08f, 0.29f, 0.5f, 0.71f, 0.92f };
+    float sw = (float)screen[0], sh = (float)screen[1], z = (float)screen[2], off = (float)screen[3], k = sh / 240;
+    memset(q, 0, HW_QUADS * sizeof *q);
+    for (int c = 0; c < HW_COLS; c++) {
+        float x = floorf(c < 7 ? sw / 2 + (float)(c - 3) * 50 * k : across[c - 7] * sw) + 0.5f;
+        q[c].dst[0] = (float)(3 * c + 1); q[c].dst[2] = 1; q[c].dst[3] = HW_ROWS;
+        q[c].src[0] = q[c].src[2] = x; q[c].src[1] = HW_R0 * k; q[c].src[3] = (HW_R0 + HW_ROWS) * k;
+    }
+    Quad *g = &q[HW_COLS];      /* the grid: the whole screen, a point from each piece */
+    g->dst[0] = HW_BOXW; g->dst[2] = HW_GW * HW_GSX; g->dst[3] = HW_GH * HW_GSY;
+    g->src[2] = sw; g->src[3] = sh;
+    for (int c = 0; c < HW_QUADS; c++) {
+        q[c].info[0] = K_COPY; q[c].info[2] = 1;
+        q[c].win[0] = HW_W; q[c].win[1] = HW_ROWS;
+        if (upright) { q[c].uvm[0][0] = 1 / sw; q[c].uvm[1][1] = 1 / sh; }
+        else {
+            q[c].uvm[0][1] = -1 / sh; q[c].uvm[0][2] = 1;
+            q[c].uvm[1][0] = -1 / z; q[c].uvm[1][2] = (z - off) / z;
+        }
+    }
+}
+static float hw_lum(const unsigned char *p) { return (0.299f * p[0] + 0.587f * p[1] + 0.114f * p[2]) / 255; }
+/* the grid against the look before: a tile where few points changed stands still and is drawn over. Walking and the
+   camera change a little of nearly everything: when more than a quarter of the tiles have changes the in-between
+   picture is left as it is, to stay smooth and in one piece, and only the known boxes are drawn over */
+static void hw_stills(const unsigned char *px)
+{
+    static float was[HW_GH * HW_GSY][HW_GW * HW_GSX];
+    int moved[HW_TILES] = { 0 }, touched = 0;
+    for (int y = 0; y < HW_GH * HW_GSY; y++)
+        for (int x = 0; x < HW_GW * HW_GSX; x++) {
+            float v = hw_lum(px + 4 * (y * HW_W + HW_BOXW + x));
+            moved[y / HW_GSY * HW_GW + x / HW_GSX] += fabsf(v - was[y][x]) > 0.06f;
+            was[y][x] = v;
+        }
+    for (int t = 0; t < HW_TILES; t++) touched += moved[t] >= 2;
+    for (int t = 0; t < HW_TILES; t++) hw_still[t] = touched <= HW_TILES / 4 && moved[t] <= HW_STILL;
+}
+/* what was read (HW_W x HW_ROWS pixels, RGBA, row 0 the topmost): what stands still, and which boxes are up */
+static void hw_decide(const unsigned char *px)
+{
+    hw_stills(px);
+    float l[HW_COLS][HW_ROWS], mean[HW_ROWS];
+    int flat[HW_ROWS];
+    for (int c = 0; c < HW_COLS; c++)
+        for (int r = 0; r < HW_ROWS; r++) {
+            l[c][r] = hw_lum(px + 4 * (r * HW_W + 3 * c + 1));
+        }
+    for (int r = 0; r < HW_ROWS; r++) {
+        float lo = 1, hi = 0, sum = 0;
+        for (int c = 0; c < 7; c++) { lo = fminf(lo, l[c][r]); hi = fmaxf(hi, l[c][r]); sum += l[c][r]; }
+        mean[r] = sum / 7; flat[r] = hi - lo <= 0.07f;
+    }
+#define AT(row) ((row) - HW_R0)
+    int talk = flat[AT(178)] && flat[AT(182)] && flat[AT(223)] && flat[AT(227)] && mean[AT(182)] > 0.6f && mean[AT(223)] > 0.6f
+        && mean[AT(182)] - mean[AT(178)] > 0.08f && mean[AT(223)] - mean[AT(227)] > 0.08f;
+    static const int up[4][3] = { { 183, 186, 189 }, { 188, 191, 194 }, { 198, 201, 204 }, { 208, 211, 214 } };
+    int sign = 0;
+    for (int i = 0; i < 4; i++) {
+        int a = AT(up[i][0]), b = AT(up[i][1]), d = AT(up[i][2]);
+        sign |= flat[a] && flat[b] && flat[d] && mean[b] > 0.6f && mean[d] > 0.6f && mean[b] - mean[a] > 0.06f;
+    }
+    /* the battle's: a thin bright line across, an arc lowest in the middle. Its words go below, from row 200. The scene
+       shows through under it, so one of the five points may have something bright behind it */
+    static const int arc[5] = { -5, -2, 0, -2, -5 };   /* each point's row against the middle's */
+    int mid[5], n = 0, top = 240;
+    for (int i = 0; i < 5; i++) {
+        const float *col = l[7 + i];
+        int at = AT(183);
+        for (int r = AT(183); r <= AT(197); r++) if (col[r] > col[at]) at = r;
+        if (col[at] > 0.7f && col[at] - col[at - 3] > 0.15f && col[at] - col[at + 3] > 0.2f) {
+            int m = at + HW_R0 - arc[i], k = n++;
+            for (; k && mid[k - 1] > m; k--) mid[k] = mid[k - 1];
+            mid[k] = m;
+            if (at + HW_R0 < top) top = at + HW_R0;
+        }
+    }
+    int band = 0;   /* (four of them, at least, on one arc: a level line is not) */
+    for (int k = 0; k + 3 < n; k++) band |= mid[k + 3] - mid[k] <= 2;
+#undef AT
+    if (talk) hw_talk = HW_HOLD; else if (hw_talk) hw_talk--;
+    if (sign) hw_sign = HW_HOLD; else if (hw_sign) hw_sign--;
+    if (band) { hw_band = HW_HOLD; hw_band_top = top; } else if (hw_band) hw_band--;
+}
+/* the parts of the top screen to draw again, in its own pixels (x0, y0, x1, y1; screen: its width and height) */
+static int hw_parts(const int *screen, float part[HW_PARTS][4])
+{
+    float sw = (float)screen[0], sh = (float)screen[1], k = sh / 240;
+    int n = 0;
+#define PART(x0, y0, x1, y1) (part[n][0] = (x0), part[n][1] = (y0), part[n][2] = (x1), part[n][3] = (y1), n++)
+    if (hw_talk || hw_sign) PART(0, (hw_talk ? 168 : 174) * k, sw, sh);   /* (side to side: some boxes' ends reach further) */
+    if (hw_band) PART(0, (float)(hw_band_top - 4) * k, sw, sh);
+    /* the still tiles: each run across a row, joined to the same run of the row above */
+    int first = n;
+    for (int j = HW_TOP; j < HW_GH; j++)
+        for (int i = 0; i < HW_GW; i++) {
+            if (!hw_still[j * HW_GW + i]) continue;
+            int end = i;
+            while (end < HW_GW && hw_still[j * HW_GW + end]) end++;
+            float x0 = i * sw / HW_GW, x1 = end * sw / HW_GW, y0 = j * sh / HW_GH, y1 = (j + 1) * sh / HW_GH;
+            int m = first;
+            while (m < n && !(part[m][0] == x0 && part[m][2] == x1 && part[m][3] == y0)) m++;
+            if (m < n) part[m][3] = y1; else PART(x0, y0, x1, y1);
+            i = end - 1;
+        }
+#undef PART
+    return n;
+}
+/* such a part where the screen's draw puts it: area (x, y, w, h, from the bottom) shows the screen, or the part of it
+   given by window; 0 if none of the part is shown */
+static int hw_place(const float *part, const int *area, const float *window, const int *screen, int *out)
+{
+    float ox = 0, oy = 0, sx = (float)screen[0], sy = (float)screen[1];
+    if (window && window[2] > 0.5f) { ox = window[0]; oy = window[1]; sx = window[2]; sy = window[3]; }
+    if (sx < 1 || sy < 1) return 0;
+    float x0 = area[0] + (part[0] - ox) * area[2] / sx, x1 = area[0] + (part[2] - ox) * area[2] / sx;
+    float y0 = area[1] + area[3] - (part[3] - oy) * area[3] / sy, y1 = area[1] + area[3] - (part[1] - oy) * area[3] / sy;
+    x0 = fmaxf(x0, (float)area[0]); x1 = fminf(x1, (float)(area[0] + area[2]));
+    y0 = fmaxf(y0, (float)area[1]); y1 = fminf(y1, (float)(area[1] + area[3]));
+    out[0] = (int)floorf(x0); out[1] = (int)floorf(y0);
+    out[2] = (int)ceilf(x1) - out[0]; out[3] = (int)ceilf(y1) - out[1];
+    return x1 > x0 && y1 > y0;
+}
+static int hw_told;
+static void hw_tell(const char *api)
+{
+    if (!hw_told++) lg("frame %u: %s: parts of the next picture drawn over an in-between frame", frame, api);
+}
+
 /* ==================================================== X Legacy and Y Legacy's party screen, with the program's "Menu layouts" on
  * The program lays the party screen out in pieces of the bottom screen: the six slots and three buttons, or, once a
  * Pokemon is picked, its choices (SUMMARY, USE A MOVE, RESTORE, ITEM, SWITCH, BACK) at the right and the question at the
@@ -3985,11 +4144,14 @@ static int own_box(const float *part, float w, float h)
 {
     return part[2] > 0.5f && part[2] < 1.5f && part[3] > 0.5f && part[3] < 1.5f && (w < win_w - 2 || h < win_h - 2);
 }
+/* back from the choices, the program lays them out a few frames more over the party screen (see party_layout) */
+static int ps_lag;
 /* a piece of the program's to leave undrawn */
 static int col_held(const float *src)
 {
     int k = col_row(src), i = ps_piece(src);
     if (ps_whole) return k >= 0 || i >= 0 || ps_question(src) || bag_piece(src);
+    if (ps_lag && (k >= 0 || (i < 0 && ps_question(src)))) return 1;
     if (k >= 0) return (col_blank >> k & 1) || col_mine;
     /* (the question too: q_box draws it, and can look whether the game's box is still there to show) */
     if (i < 0) return col_mine && ps_question(src);
@@ -4519,8 +4681,9 @@ static int ps_cursor_on(int i)
     return rb_ok && on >= 3;
 }
 /* cursor: -1, as the read-back has it now (the slots of the screen itself); 0 or 1, as it was when the screen was
-   kept (behind the choices, where no message lies over a slot either) */
-static void ps_slot_piece(int i, const float *s, const float *d, int cursor)
+   kept (behind the choices, or for a swap). foot: the shade to give the sixth slot's foot under a message, or NO_FOOT */
+#define NO_FOOT -1000
+static void ps_slot_piece(int i, const float *s, const float *d, int cursor, int foot5)
 {
     float kx = d[2] / s[2], ky = d[3] / s[3], ox = d[0] - s[0] * kx, oy = d[1] - s[1] * ky;
     float bx = 160.0f * (i & 1), by = 65.0f * (i >> 1) + 10.0f * (i & 1);
@@ -4528,7 +4691,7 @@ static void ps_slot_piece(int i, const float *s, const float *d, int cursor)
        there down only the slot's right end shows, past the message (x 279 on). The left end is drawn as that one's
        mirror and the run between as its first column; an empty slot lets the backdrop's shading through, so there they
        take the shades of the last clear row */
-    int cut = cursor < 0 && ps_msg_low && i == 5;
+    int cut = i == 5 && foot5 != NO_FOOT;
     float low = cut ? oy + 201.0f * ky : (float)win_h;
     Quad *q;
     for (int foot = 0; foot <= cut; foot++) {
@@ -4538,7 +4701,7 @@ static void ps_slot_piece(int i, const float *s, const float *d, int cursor)
         q_clip(q, 0, foot ? low : 0, (float)win_w, foot ? (float)win_h : low);
         if (foot) {
             q->ext[2][0] = 279.5f; q->ext[2][1] = 79.9f + bx; q->ext[2][2] = 200.5f;
-            q->ext[2][3] = rb_ok && rb[200][283][1] < 150 ? 57 : -1;   /* (dark there: empty) */
+            q->ext[2][3] = (float)foot5;
         }
     }
     /* each corner's centre, and the angles of its curve (down the screen is +90) */
@@ -4672,13 +4835,181 @@ static void ps_behind(void)
     ps_backdrop(WASHED_BG);     /* (over the program's own green, which it paints under the choices) */
     int from = nquads;
     for (int n = 0; n < ps_cards.n; n++)
-        ps_slot_piece(ps_piece(ps_cards.card[n].src), ps_cards.card[n].src, ps_cards.card[n].dst, ps_cards.cursor[n]);
+        ps_slot_piece(ps_piece(ps_cards.card[n].src), ps_cards.card[n].src, ps_cards.card[n].dst, ps_cards.cursor[n], NO_FOOT);
     for (int j = from; j < nquads; j++) {
         quads[j].col[0] = quads[j].col[1] = quads[j].col[2] = 1;
         quads[j].misc[3] = PS_WASH;
         quad_kept[j] = 1;
     }
 }
+
+/* whether the cursor was on the k-th slot in the cards kept */
+static int ps_kept_cursor(int k)
+{
+    for (int n = 0; n < ps_cards.n; n++)
+        if (ps_piece(ps_cards.card[n].src) == k) return ps_cards.cursor[n];
+    return 0;
+}
+
+/* Two of the party changing places, after "Move to where?": the game slides the two cards across to each other's
+   places. Laid out, each slot is cut to its own place, so a sliding card went out of its cut and came into the
+   other's in halves. So from the moment both start to move, the cards are drawn from the copy of the screen taken as
+   the question came up, and slid across in the places they have here. The live screen comes back once it shows the two
+   changed round: the game's own slide ends in a long, slow settle (a couple of seconds on a slow machine). */
+#define SW_MS 420.0
+#define SW_W 72         /* what of a slot is compared, from (32, 25) in it: the name, the HP bar and the numbers */
+#define SW_H 32
+#define SW_BOX_W 190    /* what of the question's words is watched, from (10, 210) */
+#define SW_BOX_H 20
+enum { SW_NONE, SW_ARMED, SW_SLIDING };
+static struct {
+    int state;                      /* SW_... */
+    int from, to, have;             /* the slot chosen, the one the cursor is on, and which slots there are (bits) */
+    Pc card[6];                     /* their pieces, as the question came up */
+    float win[2];
+    int foot5;                      /* the shade under the sixth slot's foot then (see ps_slot_piece) */
+    unsigned char name[6][SW_H][SW_W];  /* each slot's name and HP then, on the read-back */
+    unsigned char box[SW_BOX_H][SW_BOX_W];  /* the question's words then */
+    int quiet, fits;                /* read-backs running without the question; showing the two changed round */
+    double t0;
+} sw;
+static void sw_off(void) { sw.state = SW_NONE; sw_ref = -1; }
+static float sw_x(int i) { return 160.0f * (i & 1); }
+static float sw_y(int i) { return 65.0f * (i >> 1) + 10.0f * (i & 1); }
+static void sw_names(unsigned char name[6][SW_H][SW_W])
+{
+    for (int i = 0; i < 6; i++)
+        for (int y = 0; y < SW_H; y++)
+            for (int x = 0; x < SW_W; x++) name[i][y][x] = (unsigned char)xy_lum((int)sw_x(i) + 32 + x, (int)sw_y(i) + 25 + y);
+}
+/* how much of one is not the other (lettering against the card: a highlight or a cursor moving changes none) */
+static int sw_differ(unsigned char a[SW_H][SW_W], unsigned char b[SW_H][SW_W])
+{
+    int n = 0;
+    for (int y = 0; y < SW_H; y++)
+        for (int x = 0; x < SW_W; x++) n += abs(a[y][x] - b[y][x]) > 60;
+    return n;
+}
+/* where the question's letters are (white on its dark box) */
+static void sw_box(unsigned char box[SW_BOX_H][SW_BOX_W])
+{
+    for (int y = 0; y < SW_BOX_H; y++)
+        for (int x = 0; x < SW_BOX_W; x++) box[y][x] = xy_lum(10 + x, 210 + y) > 160;
+}
+static int sw_box_differs(unsigned char a[SW_BOX_H][SW_BOX_W], unsigned char b[SW_BOX_H][SW_BOX_W])
+{
+    int n = 0;
+    for (int y = 0; y < SW_BOX_H; y++)
+        for (int x = 0; x < SW_BOX_W; x++) n += a[y][x] != b[y][x];
+    return n > 60;
+}
+/* each read-back of the party screen (still: it stands as the one before) */
+static void sw_watch(int still)
+{
+    static unsigned char now[6][SW_H][SW_W], was[6][SW_H][SW_W], box[SW_BOX_H][SW_BOX_W], box_was[SW_BOX_H][SW_BOX_W];
+    static double stirred[6], box_at;   /* when each slot, and the question, last changed from one read-back to the next */
+    if (sw.state && (ps_screen != PS_PARTY || sw.win[0] != win_w || sw.win[1] != win_h)) sw_off();
+    if (ps_screen != PS_PARTY) return;
+    int cur = -1;
+    for (int i = 0; i < 6 && cur < 0; i++)
+        if (ps_cursor_on(i)) cur = i;
+    sw_names(now);
+    sw_box(box);
+    double ms = now_ms();
+    for (int i = 0; i < 6; i++)
+        if (sw_differ(now[i], was[i]) > 8) stirred[i] = ms;
+    if (sw_box_differs(box, box_was)) box_at = ms;
+    memcpy(was, now, sizeof was);
+    memcpy(box_was, box, sizeof box_was);
+
+    if (sw.state == SW_SLIDING) {
+        /* (back to the live screen once the two read as changed round, or neither has stirred for a while) */
+        int there = sw_differ(now[sw.from], sw.name[sw.to]) <= 60 && sw_differ(now[sw.to], sw.name[sw.from]) <= 60;
+        sw.fits = there ? sw.fits + 1 : 0;
+        double t = ms - sw.t0;
+        int rested = ms - stirred[sw.from] > 700 && ms - stirred[sw.to] > 700;
+        if ((t >= SW_MS && (sw.fits >= 2 || rested)) || t > 6000) sw_off();
+        return;
+    }
+    if (sw.state == SW_ARMED) {
+        if (ps_msg_low) sw.quiet = 0;
+        else if (++sw.quiet > 30) { sw_off(); return; }     /* (backed out) */
+        int moved = 0, most = -1, most_n = 0;
+        for (int i = 0; i < 6; i++) {
+            int n = sw_differ(now[i], sw.name[i]);
+            if (n <= 80 || !(sw.have >> i & 1)) continue;
+            moved |= 1 << i;
+            if (i != sw.from && n > most_n) { most = i; most_n = n; }
+        }
+        if (!moved && still && ps_msg_low && cur >= 0) sw.to = cur;
+        /* (the press shrinks the card pressed: only its name moves. A swap moves the chosen one's too) */
+        if (moved >> sw.from & 1 && most >= 0) {
+            /* (where it was pressed: the cards slid past on the way move too) */
+            if (cur >= 0 && cur != sw.from && moved >> cur & 1) sw.to = cur;
+            else if (sw.to == sw.from || !(moved >> sw.to & 1)) sw.to = most;
+            sw.state = SW_SLIDING; sw.t0 = ms; sw.fits = 0;
+            lg("frame %u: two of the party change places: %d and %d", frame, sw.from, sw.to);
+            return;
+        }
+    }
+    /* Taken up as the question comes, the cursor on the one chosen; again when its words change (the swap button
+       asks which one first, then where to), once all of it has come to rest */
+    if (!still || !ps_msg_low || cur < 0 || rb_slot < 0 || copy_frame[rb_slot] != rb_frame) return;
+    if (sw.state == SW_ARMED && !sw_box_differs(box, sw.box)) return;
+    if (ms - box_at < 120) return;
+    for (int i = 0; i < 6; i++)
+        if (ms - stirred[i] < 120) return;
+    int have = 0;
+    for (int i = 0; i < pc_n; i++) {
+        int k = ps_piece(pc_cur[i].src);
+        if (k >= 0 && k < 6) { sw.card[k] = pc_cur[i]; have |= 1 << k; }
+    }
+    if (!(have >> cur & 1)) return;
+    memcpy(sw.name, now, sizeof sw.name);
+    memcpy(sw.box, box, sizeof sw.box);
+    sw.have = have; sw.from = sw.to = cur; sw.quiet = 0;
+    sw.win[0] = win_w; sw.win[1] = win_h;
+    sw.foot5 = rb[200][283][1] < 150 ? 57 : -1;
+    sw.state = SW_ARMED; sw_ref = rb_slot;
+}
+/* the slots while two change places: the two sliding over the rest, the chosen one over the other */
+static void sw_draw(void)
+{
+    float t = (float)((now_ms() - sw.t0) / SW_MS);
+    t = t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+    int first = nquads, order[8], n = 0;
+    for (int k = 0; k < 6; k++)
+        if (k != sw.from && k != sw.to) order[n++] = k;
+    order[n++] = sw.to;
+    order[n++] = sw.from;
+    for (int m = 0; m < n; m++) {
+        int k = order[m];
+        if (!(sw.have >> k & 1)) continue;
+        int j = k == sw.from ? sw.to : k == sw.to ? sw.from : k;
+        const float *a = sw.card[k].dst, *as = sw.card[k].src, *b = sw.card[j].dst, *bs = sw.card[j].src;
+        float kx = a[2] / as[2], ky = a[3] / as[3], lx = b[2] / bs[2], ly = b[3] / bs[3];
+        /* the slot's corner, from its own place to the other's */
+        float x = a[0] + (sw_x(k) - as[0]) * kx, y = a[1] + (sw_y(k) - as[1]) * ky;
+        x += t * (b[0] + (sw_x(j) - bs[0]) * lx - x);
+        y += t * (b[1] + (sw_y(j) - bs[1]) * ly - y);
+        kx += t * (lx - kx); ky += t * (ly - ky);
+        float d[4] = { x + (as[0] - sw_x(k)) * kx, y + (as[1] - sw_y(k)) * ky, as[2] * kx, as[3] * ky };
+        ps_slot_piece(k, as, d, k == sw.from, k == 5 ? sw.foot5 : NO_FOOT);
+    }
+    for (int q = first; q < nquads; q++) quad_kept[q] = 2;
+}
+/* the copy a quad shows */
+static int quad_from(int i)
+{
+    return quad_kept[i] == 2 && sw_ref >= 0 ? sw_ref : quad_kept[i] == 1 && ps_kept >= 0 ? ps_kept : art_slot;
+}
+
+/* Going back from a Pokemon's choices (to "Move to where?", BACK, CANCEL) the program shows the party screen but
+   lays it out as the choices for a while more (a second or two out of ITEM), and the two were mixed on the screen. So
+   until it lays it out again the party is drawn as it was last laid out, from the copy of it standing. */
+static Pc lay_pc[12]; static int lay_n;     /* the slots' and buttons' pieces then */
+static float lay_win[2];
+static unsigned lag_until, party_at;       /* (party_at: the last frame the party was drawn as it stood) */
 
 /* the frame's party screen: what to hold back, and what to draw over it. 1 if anything was drawn */
 static int party_layout(void)
@@ -4713,6 +5044,7 @@ static int party_layout(void)
     if (!live) {
         ps_screen = PS_NONE; col_blank = 0; ml_n = 0; col_npcs = 0; ps_msg_top = ps_msg_low = 0; ps_whole = 0;
         btn_rows = 0; bag_tab = -1; again_at = 0; ps_run = 0;
+        sw_off(); lay_n = 0; lag_until = 0;
     }
     else if (rb_ok && ps_read_of != rb_frame && rb_frame >= ps_since) {   /* (not a read-back from before) */
         ps_read_of = rb_frame;
@@ -4729,12 +5061,17 @@ static int party_layout(void)
             if (s == PS_PARTY || s == PS_CHOICES) { ps_keep(); ps_black = 0; }
             int came = ps_black && s != PS_PARTY && s != PS_CHOICES && !ps_dim_green();
             if (came) s = PS_OTHER;
+            /* (two cards sliding across can cover the points the background is told by) */
+            if (s == PS_OTHER && sw.state == SW_SLIDING) s = PS_PARTY;
             /* (another screen must otherwise show twice running before the pieces are given up) */
             if (s == PS_OTHER && ps_screen != PS_OTHER && !ps_odd && !came) ps_odd = 1;
             else if (s != PS_NONE) { ps_screen = s; ps_odd = 0; }
             if (ps_screen != was) lg("frame %u: laid out as the party screen: screen %d", frame, ps_screen);
+            /* (backing out of a choices' own submenu takes the program a second or two to lay out) */
+            if (was == PS_CHOICES && ps_screen == PS_PARTY) lag_until = frame + 90;
             int still = ps_stood();
             ps_watch(s == PS_PARTY && still && !col && !ps_dim);
+            sw_watch(still && !col && !ps_dim);
             if (col || ps_screen == PS_CHOICES) col_read();
             else { col_blank = 0; ml_n = 0; }
             btn_read();
@@ -4750,9 +5087,16 @@ static int party_layout(void)
             }
         }
     }
+    /* (the program's column over what the read-back takes for the party screen: see lay_pc. Either the choices have just
+       closed, or they are coming up and the read-back has yet to tell of them: that showed the program's dark green
+       with no party on it) */
+    int opening = ps_kept >= 0 && !ps_stale && frame - party_at <= 4;
+    ps_lag = live && col && ps_screen == PS_PARTY && (opening || (!ps_msg_top && frame < lag_until)) && lay_n
+             && lay_win[0] == win_w && lay_win[1] == win_h;
+    if (ps_lag) col = 0;
     if (!col) col_junk = 1;             /* (until a column is read, one over another screen counts as having gaps) */
     drive();
-    int slotted = live && !col && slots >= 4;
+    int slotted = live && !col && (slots >= 4 || ps_lag);
     int again = slotted && ps_screen == PS_CHOICES && art_slot >= 0;   /* the choices, drawn by us for this frame */
     /* the Bag's item menu (a question at the top, a column of buttons), which its layout smears: drawn whole */
     int qty = live && bag && ps_msg_top && qty_box();
@@ -4778,12 +5122,31 @@ static int party_layout(void)
             }
     /* and the party's slots, each cut to its own */
     slots_mine = slotted && ps_screen == PS_PARTY && art_slot >= 0;
-    if (slots_mine)
-        for (int i = 0; i < pc_n; i++) {
-            int k = ps_piece(pc_cur[i].src);
-            if (k >= 0 && k < 6) ps_slot_piece(k, pc_cur[i].src, pc_cur[i].dst, -1);
-            else if (k == 6 || (k > 6 && !ps_msg_low)) ps_button(k, pc_cur[i].src, pc_cur[i].dst);
+    if (slots_mine && !ps_lag) {        /* (kept for the frames the program is late with them) */
+        lay_n = 0;
+        for (int i = 0; i < pc_n && lay_n < 12; i++)
+            if (ps_piece(pc_cur[i].src) >= 0) lay_pc[lay_n++] = pc_cur[i];
+        lay_win[0] = win_w; lay_win[1] = win_h;
+        party_at = frame;
+    }
+    if (ps_lag && slots_mine) {     /* (over whatever it has drawn meanwhile, the clock's corner too) */
+        Pan all = { -2, -2, win_w + 4, win_h + 4, 0, 1 };
+        pan_solid(&all, PARTY_BG, 1);
+    }
+    if (slots_mine) {
+        const Pc *p = ps_lag ? lay_pc : pc_cur;
+        int from = nquads, kept = ps_lag && ps_kept >= 0 && !ps_stale;
+        for (int i = 0, n = ps_lag ? lay_n : pc_n; i < n; i++) {
+            int k = ps_piece(p[i].src);
+            if (k >= 0 && k < 6) {
+                int foot5 = k == 5 && ps_msg_low ? (rb_ok && rb[200][283][1] < 150 ? 57 : -1) : NO_FOOT;
+                if (sw.state != SW_SLIDING) ps_slot_piece(k, p[i].src, p[i].dst, kept ? ps_kept_cursor(k) : -1, foot5);
+            } else if (k == 6 || (k > 6 && !ps_msg_low)) ps_button(k, p[i].src, p[i].dst);
         }
+        /* (the picture has the choices on it, coming or going: the party from the copy of it standing) */
+        for (int j = from; kept && j < nquads; j++) quad_kept[j] = 1;
+        if (sw.state == SW_SLIDING) sw_draw();
+    }
     if (list) ml_draw();
     if (msgs && ps_msg_top && ps_slot[0][2] > 0 && ps_slot[1][2] > 0) {
         /* (over the two cut pieces of it, on the first two slots) */
@@ -4889,6 +5252,7 @@ static void party_off(void)
 {
     ps_seen = 0; ps_screen = PS_NONE; ps_whole = 0; col_blank = 0; ml_n = 0; col_npcs = 0; ps_msg_top = ps_msg_low = 0;
     col_mine = slots_mine = 0; ps_kept = ps_held = -1;
+    sw_off(); ps_lag = 0; lay_n = 0; lag_until = 0;
     btn_rows = 0; bag_tab = -1; again_at = 0; tg_kind = T_NONE; tg_new = 0; tg_key = 0; scroll_want = 0;
     EnterCriticalSection(&lay_cs);
     ml_pub.n = 0; cl_pub.on = 0;
@@ -4900,6 +5264,7 @@ static void party_off(void)
 static void party_paused(void)
 {
     if (ps_seen && frame - ps_seen <= 4) ps_seen = frame;
+    ps_lag = 0;
     tg_kind = T_NONE; tg_new = 0; tg_key = 0; scroll_want = 0;
     EnterCriticalSection(&lay_cs);
     ml_pub.n = 0; cl_pub.on = 0;
@@ -5265,6 +5630,8 @@ static void set_uval(GLint loc, int n, const float *v) { UVal *u = comp_uval(loc
 static GLuint gl_bottom_tex;               /* the bottom screen's texture, as last drawn */
 /* the top screen's, as last drawn, and the small picture its menu bar is read from (bar_quads) */
 static GLuint gl_top_tex, g_probe_tex, g_probe_fb, g_probe_pbo;
+/* the newest picture the program saved away this frame (see hw_paste), and the points read from it (hw_quads) */
+static GLuint hw_gl_tex, g_hw_tex, g_hw_fb, g_hw_pbo; static unsigned hw_gl_frame; static GLsync g_hw_fence;
 static int gl_top_screen[4], gl_top_upright;
 static unsigned gl_top_frame, g_probe_frame;
 static GLsync g_probe_fence;
@@ -5476,6 +5843,19 @@ static int gl_init(void)
         r_glBufferData(GL_PIXEL_PACK_BUFFER, 4 * BAR_N, NULL, GL_STREAM_READ);
         r_glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
         msg_init();
+        r_glGenTextures(1, &g_hw_tex);
+        r_glBindTexture(GL_TEXTURE_2D, g_hw_tex);
+        r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        r_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, HW_W, HW_ROWS, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        r_glGenFramebuffers(1, &g_hw_fb);
+        r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g_hw_fb);
+        r_glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_hw_tex, 0);
+        r_glGenBuffers(1, &g_hw_pbo);
+        r_glBindBuffer(GL_PIXEL_PACK_BUFFER, g_hw_pbo);
+        r_glBufferData(GL_PIXEL_PACK_BUFFER, 4 * HW_W * HW_ROWS, NULL, GL_STREAM_READ);
+        r_glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     }
     r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)ub);
     r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw_fb);
@@ -5552,7 +5932,7 @@ static int copy_width(void)
 static void gl_copy_issue(void)
 {
     int slot = -1;
-    for (int i = 0; i < NSLOT; i++) if (!g_busy[i] && i != art_slot && i != ps_kept && i != ps_held) { slot = i; break; }
+    for (int i = 0; i < NSLOT; i++) if (!g_busy[i] && i != art_slot && i != ps_kept && i != ps_held && i != sw_ref) { slot = i; break; }
     if (slot < 0 || !gl_bottom_tex) return;
     r_glDisable(GL_BLEND);
     Quad q; memset(&q, 0, sizeof q);
@@ -5620,6 +6000,39 @@ static void gl_probe_collect(void)
         memcpy(px, m, sizeof px);
         r_glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
         bar_read(px, g_probe_frame);
+    }
+    r_glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+}
+static void gl_hw_issue(void)
+{
+    if (g_hw_fence || !g_hw_fb || !xy_legacy || fix_off || hw_gl_frame != frame || !hw_gl_tex || gl_top_frame != frame) return;
+    Quad q[HW_QUADS];
+    hw_quads(q, gl_top_screen, gl_top_upright);
+    r_glDisable(GL_BLEND);
+    r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g_hw_fb);
+    r_glBindFramebuffer(GL_READ_FRAMEBUFFER, g_hw_fb);
+    r_glViewport(0, 0, HW_W, HW_ROWS);
+    r_glActiveTexture(GL_TEXTURE0); r_glBindTexture(GL_TEXTURE_2D, hw_gl_tex);
+    for (int i = 0; i < HW_QUADS; i++) gl_quad(&q[i]);
+    r_glBindBuffer(GL_PIXEL_PACK_BUFFER, g_hw_pbo);
+    r_glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    r_glReadPixels(0, 0, HW_W, HW_ROWS, GL_RGBA, GL_UNSIGNED_BYTE, (void *)0);
+    g_hw_fence = r_glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+}
+static void gl_hw_collect(void)
+{
+    if (!g_hw_fence) return;
+    GLenum r = r_glClientWaitSync(g_hw_fence, 0, 0);
+    if (r != GL_ALREADY_SIGNALED && r != GL_CONDITION_SATISFIED) return;
+    r_glDeleteSync(g_hw_fence); g_hw_fence = 0;
+    r_glBindBuffer(GL_PIXEL_PACK_BUFFER, g_hw_pbo);
+    const unsigned char *m = (const unsigned char *)r_glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 4 * HW_W * HW_ROWS, GL_MAP_READ_BIT);
+    if (m) {
+        static unsigned char px[4 * HW_W * HW_ROWS];
+        /* (OpenGL reads it bottom row first) */
+        for (int r = 0; r < HW_ROWS; r++) memcpy(px + 4 * HW_W * r, m + 4 * HW_W * (HW_ROWS - 1 - r), 4 * HW_W);
+        r_glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+        hw_decide(px);
     }
     r_glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
 }
@@ -6075,8 +6488,66 @@ static void gl_draw_bg(GLenum mode, GLint f, GLsizei c, const UVal *w, float k)
     r_glDrawArrays(mode, f, c);
     r_glUniform4f(w->loc, w->f[0], w->f[1], w->f[2], w->f[3]);
 }
+/* is this screen's size one of the top screen's? (400 x 240, or wider: 428 for 16:9, more with "Fill screen") */
+static int scr_is_top(const UVal *s) { return s->kind && s->f[1] >= 120 && s->f[0] * 240.0f >= s->f[1] * 398.0f && s->f[0] <= s->f[1] * 4.0f; }
+/* the composite program's texture: its unit, or -1 */
+static int comp_unit(int ci)
+{
+    const UVal *src = &comp[ci].u[U_SOURCE];
+    int unit = (src->loc >= 0 && src->kind) ? (int)src->f[0] : 0;
+    return unit >= 0 && unit < 32 ? unit : -1;
+}
+/* is this draw of the top screen an in-between picture? (the program has just saved another: see hw_paste) */
+static int hw_halfway(int ci)
+{
+    int unit = comp_unit(ci);
+    return xy_legacy && !fix_off && hw_gl_frame == frame && hw_gl_tex && unit >= 0 && bound_tex[unit] != hw_gl_tex;
+}
+/* after the draw of an in-between picture: the message box again, from the picture saved (see hw_quads), by the
+   program's own draw with that texture and a scissor, so it is scaled as the frames before and after it are */
+static void hw_paste(GLenum mode, GLint f, GLsizei c, int ci)
+{
+    const UVal *scr = &comp[ci].u[U_SCREEN], *ar = &comp[ci].u[U_AREA], *w = &comp[ci].u[U_WINDOW];
+    int screen[4], area[4];
+    float part[HW_PARTS][4];
+    for (int j = 0; j < 4; j++) { screen[j] = (int)lrintf(scr->f[j]); area[j] = (int)lrintf(ar->f[j]); }
+    if (ar->kind != 4) return;
+    int n = hw_parts(screen, part);
+    if (!n) return;
+    int unit = comp_unit(ci), was_on = r_glIsEnabled(GL_SCISSOR_TEST);
+    GLint was[4], active = GL_TEXTURE0;
+    r_glGetIntegerv(GL_SCISSOR_BOX, was);
+    r_glGetIntegerv(GL_ACTIVE_TEXTURE, &active);
+    r_glActiveTexture(GL_TEXTURE0 + unit);
+    r_glBindTexture(GL_TEXTURE_2D, hw_gl_tex);
+    r_glEnable(GL_SCISSOR_TEST);
+    for (int i = 0; i < n; i++) {
+        int at[4];
+        if (!hw_place(part[i], area, w->loc >= 0 && w->kind == 4 ? w->f : NULL, screen, at)) continue;
+        if (was_on) {   /* (within the draw's own cut) */
+            int x1 = at[0] + at[2] < was[0] + was[2] ? at[0] + at[2] : was[0] + was[2];
+            int y1 = at[1] + at[3] < was[1] + was[3] ? at[1] + at[3] : was[1] + was[3];
+            if (was[0] > at[0]) at[0] = was[0];
+            if (was[1] > at[1]) at[1] = was[1];
+            at[2] = x1 - at[0]; at[3] = y1 - at[1];
+            if (at[2] <= 0 || at[3] <= 0) continue;
+        }
+        r_glScissor(at[0], at[1], at[2], at[3]);
+        r_glDrawArrays(mode, f, c);
+        hw_tell("OpenGL");
+    }
+    r_glScissor(was[0], was[1], was[2], was[3]);
+    if (!was_on) r_glDisable(GL_SCISSOR_TEST);
+    r_glBindTexture(GL_TEXTURE_2D, bound_tex[unit]);
+    r_glActiveTexture((GLenum)active);
+}
 static void W_glDrawArrays(GLenum mode, GLint f, GLsizei c)
 {
+    /* (X and Y Legacy: the program saves its newest picture away before it shows an in-between one: see hw_paste) */
+    if (ON_GL && xy_legacy && draw_fb != 0 && is_comp(cur_prog)) {
+        int ci = comp_index(cur_prog), unit = comp_unit(ci);
+        if (unit >= 0 && scr_is_top(&comp[ci].u[U_SCREEN])) { hw_gl_tex = bound_tex[unit]; hw_gl_frame = frame; }
+    }
     if (ON_GL && gl_drawlog_on) lg("  gl draw arrays mode %x first %d count %d | prog %u fb %u tex0 %u | viewport %d,%d %dx%d", mode, f, c, cur_prog, draw_fb, bound_tex[0], vp[0], vp[1], vp[2], vp[3]);
     if (ON_GL && draw_fb == 0 && is_comp(cur_prog)) {
         int ci = comp_index(cur_prog);
@@ -6117,7 +6588,7 @@ static void W_glDrawArrays(GLenum mode, GLint f, GLsizei c)
         } else if (scr->kind && scr->f[1] >= 120 && scr->f[0] * 240.0f >= scr->f[1] * 398.0f && scr->f[0] <= scr->f[1] * 4.0f) {
             /* the top screen: 400 x 240, or wider (428 for 16:9, more with "Fill screen") */
             UVal *w = &comp[ci].u[U_WINDOW];
-            if (ps_whole && w->kind == 4 && own_box(w->f, (float)vp[2], (float)vp[3])) return;
+            if ((ps_whole || ps_lag) && w->kind == 4 && own_box(w->f, (float)vp[2], (float)vp[3])) return;
             if (w->loc >= 0 && w->kind == 4 && w->f[2] <= 4 && w->f[3] <= 4
                 && xy_strip((float)vp[0], win_h - (vp[1] + vp[3]), (float)vp[2], (float)vp[3])) return;
             saw_top((float)vp[0], win_h - (vp[1] + vp[3]), (float)vp[2], (float)vp[3]);
@@ -6134,9 +6605,19 @@ static void W_glDrawArrays(GLenum mode, GLint f, GLsizei c)
                 else if (ar->kind == 4 && ar->loc >= 0 && bar_raw(area, screen, to)) {
                     r_glUniform4i(ar->loc, to[0], to[1], to[2], to[3]);
                     r_glDrawArrays(mode, f, c);
+                    if (hw_halfway(ci)) {
+                        for (int j = 0; j < 4; j++) ar->f[j] = (float)to[j];
+                        hw_paste(mode, f, c, ci);
+                        for (int j = 0; j < 4; j++) ar->f[j] = (float)area[j];
+                    }
                     r_glUniform4i(ar->loc, area[0], area[1], area[2], area[3]);
                     return;
                 }
+            }
+            if (hw_halfway(ci)) {
+                r_glDrawArrays(mode, f, c);
+                hw_paste(mode, f, c, ci);
+                return;
             }
         }
     }
@@ -6210,6 +6691,7 @@ static void gl_frame_end(void)
     gl_save();
     gl_copy_collect();
     gl_probe_collect();
+    gl_hw_collect();
     memcpy(art_uvm, art_uvm_gl, sizeof art_uvm);
     layout_frame();
     if (atlas_dy1 > atlas_dy0) {
@@ -6261,7 +6743,7 @@ static void gl_frame_end(void)
         r_glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
         r_glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
         for (int i = 0, bound = art_slot; i < nquads; i++) {
-            int from = quad_kept[i] && ps_kept >= 0 ? ps_kept : art_slot;
+            int from = quad_from(i);
             if (from != bound) r_glBindTexture(GL_TEXTURE_2D, g_copy[bound = from]);
             int icon = (int)(quads[i].info[0] + 0.5f) == K_ICON;    /* (the item pictures' texture where the atlas is) */
             if (icon) { r_glActiveTexture(GL_TEXTURE0 + 1); r_glBindTexture(GL_TEXTURE_2D, g_bagtex); r_glActiveTexture(GL_TEXTURE0); }
@@ -6271,6 +6753,7 @@ static void gl_frame_end(void)
     }
     if (seen_bottom && gl_bottom_tex) gl_copy_issue();
     gl_probe_issue();
+    gl_hw_issue();
     gl_restore();
 }
 
@@ -6325,8 +6808,10 @@ static void gl_forget(void)
     gl_gen++;
     memset(g_fence, 0, sizeof g_fence); memset(g_busy, 0, sizeof g_busy); g_probe_fence = 0;
     g_probe_tex = g_probe_fb = g_probe_pbo = 0; gl_bottom_tex = gl_top_tex = 0;
+    hw_gl_tex = g_hw_tex = g_hw_fb = g_hw_pbo = 0; g_hw_fence = 0; memset(hw_still, 0, sizeof hw_still);
     g_msg_prog = g_msg_tex = g_msg_fb = g_undo_prog = g_undo_tex = 0;
     art_slot = ps_kept = ps_held = -1; rb_ok = 0;
+    sw_off(); lay_n = 0;
     for (int i = 0; i < 2; i++) uik[i].n = uik[i].used = uik[i].bad = uik[i].cover = 0;
     uik_at = 0; uik_drew = 0;
     gl_vshadow_n = 0;
@@ -6477,6 +6962,9 @@ static struct {
     float ui_size[2];            /* the program's UI: its own pixels */
     /* the last screen draw's uniform block (area, screen, upright, ...; laid out: the window at word 44) */
     uint32_t ubo[48]; VkDeviceSize ubo_len; VkDescriptorBufferInfo ubo_bi; VkPipelineLayout ubo_layout; uint32_t ubo_set;
+    VkSampler last_b0_sampler; VkPipelineLayout b0_layout; uint32_t b0_set;   /* how binding 0 was pushed (window) */
+    int att_w, att_h;            /* the size of the picture being rendered into */
+    int off_b0_img; VkImageView off_b0_view; VkImageLayout off_b0_layout;     /* binding 0 in a pass off the window */
 } rec;
 static VkImageView vk_bottom_view; static VkImageLayout vk_bottom_layout;
 static int vk_bottom_img = -1;
@@ -6503,8 +6991,12 @@ static VkImage v_copy[NSLOT]; static VkImageView v_copyview[NSLOT];
 static VkImageView vk_top_view; static VkImageLayout vk_top_layout; static int vk_top_screen[4], vk_top_upright; static unsigned vk_top_frame;
 static VkImage v_probeimg; static VkImageView v_probeview; static VkBuffer v_probebuf; static unsigned char *v_probemap;
 static VkFence v_probefence; static int v_probebusy, v_probequeued; static unsigned v_probeframe; static VkCommandBuffer v_probecb;
+/* the newest picture the program saved away this frame (see hw_vk_paste), and the points read from it (hw_quads) */
+static VkImageView hw_vk_view; static VkImageLayout hw_vk_layout; static int hw_vk_img = -1; static unsigned hw_vk_frame;
+static VkImage v_hwimg; static VkImageView v_hwview; static VkBuffer v_hwbuf; static unsigned char *v_hwmap;
+static VkFence v_hwfence; static int v_hwbusy, v_hwqueued; static VkCommandBuffer v_hwcb;
 static int v_flip = 1;    /* the window's picture is stored bottom row first (the blit turns it over) */
-#define V_UBO_SLOTS (3 * (MAXQ + 2))
+#define V_UBO_SLOTS (3 * (MAXQ + 32))
 static unsigned v_ubo_next;
 
 #include "vk_shaders.h"   /* usumfix_vert_spv, usumfix_frag_spv */
@@ -6641,6 +7133,9 @@ static int vk_init(VkFormat win_fmt)
         if (xy_legacy && (!vk_image(BAR_N, 1, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, &v_probeimg, &v_probeview)
             || !vk_buffer(4 * BAR_N, VK_BUFFER_USAGE_TRANSFER_DST_BIT, &v_probebuf, &v_probemap)
             || r_vkCreateFence(vk_dev, &fi, NULL, &v_probefence) != VK_SUCCESS)) { lg("Vulkan: menu bar read"); return 0; }
+        if (xy_legacy && (!vk_image(HW_W, HW_ROWS, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, &v_hwimg, &v_hwview)
+            || !vk_buffer(4 * HW_W * HW_ROWS, VK_BUFFER_USAGE_TRANSFER_DST_BIT, &v_hwbuf, &v_hwmap)
+            || r_vkCreateFence(vk_dev, &fi, NULL, &v_hwfence) != VK_SUCCESS)) { lg("Vulkan: message box read"); return 0; }
     }
     v_pipe = vk_make_pipeline(win_fmt, 1);
     v_pipe_copy = vk_make_pipeline(VK_FORMAT_R8G8B8A8_UNORM, 0);
@@ -6717,6 +7212,70 @@ static void vk_probe(VkCommandBuffer c)
     r_vkCmdCopyImageToBuffer(c, v_probeimg, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, v_probebuf, 1, &r);
     v_probequeued = 1; v_probeframe = frame; v_probecb = c;
 }
+static void vk_hw_probe(VkCommandBuffer c)
+{
+    if (!v_hwimg || !xy_legacy || fix_off || hw_vk_frame != frame || vk_top_frame != frame || !hw_vk_view || v_hwbusy || v_hwqueued) return;
+    Quad q[HW_QUADS];
+    hw_quads(q, vk_top_screen, vk_top_upright);
+    vk_barrier_img(c, v_hwimg, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT,
+                   VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
+    VkRenderingAttachmentInfo ca = { VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO };
+    ca.imageView = v_hwview; ca.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; ca.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; ca.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    VkRenderingInfo ri = { VK_STRUCTURE_TYPE_RENDERING_INFO };
+    ri.renderArea.extent.width = HW_W; ri.renderArea.extent.height = HW_ROWS; ri.layerCount = 1; ri.colorAttachmentCount = 1; ri.pColorAttachments = &ca;
+    r_vkCmdBeginRendering(c, &ri);
+    r_vkCmdBindPipeline(c, VK_PIPELINE_BIND_POINT_GRAPHICS, v_pipe_copy);
+    VkViewport v = { 0, 0, HW_W, HW_ROWS, 0, 1 };
+    VkRect2D s = { { 0, 0 }, { HW_W, HW_ROWS } };
+    r_vkCmdSetViewport(c, 0, 1, &v);
+    r_vkCmdSetScissor(c, 0, 1, &s);
+    for (int i = 0; i < HW_QUADS; i++) vk_push_and_draw(c, &q[i], hw_vk_view, hw_vk_layout);
+    r_vkCmdEndRendering(c);
+    vk_barrier_img(c, v_hwimg, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                   VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+    VkBufferImageCopy r = { 0 };
+    r.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT; r.imageSubresource.layerCount = 1;
+    r.imageExtent.width = HW_W; r.imageExtent.height = HW_ROWS; r.imageExtent.depth = 1;
+    r_vkCmdCopyImageToBuffer(c, v_hwimg, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, v_hwbuf, 1, &r);
+    v_hwqueued = 1; v_hwcb = c;
+}
+/* is this draw of the top screen an in-between picture? (the program has just saved another) */
+static int hw_vk_halfway(void)
+{
+    return xy_legacy && !fix_off && vk_ready && hw_vk_frame == frame && hw_vk_view && rec.last_b0_img >= 0 && rec.last_b0_img != hw_vk_img;
+}
+/* as hw_paste on OpenGL: the message box again from the saved picture, by the program's draw, with its scissor cut */
+static void hw_vk_paste(VkCommandBuffer c, uint32_t vc, uint32_t ic, uint32_t fv, uint32_t fi, const int *area)
+{
+    int screen[4];
+    float window[4] = { 0 }, part[HW_PARTS][4];
+    if (rec.ubo_len < 40) return;
+    memcpy(screen, rec.ubo + 4, sizeof screen);
+    if (rec.ubo_len >= 192) memcpy(window, rec.ubo + 44, sizeof window);
+    int n = hw_parts(screen, part);
+    if (!n) return;
+    VkDescriptorImageInfo ii = { rec.last_b0_sampler, hw_vk_view, hw_vk_layout };
+    VkWriteDescriptorSet w = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET };
+    w.dstBinding = 0; w.descriptorCount = 1; w.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER; w.pImageInfo = &ii;
+    r_vkCmdPushDescriptorSetKHR(c, VK_PIPELINE_BIND_POINT_GRAPHICS, rec.b0_layout, rec.b0_set, 1, &w);
+    for (int i = 0; i < n; i++) {
+        int at[4];
+        if (!hw_place(part[i], area, window, screen, at)) continue;
+        const VkRect2D *cut = &rec.scissor;
+        int x0 = at[0] > cut->offset.x ? at[0] : cut->offset.x, y0 = at[1] > cut->offset.y ? at[1] : cut->offset.y;
+        int64_t x1 = at[0] + at[2], y1 = at[1] + at[3], cx = (int64_t)cut->offset.x + cut->extent.width, cy = (int64_t)cut->offset.y + cut->extent.height;
+        if (cx < x1) x1 = cx;
+        if (cy < y1) y1 = cy;
+        if (x1 <= x0 || y1 <= y0) continue;
+        VkRect2D s = { { x0, y0 }, { (uint32_t)(x1 - x0), (uint32_t)(y1 - y0) } };
+        r_vkCmdSetScissor(c, 0, 1, &s);
+        r_vkCmdDraw(c, vc, ic, fv, fi);
+        hw_tell("Vulkan");
+    }
+    r_vkCmdSetScissor(c, 0, 1, &rec.scissor);
+    ii.imageView = rec.last_b0_view; ii.imageLayout = rec.last_b0_layout;
+    r_vkCmdPushDescriptorSetKHR(c, VK_PIPELINE_BIND_POINT_GRAPHICS, rec.b0_layout, rec.b0_set, 1, &w);
+}
 /* the X menu's blinking on Vulkan (see bar_laid): a top screen's draw, 1 if drawn here instead */
 static int vk_bar_top(VkCommandBuffer c, uint32_t vc, uint32_t ic, uint32_t fv, uint32_t fi)
 {
@@ -6745,6 +7304,7 @@ static int vk_bar_top(VkCommandBuffer c, uint32_t vc, uint32_t ic, uint32_t fv, 
     w.dstBinding = 65; w.descriptorCount = 1; w.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER; w.pBufferInfo = &bi;
     r_vkCmdPushDescriptorSetKHR(c, VK_PIPELINE_BIND_POINT_GRAPHICS, rec.ubo_layout, rec.ubo_set, 1, &w);
     r_vkCmdDraw(c, vc, ic, fv, fi);
+    if (hw_vk_halfway()) hw_vk_paste(c, vc, ic, fv, fi, to);
     w.pBufferInfo = &rec.ubo_bi;
     r_vkCmdPushDescriptorSetKHR(c, VK_PIPELINE_BIND_POINT_GRAPHICS, rec.ubo_layout, rec.ubo_set, 1, &w);
     return 1;
@@ -6776,6 +7336,12 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
         memcpy(px, v_probemap, sizeof px);
         r_vkResetFences(vk_dev, 1, &v_probefence); v_probebusy = 0;
         bar_read(px, v_probeframe);
+    }
+    if (v_hwbusy && r_vkGetFenceStatus(vk_dev, v_hwfence) == VK_SUCCESS) {
+        static unsigned char px[4 * HW_W * HW_ROWS];
+        memcpy(px, v_hwmap, sizeof px);
+        r_vkResetFences(vk_dev, 1, &v_hwfence); v_hwbusy = 0;
+        hw_decide(px);
     }
     win_w = (float)vk_imgs[wi].ext.width; win_h = (float)vk_imgs[wi].ext.height;
     memcpy(art_uvm, art_uvm_vk, sizeof art_uvm);
@@ -6847,17 +7413,18 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
         r_vkCmdSetScissor(c, 0, 1, &s);
         for (int i = 0; i < nquads; i++) {
             quads[i].win[2] = (float)v_flip;
-            vk_push_and_draw(c, &quads[i], v_copyview[quad_kept[i] && ps_kept >= 0 ? ps_kept : art_slot], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            vk_push_and_draw(c, &quads[i], v_copyview[quad_from(i)], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         }
         r_vkCmdEndRendering(c);
         vk_barrier_img(c, win, draw_layout, win_layout, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
                        VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
     }
     vk_probe(c);
+    vk_hw_probe(c);
     /* this frame's bottom screen: into a free copy, and small into the read-back */
     if (seen_bottom && vk_bottom_view && v_rbqueued < 0) {
         int slot = -1;
-        for (int i = 0; i < NSLOT; i++) if (!v_rbbusy[i] && i != art_slot && i != ps_kept && i != ps_held) { slot = i; break; }
+        for (int i = 0; i < NSLOT; i++) if (!v_rbbusy[i] && i != art_slot && i != ps_kept && i != ps_held && i != sw_ref) { slot = i; break; }
         if (slot >= 0) {
             Quad q; memset(&q, 0, sizeof q);
             q.info[0] = K_COPY; q.info[2] = 1; q.src[2] = 320; q.src[3] = 240;
@@ -6936,8 +7503,10 @@ static void VKAPI_CALL W_vkCmdBeginRendering(VkCommandBuffer c, const VkRenderin
 {
     rec.cb = c;
     rec.target_win = 0;
+    rec.att_w = rec.att_h = 0; rec.off_b0_img = -1;
     if (ri->colorAttachmentCount == 1) {
         int k = vk_view_img(ri->pColorAttachments[0].imageView);
+        if (k >= 0) { rec.att_w = (int)vk_imgs[k].ext.width; rec.att_h = (int)vk_imgs[k].ext.height; }
         if (k >= 0 && vk_swap_ext.width && vk_imgs[k].ext.width == vk_swap_ext.width && vk_imgs[k].ext.height == vk_swap_ext.height) {
             rec.target_win = 1;
             rec.win_img = vk_imgs[k].img;
@@ -7127,6 +7696,14 @@ static void VKAPI_CALL W_vkCmdPushDescriptorSetKHR(VkCommandBuffer c, VkPipeline
                 rec.last_b0_view = w[i].pImageInfo[0].imageView;
                 rec.last_b0_layout = w[i].pImageInfo[0].imageLayout;
                 rec.last_b0_img = vk_view_img(rec.last_b0_view);
+                rec.last_b0_sampler = w[i].pImageInfo[0].sampler; rec.b0_layout = l; rec.b0_set = set;
+            }
+    } else if (xy_legacy) {
+        for (uint32_t i = 0; i < n; i++)
+            if (w[i].dstBinding == 0 && w[i].pImageInfo && w[i].descriptorType == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER) {
+                rec.off_b0_view = w[i].pImageInfo[0].imageView;
+                rec.off_b0_layout = w[i].pImageInfo[0].imageLayout;
+                rec.off_b0_img = vk_view_img(rec.off_b0_view);
             }
     }
     r_vkCmdPushDescriptorSetKHR(c, bp, l, set, n, w);
@@ -7254,6 +7831,14 @@ static int vk_draw_bg(VkCommandBuffer c, uint32_t vc, uint32_t ic, uint32_t fv, 
 static void VKAPI_CALL W_vkCmdDraw(VkCommandBuffer c, uint32_t vc, uint32_t ic, uint32_t fv, uint32_t fi)
 {
     drawlog("plain", vc, fv);
+    /* (X and Y Legacy: the program saves its newest picture away, turned upright, before it shows an in-between one) */
+    if (game_on && xy_legacy && !rec.target_win && vc == 3 && rec.off_b0_img >= 0) {
+        VkExtent3D e = vk_imgs[rec.off_b0_img].ext;
+        if (e.width >= 200 && e.height && (float)e.width / e.height > 0.25f && (float)e.width / e.height < 0.61f
+            && rec.att_w == (int)e.height && rec.att_h == (int)e.width) {
+            hw_vk_view = rec.off_b0_view; hw_vk_layout = rec.off_b0_layout; hw_vk_img = rec.off_b0_img; hw_vk_frame = frame;
+        }
+    }
     if (game_on && rec.target_win && vc == 3 && rec.last_b0_img >= 0) {
         VkExtent3D e = vk_imgs[rec.last_b0_img].ext;
         /* the bottom screen: stored turned, 240 wide and 320 tall (times the resolution) */
@@ -7287,10 +7872,17 @@ static void VKAPI_CALL W_vkCmdDraw(VkCommandBuffer c, uint32_t vc, uint32_t ic, 
         } else if (e.height && (float)e.width / e.height > 0.25f && (float)e.width / e.height < 0.61f && e.width >= 200) {
             /* the top screen: stored turned, 240 wide and 400 tall, or more (428 for 16:9, more with "Fill screen") */
             VkViewport v = rec.viewport;
-            if (ps_whole && rec.pc_valid && rec.pc_area[0] == (int)lrintf(v.x) && rec.pc_area[2] == (int)lrintf(v.width)
+            if ((ps_whole || ps_lag) && rec.pc_valid && rec.pc_area[0] == (int)lrintf(v.x) && rec.pc_area[2] == (int)lrintf(v.width)
                 && rec.pc_area[3] == (int)lrintf(v.height) && own_box(rec.pc_src, v.width, v.height)) return;
             saw_top(v.x, win_h - (v.y + v.height), v.width, v.height);
             if (xy_legacy && vk_bar_top(c, vc, ic, fv, fi)) return;
+            if (hw_vk_halfway() && rec.ubo_len >= 40) {
+                int area[4];
+                memcpy(area, rec.ubo, sizeof area);
+                r_vkCmdDraw(c, vc, ic, fv, fi);
+                hw_vk_paste(c, vc, ic, fv, fi, area);
+                return;
+            }
         }
     }
     r_vkCmdDraw(c, vc, ic, fv, fi);
@@ -7321,12 +7913,14 @@ static void rb_sent(VkQueue q)
     v_rbqueued = -1;
     if (v_probequeued && r_vkQueueSubmit(q, 0, NULL, v_probefence) == VK_SUCCESS) v_probebusy = 1;
     v_probequeued = 0;
+    if (v_hwqueued && r_vkQueueSubmit(q, 0, NULL, v_hwfence) == VK_SUCCESS) v_hwbusy = 1;
+    v_hwqueued = 0;
 }
-static int rb_ours(VkCommandBuffer cb) { return (v_rbqueued >= 0 && cb == v_rbcb) || (v_probequeued && cb == v_probecb); }
+static int rb_ours(VkCommandBuffer cb) { return (v_rbqueued >= 0 && cb == v_rbcb) || (v_probequeued && cb == v_probecb) || (v_hwqueued && cb == v_hwcb); }
 static VkResult VKAPI_CALL W_vkQueueSubmit(VkQueue q, uint32_t n, const VkSubmitInfo *si, VkFence fence)
 {
     VkResult r = r_vkQueueSubmit(q, n, si, fence);
-    if ((v_rbqueued >= 0 || v_probequeued) && r == VK_SUCCESS)
+    if ((v_rbqueued >= 0 || v_probequeued || v_hwqueued) && r == VK_SUCCESS)
         for (uint32_t i = 0; i < n; i++) for (uint32_t j = 0; j < si[i].commandBufferCount; j++)
             if (rb_ours(si[i].pCommandBuffers[j])) { rb_sent(q); return r; }
     return r;
@@ -7335,14 +7929,14 @@ static PFN_vkQueueSubmit2 r_vkQueueSubmit2;
 static VkResult VKAPI_CALL W_vkQueueSubmit2(VkQueue q, uint32_t n, const VkSubmitInfo2 *si, VkFence fence)
 {
     VkResult r = r_vkQueueSubmit2(q, n, si, fence);
-    if ((v_rbqueued >= 0 || v_probequeued) && r == VK_SUCCESS)
+    if ((v_rbqueued >= 0 || v_probequeued || v_hwqueued) && r == VK_SUCCESS)
         for (uint32_t i = 0; i < n; i++) for (uint32_t j = 0; j < si[i].commandBufferInfoCount; j++)
             if (rb_ours(si[i].pCommandBufferInfos[j].commandBuffer)) { rb_sent(q); return r; }
     return r;
 }
 static VkResult VKAPI_CALL W_vkQueuePresentKHR(VkQueue q, const VkPresentInfoKHR *pi)
 {
-    if (v_rbqueued >= 0 || v_probequeued) rb_sent(q);   /* (sent some other way: the present queue, as a last resort) */
+    if (v_rbqueued >= 0 || v_probequeued || v_hwqueued) rb_sent(q);   /* (sent some other way: the present queue, as a last resort) */
     if (drawlog_on) { drawlog_on = 0; lg("(draw log ends)"); }
     pc_n = 0;
     memset(clk, 0, sizeof clk);
