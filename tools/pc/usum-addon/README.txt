@@ -193,6 +193,11 @@ buttons. Each time Ultra Sun, Ultra Moon, X Legacy or Y Legacy starts, the add-o
 (portrait) window makes the program stack the screens, and the add-on leaves that layout alone, as it does
 every layout but One screen.
 
+X Legacy and Y Legacy also run with no frames left undrawn. The game paints a Pokemon's textures once, as
+its screen loads, and when the program skipped that frame's drawing to catch up, the model stayed flat red,
+yellow, green and blue. A machine that cannot keep up now slows for a moment instead. A frame_skip of 1 or 2
+in data/settings.toml, or a ZAKURO_FRAMESKIP already set, is left as it is.
+
 In FullDex's download
 ---------------------
 tools/pc/build_all.sh builds the add-on when it packs the 3DS program: for Windows (SSR_3DS_WIN_DIR),

@@ -8032,6 +8032,34 @@ static void want_whole_screen(void)
     if (f) { fwrite(buf, 1, strlen(buf), f); fclose(f); lg("Battle Buttons set to Whole screen for the add-on"); }
 }
 
+/* The program leaves whole frames undrawn when it falls behind, and X and Y paint a Pokemon's textures once, as the
+   screen that shows it loads: with that frame left out, the Pokedex registration, nickname and Pokedex screens show
+   the model flat red, yellow, green and blue until it is loaded again. So no frame is skipped in X and Y Legacy, and
+   the game slows for a moment instead. A frame_skip of 1 or 2 in data/settings.toml, or a ZAKURO_FRAMESKIP set by
+   hand, is left as it is. */
+static void keep_every_frame(void)
+{
+#ifdef _WIN32
+    if (GetEnvironmentVariableA("ZAKURO_FRAMESKIP", NULL, 0)) return;
+#else
+    if (getenv("ZAKURO_FRAMESKIP")) return;
+#endif
+    unsigned chosen = 0;
+    FILE *f = fopen(path_here("data/settings.toml"), "rb");
+    if (f) {
+        char line[256];
+        while (fgets(line, sizeof line, f)) sscanf(line, "frame_skip = %u", &chosen);
+        fclose(f);
+    }
+    if (chosen == 1 || chosen == 2) return;
+#ifdef _WIN32
+    SetEnvironmentVariableA("ZAKURO_FRAMESKIP", "0");
+#else
+    setenv("ZAKURO_FRAMESKIP", "0", 1);
+#endif
+    lg("no frames skipped, so a Pokemon's textures are always painted");
+}
+
 /* the set-up, once here (the program's folder) is known */
 static void start(void)
 {
@@ -8050,6 +8078,7 @@ static void start(void)
     for (int i = 0; i < NCOMP; i++) for (int k = 0; k < U_N; k++) comp[i].u[k].loc = -1;
     atlas_make();
     if ((game_on == 1 || xy_legacy) && !file_here("usumfix_off.txt")) want_whole_screen();
+    if (xy_legacy && !file_here("usumfix_off.txt")) keep_every_frame();
 }
 static const char *game_name(void) { return game_on == 1 ? "Ultra Sun / Ultra Moon" : game_on == 2 ? (xy_legacy ? "X Legacy / Y Legacy" : "X / Y (the X menu only)") : "another game (left alone)"; }
 #ifdef _WIN32
