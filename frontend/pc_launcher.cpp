@@ -6686,6 +6686,7 @@ bool Start(int& argc, char**& argv)
         g_args.push_back("--funcs");
         g_args.push_back(fo.funcs + "/" + FuncsCode(game.code) + ".txt");
     }
+    g_argv.clear(); // (Android can keep the process, and the last game's arguments with it)
     for (auto& a : g_args) g_argv.push_back(a.data());
     g_argv.push_back(nullptr);
     argc = (int)g_args.size();
