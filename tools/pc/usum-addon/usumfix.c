@@ -159,7 +159,7 @@ static float bot_uvm[2][4] = { { 0, -1.0f / 240, 1, 0 }, { -1.0f / 320, 0, 1, 0 
 static float art_uvm[2][4] = { { 1.0f / 320, 0, 0, 0 }, { 0, 1.0f / 240, 0, 0 } };
 static const float art_uvm_gl[2][4] = { { 1.0f / 320, 0, 0, 0 }, { 0, -1.0f / 240, 1, 0 } };
 static const float art_uvm_vk[2][4] = { { 1.0f / 320, 0, 0, 0 }, { 0, 1.0f / 240, 0, 0 } };
-#define NSLOT 6              /* copies of the bottom screen, each read back; we draw from the one last read (and
+#define NSLOT 7              /* copies of the bottom screen, each read back; we draw from the one last read (and
                                 behind the party screen's choices from the one of the party, see ps_behind, and while
                                 two of the party change places from the one of the screen before, see sw_draw) */
 #define CW 1280              /* a copy's size: four times the 3DS's */
@@ -167,7 +167,8 @@ static const float art_uvm_vk[2][4] = { { 1.0f / 320, 0, 0, 0 }, { 0, 1.0f / 240
 static int art_slot = -1, ps_kept = -1;   /* the copy we draw from; the copy of the party screen held for its choices */
 static int ps_held = -1;                   /* and of a later look at it, to take that one's place */
 static int sw_ref = -1;                    /* and of the party as it was asked to move one of its own */
-static unsigned char quad_kept[MAXQ];      /* the quads drawn from a held copy: 1, ps_kept; 2, sw_ref */
+static int bag_kept = -1;                  /* and of the Bag's list as it stood, for its popups (see bag_under) */
+static unsigned char quad_kept[MAXQ];      /* the quads drawn from a held copy: 1, ps_kept; 2, sw_ref; 3, bag_kept */
 
 /* what the backends saw this frame */
 static float win_w = 1280, win_h = 720;   /* the picture's size */
@@ -193,15 +194,18 @@ static float xm_zone[4];                  /* where the program's L/R strip is: x
 static float clk[4];                      /* this frame's clock, bottom left: x0, y0, x1, y1 (window px from the top) */
 static int ui_menu;                       /* this frame's UI covers the whole window: the program's own menu (Esc) */
 static int xb_fought;                     /* a battle's screen has been seen since there was last no box */
+static unsigned box_blank;                /* the frame a blank box was last left out: so is the touch's square on it */
 static int msg_menu;                      /* last frame had one of our menus with words where the clock goes */
+static int hw_at_clock(void);            /* a message box found in the top screen's bottom left corner */
 /* a mesh of the program's UI: noted if it lies in the clock's corner. 1 for the clock in a battle, or on Options or
-   the party screen's choices, where it lies over the start of the game's words ("What will ... do?", a message's
-   second line): it is not to be drawn then */
+   the party screen's choices, or over a box that reaches that corner, where it lies over the start of the game's words
+   ("What will ... do?", a message's second line): it is not to be drawn then */
 static int saw_ui(float x0, float y0, float x1, float y1)
 {
     if (x0 < 0.02f * win_w && y0 < 0.02f * win_h && x1 > 0.98f * win_w && y1 > 0.98f * win_h) ui_menu = 1;
     if (x1 <= x0 || y1 <= y0 || x0 > 0.06f * win_w || x1 > 0.3f * win_w || y0 < 0.85f * win_h || y1 < 0.92f * win_h) return 0;
     if ((xb_fought || msg_menu) && !fix_off && !ui_menu) return 1;
+    if (y0 >= 0.91f * win_h && x1 <= 0.15f * win_w && !ui_menu && hw_at_clock()) return 1;   /* (the clock alone) */
     if (clk[2] <= clk[0]) { clk[0] = x0; clk[1] = y0; clk[2] = x1; clk[3] = y1; return 0; }
     if (x0 < clk[0]) clk[0] = x0;
     if (y0 < clk[1]) clk[1] = y0;
@@ -369,6 +373,9 @@ static void q_col(Quad *q, float r, float g, float b, float a) { q->col[0] = r; 
     "   && abs(c.r - c.b) < 0.06 && c.r > 0.29 && c.r < 0.52 && abs(e.r - e.b) < 0.06 && e.r > 0.29 && e.r < 0.52; }\n" \
     " if (what == 8) { vec3 a = bsc(40.5, 108.5), b = bsc(240.5, 108.5), c = bsc(40.5, 178.5), e = bsc(240.5, 178.5);\n" \
     "  return a.g > 0.6 && a.g - a.r > 0.2 && b.g > 0.6 && b.g - b.r > 0.2 && c.b > 0.65 && c.b - c.r > 0.25 && e.b > 0.65 && e.b - e.r > 0.25; }\n" \
+    " if (what == 9) { vec3 g = bsc(160.5, 50.5), h = bsc(160.5, 215.5);\n" \
+    "  return lum(bsc(40.5, 101.5)) > 0.78 && lum(bsc(280.5, 101.5)) > 0.78 && lum(bsc(40.5, 161.5)) > 0.78\n" \
+    "   && lum(bsc(280.5, 161.5)) > 0.78 && lum(g) > 0.7 && lum(g) < 0.86 && lum(h) > 0.5 && lum(h) < 0.68; }\n" \
     " return navy(bsc(40.5, 8.5)) && navy(bsc(280.5, 8.5)) && grey(bsc(160.5, 95.5)) && grey(bsc(160.5, 150.5)); }\n" \
     "void shade(vec2 px){\n" \
     " vec4 dst = U[0], src = U[1], info = U[2], col = U[3], col2 = U[4], misc = U[9];\n" \
@@ -2845,11 +2852,11 @@ static int xy_strip(float x, float ytop, float w, float h)
  * Battles. The Bag's pockets, its lists and an item's screen are drawn the same way (usum_bag_ui.h), and a Yes or No
  * question as two buttons of its own. Only what the game's arrow is on lights up. Between turns (the commands dimmed)
  * nothing is drawn; on any other screen of a battle (the party, the keyboard) the program's own box is shown. */
-enum { XB_NONE, XB_CMD, XB_MOVES, XB_TARGETS, XB_DIM, XB_YESNO, XB_POCKETS, XB_LIST, XB_USE,
+enum { XB_NONE, XB_CMD, XB_MOVES, XB_TARGETS, XB_DIM, XB_YESNO, XB_ASK, XB_POCKETS, XB_LIST, XB_USE,
        XB_PARTY, XB_PICK, XB_SUMMARY, XB_PMOVES, XB_MOVEINFO, XB_RESTORE };     /* (the last six: usum_party.h) */
 enum { YN_YES = 130, YN_NO };              /* a question's answers (usum_bag_ui.h has the Bag's) */
-static const char *const XB_NAME[15] = { "the program's box", "the commands", "the moves", "the targets", "between turns",
-    "a question", "the Bag's pockets", "a Bag pocket", "an item", "the party", "a Pokemon's choices", "a summary",
+static const char *const XB_NAME[16] = { "the program's box", "the commands", "the moves", "the targets", "between turns",
+    "a question", "a question with two answers", "the Bag's pockets", "a Bag pocket", "an item", "the party", "a Pokemon's choices", "a summary",
     "its moves", "a move's details", "Restore" };
 /* what can be chosen: the arrow's tip there, and where a press on it goes (bottom-screen px) */
 enum { XI_FIGHT, XI_BAG, XI_RUN, XI_MON, XI_MOVE, XI_BACK = XI_MOVE + 4, XI_MEGA, XI_SHIFT, XI_CCW, XI_CW, XI_TARGET,
@@ -2867,9 +2874,12 @@ static int xb_blurred;                          /* the screen read is the comman
 static int xb_back2, xb_bagdim;                 /* the commands: Back where Run is (a second Pokemon); the Bag greyed */
 /* the cursor on the screens about one Pokemon (its choices, summary, moves, a move's details, Restore) is ours once the
    D-pad or A is used there, till a touch, as our buttons do not stand where the game's cursor goes (see pick_press).
-   pk_grab: this frame they are drawn; pk_pad_on: as published. pk_mem: where it is on each of the five (as xb_sel) */
+   pk_grab: this frame they are drawn; pk_pad_on: as published. pk_mem: where it is on each of the five (as xb_sel).
+   The Bag's pockets and an item's screen have the same, for the same reason (see usum_bag_ui.h). bag_mem: where it
+   is on those two */
 static int pk_grab, pk_pad_on;
 static volatile int pk_keys, pk_mem[5] = { -1, -1, -1, -1, -1 };
+static volatile int bag_mem[2] = { -1, -1 };
 static int xb_cols, xb_cards, xb_ringed;        /* the targets: columns (2 or 3), the places with a card, those ringed */
 static float xb_pic[4];                         /* the commands: the Pokemon's picture in FIGHT, its bounds (x1 0: none) */
 static unsigned xb_read_of, xb_known;           /* the read-back last read; the last one that showed a screen we draw */
@@ -2888,6 +2898,33 @@ static int rb_black(void)
     for (int y = 12; y < 240; y += 24)
         for (int x = 16; x < 320; x += 32) { xb_at(x, y, a); lit += a[0] > 40 || a[1] > 40 || a[2] > 40; }
     return lit <= 2;
+}
+/* the bottom screen blank: nothing but its plain grey backing, as behind an evolution (also while that fades towards
+   black or white). Drawn in the program's box it was a grey block over the scene. bars: but for where a question's two
+   long buttons stand */
+static int rb_backing(int bars)
+{
+    /* the backing's colour at the top of the screen, and what it loses a row */
+    static const float top[3] = { 224.1f, 216.1f, 208.1f }, down[3] = { 0.2933f, 0.3148f, 0.2554f };
+    float seen = 0, full = 0, k = 1, w = 0;
+    int a[3], n = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        for (int y = 2; y < 240; y += 4)
+            for (int x = 2; x < 320; x += 4) {
+                if (bars && x >= 10 && x <= 310 && ((y >= 90 && y < 132) || (y >= 150 && y < 192))) continue;
+                xb_at(x, y, a);
+                for (int c = 0; c < 3; c++) {
+                    float g = top[c] - down[c] * y;
+                    if (!pass) seen += a[c], full += g, n++;
+                    else if (fabsf(a[c] - (k * g + w * (255 - g))) > 14) return 0;
+                }
+            }
+        if (pass) break;
+        seen /= n, full /= n;
+        if (seen < full) k = seen / full;
+        else w = (seen - full) / (255 - full);
+    }
+    return 1;
 }
 #include "usum_bag.h"
 #include "usum_party.h"
@@ -2987,6 +3024,18 @@ static int yn_reads(void)
     }
     return miss <= 3;
 }
+/* a question with two long answers on the blank backing (FORGET or KEEP OLD MOVES! as a Pokemon evolves, giving up on
+   a move): two light bars, the backing all round them */
+static int xb_ask(void)
+{
+    int c[3];
+    for (int i = 0; i < 2; i++)
+        for (int x = 40; x <= 280; x += 12) {     /* (their rounded ends shade off) */
+            xb_at(x, 101 + 60 * i, c);
+            if (c[0] < 195 || c[1] < 195 || c[2] < 195) return 0;
+        }
+    return rb_backing(1);
+}
 /* which screen of a battle the read-back shows */
 static int xb_screen(void)
 {
@@ -2997,6 +3046,7 @@ static int xb_screen(void)
     for (int y = 12; y < 240; y += 24)
         for (int x = 16; x < 320; x += 32) { xb_at(x, y, a); lit += a[0] > 24 || a[1] > 24 || a[2] > 24; }
     if (lit <= 2) return XB_DIM;
+    if (xb_ask()) return XB_ASK;
     /* the commands: FIGHT's red, Run's (or Back's) blue, the party's green and the Bag's orange (greyed where items
        cannot be used) */
     xb_at(100, 100, a); xb_at(20, 230, b); xb_at(188, 231, c); xb_at(305, 231, d);
@@ -3137,6 +3187,13 @@ static int xb_selected(int state)
         if (xb_find_arrow(XI_TIP[XI_BACK][0], XI_TIP[XI_BACK][1])) return XI_BACK;
     } else if (state == XB_YESNO) {
         for (int i = 0; i < 2; i++) if (xb_find_arrow(162.3f, 97.0f + 70 * i)) return YN_YES + i;
+    } else if (state == XB_ASK) {     /* (the game puts red brackets round the one it is on) */
+        for (int i = 0; i < 2; i++) {
+            int red = 0;
+            for (int y = 92 + 60 * i; y < 101 + 60 * i; y++)
+                for (int x = 15; x < 26; x++) red += rb[y][x][0] > 180 && rb[y][x][1] < 90 && rb[y][x][2] < 90;
+            if (red > 6) return YN_YES + i;
+        }
     }
     return -1;
 }
@@ -3628,23 +3685,39 @@ static void xb_draw_targets(void)
    the screen's own, cut out */
 static int yn_ours;
 static float yn_box[2][4];      /* the screen's words' places */
+static float ask_box[2][4];     /* and those of a question with two answers (XB_ASK) */
+static const DaBtn YN_B[2] = {
+    { { 874, 1264, 866, 1272, 416, 474 }, 0x1c5a1e, 0xa4f0a4, 0x78de78, 0x58d258, 0x47ad47, 0x0c3a0c, 0xe6ffe6, 440, 464 },
+    { { 874, 1264, 866, 1272, 484, 542 }, 0x143c6e, 0xa8def8, 0x7ccaf2, 0x5ab2ea, 0x4e9cda, 0x0a2a4c, 0xe2f4ff, 508, 532 },
+};
+/* an answer's words cut from the screen (rows y0 to y1 of it) in the button's lettering, their edge first, four ways round */
+static void yn_words(const float *box, float y0, float y1, float y, const DaBtn *b, float lo, float hi)
+{
+    float k = bag_fit(box, 1.9f, 360);
+    for (int o = 0; o < 5; o++)
+        bag_cut(box, y0, y1, 1069 + (o == 4 ? 0 : o & 1 ? 1.5f : -1.5f), y + (o == 4 ? 0 : o & 2 ? 1.5f : -1.5f), k, 0,
+                o == 4 ? b->word : b->halo, lo, hi);
+}
 static void xb_draw_yesno(void)
 {
-    static const DaBtn B[2] = {
-        { { 874, 1264, 866, 1272, 416, 474 }, 0x1c5a1e, 0xa4f0a4, 0x78de78, 0x58d258, 0x47ad47, 0x0c3a0c, 0xe6ffe6, 440, 464 },
-        { { 874, 1264, 866, 1272, 484, 542 }, 0x143c6e, 0xa8def8, 0x7ccaf2, 0x5ab2ea, 0x4e9cda, 0x0a2a4c, 0xe2f4ff, 508, 532 },
-    };
     for (int i = 0; i < 2; i++) {
-        const DaBtn *b = &B[i];
+        const DaBtn *b = &YN_B[i];
         float y = (b->t.y0 + b->t.y1) / 2 + 0.5f;
         da_button(b, xb_sel == YN_YES + i, 0);
         bag_hit(&b->t, 160, 108 + 70 * i);
         if (yn_ours) { da_word(i ? LB_NO : LB_YES, 1069, y, 23, b->word, b->halo, 1.7f, 1); continue; }
-        const float *box = yn_box[i];
-        float k = bag_fit(box, 1.9f, 360);
-        for (int o = 0; o < 5; o++)     /* (their edge first, four ways round) */
-            bag_cut(box, box[1] - 0.75f, box[3] + 0.75f, 1069 + (o == 4 ? 0 : o & 1 ? 1.5f : -1.5f),
-                    y + (o == 4 ? 0 : o & 2 ? 1.5f : -1.5f), k, 0, o == 4 ? b->word : b->halo, 0.5f, 0.3f);
+        yn_words(yn_box[i], yn_box[i][1] - 0.75f, yn_box[i][3] + 0.75f, y, b, 0.5f, 0.3f);
+    }
+}
+/* the same for a question with two answers: nothing of the screen but the two, in place of its grey block */
+static void xb_draw_ask(void)
+{
+    for (int i = 0; i < 2; i++) {
+        const DaBtn *b = &YN_B[i];
+        da_button(b, xb_sel == YN_YES + i, 0);
+        bag_hit(&b->t, 160, 109 + 60 * i);
+        /* (thin strokes on light bars: taken a shade lighter; the bar's own shading at these rows is lighter still) */
+        yn_words(ask_box[i], 101.5f + 60 * i, 118.0f + 60 * i, (b->t.y0 + b->t.y1) / 2 + 0.5f, b, 0.58f, 0.4f);
     }
 }
 /* the frame's battle screen: 1 if the program's box is held back */
@@ -3724,6 +3797,7 @@ static int xb_layout(void)
             else if (s == XB_PARTY) pk_look_list();
             else if (s == XB_PICK) pk_look_pick();
             else if (s > XB_PICK) pk_look_sub(s);
+            if (s == XB_ASK) for (int i = 0; i < 2; i++) bag_ink(30, 100 + 60 * i, 290, 119 + 60 * i, 0, 130, ask_box[i]);
             if (s != XB_YESNO) yn_ours = 0;
             else if (!(yn_ours |= yn_reads()))
                 for (int i = 0; i < 2; i++) bag_ink(60, 98 + 70 * i, 260, 119 + 70 * i, 0, 100, yn_box[i]);
@@ -3734,6 +3808,16 @@ static int xb_layout(void)
                 else sel = pk_mem[s - XB_PICK] >= 0 ? pk_mem[s - XB_PICK] : pk_first(s);
             } else if (s != XB_NONE)
                 for (int i = 0; i < 5; i++) pk_mem[i] = -1;
+            /* (the Bag's two: ours too, once moved. The pockets' is kept while the Bag is open, as the game keeps its
+               own, and takes the game's where ours has none yet; an item's screen starts on USE) */
+            if ((s == XB_POCKETS || s == XB_USE) && !no_arrows) {
+                volatile int *m = &bag_mem[s == XB_USE];
+                if (!pk_keys || (*m < 0 && sel >= 0)) *m = sel;
+                if (*m == BS_LAST && !bag_ui.has_last) *m = BS_POCKET;
+                sel = *m >= 0 ? *m : pk_keys ? pk_first(s) : -1;
+            }
+            if (s == XB_CMD) bag_mem[0] = -1;
+            if (s != XB_USE && s != XB_NONE) bag_mem[1] = -1;
             if (s == XB_MOVES && xb_mega) { xb_kept = art_slot; clean = 1; }
             static int ringed_said;
             if (s != xb_state || slots != xb_slots || sel != xb_sel || (s == XB_TARGETS && xb_ringed != ringed_said) || memcmp(pic, xb_pic, sizeof pic))
@@ -3759,6 +3843,7 @@ static int xb_layout(void)
     if (xb_state == XB_NONE) {
         /* (changing from one of these screens to another, the box stays back a moment) */
         if (xb_known && rb_frame - xb_known < XB_HOLD) return 1;
+        if (xb_fought && rb_backing(0)) { box_blank = frame; return 1; }   /* (blank, as behind an evolution: nothing) */
         /* the Bag or the party in a battle: the program's box, drawn by us from the copy that was read. Left to the
            program it was a frame or two ahead of what had been read, and the commands blurred flashed by in it */
         Quad *q = xb_fought ? q_add(K_ART, box[0], box[1], box[2], box[3]) : NULL;
@@ -3774,7 +3859,7 @@ static int xb_layout(void)
         da_x = right - 1280 * da_s;
         da_y = foot - 587 * da_s;
         /* (a question sits over the text box asking it, wherever the program has put its own box) */
-        if (xb_state == XB_YESNO) da_y = top_rect[1] + 0.752f * top_rect[3] - 542 * da_s;
+        if (xb_state == XB_YESNO || xb_state == XB_ASK) da_y = top_rect[1] + 0.752f * top_rect[3] - 542 * da_s;
         static float at[3];         /* (the program moves its box up and down with the battle) */
         if (fabsf(da_x - at[0]) + fabsf(da_y - at[1]) + 100 * fabsf(da_s - at[2]) > 1) {
             lg("frame %u: battle buttons at %.0f,%.0f x%.3f", rb_frame, da_x, da_y, da_s);
@@ -3783,12 +3868,13 @@ static int xb_layout(void)
     }
     da_what = xb_state == XB_CMD ? 1 : xb_state == XB_MOVES ? 2 : xb_state == XB_TARGETS ? 3
             : xb_state == XB_POCKETS ? 5 : xb_state == XB_LIST ? 6 : xb_state == XB_USE ? 7
-            : xb_state >= XB_PARTY ? 10 + xb_state - XB_PARTY : 8;
+            : xb_state >= XB_PARTY ? 10 + xb_state - XB_PARTY : xb_state == XB_ASK ? 9 : 8;
     if (xb_state == XB_CMD) xb_draw_cmd();
-    else if (xb_state == XB_POCKETS) bag_draw_pockets();
+    else if (xb_state == XB_POCKETS) { bag_draw_pockets(); pk_grab = !no_arrows; }
     else if (xb_state == XB_LIST) bag_draw_list();
-    else if (xb_state == XB_USE) bag_draw_use();
+    else if (xb_state == XB_USE) { bag_draw_use(); pk_grab = !no_arrows; }
     else if (xb_state == XB_YESNO) xb_draw_yesno();
+    else if (xb_state == XB_ASK) xb_draw_ask();
     else if (xb_state == XB_PARTY) pk_draw_list();
     else if (xb_state >= XB_PICK) { pk_draw_sub(xb_state); pk_grab = 1; }
     else if (xb_state == XB_MOVES) {
@@ -3895,15 +3981,27 @@ static void bar_read(const unsigned char *px, unsigned at)
 #define HW_GH 12
 #define HW_GSX 6                         /*  ... and the points across and down each) */
 #define HW_GSY 4
-#define HW_W (HW_BOXW + HW_GW * HW_GSX)
-#define HW_QUADS (HW_COLS + 1)
+#define HW_SX (HW_BOXW + HW_GW * HW_GSX)  /*  and to their right the whole screen again, finer down, for boxes anywhere: */
+#define HW_SW 24                         /*  points across, and down (every 2 rows of the 3DS's) */
+#define HW_SH 120
+#define HW_W (HW_SX + HW_SW)
+#define HW_H HW_SH                       /* (its height: the tallest part's) */
+#define HW_QUADS (HW_COLS + 2)
 #define HW_TILES (HW_GW * HW_GH)
 #define HW_STILL (HW_GSX * HW_GSY / 3)   /* a tile stands still when no more of its points than this changed: typing changes few */
 #define HW_TOP 7                         /* the first row of tiles drawn over (text comes low down; above, small movers stay smooth) */
-#define HW_PARTS (2 + HW_TILES / 2)      /* what is drawn over, at most: two boxes' parts, and the still tiles joined up */
+#define HW_RUN 9                         /* a row of a box found anywhere: one colour over this many of HW_SW points */
+#define HW_ROWS_MIN 8                    /*  ... of at least this many such rows, */
+#define HW_FULL 6                        /*  this many of them from one side of it to the other, */
+#define HW_FEW 3                         /*  or only this many when three in four have its colour at both ends */
+#define HW_BOXES 4
+#define HW_PARTS (2 + HW_BOXES + HW_TILES / 2)   /* what is drawn over, at most: the boxes' parts, and the still tiles joined up */
 #define HW_HOLD 3                        /* a box seen stays drawn over for this many looks that miss it */
 static int hw_talk, hw_sign, hw_band, hw_band_top = 240;
 static unsigned char hw_still[HW_TILES];    /* each tile: whether it stands still and is drawn over */
+static int hw_box[HW_BOXES][4], hw_nbox, hw_box_hold;   /* boxes found anywhere: x0, y0, x1, y1 in HW_SW by HW_SH */
+static unsigned hw_seen;                                 /* the frame the boxes were last looked for */
+static unsigned hw_boxed;                                /* the frame the touch screen was last in a box on the top one */
 static void hw_quads(Quad *q, const int *screen, int upright)
 {
     static const float across[5] = { 0.08f, 0.29f, 0.5f, 0.71f, 0.92f };
@@ -3917,9 +4015,12 @@ static void hw_quads(Quad *q, const int *screen, int upright)
     Quad *g = &q[HW_COLS];      /* the grid: the whole screen, a point from each piece */
     g->dst[0] = HW_BOXW; g->dst[2] = HW_GW * HW_GSX; g->dst[3] = HW_GH * HW_GSY;
     g->src[2] = sw; g->src[3] = sh;
+    Quad *f = &q[HW_COLS + 1];  /* and again, finer */
+    *f = *g;
+    f->dst[0] = HW_SX; f->dst[2] = HW_SW; f->dst[3] = HW_SH;
     for (int c = 0; c < HW_QUADS; c++) {
         q[c].info[0] = K_COPY; q[c].info[2] = 1;
-        q[c].win[0] = HW_W; q[c].win[1] = HW_ROWS;
+        q[c].win[0] = HW_W; q[c].win[1] = HW_H;
         if (upright) { q[c].uvm[0][0] = 1 / sw; q[c].uvm[1][1] = 1 / sh; }
         else {
             q[c].uvm[0][1] = -1 / sh; q[c].uvm[0][2] = 1;
@@ -3944,10 +4045,68 @@ static void hw_stills(const unsigned char *px)
     for (int t = 0; t < HW_TILES; t++) touched += moved[t] >= 2;
     for (int t = 0; t < HW_TILES; t++) hw_still[t] = touched <= HW_TILES / 4 && moved[t] <= HW_STILL;
 }
-/* what was read (HW_W x HW_ROWS pixels, RGBA, row 0 the topmost): what stands still, and which boxes are up */
+static int hw_near(const unsigned char *a, const unsigned char *b, int d) { return abs(a[0] - b[0]) <= d && abs(a[1] - b[1]) <= d && abs(a[2] - b[2]) <= d; }
+/* the same box: one colour, or the same shaded (a box's edge is its fill darkened) */
+static int hw_shade(const unsigned char *a, const unsigned char *b)
+{
+    int ma = a[0] > a[1] ? a[0] : a[1], mb = b[0] > b[1] ? b[0] : b[1];
+    ma = ma > a[2] ? ma : a[2]; mb = mb > b[2] ? mb : b[2];
+    for (int i = 0; i < 3; i++) if (abs(a[i] * mb - b[i] * ma) * 10 > ma * mb) return 0;
+    return 1;
+}
+/* boxes anywhere on the screen (a friend's coloured balloon at the top, an NPC's at either end), which the camera may
+   move under: rows one colour, not near black, over a long stretch, close together and close in colour, stacked as
+   tall as a message box. A box's rows above and below its words run from side to side of it. A floor or a battle's
+   ground that happens to be flat does not end in the same places row after row; taken for a box it would tear when
+   drawn over. A box with thin margins has few rows from side to side, but its words still leave both ends of a row in
+   its colour. (Where they do not, as on a short second line in a narrow margin, the rows from side to side decide) */
+static void hw_boxes(const unsigned char *px)
+{
+    int box[HW_BOXES][4], n = 0, x0 = 0, x1 = 0, y0 = -1, y1 = 0;
+    int ys[HW_SH], from[HW_SH], to[HW_SH], nr = 0;  /* the box so far: its rows, and where their stretches start and end */
+    const unsigned char *rgb = NULL;
+    for (int y = 0; y <= HW_SH; y++) {
+        const unsigned char *row = y < HW_SH ? px + 4 * (y * HW_W + HW_SX) : NULL;
+        int run = 0, at = 0;
+        for (int i = 0, j; row && i < HW_SW; i = j) {
+            for (j = i + 1; j < HW_SW && hw_near(row + 4 * j, row + 4 * i, 3); j++) ;
+            if (j - i > run) run = j - i, at = i;
+        }
+        int is = run >= HW_RUN && hw_lum(row + 4 * at) > 0.12f;
+        /* the box so far ends after 44 rows of the 3DS without one (two lines of words lie between its rows), or at a
+           row of another colour or another place */
+        if (y0 >= 0 && (y == HW_SH || y - y1 > 22 || (is && (!hw_shade(row + 4 * at, rgb) || at >= x1 || at + run <= x0)))) {
+            int full = 0, ends = 0;
+            for (int r = 0; r < nr; r++) {
+                const unsigned char *line = px + 4 * (ys[r] * HW_W + HW_SX), *c = line + 4 * from[r];
+                full += from[r] <= x0 + 1 && to[r] >= x1 - 1;
+                ends += (hw_near(line + 4 * x0, c, 3) || hw_near(line + 4 * (x0 + 1), c, 3)) &&
+                        (hw_near(line + 4 * (x1 - 1), c, 3) || hw_near(line + 4 * (x1 - 2), c, 3));
+            }
+            if (y1 - y0 >= 12 && y1 - y0 <= 45 && nr >= HW_ROWS_MIN && (full >= HW_FULL || (full >= HW_FEW && ends * 4 >= nr * 3)) && n < HW_BOXES) {
+                box[n][0] = x0; box[n][1] = y0; box[n][2] = x1; box[n][3] = y1; n++;
+            }
+            y0 = -1;
+        }
+        if (!is) continue;
+        if (y0 < 0) { y0 = y; x0 = at; x1 = at + run; nr = 0; }
+        ys[nr] = y; from[nr] = at; to[nr] = at + run; nr++;
+        if (at < x0) x0 = at;
+        if (at + run > x1) x1 = at + run;
+        y1 = y + 1; rgb = row + 4 * at;
+    }
+    if (n) { memcpy(hw_box, box, sizeof box); hw_nbox = n; hw_box_hold = HW_HOLD; }
+    else if (hw_box_hold && !--hw_box_hold) hw_nbox = 0;
+}
+/* what was read (HW_W x HW_H pixels, RGBA, row 0 the topmost): what stands still, and which boxes are up */
 static void hw_decide(const unsigned char *px)
 {
     hw_stills(px);
+    /* (no boxes anywhere in a battle, where the touch screen is in a box on the top one: its words all come in the band,
+       and its flat ground passes for a box as the camera moves. Nor for a few frames after, as the box may skip one) */
+    if (hw_boxed && frame - hw_boxed < 8) hw_nbox = hw_box_hold = 0;
+    else hw_boxes(px);
+    hw_seen = frame;
     float l[HW_COLS][HW_ROWS], mean[HW_ROWS];
     int flat[HW_ROWS];
     for (int c = 0; c < HW_COLS; c++)
@@ -3969,26 +4128,37 @@ static void hw_decide(const unsigned char *px)
         sign |= flat[a] && flat[b] && flat[d] && mean[b] > 0.6f && mean[d] > 0.6f && mean[b] - mean[a] > 0.06f;
     }
     /* the battle's: a thin bright line across, an arc lowest in the middle. Its words go below, from row 200. The scene
-       shows through under it, so one of the five points may have something bright behind it */
+       shows through under it, so one of the five points may have something bright behind it. The band with the commands'
+       question sits lower, at row 210 in the middle where a message's is at 193: looked for in a battle only */
     static const int arc[5] = { -5, -2, 0, -2, -5 };   /* each point's row against the middle's */
-    int mid[5], n = 0, top = 240;
-    for (int i = 0; i < 5; i++) {
-        const float *col = l[7 + i];
-        int at = AT(183);
-        for (int r = AT(183); r <= AT(197); r++) if (col[r] > col[at]) at = r;
-        if (col[at] > 0.7f && col[at] - col[at - 3] > 0.15f && col[at] - col[at + 3] > 0.2f) {
-            int m = at + HW_R0 - arc[i], k = n++;
-            for (; k && mid[k - 1] > m; k--) mid[k] = mid[k - 1];
-            mid[k] = m;
-            if (at + HW_R0 < top) top = at + HW_R0;
+    int band = 0, top = 240;   /* (four of them, at least, on one arc: a level line is not) */
+    for (int low = 0; low < 2 && !band; low++) {
+        if (low && !(hw_boxed && frame - hw_boxed < 8)) break;
+        int mid[5], n = 0;
+        top = 240;
+        for (int i = 0; i < 5; i++) {
+            const float *col = l[7 + i];
+            int lo = AT(low ? 200 : 183), at = lo;
+            for (int r = lo; r <= lo + 14; r++) if (col[r] > col[at]) at = r;
+            if (col[at] > 0.7f && col[at] - col[at - 3] > 0.15f && col[at] - col[at + 3] > 0.2f) {
+                int m = at + HW_R0 - arc[i], k = n++;
+                for (; k && mid[k - 1] > m; k--) mid[k] = mid[k - 1];
+                mid[k] = m;
+                if (at + HW_R0 < top) top = at + HW_R0;
+            }
         }
+        for (int k = 0; k + 3 < n; k++) band |= mid[k + 3] - mid[k] <= 2;
     }
-    int band = 0;   /* (four of them, at least, on one arc: a level line is not) */
-    for (int k = 0; k + 3 < n; k++) band |= mid[k + 3] - mid[k] <= 2;
 #undef AT
     if (talk) hw_talk = HW_HOLD; else if (hw_talk) hw_talk--;
     if (sign) hw_sign = HW_HOLD; else if (hw_sign) hw_sign--;
     if (band) { hw_band = HW_HOLD; hw_band_top = top; } else if (hw_band) hw_band--;
+}
+static int hw_at_clock(void)
+{
+    if (!xy_legacy || fix_off || frame - hw_seen > 30) return 0;
+    for (int i = 0; i < hw_nbox; i++) if (hw_box[i][0] <= 1 && hw_box[i][3] >= HW_SH - 3) return 1;
+    return 0;
 }
 /* the parts of the top screen to draw again, in its own pixels (x0, y0, x1, y1; screen: its width and height) */
 static int hw_parts(const int *screen, float part[HW_PARTS][4])
@@ -3998,6 +4168,9 @@ static int hw_parts(const int *screen, float part[HW_PARTS][4])
 #define PART(x0, y0, x1, y1) (part[n][0] = (x0), part[n][1] = (y0), part[n][2] = (x1), part[n][3] = (y1), n++)
     if (hw_talk || hw_sign) PART(0, (hw_talk ? 168 : 174) * k, sw, sh);   /* (side to side: some boxes' ends reach further) */
     if (hw_band) PART(0, (float)(hw_band_top - 4) * k, sw, sh);
+    for (int i = 0; i < hw_nbox; i++)   /* (a little past the fill found, for the box's shaded and outlined edges) */
+        PART(fmaxf(hw_box[i][0] * sw / HW_SW - 24 * k, 0), fmaxf(hw_box[i][1] * sh / HW_SH - 6 * k, 0),
+             fminf(hw_box[i][2] * sw / HW_SW + 24 * k, sw), fminf(hw_box[i][3] * sh / HW_SH + 6 * k, sh));
     /* the still tiles: each run across a row, joined to the same run of the row above */
     int first = n;
     for (int j = HW_TOP; j < HW_GH; j++)
@@ -4084,6 +4257,33 @@ static int col_blank;                   /* bit k: row k of the choices is empty,
 static int ml_n, ml_cur;                /* the moves listed (0: not open), and the one the game's cursor is on (-1: none) */
 static struct { int n; float r[ML_MAX][4]; } ml_pub;    /* the listed moves, window px, for presses (under lay_cs) */
 static int ps_whole;                    /* the whole bottom screen is drawn in the pieces' place */
+static int ps_wide;                     /* and full width, where the pieces were: the seam round them stays */
+/* the one-screen layout as last seen: where the top screen and the box went, and the window it was for */
+static float one_top[4], one_box[4], one_win[2];
+/* the move to forget, for presses (under lay_cs): the box the list is in, and the program's pieces of it */
+static struct { int on, n; float box[4]; Pc pc[MAXPC]; } fg_pub;
+static int fg_down;                     /* a press that began on that box is still down */
+/* the top screen's picture this frame, as forget_draw samples it: its size in the screen's points */
+static int top_src_ok;
+static int ps_forget;                   /* the move to forget is being drawn (see move_list) */
+static float top_sw, top_sh, top_uvm[2][4];
+static void top_src(int ok, const int *screen, int upright)
+{
+    top_src_ok = ok && screen[1] > 0 && screen[2] > 0 && screen[0] * 2 > screen[1] * 3;   /* (not the bottom screen's) */
+    if (!top_src_ok) return;
+    float sw = (float)screen[0], sh = (float)screen[1], z = (float)screen[2], off = (float)screen[3];
+    top_sw = sw; top_sh = sh;
+    memset(top_uvm, 0, sizeof top_uvm);
+    if (upright) { top_uvm[0][0] = 1 / sw; top_uvm[1][1] = 1 / sh; }
+    else { top_uvm[0][1] = -1 / sh; top_uvm[0][2] = 1; top_uvm[1][0] = -1 / z; top_uvm[1][2] = (z - off) / z; }
+}
+static void one_seen(void)
+{
+    if (!one_screen()) return;
+    hw_boxed = frame;
+    memcpy(one_top, top_rect, sizeof one_top); memcpy(one_box, box, sizeof one_box);
+    one_win[0] = win_w; one_win[1] = win_h;
+}
 static int col_mine, slots_mine;        /* we draw the choices' buttons, the party's slots (cut to their outlines) */
 static int col_junk;                    /* some row of the choices column has no button */
 /* a press the program would put elsewhere is carried out with the keys: the game's cursor is taken to what was
@@ -4101,7 +4301,7 @@ static int bag_tab = -1, bag_rows, bag_cur = -1;   /* the Bag's list: the pocket
 static int btn_rows, btn_cur = -1;      /* the column's buttons (choices, popups): the rows with one, the cursor's */
 static int btn_dy;                      /* how far below the choices' rows they are (a question's YES and NO: 10) */
 static unsigned again_at;               /* when we last drew the choices in the program's place */
-static struct { int on, bag, rows, btns, msg, dy, qty; float r[4]; } cl_pub;   /* presses to carry out with the keys: where
+static struct { int on, bag, rows, btns, msg, dy, qty, wide; float r[4], right; } cl_pub;   /* presses to carry out with the keys: where
                                            the bottom screen's 320 x 240 is, and what is on it (under lay_cs) */
 
 /* a piece of the choices column: its row (0 SUMMARY ... 5 BACK), or -1 */
@@ -4150,6 +4350,8 @@ static int ps_lag;
 static int col_held(const float *src)
 {
     int k = col_row(src), i = ps_piece(src);
+    /* (full width, ours goes over them all but the clock's corner, where theirs then show under the clock) */
+    if (ps_wide) return 0;
     if (ps_whole) return k >= 0 || i >= 0 || ps_question(src) || bag_piece(src);
     if (ps_lag && (k >= 0 || (i < 0 && ps_question(src)))) return 1;
     if (k >= 0) return (col_blank >> k & 1) || col_mine;
@@ -5001,7 +5203,8 @@ static void sw_draw(void)
 /* the copy a quad shows */
 static int quad_from(int i)
 {
-    return quad_kept[i] == 2 && sw_ref >= 0 ? sw_ref : quad_kept[i] == 1 && ps_kept >= 0 ? ps_kept : art_slot;
+    return quad_kept[i] == 2 && sw_ref >= 0 ? sw_ref : quad_kept[i] == 1 && ps_kept >= 0 ? ps_kept
+         : quad_kept[i] == 3 && bag_kept >= 0 ? bag_kept : art_slot;
 }
 
 /* Going back from a Pokemon's choices (to "Move to where?", BACK, CANCEL) the program shows the party screen but
@@ -5011,14 +5214,233 @@ static Pc lay_pc[12]; static int lay_n;     /* the slots' and buttons' pieces th
 static float lay_win[2];
 static unsigned lag_until, party_at;       /* (party_at: the last frame the party was drawn as it stood) */
 
+/* A popup over the Bag's list (USE and GIVE, YES and NO) the program lays out by stretching column 8, which smears the
+ * dimmed screen across the window, and drawn whole instead it made the picture jump from full width to a small one and
+ * back. So the list is drawn as the program laid it out just before, from a copy of the screen taken then and dimmed as
+ * the game dims it now, and on that the popup's own pieces from the screen as it is: the question's box, stretched as
+ * the list is, and the buttons at the right end. */
+static struct { float win[2], x0, y0, k, right, lum; } bag_was;   /* the window then, where the list's pieces were */
+/* the brightness of the list's side of the screen: what a popup dims, clear of its box and its buttons */
+static float bag_lum(void)
+{
+    float sum = 0;
+    for (int y = 104; y <= 200; y += 32)
+        for (int x = 24; x <= 200; x += 44) sum += xy_lum(x, y);
+    return sum;
+}
+/* does a row of the list show at full strength? (Under a popup, and under the figures after a level, none does) */
+static int bag_lit(void)
+{
+    for (int k = 0; k < 6; k++) {
+        int pill = 1;
+        for (int x = 180; x <= 300; x += 60) {
+            const unsigned char *c = rb[21 + 30 * k][x];
+            pill &= c[0] >= 160 && c[0] <= 210 && abs(c[0] - c[1]) <= 8 && c[0] - c[2] >= 10 && c[0] - c[2] <= 40;
+        }
+        if (pill) return 1;
+    }
+    return 0;
+}
+static void bag_keep(void)
+{
+    if (!rb_ok || rb_slot < 0 || copy_frame[rb_slot] != rb_frame || rb_frame < ps_since || btn_rows || !bag_lit()) return;
+    const Pc *l = NULL, *r = NULL;
+    for (int i = 0; i < pc_n; i++) {
+        const float *s = pc_cur[i].src;
+        if (s[1] > 0.5f || fabsf(s[3] - 209) > 0.6f) continue;
+        if (s[0] < 0.5f && fabsf(s[2] - 286) < 0.6f) l = &pc_cur[i];
+        else if (fabsf(s[0] - 286) < 0.6f && fabsf(s[2] - 34) < 0.6f) r = &pc_cur[i];
+    }
+    if (l && r) {
+        bag_was.win[0] = win_w; bag_was.win[1] = win_h;
+        bag_was.x0 = l->dst[0]; bag_was.y0 = l->dst[1]; bag_was.k = l->dst[3] / 209; bag_was.right = r->dst[0] + r->dst[2];
+    } else if (bag_was.win[0] != win_w || bag_was.win[1] != win_h) return;   /* (split otherwise: where it was stands) */
+    bag_kept = rb_slot;
+    bag_was.lum = bag_lum();
+}
+/* the window but for the clock's corner, in up to four parts: what is drawn down there is cut to them */
+static int clock_parts(float part[4][4])
+{
+    part[0][0] = part[0][1] = 0; part[0][2] = win_w; part[0][3] = win_h;
+    if (clk[2] <= clk[0] || clk[3] <= clk[1]) return 1;
+    float x0 = floorf(clk[0]), y0 = floorf(clk[1]), x1 = ceilf(clk[2]), y1 = ceilf(clk[3]);
+    float rest[3][4] = { { 0, y0, x0, y1 }, { x1, y0, win_w, y1 }, { 0, y1, win_w, win_h } };
+    part[0][3] = y0;
+    memcpy(part[1], rest, sizeof rest);
+    return 4;
+}
+/* a piece of the bottom screen, u0..u1 by v0..v1, on the window rectangle a..b by c..d, its edges moved to whole
+   pixels (what it shows with them): an edge inside a pixel is drawn faint, and left a line where two pieces met */
+static Quad *art_snapped(float a, float c, float b, float d, float u0, float v0, float u1, float v1)
+{
+    float ku = (u1 - u0) / (b - a), kv = (v1 - v0) / (d - c);
+    float x0 = roundf(a), y0 = roundf(c), x1 = roundf(b), y1 = roundf(d);
+    if (x1 <= x0 || y1 <= y0) return NULL;
+    Quad *q = q_add(K_ART, x0, y0, x1 - x0, y1 - y0);
+    if (q) q_src(q, u0 + (x0 - a) * ku, v0 + (y0 - c) * kv, u0 + (x1 - a) * ku, v0 + (y1 - c) * kv);
+    return q;
+}
+/* a part of the bottom screen, xa..xb by ya..yb, drawn where the program's list layout puts it: as it is up to column c
+   (286; 238 in the bottom bar), that column stretched over the window's extra width, then the rest at the right end.
+   The first two from the given copy; the right end always from the screen as it is: a popup's buttons are put at that
+   end too, over themselves, and the console hides the list's scroll bar and cursor under a popup */
+static void bag_part(int copy, float xa, float xb, float ya, float yb)
+{
+    float x0 = bag_was.x0, y0 = bag_was.y0, k = bag_was.k, right = bag_was.right;
+    for (int low = 0; low < 2; low++) {
+        float c = low ? 238 : 286, top = low ? 209 : 0, end = low ? 240 : 209;
+        float v0 = ya > top ? ya : top, v1 = yb < end ? yb : end;
+        if (v1 <= v0) continue;
+        for (int i = 0; i < 3; i++) {
+            float u0, u1, a, b;
+            if (i == 0) { u0 = xa; u1 = xb < c ? xb : c; a = x0 + u0 * k; b = x0 + u1 * k; }
+            else if (i == 1) {
+                if (xa > c || xb <= c) continue;
+                u0 = c - 3000; u1 = c + 3000; a = x0 + c * k; b = right - (320 - c) * k;
+            } else { u0 = xa > c ? xa : c; u1 = xb; a = right - (320 - u0) * k; b = right - (320 - u1) * k; }
+            if (u1 <= u0 || b <= a) continue;
+            Quad *q = art_snapped(a, y0 + v0 * k, b, y0 + v1 * k, u0, v0, u1, v1);
+            if (!q) continue;
+            q->info[2] = 1 / k;
+            if (i == 1) q->ext[0][2] = c + 0.5f;        /* (that one column all the way across) */
+            q->misc[2] = bot_res;
+            quad_kept[nquads - 1] = (unsigned char)(i == 2 ? 0 : copy);
+        }
+    }
+}
+/* the list under a popup: as the screen is now (the game dims it) where the popup covers nothing; and where its
+   buttons would show twice, right of column BAG_BTNS_X from row bt to bb short of the right end, from the copy kept
+   before the popup, under a black of the given strength to match */
+#define BAG_BTNS_X 224     /* (just short of the buttons' shadows and of the cursor round one) */
+static void bag_under(float bt, float bb, float shade)
+{
+    float part[4][4];
+    int parts = clock_parts(part);
+    for (int p = 0; p < parts; p++) {
+        int from = nquads;
+        bag_part(0, 0, BAG_BTNS_X, 0, 240);
+        bag_part(0, BAG_BTNS_X, 320, 0, bt);
+        bag_part(0, BAG_BTNS_X, 320, bb, 240);
+        if (bb > bt) {
+            bag_part(3, BAG_BTNS_X, 320, bt, bb);
+            for (int low = 0; low < 2; low++) {
+                float c = low ? 238 : 286, v0 = low && bt < 209 ? 209 : bt, v1 = !low && bb > 209 ? 209 : bb;
+                if (v1 <= v0) continue;
+                float x = roundf(bag_was.x0 + BAG_BTNS_X * bag_was.k), y = roundf(bag_was.y0 + v0 * bag_was.k);
+                float w = roundf(bag_was.right - (320 - c) * bag_was.k) - x, h = roundf(bag_was.y0 + v1 * bag_was.k) - y;
+                Quad *q = q_add(K_SOLID, x, y, w, h);
+                if (q) { q_src(q, 0, 0, w, h); q_col(q, 0, 0, 0, shade); }
+            }
+            /* (the bottom bar's swap button, which the console greys, lies across column BAG_BTNS_X; its right rim, under
+               CANCEL's shadow there, as the left one's mirror) */
+            for (int side = 0; side < 2 && bb > 209; side++) {
+                /* (a little wider than the button, to hide all of the copy's, which is not greyed) */
+                Quad *q = q_capsule_xy(K_ART, bag_was.x0, bag_was.y0, bag_was.k, bag_was.k, 220, 220, 225, 13.5f, 13.5f, 0, 0);
+                if (!q) break;
+                q->misc[2] = bot_res;
+                float rim = roundf(bag_was.x0 + 228 * bag_was.k);
+                if (!side) q_clip(q, 0, 0, rim, win_h);
+                else { q_clip(q, rim, 0, win_w, win_h); q_flip_x(q, 220); }
+            }
+        }
+        for (int i = from; i < nquads; i++) q_clip(&quads[i], part[p][0], part[p][1], part[p][2], part[p][3]);
+    }
+}
+/* the whole list as it stood before a popup, all of it from the copy kept then */
+static void bag_held(void)
+{
+    float part[4][4];
+    int parts = clock_parts(part);
+    for (int p = 0; p < parts; p++) {
+        int from = nquads;
+        bag_part(3, 0, 320, 0, 240);
+        for (int i = from; i < nquads; i++) { quad_kept[i] = 3; q_clip(&quads[i], part[p][0], part[p][1], part[p][2], part[p][3]); }
+    }
+}
+/* the popup's own pieces, from the screen as it is: its question's box (stretched at column 300), its buttons at the
+   right end with their shadows, and the game's cursor round one */
+static void bag_popup(void)
+{
+    float x0 = bag_was.x0, y0 = bag_was.y0, k = bag_was.k, right = bag_was.right;
+    float h = ps_dark(20, 50) ? 57 : 37;
+    float u[3][2] = { { 3, 300 }, { -2700, 3300 }, { 300, 317 } };
+    float x[4] = { x0 + 3 * k, x0 + 300 * k, right - 20 * k, right - 3 * k };
+    for (int i = 0; i < 3; i++) {
+        Quad *q = art_snapped(x[i], y0 + 3 * k, x[i + 1], y0 + h * k, u[i][0], 3, u[i][1], h);
+        if (!q) continue;
+        q->info[2] = 1 / k;
+        if (i == 1) q->ext[0][2] = 300.5f;      /* (that one column all the way across) */
+        q->misc[2] = bot_res;
+    }
+    float ox = right - 320 * k;
+    int first = -1, last = -1;
+    for (int i = 0; i < 6; i++) {
+        if (!(btn_rows >> i & 1)) continue;
+        float cy = 74.35f + btn_dy + 30 * i;
+        /* (the shadow short of the right end, where the screen's own shows) */
+        Quad *q = q_capsule_xy(K_SOLID, ox, y0 + 2 * k, k, k, 242.5f, 306.7f, cy, 11.1f, 13.65f, 0, 6);
+        if (q) { q_col(q, 0, 0, 0, 0.4f); q_clip(q, 0, 0, roundf(right - (320 - (cy > 209 ? 238 : 286)) * k), win_h); }
+        q = q_capsule_xy(K_ART, ox, y0, k, k, 242.5f, 306.7f, cy, 11.1f, 13.65f, -0.15f, 0);
+        if (q) q->misc[2] = bot_res;
+        if (first < 0) first = i;
+        last = i;
+    }
+    if (first >= 0) {           /* (of what is round them, the cursor alone: only what is strongly red) */
+        float v0 = 55 + btn_dy + 30 * first, v1 = 94 + btn_dy + 30 * last;
+        Quad *q = q_add(K_ART, ox + 224 * k, y0 + v0 * k, 96 * k, (v1 - v0) * k);
+        if (q) { q_src(q, 224, v0, 320, v1); q->ext[0][0] = 2; q->misc[2] = bot_res; }
+    }
+}
 /* the frame's party screen: what to hold back, and what to draw over it. 1 if anything was drawn */
+/* the move list: the orange sides of its five pills down the right of the bottom screen (the four moves known and
+   the new one). Over the Bag it is the move to forget (a level up from a Rare Candy, or a machine) */
+static int rb_orange(int x, int y)
+{
+    const unsigned char *c = rb[y][x];
+    return c[0] > 50 && c[1] * 100 > c[0] * 40 && c[1] * 100 < c[0] * 75 && c[2] * 3 < c[1];   /* (dimmed too, as
+                                                                                                 FORGET comes up) */
+}
+static int move_list(void)
+{
+    static const int at[5] = { 20, 59, 99, 139, 190 };
+    int n = 0;
+    for (int k = 0; k < 5; k++) {
+        int l = 0, r = 0;
+        for (int d = -1; d <= 1; d++) l |= rb_orange(144 + d, at[k]), r |= rb_orange(314 + d, at[k]);
+        n += l && r;
+    }
+    return n >= 4;     /* (one may be lit, pressed) */
+}
+/* the move to forget: the Bag's layout cuts up both screens for it, stretching the summary and the list into
+   stripes. Drawn instead as it comes after an evolution, the whole top screen with the list in the box on it */
+static void forget_draw(float *box_out)
+{
+    float top[4] = { 0, 0, win_w, win_h };
+    float m = win_h / 60, h = 0.42f * win_h;     /* (the box as the program has it by default) */
+    float box[4] = { win_w - h * 4 / 3 - m, win_h - h - m, h * 4 / 3, h };
+    if (one_win[0] == win_w && one_win[1] == win_h) { memcpy(top, one_top, sizeof top); memcpy(box, one_box, sizeof box); }
+    Pan all = { -2, -2, win_w + 4, win_h + 4, 0, 1 };
+    static const float BLACK[4] = { 0, 0, 0, 1 };
+    pan_solid(&all, BLACK, 1);          /* (round a picture that does not fill the window) */
+    /* filling its place, as the program does: what does not fit cut off */
+    float k = top[2] / top_sw > top[3] / top_sh ? top[2] / top_sw : top[3] / top_sh;
+    float cw = top[2] / k, ch = top[3] / k;
+    Quad *q = q_add(K_COPY, top[0], top[1], top[2], top[3]);
+    if (q) {
+        q_src(q, (top_sw - cw) / 2, (top_sh - ch) / 2, (top_sw + cw) / 2, (top_sh + ch) / 2);
+        quad_kept[nquads - 1] = 4;
+    }
+    q = q_add(K_ART, box[0], box[1], box[2], box[3]);
+    if (q) { q_src(q, 0, 0, 320, 240); q->misc[2] = bot_res; }
+    memcpy(box_out, box, sizeof box);
+}
 static int party_layout(void)
 {
     static const float MSG_TOP[4] = { 4, 4, 316, 56 }, MSG_LOW[4] = { 4, 204, 276, 236 }, WHOLE[4] = { 0, 0, 320, 240 };
-    int col = 0, slots = 0, bag = 0;
+    int col = 0, slots = 0, bag = 0, split = 0;
     for (int i = 0; i < pc_n; i++) {
         const float *src = pc_cur[i].src, *dst = pc_cur[i].dst;
-        if (bag_piece(src) == 2) bag = 1;
+        if (bag_piece(src) == 2) { bag = 1; split |= src[0] < 100; }   /* (split: the list's other layout, at column 8) */
         int k = ps_piece(src);
         if (k >= 0 && k < 6) slots++;
         if (k == 0 || k == 1) memcpy(ps_slot[k], dst, sizeof ps_slot[k]);
@@ -5042,8 +5464,8 @@ static int party_layout(void)
     if (!live || ps_cards.win[0] != win_w || ps_cards.win[1] != win_h) ps_kept = -1;
     if (!live || ps_next.win[0] != win_w || ps_next.win[1] != win_h) ps_held = -1;
     if (!live) {
-        ps_screen = PS_NONE; col_blank = 0; ml_n = 0; col_npcs = 0; ps_msg_top = ps_msg_low = 0; ps_whole = 0;
-        btn_rows = 0; bag_tab = -1; again_at = 0; ps_run = 0;
+        ps_screen = PS_NONE; col_blank = 0; ml_n = 0; col_npcs = 0; ps_msg_top = ps_msg_low = 0; ps_whole = ps_wide = 0;
+        btn_rows = 0; bag_tab = -1; again_at = 0; ps_run = 0; bag_kept = -1;
         sw_off(); lay_n = 0; lag_until = 0;
     }
     else if (rb_ok && ps_read_of != rb_frame && rb_frame >= ps_since) {   /* (not a read-back from before) */
@@ -5078,6 +5500,16 @@ static int party_layout(void)
             if (ps_screen == PS_CHOICES) btn_rows &= ~col_blank;   /* (the party behind them has light greys of its own) */
             btn_dy = 0;
             if (!btn_rows && ps_msg_top && ps_screen == PS_OTHER) btn_rows = popup_rows(&btn_dy, &btn_cur);
+            /* a pressed button grows and shrinks for a moment, out of where it is looked for: the Bag's popup is still
+               there while its question is up and the list stays dimmed */
+            {
+                static int held_rows, held_dy;
+                static unsigned held_at;
+                if (btn_rows & btn_rows >> 1) { held_rows = btn_rows; held_dy = btn_dy; held_at = frame; }
+                else if (bag && ps_screen == PS_OTHER && ps_msg_top && held_rows && frame - held_at <= 30 && !bag_lit()) {
+                    btn_rows = held_rows; btn_dy = held_dy;
+                } else held_rows = 0;
+            }
             if (ps_screen == PS_OTHER) bag_read();
             else bag_tab = -1;
             if (col) {
@@ -5102,8 +5534,15 @@ static int party_layout(void)
     int qty = live && bag && ps_msg_top && qty_box();
     if (qty) btn_rows = 0;   /* (its arrows change the number: never treated as a column of buttons) */
     int pop = live && bag && ps_msg_top && (qty || (btn_rows & btn_rows >> 1));
-    int whole = live && ps_screen == PS_OTHER && art_slot >= 0 && (pop || (col ? col_junk : slots >= 4));
+    int forget = live && bag && ps_screen == PS_OTHER && art_slot >= 0 && rb_ok && top_src_ok && move_list();
+    int whole = !forget && live && ps_screen == PS_OTHER && art_slot >= 0 && (pop || (col ? col_junk : slots >= 4));
     ps_whole = whole;
+    if (forget != ps_forget) lg("frame %u: the move to forget over the Bag %s", frame, forget ? "drawn over the whole top screen" : "gone");
+    ps_forget = forget;
+    if (bag_kept >= 0 && (bag_was.win[0] != win_w || bag_was.win[1] != win_h)) bag_kept = -1;
+    if (live && bag && !whole && !forget) bag_keep();
+    int wide = whole && pop && !qty && bag_kept >= 0;   /* a popup of the Bag's, drawn full width */
+    ps_wide = wide;
     int list = ml_n && (col || again) && art_slot >= 0;
     int msgs = slotted && ps_screen == PS_PARTY && !ps_dim && art_slot >= 0;
     int drawn = nquads;
@@ -5163,15 +5602,44 @@ static int party_layout(void)
     float fw = 0.92f * win_h * 4 / 3, fh = 0.92f * win_h;
     if (fw > 0.96f * win_w) { fw = 0.96f * win_w; fh = fw * 3 / 4; }
     float fx = (win_w - fw) / 2, fy = (win_h - fh) / 2;
-    if (whole) ps_backdrop(DIM);
-    if (whole) ps_panel(fx, fy, fw, fh, WHOLE, 4);
-    static int pop_was;
-    if (!whole && pop_was && bag) {     /* (the menu just gone, and this frame's pieces already held for it) */
+    float fg_box[4] = { 0 };
+    if (forget) forget_draw(fg_box);
+    else if (wide) {
+        float lit = bag_lum() / (bag_was.lum > 1 ? bag_was.lum : 1);
+        int first = 0, last = 5;        /* the rows of the buttons, with room for the cursor round them */
+        while (first < 5 && !(btn_rows >> first & 1)) first++;
+        while (last > first && !(btn_rows >> last & 1)) last--;
+        float bb = 94 + btn_dy + 30 * last;
+        bag_under(55 + btn_dy + 30 * first, bb < 240 ? bb : 240, 1 - (lit < 0.25f ? 0.25f : lit > 1 ? 1 : lit));
+        bag_popup();
+    } else if (whole) {
         ps_backdrop(DIM);
         ps_panel(fx, fy, fw, fh, WHOLE, 4);
     }
-    pop_was = whole && pop;
+    static int pop_was;
+    static unsigned pop_at;
+    /* (a fade, black: the move list may be next, which the Bag's layout shows stretched until it is told) */
+    int dark = live && bag && !forget && rb_ok && ps_all_black();
+    if (!whole && !forget && pop_was && bag) {     /* (the menu just gone, and this frame's pieces already held for it) */
+        if (pop_was == 2) bag_under(0, 0, 0);
+        else { ps_backdrop(DIM); ps_panel(fx, fy, fw, fh, WHOLE, 4); }
+    } else if (!whole && !forget && live && bag && ps_screen == PS_OTHER && (ps_msg_top || (split && frame - pop_at < 90))
+               && rb_ok && bag_lit() && bag_kept >= 0) {
+        /* (a popup's buttons are on the screen a frame or two before they are told, and the program's pieces cut
+           through them; for a while under and after one it also splits the list at column 8, which carries its left
+           side across. With the question's box up and the list still lit: the whole of it, as last read) */
+        bag_held();
+    }
+    pop_was = whole && pop ? 1 + wide : 0;
+    if (pop_was) pop_at = frame;
+    if (dark) {
+        Pan all = { -2, -2, win_w + 4, win_h + 4, 0, 1 };
+        static const float BLACK[4] = { 0, 0, 0, 1 };
+        pan_solid(&all, BLACK, 1);
+    }
     EnterCriticalSection(&lay_cs);
+    fg_pub.on = forget; fg_pub.n = pc_n;
+    memcpy(fg_pub.box, fg_box, sizeof fg_box); memcpy(fg_pub.pc, pc_cur, sizeof pc_cur);
     ml_pub.n = list ? ml_n : 0;
     for (int k = 0; k < ml_pub.n; k++) {
         ml_pub.r[k][0] = 121 * col_map[0] + col_map[2]; ml_pub.r[k][1] = (90 + 30 * k) * col_map[1] + col_map[3];
@@ -5186,7 +5654,12 @@ static int party_layout(void)
     cl_pub.dy = btn_dy;
     cl_pub.qty = whole && qty;
     cl_pub.msg = whole && ps_msg_top && !btn_rows && !qty && !faces_right();
-    if (whole) { cl_pub.r[0] = fx; cl_pub.r[1] = fy; cl_pub.r[2] = fw; cl_pub.r[3] = fh; }
+    cl_pub.wide = wide;
+    if (wide) {
+        cl_pub.r[0] = bag_was.x0; cl_pub.r[1] = bag_was.y0; cl_pub.r[2] = 320 * bag_was.k; cl_pub.r[3] = 240 * bag_was.k;
+        cl_pub.right = bag_was.right;
+    }
+    else if (whole) { cl_pub.r[0] = fx; cl_pub.r[1] = fy; cl_pub.r[2] = fw; cl_pub.r[3] = fh; }
     else if (chosen) {
         cl_pub.r[0] = col_map[2]; cl_pub.r[1] = col_map[3];
         cl_pub.r[2] = 320 * col_map[0]; cl_pub.r[3] = 240 * col_map[1];
@@ -5250,12 +5723,12 @@ static int options_layout(void)
 /* switched off (usumfix_off.txt): nothing of the party screen's stays in force, and no key of ours stays down */
 static void party_off(void)
 {
-    ps_seen = 0; ps_screen = PS_NONE; ps_whole = 0; col_blank = 0; ml_n = 0; col_npcs = 0; ps_msg_top = ps_msg_low = 0;
-    col_mine = slots_mine = 0; ps_kept = ps_held = -1;
+    ps_seen = 0; ps_screen = PS_NONE; ps_whole = ps_wide = ps_forget = 0; col_blank = 0; ml_n = 0; col_npcs = 0; ps_msg_top = ps_msg_low = 0;
+    col_mine = slots_mine = 0; ps_kept = ps_held = bag_kept = -1;
     sw_off(); ps_lag = 0; lay_n = 0; lag_until = 0;
     btn_rows = 0; bag_tab = -1; again_at = 0; tg_kind = T_NONE; tg_new = 0; tg_key = 0; scroll_want = 0;
     EnterCriticalSection(&lay_cs);
-    ml_pub.n = 0; cl_pub.on = 0;
+    ml_pub.n = 0; cl_pub.on = 0; fg_pub.on = 0;
     LeaveCriticalSection(&lay_cs);
 }
 
@@ -5267,7 +5740,7 @@ static void party_paused(void)
     ps_lag = 0;
     tg_kind = T_NONE; tg_new = 0; tg_key = 0; scroll_want = 0;
     EnterCriticalSection(&lay_cs);
-    ml_pub.n = 0; cl_pub.on = 0;
+    ml_pub.n = 0; cl_pub.on = 0; fg_pub.on = 0;
     LeaveCriticalSection(&lay_cs);
 }
 
@@ -5302,7 +5775,7 @@ static void layout_frame(void)
             if (options_layout()) { ui_on = 1; msg_menu = 1; }
             for (int i = 0; i < nquads; i++) {
                 quads[i].win[0] = win_w; quads[i].win[1] = win_h;
-                memcpy(quads[i].uvm, art_uvm, sizeof art_uvm);
+                memcpy(quads[i].uvm, quad_kept[i] == 4 ? top_uvm : art_uvm, sizeof art_uvm);
             }
             ui_watch = ui_on;            /* (the battle buttons too have to step aside for the program's menu) */
         } else { ui_watch = 0; party_off(); }
@@ -5846,7 +6319,7 @@ static int gl_init(void)
         r_glGenTextures(1, &g_hw_tex);
         r_glBindTexture(GL_TEXTURE_2D, g_hw_tex);
         r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-        r_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, HW_W, HW_ROWS, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        r_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, HW_W, HW_H, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
         r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         r_glGenFramebuffers(1, &g_hw_fb);
@@ -5854,7 +6327,7 @@ static int gl_init(void)
         r_glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_hw_tex, 0);
         r_glGenBuffers(1, &g_hw_pbo);
         r_glBindBuffer(GL_PIXEL_PACK_BUFFER, g_hw_pbo);
-        r_glBufferData(GL_PIXEL_PACK_BUFFER, 4 * HW_W * HW_ROWS, NULL, GL_STREAM_READ);
+        r_glBufferData(GL_PIXEL_PACK_BUFFER, 4 * HW_W * HW_H, NULL, GL_STREAM_READ);
         r_glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     }
     r_glBindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)ub);
@@ -5932,7 +6405,7 @@ static int copy_width(void)
 static void gl_copy_issue(void)
 {
     int slot = -1;
-    for (int i = 0; i < NSLOT; i++) if (!g_busy[i] && i != art_slot && i != ps_kept && i != ps_held && i != sw_ref) { slot = i; break; }
+    for (int i = 0; i < NSLOT; i++) if (!g_busy[i] && i != art_slot && i != ps_kept && i != ps_held && i != sw_ref && i != bag_kept) { slot = i; break; }
     if (slot < 0 || !gl_bottom_tex) return;
     r_glDisable(GL_BLEND);
     Quad q; memset(&q, 0, sizeof q);
@@ -6011,12 +6484,12 @@ static void gl_hw_issue(void)
     r_glDisable(GL_BLEND);
     r_glBindFramebuffer(GL_DRAW_FRAMEBUFFER, g_hw_fb);
     r_glBindFramebuffer(GL_READ_FRAMEBUFFER, g_hw_fb);
-    r_glViewport(0, 0, HW_W, HW_ROWS);
+    r_glViewport(0, 0, HW_W, HW_H);
     r_glActiveTexture(GL_TEXTURE0); r_glBindTexture(GL_TEXTURE_2D, hw_gl_tex);
     for (int i = 0; i < HW_QUADS; i++) gl_quad(&q[i]);
     r_glBindBuffer(GL_PIXEL_PACK_BUFFER, g_hw_pbo);
     r_glPixelStorei(GL_PACK_ALIGNMENT, 4);
-    r_glReadPixels(0, 0, HW_W, HW_ROWS, GL_RGBA, GL_UNSIGNED_BYTE, (void *)0);
+    r_glReadPixels(0, 0, HW_W, HW_H, GL_RGBA, GL_UNSIGNED_BYTE, (void *)0);
     g_hw_fence = r_glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 }
 static void gl_hw_collect(void)
@@ -6026,11 +6499,11 @@ static void gl_hw_collect(void)
     if (r != GL_ALREADY_SIGNALED && r != GL_CONDITION_SATISFIED) return;
     r_glDeleteSync(g_hw_fence); g_hw_fence = 0;
     r_glBindBuffer(GL_PIXEL_PACK_BUFFER, g_hw_pbo);
-    const unsigned char *m = (const unsigned char *)r_glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 4 * HW_W * HW_ROWS, GL_MAP_READ_BIT);
+    const unsigned char *m = (const unsigned char *)r_glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 4 * HW_W * HW_H, GL_MAP_READ_BIT);
     if (m) {
-        static unsigned char px[4 * HW_W * HW_ROWS];
+        static unsigned char px[4 * HW_W * HW_H];
         /* (OpenGL reads it bottom row first) */
-        for (int r = 0; r < HW_ROWS; r++) memcpy(px + 4 * HW_W * r, m + 4 * HW_W * (HW_ROWS - 1 - r), 4 * HW_W);
+        for (int r = 0; r < HW_H; r++) memcpy(px + 4 * HW_W * r, m + 4 * HW_W * (HW_H - 1 - r), 4 * HW_W);
         r_glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
         hw_decide(px);
     }
@@ -6135,7 +6608,7 @@ static void W_glClear(GLbitfield m)
         /* the window cleared whole: its size */
         if (!scissor_on && vp[0] == 0 && vp[1] == 0 && vp[2] > 0 && vp[3] > 0) { win_w = (float)vp[2]; win_h = (float)vp[3]; }
         /* the little square the program marks a touch with, on the box */
-        if (scissor_on && sc[2] <= 16 && sc[3] <= 16 && (ui_on || (xy_closed && frame - xy_closed < 40))) return;
+        if (scissor_on && sc[2] <= 16 && sc[3] <= 16 && (ui_on || (xy_closed && frame - xy_closed < 40) || (box_blank && frame - box_blank < 2))) return;
     }
     r_glClear(m);
 }
@@ -6167,6 +6640,7 @@ typedef struct {
     int vat, vn, iat, in;
     int nu; UikVal u[UIK_U];
     int quad, kx, ky;           /* which corner it keeps to (-1: none), and roughly where it starts */
+    int clock;                  /* the clock, which may come and go by itself (see saw_ui) */
 } UikDraw;
 typedef struct { int n, used, bad, cover; UikDraw d[UIK_N]; unsigned char arena[UIK_ARENA]; } UikList;
 static UikList uik[2];
@@ -6222,7 +6696,11 @@ static void uik_bounds(float b[4])
    the screens it opens close, the program draws them for a frame or two at a time, which blinks: one that has not
    been up for a while is held back until it has come steadily for a moment, and those of the walking-around screen
    are not drawn over the X menu at all. */
-#define KEEP_MS 750             /* longer than any gap the program leaves in them while they are up */
+/* FullDex leaves the map and the party box out of some frames while they are up (2 or 3 frames in a row have been
+   seen): they still count as up if drawn this recently. At a high refresh rate that is more frames, not more time */
+#define OVL_GAP 4               /* frames */
+#define OVL_MS 100
+static int ovl_recent(unsigned f, double ms) { return frame - f <= OVL_GAP || now_ms() - ms < OVL_MS; }
 #define SEEN_N 32
 #define SEEN_OFF 12             /* (interface pixels each edge may differ by and still be the same place) */
 static struct { float at[4]; int field; unsigned run_at, last; double run_ms, last_ms; } uik_seen[SEEN_N];
@@ -6253,7 +6731,7 @@ static int uik_hold(void)
     }
     if (i == SEEN_N) { i = oldest; memset(&uik_seen[i], 0, sizeof uik_seen[i]); }
     memcpy(uik_seen[i].at, b, sizeof b);
-    if (!uik_seen[i].last_ms || (now - uik_seen[i].last_ms > KEEP_MS && frame - uik_seen[i].last > 8))
+    if (!uik_seen[i].last_ms || !ovl_recent(uik_seen[i].last, uik_seen[i].last_ms))
         uik_seen[i].run_at = frame, uik_seen[i].run_ms = now;
     uik_seen[i].last = frame; uik_seen[i].last_ms = now;
     if ((xm_hold || xn_since) && !ui_menu) {
@@ -6305,6 +6783,7 @@ static void uik_record(GLenum mode, GLsizei count, GLenum type, const void *offs
     if (w > 0 && b[2] - b[0] > 0.97f * w && b[3] - b[1] > 0.97f * h) L->cover = 1;
     d->quad = uik_corner(b, w, h);
     d->kx = (int)(b[0] / 8); d->ky = (int)(b[1] / 8);
+    d->clock = b[1] >= 0.91f * h && b[2] <= 0.15f * w;
 }
 /* draw again the draws of L that pick[] marks (all of them without it) */
 static void uik_draw(const UikList *L, const int *pick)
@@ -6419,6 +6898,7 @@ static void uik_keep(const UikList *now_up)
 {
     static UikList kept[4];
     static double kept_ms[4];
+    static unsigned kept_at[4];             /* the frame and time the kept ones are from */
     static int kept_screens[4], kept_gen;
     if (kept_gen != gl_gen) {               /* (their programs and buffers went with the old context) */
         for (int q = 0; q < 4; q++) kept[q].n = 0;
@@ -6439,10 +6919,10 @@ static void uik_keep(const UikList *now_up)
             if (d->quad != q) continue;
             int j = 0;
             while (j < K->n && (there[j] || d->tex != K->d[j].tex || d->count != K->d[j].count || d->kx != K->d[j].kx || d->ky != K->d[j].ky)) j++;
-            if (j < K->n) there[j] = 1; else more = 1;
+            if (j < K->n) there[j] = 1; else if (!d->clock) more = 1;      /* (the clock alone is not a new box) */
         }
         for (int j = 0; j < K->n; j++) fewer |= gone[j] = !there[j];
-        if (fewer && !more && now - kept_ms[q] < KEEP_MS) {
+        if (fewer && !more && ovl_recent(kept_at[q], kept_ms[q])) {
             if (screens == kept_screens[q]) {
                 if (!asked) asked = msg_ask() ? 1 : -1;
                 uik_draw(K, gone);
@@ -6459,7 +6939,7 @@ static void uik_keep(const UikList *now_up)
             c->vat = K->used; memcpy(K->arena + K->used, now_up->arena + d->vat, (size_t)d->vn); K->used += d->vn;
             c->iat = K->used; memcpy(K->arena + K->used, now_up->arena + d->iat, (size_t)d->in); K->used += d->in;
         }
-        kept_ms[q] = now; kept_screens[q] = screens;
+        kept_at[q] = frame; kept_ms[q] = now; kept_screens[q] = screens;
     }
     if (asked > 0) msg_undo();
 }
@@ -6572,6 +7052,8 @@ static void W_glDrawArrays(GLenum mode, GLint f, GLsizei c)
             if (box_on && ui_box) return;             /* held back: our menu is drawn instead */
             /* (the Legacy hacks: the whole screen in a box while it is black, as Save fades in and out: a black box, left out) */
             if (xy_legacy && !fix_off && !ui_menu && rb_ok && xy_whole(part) && (vp[2] < win_w - 2 || vp[3] < win_h - 2) && rb_black()) return;
+            /* (and while it is blank, as behind an evolution) */
+            if (xy_legacy && !fix_off && !ui_menu && rb_ok && xy_whole(part) && (vp[2] < win_w - 2 || vp[3] < win_h - 2) && rb_backing(0)) { box_blank = frame; return; }
             if (xy_stale()) {                         /* (the X menu, left on the screen after our dock) */
                 if (xy_stale_fill(part)) gl_fill(XY_BLACK);
                 return;
@@ -6588,7 +7070,7 @@ static void W_glDrawArrays(GLenum mode, GLint f, GLsizei c)
         } else if (scr->kind && scr->f[1] >= 120 && scr->f[0] * 240.0f >= scr->f[1] * 398.0f && scr->f[0] <= scr->f[1] * 4.0f) {
             /* the top screen: 400 x 240, or wider (428 for 16:9, more with "Fill screen") */
             UVal *w = &comp[ci].u[U_WINDOW];
-            if ((ps_whole || ps_lag) && w->kind == 4 && own_box(w->f, (float)vp[2], (float)vp[3])) return;
+            if (((ps_whole && !ps_wide) || ps_lag) && w->kind == 4 && own_box(w->f, (float)vp[2], (float)vp[3])) return;
             if (w->loc >= 0 && w->kind == 4 && w->f[2] <= 4 && w->f[3] <= 4
                 && xy_strip((float)vp[0], win_h - (vp[1] + vp[3]), (float)vp[2], (float)vp[3])) return;
             saw_top((float)vp[0], win_h - (vp[1] + vp[3]), (float)vp[2], (float)vp[3]);
@@ -6627,7 +7109,7 @@ static void W_glBindBuffer(GLenum t, GLuint b) { if (ON_GL && gl_drawlog_on) lg(
 static void W_glBufferData(GLenum t, GLsizeiptr n, const void *d, GLenum u)
 {
     if (ON_GL && xy_legacy) uik_upload(t, n, d);
-    if (ON_GL && t == 0x8892 && (xm_hold || ui_watch || (ps_seen && frame - ps_seen <= 4))) {   /* GL_ARRAY_BUFFER: the UI's vertices, uploaded before each of its draws */
+    if (ON_GL && t == 0x8892 && (xm_hold || ui_watch || (ps_seen && frame - ps_seen <= 4) || hw_at_clock())) {   /* GL_ARRAY_BUFFER: the UI's vertices, uploaded before each of its draws */
         if (draw_fb == 0 && d && n > 0 && n <= (GLsizeiptr)sizeof gl_vshadow) { memcpy(gl_vshadow, d, (size_t)n); gl_vshadow_n = (int)n; }
         else gl_vshadow_n = 0;
     }
@@ -6652,7 +7134,7 @@ static int xm_in_zone(float x0, float y0, float x1, float y1)
 }
 static void W_glDrawElements(GLenum m, GLsizei c, GLenum t, const void *i)
 {
-    if (ON_GL && (xm_hold || ui_watch || (ps_seen && frame - ps_seen <= 4)) && draw_fb == 0 && gl_vshadow_n >= 20) {
+    if (ON_GL && (xm_hold || ui_watch || (ps_seen && frame - ps_seen <= 4) || hw_at_clock()) && draw_fb == 0 && gl_vshadow_n >= 20) {
         int k;
         for (k = 0; k < NUIP && gl_uip[k].prog && gl_uip[k].prog != cur_prog; k++) {}
         if (k < NUIP && gl_uip[k].prog == cur_prog && gl_uip[k].size[0] > 0 && gl_uip[k].size[1] > 0) {
@@ -6687,12 +7169,14 @@ static void W_glDrawElementsInstanced(GLenum m, GLsizei c, GLenum t, const void 
 /* the end of a frame on OpenGL: what was read, the decision, our drawing, the next copy */
 static void gl_frame_end(void)
 {
+    one_seen();
     if (!game_on || !gl_init()) return;
     gl_save();
     gl_copy_collect();
     gl_probe_collect();
     gl_hw_collect();
     memcpy(art_uvm, art_uvm_gl, sizeof art_uvm);
+    top_src(gl_top_frame == frame && gl_top_tex, gl_top_screen, gl_top_upright);
     layout_frame();
     if (atlas_dy1 > atlas_dy0) {
         GLint ub = 0, ua = 4, rl = 0;
@@ -6744,7 +7228,10 @@ static void gl_frame_end(void)
         r_glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
         for (int i = 0, bound = art_slot; i < nquads; i++) {
             int from = quad_from(i);
-            if (from != bound) r_glBindTexture(GL_TEXTURE_2D, g_copy[bound = from]);
+            if (quad_kept[i] == 4) {    /* (the top screen's picture: the newest one, in an in-between frame) */
+                r_glBindTexture(GL_TEXTURE_2D, hw_gl_frame == frame && hw_gl_tex ? hw_gl_tex : gl_top_tex);
+                bound = -1;
+            } else if (from != bound) r_glBindTexture(GL_TEXTURE_2D, g_copy[bound = from]);
             int icon = (int)(quads[i].info[0] + 0.5f) == K_ICON;    /* (the item pictures' texture where the atlas is) */
             if (icon) { r_glActiveTexture(GL_TEXTURE0 + 1); r_glBindTexture(GL_TEXTURE_2D, g_bagtex); r_glActiveTexture(GL_TEXTURE0); }
             gl_quad(&quads[i]);
@@ -6808,9 +7295,9 @@ static void gl_forget(void)
     gl_gen++;
     memset(g_fence, 0, sizeof g_fence); memset(g_busy, 0, sizeof g_busy); g_probe_fence = 0;
     g_probe_tex = g_probe_fb = g_probe_pbo = 0; gl_bottom_tex = gl_top_tex = 0;
-    hw_gl_tex = g_hw_tex = g_hw_fb = g_hw_pbo = 0; g_hw_fence = 0; memset(hw_still, 0, sizeof hw_still);
+    hw_gl_tex = g_hw_tex = g_hw_fb = g_hw_pbo = 0; g_hw_fence = 0; memset(hw_still, 0, sizeof hw_still); hw_nbox = hw_box_hold = 0;
     g_msg_prog = g_msg_tex = g_msg_fb = g_undo_prog = g_undo_tex = 0;
-    art_slot = ps_kept = ps_held = -1; rb_ok = 0;
+    art_slot = ps_kept = ps_held = bag_kept = -1; rb_ok = 0;
     sw_off(); lay_n = 0;
     for (int i = 0; i < 2; i++) uik[i].n = uik[i].used = uik[i].bad = uik[i].cover = 0;
     uik_at = 0; uik_drew = 0;
@@ -6922,13 +7409,13 @@ VKF(vkQueuePresentKHR) VKF(vkQueueSubmit) VKF(vkCmdBeginRendering) VKF(vkCmdEndR
 VKF(vkCmdBindPipeline) VKF(vkCmdPushDescriptorSetKHR) VKF(vkCmdSetViewport) VKF(vkCmdSetScissor)
 static int vk_srgb;                     /* the window's pictures are sRGB */
 VKF(vkCmdDraw) VKF(vkCmdBlitImage) VKF(vkCmdClearAttachments) VKF(vkCmdDrawIndexed) VKF(vkCmdUpdateBuffer) VKF(vkCmdBindDescriptorSets)
-VKF(vkMapMemory2KHR) VKF(vkCmdBindVertexBuffers) VKF(vkCmdBindIndexBuffer)
+VKF(vkMapMemory2KHR) VKF(vkCmdBindVertexBuffers) VKF(vkCmdBindIndexBuffer) VKF(vkDestroyPipeline)
 /* ours */
 VKF(vkGetImageMemoryRequirements) VKF(vkAllocateMemory) VKF(vkBindImageMemory) VKF(vkCreateBuffer)
 VKF(vkGetBufferMemoryRequirements) VKF(vkBindBufferMemory) VKF(vkMapMemory) VKF(vkCreateSampler)
 VKF(vkCreateDescriptorSetLayout) VKF(vkCreatePipelineLayout) VKF(vkCreateShaderModule) VKF(vkCreateGraphicsPipelines)
 VKF(vkCmdPipelineBarrier) VKF(vkCmdCopyImageToBuffer) VKF(vkCmdCopyBufferToImage) VKF(vkCmdPushConstants)
-VKF(vkCreateFence) VKF(vkGetFenceStatus) VKF(vkResetFences) VKF(vkDestroyImageView)
+VKF(vkCreateFence) VKF(vkGetFenceStatus) VKF(vkResetFences) VKF(vkDestroyImageView) VKF(vkDestroyImage)
 
 #define VK_MAXI 4096
 static CRITICAL_SECTION vk_cs;
@@ -6938,10 +7425,10 @@ static struct { VkImageView view; VkImage img; } vk_views[VK_MAXI * 2];
 static int vk_nview;
 static VkImage vk_swap_imgs[16]; static int vk_nswap;
 static VkExtent2D vk_swap_ext;
-static int vk_img_find(VkImage im) { for (int i = vk_nimg - 1; i >= 0; i--) if (vk_imgs[i].img == im) return i; return -1; }
+static int vk_img_find(VkImage im) { for (int i = vk_nimg - 1; im && i >= 0; i--) if (vk_imgs[i].img == im) return i; return -1; }
 static int vk_view_img(VkImageView v)
 {
-    for (int i = vk_nview - 1; i >= 0; i--) if (vk_views[i].view == v) return vk_img_find(vk_views[i].img);
+    for (int i = vk_nview - 1; v && i >= 0; i--) if (vk_views[i].view == v) return vk_img_find(vk_views[i].img);
     return -1;
 }
 static int vk_is_swap(VkImage im) { for (int i = 0; i < vk_nswap; i++) if (vk_swap_imgs[i] == im) return 1; return 0; }
@@ -6960,8 +7447,11 @@ static struct {
     VkImageLayout win_layout;
     int pc_valid; int pc_area[4]; float pc_src[4];   /* the last piece's rectangles (its "area", and the part shown) */
     float ui_size[2];            /* the program's UI: its own pixels */
+    float ui_block[4];           /* and the whole block it pushed that size in */
+    VkPipeline pipe;             /* the graphics pipeline bound */
     /* the last screen draw's uniform block (area, screen, upright, ...; laid out: the window at word 44) */
     uint32_t ubo[48]; VkDeviceSize ubo_len; VkDescriptorBufferInfo ubo_bi; VkPipelineLayout ubo_layout; uint32_t ubo_set;
+    int scr[4], scr_upright;                          /* the last screen draw's picture size, whatever it drew of it */
     VkSampler last_b0_sampler; VkPipelineLayout b0_layout; uint32_t b0_set;   /* how binding 0 was pushed (window) */
     int att_w, att_h;            /* the size of the picture being rendered into */
     int off_b0_img; VkImageView off_b0_view; VkImageLayout off_b0_layout;     /* binding 0 in a pass off the window */
@@ -6981,6 +7471,10 @@ static VkImage v_atlas; static VkImageView v_atlas_view; static int v_atlas_read
 static VkImage v_bagimg; static VkImageView v_bagview; static int v_bag_ready;    /* the Bag's item pictures */
 static VkBuffer v_bagstage; static unsigned char *v_bagstage_map;
 static VkBuffer v_ubo; static unsigned char *v_ubo_map; static VkDeviceSize v_ubo_stride = 512;
+/* for the program's own overlays, drawn again (see vhk_end): one slot of it a frame, VHK_SLOTS in turn */
+#define VHK_SLOT (64 * 1024)
+#define VHK_SLOTS 8
+static VkBuffer v_hkbuf; static unsigned char *v_hkmap;
 static VkBuffer v_stage; static unsigned char *v_stage_map;
 static VkImage v_rbimg; static VkImageView v_rbview;
 static VkBuffer v_rbbuf; static unsigned char *v_rbmap;
@@ -6989,6 +7483,8 @@ static VkCommandBuffer v_rbcb;      /* the program's command buffer our read-bac
 static VkImage v_copy[NSLOT]; static VkImageView v_copyview[NSLOT];
 /* the top screen as last drawn, and the small picture its menu bar is read from (bar_quads) */
 static VkImageView vk_top_view; static VkImageLayout vk_top_layout; static int vk_top_screen[4], vk_top_upright; static unsigned vk_top_frame;
+/* and for forget_draw, from the menu layout's pieces of it too */
+static VkImageView fg_view; static VkImageLayout fg_layout; static int fg_screen[4], fg_upright; static unsigned fg_frame;
 static VkImage v_probeimg; static VkImageView v_probeview; static VkBuffer v_probebuf; static unsigned char *v_probemap;
 static VkFence v_probefence; static int v_probebusy, v_probequeued; static unsigned v_probeframe; static VkCommandBuffer v_probecb;
 /* the newest picture the program saved away this frame (see hw_vk_paste), and the points read from it (hw_quads) */
@@ -7093,7 +7589,7 @@ static int vk_init(VkFormat win_fmt)
     D(vkBindBufferMemory) D(vkMapMemory) D(vkCreateSampler) D(vkCreateDescriptorSetLayout) D(vkCreatePipelineLayout)
     D(vkCreateShaderModule) D(vkCreateGraphicsPipelines) D(vkCmdPipelineBarrier) D(vkCmdCopyImageToBuffer) D(vkCmdCopyBufferToImage)
     D(vkCmdPushConstants) D(vkCreateFence) D(vkGetFenceStatus) D(vkResetFences) D(vkCmdBindPipeline) D(vkCmdSetViewport) D(vkCmdSetScissor)
-    D(vkCmdDraw) D(vkCreateImage) D(vkCreateImageView) D(vkDestroyImageView)
+    D(vkCmdDraw) D(vkCreateImage) D(vkCreateImageView) D(vkDestroyImageView) D(vkDestroyImage)
 #undef D
     if (!r_vkCmdBeginRendering) { r_vkCmdBeginRendering = (PFN_vkCmdBeginRendering)r_GDPA(vk_dev, "vkCmdBeginRendering"); }
     if (!r_vkCmdBeginRendering) { r_vkCmdBeginRendering = (PFN_vkCmdBeginRendering)r_GDPA(vk_dev, "vkCmdBeginRenderingKHR"); }
@@ -7120,6 +7616,8 @@ static int vk_init(VkFormat win_fmt)
         sci.addressModeU = sci.addressModeV = sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE; sci.maxLod = 0;
         if (r_vkCreateSampler(vk_dev, &sci, NULL, &v_samp) != VK_SUCCESS) { lg("Vulkan: sampler"); return 0; }
         if (!vk_buffer(V_UBO_SLOTS * v_ubo_stride, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, &v_ubo, &v_ubo_map)) { lg("Vulkan: uniform buffer"); return 0; }
+        if (!vk_buffer(VHK_SLOTS * VHK_SLOT, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT, &v_hkbuf, &v_hkmap))
+            { v_hkbuf = VK_NULL_HANDLE; lg("Vulkan: no buffer for the program's overlays; they may blink"); }
         if (!vk_buffer(3 * ATLAS_W * ATLAS_H, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, &v_stage, &v_stage_map)) { lg("Vulkan: staging buffer"); return 0; }
         if (!vk_image(ATLAS_W, ATLAS_H, VK_FORMAT_R8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, &v_atlas, &v_atlas_view)) { lg("Vulkan: atlas"); return 0; }
         if (!vk_buffer(3 * BAG_TW * BAG_TH * 4, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, &v_bagstage, &v_bagstage_map)
@@ -7133,8 +7631,8 @@ static int vk_init(VkFormat win_fmt)
         if (xy_legacy && (!vk_image(BAR_N, 1, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, &v_probeimg, &v_probeview)
             || !vk_buffer(4 * BAR_N, VK_BUFFER_USAGE_TRANSFER_DST_BIT, &v_probebuf, &v_probemap)
             || r_vkCreateFence(vk_dev, &fi, NULL, &v_probefence) != VK_SUCCESS)) { lg("Vulkan: menu bar read"); return 0; }
-        if (xy_legacy && (!vk_image(HW_W, HW_ROWS, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, &v_hwimg, &v_hwview)
-            || !vk_buffer(4 * HW_W * HW_ROWS, VK_BUFFER_USAGE_TRANSFER_DST_BIT, &v_hwbuf, &v_hwmap)
+        if (xy_legacy && (!vk_image(HW_W, HW_H, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, &v_hwimg, &v_hwview)
+            || !vk_buffer(4 * HW_W * HW_H, VK_BUFFER_USAGE_TRANSFER_DST_BIT, &v_hwbuf, &v_hwmap)
             || r_vkCreateFence(vk_dev, &fi, NULL, &v_hwfence) != VK_SUCCESS)) { lg("Vulkan: message box read"); return 0; }
     }
     v_pipe = vk_make_pipeline(win_fmt, 1);
@@ -7222,11 +7720,11 @@ static void vk_hw_probe(VkCommandBuffer c)
     VkRenderingAttachmentInfo ca = { VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO };
     ca.imageView = v_hwview; ca.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL; ca.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE; ca.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
     VkRenderingInfo ri = { VK_STRUCTURE_TYPE_RENDERING_INFO };
-    ri.renderArea.extent.width = HW_W; ri.renderArea.extent.height = HW_ROWS; ri.layerCount = 1; ri.colorAttachmentCount = 1; ri.pColorAttachments = &ca;
+    ri.renderArea.extent.width = HW_W; ri.renderArea.extent.height = HW_H; ri.layerCount = 1; ri.colorAttachmentCount = 1; ri.pColorAttachments = &ca;
     r_vkCmdBeginRendering(c, &ri);
     r_vkCmdBindPipeline(c, VK_PIPELINE_BIND_POINT_GRAPHICS, v_pipe_copy);
-    VkViewport v = { 0, 0, HW_W, HW_ROWS, 0, 1 };
-    VkRect2D s = { { 0, 0 }, { HW_W, HW_ROWS } };
+    VkViewport v = { 0, 0, HW_W, HW_H, 0, 1 };
+    VkRect2D s = { { 0, 0 }, { HW_W, HW_H } };
     r_vkCmdSetViewport(c, 0, 1, &v);
     r_vkCmdSetScissor(c, 0, 1, &s);
     for (int i = 0; i < HW_QUADS; i++) vk_push_and_draw(c, &q[i], hw_vk_view, hw_vk_layout);
@@ -7235,7 +7733,7 @@ static void vk_hw_probe(VkCommandBuffer c)
                    VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
     VkBufferImageCopy r = { 0 };
     r.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT; r.imageSubresource.layerCount = 1;
-    r.imageExtent.width = HW_W; r.imageExtent.height = HW_ROWS; r.imageExtent.depth = 1;
+    r.imageExtent.width = HW_W; r.imageExtent.height = HW_H; r.imageExtent.depth = 1;
     r_vkCmdCopyImageToBuffer(c, v_hwimg, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, v_hwbuf, 1, &r);
     v_hwqueued = 1; v_hwcb = c;
 }
@@ -7309,6 +7807,109 @@ static int vk_bar_top(VkCommandBuffer c, uint32_t vc, uint32_t ic, uint32_t fv, 
     r_vkCmdPushDescriptorSetKHR(c, VK_PIPELINE_BIND_POINT_GRAPHICS, rec.ubo_layout, rec.ubo_set, 1, &w);
     return 1;
 }
+/* ---- the program's own overlays on Vulkan (as uik_keep does on OpenGL). The program draws the map and the party
+   box only on the game's new pictures: one it shows again, or one it makes in between, may get the clock alone, so
+   they blink, the clock (under the party box) flashing through. Each corner's draws are copied as the program makes
+   them, and those a picture lacks are drawn again from the copy. */
+#define VHK_N 24                    /* draws a corner can hold, their vertices (20 bytes each) and indices */
+#define VHK_V 1024
+#define VHK_I 1536
+typedef struct {
+    VkPipeline pipe; VkPipelineLayout layout; uint32_t set;
+    VkImageView view; VkSampler samp; VkImageLayout il;
+    VkViewport vp; VkRect2D sc;
+    float ui[4], at[4];             /* the UI block, and where the draw lies (window pixels) */
+    int vat, vn, iat, in, kx, ky;   /* its vertices and indices in the list, and roughly where it starts */
+    int clock;                      /* the clock, which may come and go by itself (see saw_ui) */
+} VhkDraw;
+typedef struct { int n, nv, ni, bad; VhkDraw d[VHK_N]; unsigned char v[VHK_V * 20]; uint32_t i[VHK_I]; } VhkList;
+static VhkList vhk_now[4], vhk_kept[4];     /* this frame's, and each corner's as last seen in full */
+static unsigned vhk_at[4];                  /* the frame and time the kept ones are from */
+static double vhk_ms[4];
+static int vhk_screens[4], vhk_cover;       /* the screens shown then; a draw over the whole window this frame */
+static void vhk_forget_all(void) { for (int q = 0; q < 4; q++) vhk_kept[q].n = 0, vhk_now[q].n = vhk_now[q].nv = vhk_now[q].ni = 0; }
+static void vhk_forget(VkImageView view, VkPipeline pipe)    /* (a picture or pipeline of the program's is going) */
+{
+    for (int q = 0; q < 4; q++)
+        for (int i = 0; i < vhk_kept[q].n; i++)
+            if ((view && vhk_kept[q].d[i].view == view) || (pipe && vhk_kept[q].d[i].pipe == pipe)) { vhk_kept[q].n = 0; break; }
+}
+static int vhk_same(const VhkDraw *a, const VhkDraw *b) { return a->view == b->view && a->in == b->in && a->kx == b->kx && a->ky == b->ky; }
+/* after the program's own draws of a frame, before ours: what a corner had a moment ago and now lacks, drawn again.
+   Not over our menus or the program's own, not once the screens shown have changed */
+static void vhk_end(VkCommandBuffer c, VkImage win, VkImageView view, VkImageLayout win_layout, VkImageLayout draw_layout)
+{
+    static int pick[4][VHK_N];
+    int any = 0, screens = (seen_bottom != 0) | (box_on != 0) << 1;
+    if (!xy_legacy || fix_off || ui_on || xm_hold || xn_since || xb_fought || ui_menu || vhk_cover) {
+        for (int q = 0; q < 4; q++) vhk_kept[q].n = 0;
+        return;
+    }
+    memset(pick, 0, sizeof pick);
+    for (int q = 0; q < 4; q++) {
+        VhkList *N = &vhk_now[q], *K = &vhk_kept[q];
+        int there[VHK_N] = { 0 }, more = 0, fewer = 0;
+        if (N->bad) { K->n = 0; continue; }
+        for (int i = 0; i < N->n; i++) {
+            int j = 0;
+            while (j < K->n && (there[j] || !vhk_same(&N->d[i], &K->d[j]))) j++;
+            if (j < K->n) there[j] = 1; else if (!N->d[i].clock) more = 1;     /* (the clock alone is not a new box) */
+        }
+        for (int j = 0; j < K->n; j++) fewer |= !there[j];
+        if (fewer && !more && ovl_recent(vhk_at[q], vhk_ms[q]) && screens == vhk_screens[q]) {
+            for (int j = 0; j < K->n; j++)
+                if (!there[j] && !saw_ui(K->d[j].at[0], K->d[j].at[1], K->d[j].at[2], K->d[j].at[3])) pick[q][j] = any = 1;
+            continue;
+        }
+        K->n = N->n; K->nv = N->nv; K->ni = N->ni;
+        memcpy(K->d, N->d, (size_t)N->n * sizeof N->d[0]);
+        memcpy(K->v, N->v, (size_t)N->nv * 20);
+        memcpy(K->i, N->i, (size_t)N->ni * 4);
+        vhk_at[q] = frame; vhk_ms[q] = now_ms(); vhk_screens[q] = screens;
+    }
+    if (!any || !v_hkbuf || !r_vkCmdBindVertexBuffers || !r_vkCmdBindIndexBuffer || !r_vkCmdDrawIndexed) return;
+    vk_barrier_img(c, win, win_layout, draw_layout, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT,
+                   VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                   VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
+    VkRenderingAttachmentInfo ca = { VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO };
+    ca.imageView = view; ca.imageLayout = draw_layout; ca.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; ca.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    VkRenderingInfo ri = { VK_STRUCTURE_TYPE_RENDERING_INFO };
+    ri.renderArea.extent.width = (uint32_t)win_w; ri.renderArea.extent.height = (uint32_t)win_h;
+    ri.layerCount = 1; ri.colorAttachmentCount = 1; ri.pColorAttachments = &ca;
+    r_vkCmdBeginRendering(c, &ri);
+    static unsigned ring;
+    VkDeviceSize base = (VkDeviceSize)(ring++ % VHK_SLOTS) * VHK_SLOT, used = 0;
+    for (int q = 0; q < 4; q++)
+        for (int j = 0; j < vhk_kept[q].n; j++) {
+            const VhkDraw *d = &vhk_kept[q].d[j];
+            if (!pick[q][j]) continue;
+            VkDeviceSize vb = used, ib = vb + (VkDeviceSize)d->vn * 20, end = ib + (VkDeviceSize)d->in * 4;
+            if (end > VHK_SLOT) break;
+            used = (end + 15) & ~(VkDeviceSize)15;
+            memcpy(v_hkmap + base + vb, vhk_kept[q].v + d->vat * 20, (size_t)d->vn * 20);
+            memcpy(v_hkmap + base + ib, vhk_kept[q].i + d->iat, (size_t)d->in * 4);
+            unsigned slot = v_ubo_next++ % V_UBO_SLOTS;
+            memcpy(v_ubo_map + slot * v_ubo_stride, d->ui, sizeof d->ui);
+            VkDescriptorImageInfo ii = { d->samp, d->view, d->il };
+            VkDescriptorBufferInfo bi = { v_ubo, slot * v_ubo_stride, sizeof d->ui };
+            VkWriteDescriptorSet w[2] = { { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET }, { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET } };
+            w[0].dstBinding = 0; w[0].descriptorCount = 1; w[0].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER; w[0].pImageInfo = &ii;
+            w[1].dstBinding = 64; w[1].descriptorCount = 1; w[1].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER; w[1].pBufferInfo = &bi;
+            r_vkCmdBindPipeline(c, VK_PIPELINE_BIND_POINT_GRAPHICS, d->pipe);
+            r_vkCmdSetViewport(c, 0, 1, &d->vp);
+            r_vkCmdSetScissor(c, 0, 1, &d->sc);
+            r_vkCmdPushDescriptorSetKHR(c, VK_PIPELINE_BIND_POINT_GRAPHICS, d->layout, d->set, 2, w);
+            /* (the program's three attributes: one buffer of x, y, u, v and a colour) */
+            VkBuffer bufs[3] = { v_hkbuf, v_hkbuf, v_hkbuf };
+            VkDeviceSize offs[3] = { base + vb, base + vb + 8, base + vb + 16 };
+            r_vkCmdBindVertexBuffers(c, 0, 3, bufs, offs);
+            r_vkCmdBindIndexBuffer(c, v_hkbuf, base + ib, VK_INDEX_TYPE_UINT32);
+            r_vkCmdDrawIndexed(c, (uint32_t)d->in, 1, 0, 0, 0);
+        }
+    r_vkCmdEndRendering(c);
+    vk_barrier_img(c, win, draw_layout, win_layout, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
+                   VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+}
 /* our drawing in the program's command buffer, just before it copies the window's picture to the screen:
    what was read, the decision, our drawing (from the copy that was read), the next copy and read-back */
 static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layout)
@@ -7316,6 +7917,7 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
     int wi = vk_img_find(win);
     if (wi < 0 || !vk_init(vk_imgs[wi].fmt)) return;
     fix_off = file_here("usumfix_off.txt");
+    one_seen();
     {
         int best = -1, done[NSLOT] = { 0 };
         for (int i = 0; i < NSLOT; i++) if (v_rbbusy[i] && r_vkGetFenceStatus(vk_dev, v_rbfence[i]) == VK_SUCCESS) {
@@ -7338,13 +7940,14 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
         bar_read(px, v_probeframe);
     }
     if (v_hwbusy && r_vkGetFenceStatus(vk_dev, v_hwfence) == VK_SUCCESS) {
-        static unsigned char px[4 * HW_W * HW_ROWS];
+        static unsigned char px[4 * HW_W * HW_H];
         memcpy(px, v_hwmap, sizeof px);
         r_vkResetFences(vk_dev, 1, &v_hwfence); v_hwbusy = 0;
         hw_decide(px);
     }
     win_w = (float)vk_imgs[wi].ext.width; win_h = (float)vk_imgs[wi].ext.height;
     memcpy(art_uvm, art_uvm_vk, sizeof art_uvm);
+    top_src(fg_frame == frame && fg_view, fg_screen, fg_upright);
     layout_frame();
     /* a view of the window's picture to draw into (one per picture the program uses; a new one after a resize) */
     static struct { VkImage img; VkImageView view; } wv[8];
@@ -7396,6 +7999,7 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
         v_bag_ready = 1;
     }
     VkImageLayout draw_layout = win_layout == VK_IMAGE_LAYOUT_GENERAL ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    vhk_end(c, win, our_win_view, win_layout, draw_layout);
     if (nquads && ui_on && art_slot >= 0) {
         vk_barrier_img(c, win, win_layout, draw_layout, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT,
                        VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
@@ -7413,7 +8017,9 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
         r_vkCmdSetScissor(c, 0, 1, &s);
         for (int i = 0; i < nquads; i++) {
             quads[i].win[2] = (float)v_flip;
-            vk_push_and_draw(c, &quads[i], v_copyview[quad_from(i)], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            int newest = hw_vk_frame == frame && hw_vk_view;   /* (the top screen's, in an in-between frame) */
+            if (quad_kept[i] == 4) vk_push_and_draw(c, &quads[i], newest ? hw_vk_view : fg_view, newest ? hw_vk_layout : fg_layout);
+            else vk_push_and_draw(c, &quads[i], v_copyview[quad_from(i)], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         }
         r_vkCmdEndRendering(c);
         vk_barrier_img(c, win, draw_layout, win_layout, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
@@ -7424,7 +8030,7 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
     /* this frame's bottom screen: into a free copy, and small into the read-back */
     if (seen_bottom && vk_bottom_view && v_rbqueued < 0) {
         int slot = -1;
-        for (int i = 0; i < NSLOT; i++) if (!v_rbbusy[i] && i != art_slot && i != ps_kept && i != ps_held && i != sw_ref) { slot = i; break; }
+        for (int i = 0; i < NSLOT; i++) if (!v_rbbusy[i] && i != art_slot && i != ps_kept && i != ps_held && i != sw_ref && i != bag_kept) { slot = i; break; }
         if (slot >= 0) {
             Quad q; memset(&q, 0, sizeof q);
             q.info[0] = K_COPY; q.info[2] = 1; q.src[2] = 320; q.src[3] = 240;
@@ -7456,31 +8062,67 @@ static void vk_frame_end(VkCommandBuffer c, VkImage win, VkImageLayout win_layou
 static VkResult VKAPI_CALL W_vkCreateDevice(VkPhysicalDevice pd, const VkDeviceCreateInfo *ci, const VkAllocationCallbacks *a, VkDevice *d)
 {
     VkResult r = r_vkCreateDevice(pd, ci, a, d);
-    if (r == VK_SUCCESS) { vk_phys = pd; vk_dev = *d; lg("Vulkan: device made"); }
+    if (r == VK_SUCCESS) {
+        vk_phys = pd; vk_dev = *d; lg("Vulkan: device made");
+        vhk_forget_all();
+    }
     return r;
 }
+/* Only the window's picture, the screens and what they are drawn into are ever looked up, none of them small. The
+   program also makes little pictures by the dozen a second: listed, they pushed those out of the list within minutes,
+   and from then on nothing was fixed or drawn until a restart. Entries go when their picture or view is destroyed, and
+   the free places are used again (the rest stay where they are: a command buffer being recorded holds their numbers) */
 static VkResult VKAPI_CALL W_vkCreateImage(VkDevice d, const VkImageCreateInfo *ci, const VkAllocationCallbacks *a, VkImage *out)
 {
     VkResult r = r_vkCreateImage(d, ci, a, out);
-    if (r == VK_SUCCESS) {
+    if (r == VK_SUCCESS && (ci->extent.width >= 200 || ci->extent.height >= 200)) {
         EnterCriticalSection(&vk_cs);
-        if (vk_nimg >= VK_MAXI) { memmove(vk_imgs, vk_imgs + VK_MAXI / 2, sizeof vk_imgs[0] * (VK_MAXI / 2)); vk_nimg = VK_MAXI / 2; }
-        vk_imgs[vk_nimg].img = *out; vk_imgs[vk_nimg].ext = ci->extent; vk_imgs[vk_nimg].fmt = ci->format; vk_imgs[vk_nimg].use = ci->usage; vk_nimg++;
+        int k = vk_img_find(*out);
+        for (int i = 0; k < 0 && i < vk_nimg; i++) if (!vk_imgs[i].img) k = i;
+        if (k < 0) {
+            if (vk_nimg >= VK_MAXI) { memmove(vk_imgs, vk_imgs + VK_MAXI / 2, sizeof vk_imgs[0] * (VK_MAXI / 2)); vk_nimg = VK_MAXI / 2; }
+            k = vk_nimg++;
+        }
+        vk_imgs[k].img = *out; vk_imgs[k].ext = ci->extent; vk_imgs[k].fmt = ci->format; vk_imgs[k].use = ci->usage;
         LeaveCriticalSection(&vk_cs);
     }
     return r;
+}
+static void VKAPI_CALL W_vkDestroyImage(VkDevice d, VkImage im, const VkAllocationCallbacks *a)
+{
+    EnterCriticalSection(&vk_cs);
+    int k = vk_img_find(im);
+    if (k >= 0) vk_imgs[k].img = VK_NULL_HANDLE;
+    LeaveCriticalSection(&vk_cs);
+    r_vkDestroyImage(d, im, a);
 }
 static VkResult VKAPI_CALL W_vkCreateImageView(VkDevice d, const VkImageViewCreateInfo *ci, const VkAllocationCallbacks *a, VkImageView *out)
 {
     VkResult r = r_vkCreateImageView(d, ci, a, out);
     if (r == VK_SUCCESS) {
         EnterCriticalSection(&vk_cs);
-        if (vk_nview >= VK_MAXI * 2) { memmove(vk_views, vk_views + VK_MAXI, sizeof vk_views[0] * VK_MAXI); vk_nview = VK_MAXI; }
-        vk_views[vk_nview].view = *out; vk_views[vk_nview].img = ci->image; vk_nview++;
+        if (vk_img_find(ci->image) >= 0) {
+            int k = -1;
+            for (int i = 0; k < 0 && i < vk_nview; i++) if (!vk_views[i].view || vk_views[i].view == *out) k = i;
+            if (k < 0) {
+                if (vk_nview >= VK_MAXI * 2) { memmove(vk_views, vk_views + VK_MAXI, sizeof vk_views[0] * VK_MAXI); vk_nview = VK_MAXI; }
+                k = vk_nview++;
+            }
+            vk_views[k].view = *out; vk_views[k].img = ci->image;
+        }
         LeaveCriticalSection(&vk_cs);
     }
     return r;
 }
+static void VKAPI_CALL W_vkDestroyImageView(VkDevice d, VkImageView v, const VkAllocationCallbacks *a)
+{
+    vhk_forget(v, VK_NULL_HANDLE);
+    EnterCriticalSection(&vk_cs);
+    for (int i = 0; v && i < vk_nview; i++) if (vk_views[i].view == v) vk_views[i].view = VK_NULL_HANDLE;
+    LeaveCriticalSection(&vk_cs);
+    r_vkDestroyImageView(d, v, a);
+}
+static void VKAPI_CALL W_vkDestroyPipeline(VkDevice d, VkPipeline p, const VkAllocationCallbacks *a) { vhk_forget(VK_NULL_HANDLE, p); r_vkDestroyPipeline(d, p, a); }
 static VkResult VKAPI_CALL W_vkCreateSwapchainKHR(VkDevice d, const VkSwapchainCreateInfoKHR *ci, const VkAllocationCallbacks *a, VkSwapchainKHR *s)
 {
     vk_swap_ext = ci->imageExtent;
@@ -7672,6 +8314,7 @@ static void VKAPI_CALL W_vkCmdPushDescriptorSetKHR(VkCommandBuffer c, VkPipeline
                 /* a screen's draw: area (ints), screen, ..., and at the end the part of it shown (window) */
                 rec.pc_valid = 0;
                 rec.ubo_len = 0;
+                if (f && (range == VK_WHOLE_SIZE || range >= 40)) { memcpy(rec.scr, f + 4, sizeof rec.scr); rec.scr_upright = f[8] != 0; }
                 if (f && range != VK_WHOLE_SIZE && range >= 40 && range <= sizeof rec.ubo) {
                     memcpy(rec.ubo, f, (size_t)range); rec.ubo_len = range;
                     rec.ubo_bi = x->pBufferInfo[0]; rec.ubo_layout = l; rec.ubo_set = set;
@@ -7687,6 +8330,9 @@ static void VKAPI_CALL W_vkCmdPushDescriptorSetKHR(VkCommandBuffer c, VkPipeline
                 }
             } else if (x->dstBinding == 64 && f && (range == VK_WHOLE_SIZE || range >= 8)) {
                 rec.ui_size[0] = f[0]; rec.ui_size[1] = f[1];
+                memset(rec.ui_block, 0, sizeof rec.ui_block);
+                memcpy(rec.ui_block, f, 8);
+                if (range != VK_WHOLE_SIZE && range >= 16 && dl_buf_ptr(x->pBufferInfo[0].buffer, x->pBufferInfo[0].offset, 16)) memcpy(rec.ui_block, f, 16);
             }
         }
     if (rec.target_win) {
@@ -7743,9 +8389,83 @@ static void VKAPI_CALL W_vkCmdBindDescriptorSets(VkCommandBuffer c, VkPipelineBi
     if (drawlog_on && rec.target_win) lg("  bind descriptor sets first %u n %u dynamic %u (%u)", first, n, nd, nd ? dyn[0] : 0);
     r_vkCmdBindDescriptorSets(c, bp, l, first, n, ds, nd, dyn);
 }
+static void VKAPI_CALL W_vkCmdBindPipeline(VkCommandBuffer c, VkPipelineBindPoint bp, VkPipeline p)
+{
+    if (bp == VK_PIPELINE_BIND_POINT_GRAPHICS) rec.pipe = p;
+    r_vkCmdBindPipeline(c, bp, p);
+}
+/* one that comes back after being gone is held until it has come steadily: over a conversation the program draws the
+   map and party box for a picture now and then, which blinks. Those of the walking-around screen are not drawn over
+   the X menu at all (as uik_hold does on OpenGL) */
+static int vhk_hold(const float *b)
+{
+    static struct { float at[4]; unsigned last; double ms; int runs, field; } seen[SEEN_N];
+    int i = 0, oldest = 0;
+    for (; i < SEEN_N; i++) {
+        const float *o = seen[i].at;
+        if (seen[i].runs && fabsf(o[0] - b[0]) < SEEN_OFF && fabsf(o[1] - b[1]) < SEEN_OFF &&
+            fabsf(o[2] - b[2]) < SEEN_OFF && fabsf(o[3] - b[3]) < SEEN_OFF) break;
+        if (seen[i].last < seen[oldest].last) oldest = i;
+    }
+    if (i == SEEN_N) { i = oldest; seen[i].runs = seen[i].field = 0; }
+    memcpy(seen[i].at, b, sizeof seen[i].at);
+    if (!seen[i].runs || !ovl_recent(seen[i].last, seen[i].ms)) seen[i].runs = 1;
+    else if (frame != seen[i].last && seen[i].runs < 1000) seen[i].runs++;
+    seen[i].last = frame; seen[i].ms = now_ms();
+    if ((xm_hold || xn_since) && !ui_menu) {
+        if (seen[i].field) return 1;
+    } else if (!seen_bottom) seen[i].field = 1;
+    return seen[i].runs < 4;
+}
+/* a draw of the program's UI on the window: one that keeps to a corner is copied (see vhk_end). 1 to hold it back */
+static int vhk_take(uint32_t ic, uint32_t fi, int32_t vo)
+{
+    float w = rec.ui_size[0], h = rec.ui_size[1];
+    VkViewport vp = rec.viewport;
+    if (!(w > 0 && h > 0 && win_w > 0) || !rec.pipe || rec.last_b0_img < 0 || !ic || ic > VHK_I ||
+        !(fabsf(vp.x) < 1 && fabsf(vp.width - win_w) < 2 && fabsf(fabsf(vp.height) - win_h) < 2)) return 0;
+    uint64_t vn = 0, in_ = 0, isz = dl_geo.it == VK_INDEX_TYPE_UINT16 ? 2 : 4;
+    const unsigned char *v = (const unsigned char *)dl_buf_ptr_n(dl_geo.vb, dl_geo.vbo, &vn);
+    const void *ix = dl_buf_ptr_n(dl_geo.ib, dl_geo.ibo, &in_);
+    if (!v || !ix || ((uint64_t)fi + ic) * isz > in_) return 0;
+    float b[4] = { 1e9f, 1e9f, -1e9f, -1e9f };
+    int64_t lo = INT64_MAX, hi = -1;
+    for (uint32_t i = 0; i < ic; i++) {
+        uint32_t id = isz == 2 ? ((const uint16_t *)ix)[fi + i] : ((const uint32_t *)ix)[fi + i];
+        int64_t at = (int64_t)id + vo;
+        if (at < 0 || (uint64_t)at * 20 + 20 > vn) return 0;
+        float p[2];
+        memcpy(p, v + at * 20, sizeof p);
+        b[0] = p[0] < b[0] ? p[0] : b[0]; b[1] = p[1] < b[1] ? p[1] : b[1];
+        b[2] = p[0] > b[2] ? p[0] : b[2]; b[3] = p[1] > b[3] ? p[1] : b[3];
+        lo = at < lo ? at : lo; hi = at > hi ? at : hi;
+    }
+    if (b[2] - b[0] > 0.97f * w && b[3] - b[1] > 0.97f * h) { vhk_cover = 1; return 0; }
+    int q = uik_corner(b, w, h);
+    if (q < 0) return 0;
+    if (vhk_hold(b)) return 1;
+    VhkList *L = &vhk_now[q];
+    if (L->n == VHK_N || hi - lo >= VHK_V - L->nv || (int)ic > VHK_I - L->ni) { L->bad = 1; return 0; }
+    VhkDraw *d = &L->d[L->n++];
+    d->pipe = rec.pipe; d->layout = rec.b0_layout; d->set = rec.b0_set;
+    d->view = rec.last_b0_view; d->samp = rec.last_b0_sampler; d->il = rec.last_b0_layout;
+    d->vp = rec.viewport; d->sc = rec.scissor;
+    memcpy(d->ui, rec.ui_block, sizeof d->ui);
+    d->at[0] = b[0] * win_w / w; d->at[1] = b[1] * win_h / h; d->at[2] = b[2] * win_w / w; d->at[3] = b[3] * win_h / h;
+    d->kx = (int)(b[0] / 8); d->ky = (int)(b[1] / 8);
+    d->clock = b[1] >= 0.91f * h && b[2] <= 0.15f * w;
+    d->vat = L->nv; d->vn = (int)(hi - lo) + 1;
+    memcpy(L->v + d->vat * 20, v + lo * 20, (size_t)d->vn * 20); L->nv += d->vn;
+    d->iat = L->ni; d->in = (int)ic;
+    for (uint32_t i = 0; i < ic; i++) {
+        uint32_t id = isz == 2 ? ((const uint16_t *)ix)[fi + i] : ((const uint32_t *)ix)[fi + i];
+        L->i[L->ni++] = (uint32_t)((int64_t)id + vo - lo);
+    }
+    return 0;
+}
 static void VKAPI_CALL W_vkCmdDrawIndexed(VkCommandBuffer c, uint32_t ic, uint32_t inst, uint32_t fi, int32_t vo, uint32_t finst)
 {
-    if ((xm_hold || ui_watch || (ps_seen && frame - ps_seen <= 4)) && rec.target_win && rec.ui_size[0] > 0 && rec.ui_size[1] > 0 && ic && ic <= 65536) {
+    if ((xm_hold || ui_watch || (ps_seen && frame - ps_seen <= 4) || hw_at_clock()) && rec.target_win && rec.ui_size[0] > 0 && rec.ui_size[1] > 0 && ic && ic <= 65536) {
         /* the program's UI: its vertices (x, y, u, v and a colour, 20 bytes each), named by the indices */
         uint64_t vn = 0, in_ = 0;
         const float *v = dl_buf_ptr_n(dl_geo.vb, dl_geo.vbo, &vn);
@@ -7775,6 +8495,7 @@ static void VKAPI_CALL W_vkCmdDrawIndexed(VkCommandBuffer c, uint32_t ic, uint32
             }
         }
     }
+    if (xy_legacy && !fix_off && rec.target_win && vhk_take(ic, fi, vo)) return;
     drawlog("indexed", ic, fi);
     if (drawlog_on && rec.target_win) {
         uint64_t vn = 0, in_ = 0, isz = dl_geo.it == VK_INDEX_TYPE_UINT16 ? 2 : 4;
@@ -7857,6 +8578,7 @@ static void VKAPI_CALL W_vkCmdDraw(VkCommandBuffer c, uint32_t vc, uint32_t ic, 
             saw_bottom(v.x, win_h - (v.y + v.height), v.width, v.height, cut, part);
             if (box_on && ui_box) return;
             if (xy_legacy && !fix_off && !ui_menu && rb_ok && xy_whole(part) && (v.width < win_w - 2 || v.height < win_h - 2) && rb_black()) return;
+            if (xy_legacy && !fix_off && !ui_menu && rb_ok && xy_whole(part) && (v.width < win_w - 2 || v.height < win_h - 2) && rb_backing(0)) { box_blank = frame; return; }
             if (xy_stale()) {
                 if (xy_stale_fill(part)) vk_fill(c, &rec.scissor, XY_BLACK);
                 return;
@@ -7872,7 +8594,9 @@ static void VKAPI_CALL W_vkCmdDraw(VkCommandBuffer c, uint32_t vc, uint32_t ic, 
         } else if (e.height && (float)e.width / e.height > 0.25f && (float)e.width / e.height < 0.61f && e.width >= 200) {
             /* the top screen: stored turned, 240 wide and 400 tall, or more (428 for 16:9, more with "Fill screen") */
             VkViewport v = rec.viewport;
-            if ((ps_whole || ps_lag) && rec.pc_valid && rec.pc_area[0] == (int)lrintf(v.x) && rec.pc_area[2] == (int)lrintf(v.width)
+            fg_view = rec.last_b0_view; fg_layout = rec.last_b0_layout; fg_upright = rec.scr_upright; fg_frame = frame;
+            memcpy(fg_screen, rec.scr, sizeof fg_screen);
+            if (((ps_whole && !ps_wide) || ps_lag) && rec.pc_valid && rec.pc_area[0] == (int)lrintf(v.x) && rec.pc_area[2] == (int)lrintf(v.width)
                 && rec.pc_area[3] == (int)lrintf(v.height) && own_box(rec.pc_src, v.width, v.height)) return;
             saw_top(v.x, win_h - (v.y + v.height), v.width, v.height);
             if (xy_legacy && vk_bar_top(c, vc, ic, fv, fi)) return;
@@ -7890,7 +8614,7 @@ static void VKAPI_CALL W_vkCmdDraw(VkCommandBuffer c, uint32_t vc, uint32_t ic, 
 static void VKAPI_CALL W_vkCmdClearAttachments(VkCommandBuffer c, uint32_t n, const VkClearAttachment *a, uint32_t nr, const VkClearRect *r)
 {
     /* the little square the program marks a touch with, on the box */
-    if (game_on && rec.target_win && (ui_on || (xy_closed && frame - xy_closed < 40)) && nr == 1 && r->rect.extent.width <= 16 && r->rect.extent.height <= 16) return;
+    if (game_on && rec.target_win && (ui_on || (xy_closed && frame - xy_closed < 40) || (box_blank && frame - box_blank < 2)) && nr == 1 && r->rect.extent.width <= 16 && r->rect.extent.height <= 16) return;
     r_vkCmdClearAttachments(c, n, a, nr, r);
 }
 static void VKAPI_CALL W_vkCmdBlitImage(VkCommandBuffer c, VkImage s, VkImageLayout sl, VkImage d, VkImageLayout dl, uint32_t n, const VkImageBlit *r, VkFilter f)
@@ -7944,6 +8668,8 @@ static VkResult VKAPI_CALL W_vkQueuePresentKHR(VkQueue q, const VkPresentInfoKHR
     if (debug_on && file_here("usumfix_drawlog.txt")) { remove(path_here("usumfix_drawlog.txt")); drawlog_on = 1; lg("draw log, frame %u:", frame + 1); }
     frame++;
     box_on = 0; seen_bottom = 0; box_n = 0; top_seen = 0;
+    for (int i = 0; i < 4; i++) vhk_now[i].n = vhk_now[i].nv = vhk_now[i].ni = vhk_now[i].bad = 0;
+    vhk_cover = 0;
     return r_vkQueuePresentKHR(q, pi);
 }
 
@@ -7955,6 +8681,7 @@ static PFN_vkVoidFunction vk_wrap(const char *name, PFN_vkVoidFunction real)
     VW(vkCmdBeginRendering) VW(vkCmdEndRendering) VW(vkCmdPushDescriptorSetKHR) VW(vkCmdSetViewport) VW(vkCmdSetScissor) VW(vkCmdDraw)
     VW(vkCmdClearAttachments) VW(vkCmdBlitImage) VW(vkQueueSubmit) VW(vkQueuePresentKHR) VW(vkCmdDrawIndexed) VW(vkCmdPushConstants)
     VW(vkCmdUpdateBuffer) VW(vkCmdBindDescriptorSets) VW(vkCmdBindVertexBuffers) VW(vkCmdBindIndexBuffer)
+    VW(vkCmdBindPipeline) VW(vkDestroyImageView) VW(vkDestroyImage) VW(vkDestroyPipeline)
 #define VW2(n) if (!strcmp(name, #n)) { if (!r2_##n) r2_##n = (PFN_##n)real; return (PFN_vkVoidFunction)W_##n; }
     VW2(vkAllocateMemory) VW2(vkMapMemory) VW2(vkUnmapMemory) VW2(vkFreeMemory) VW2(vkBindBufferMemory) VW2(vkBindBufferMemory2) VW2(vkDestroyBuffer)
     if (!strcmp(name, "vkBindBufferMemory2KHR")) { if (!r2_vkBindBufferMemory2) r2_vkBindBufferMemory2 = (PFN_vkBindBufferMemory2)real; return (PFN_vkVoidFunction)W_vkBindBufferMemory2; }
@@ -8091,6 +8818,19 @@ static void press_keys(float bx, float by)
     lg("press on the bottom screen's %.0f,%.0f: kind %d, %d", bx, by, what, which);
 }
 static int in_rect(const float *r, float x, float y) { return x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]; }
+/* a point of the move list's box, as a point of the window where the program's own pieces show it */
+static void forget_at(float ox, float oy, float *x, float *y)
+{
+    float bx = (ox - fg_pub.box[0]) / fg_pub.box[2] * 320, by = (oy - fg_pub.box[1]) / fg_pub.box[3] * 240;
+    bx = bx < 0.5f ? 0.5f : bx > 319.5f ? 319.5f : bx;
+    by = by < 0.5f ? 0.5f : by > 239.5f ? 239.5f : by;
+    for (int i = 0; i < fg_pub.n; i++) {
+        const float *s = fg_pub.pc[i].src, *d = fg_pub.pc[i].dst;
+        if (bx < s[0] || by < s[1] || bx >= s[0] + s[2] || by >= s[1] + s[3]) continue;
+        *x = d[0] + (bx - s[0]) / s[2] * d[2]; *y = d[1] + (by - s[1]) / s[3] * d[3];
+        return;
+    }
+}
 /* where (x, y), in picture pixels, should go: 1 moved, 2 dropped, 0 left */
 static int remap(float *x, float *y, int is_down, int is_up)
 {
@@ -8106,6 +8846,13 @@ static int remap(float *x, float *y, int is_down, int is_up)
             break;
         }
     if (press_hit >= 0 && !is_down) { *x = press_to[0]; *y = press_to[1]; res = 1; }
+    else if (fg_pub.on && (is_down || fg_down)) {   /* the move to forget, in our box (forget_draw): a press on it
+                                                       goes where the program's pieces show that point, elsewhere nowhere */
+        if (is_down) fg_down = in_rect(fg_pub.box, ox, oy);
+        if (fg_down) { forget_at(ox, oy, x, y); res = 1; }
+        else { swallowing = 1; res = 2; }
+        if (is_up) fg_down = 0;
+    }
     else if (xy_legacy && swallowing && !is_down && !drag_on && lay_pub.active) res = 2;
     else if (lay_pub.active) {
         /* the topmost piece under the press, and the bottom-screen point it shows there */
@@ -8152,6 +8899,10 @@ static int remap(float *x, float *y, int is_down, int is_up)
         }
     } else if (is_down && cl_pub.on && !swallowing) {   /* carried out with the keys (drive), never passed on */
         float bx = (ox - cl_pub.r[0]) / cl_pub.r[2] * 320, by = (oy - cl_pub.r[1]) / cl_pub.r[3] * 240;
+        if (cl_pub.wide) {       /* (a popup drawn full width: its buttons are at the right end) */
+            float end = 320 - (cl_pub.right - ox) / cl_pub.r[2] * 320;
+            bx = end >= 220 ? end : bx > 219 ? 219 : bx;
+        }
         if (cl_pub.bag && !cl_pub.btns && bx >= 163 && bx < 320 && by >= 15 && by < 212) {
             drag_on = 1; drag_moved = drag_rows = 0; drag_x = bx; drag_y = by;   /* told apart when it lets go */
         } else press_keys(bx, by);
@@ -8209,20 +8960,27 @@ static void dock_press(int dir)
     }
     LeaveCriticalSection(&lay_cs);
 }
-/* on a screen about one Pokemon: the D-pad and left stick go to the next of our buttons that way, A presses the one they
-   are on. B stays the game's */
+/* on a screen about one Pokemon, the Bag's pockets or an item's screen: the D-pad and left stick go to the next of our
+   buttons that way, A presses the one they are on. B stays the game's */
 static void pick_press(int dir)
 {
     EnterCriticalSection(&lay_cs);
     int s = pk_navpub.screen, from = -1;
-    if (s >= XB_PICK && s <= XB_RESTORE) {
-        int at = pk_mem[s - XB_PICK];
+    volatile int *mem = s == XB_POCKETS || s == XB_USE ? &bag_mem[s == XB_USE]
+                        : s >= XB_PICK && s <= XB_RESTORE ? &pk_mem[s - XB_PICK] : NULL;
+    if (mem) {
+        int at = *mem;
         if (at < 0 && pk_keys) at = pk_first(s);    /* (as drawn) */
         for (int i = 0; i < pk_navpub.n; i++) if (pk_navpub.it[i].code == at) from = i;
         if (from < 0) at = pk_first(s);             /* (the first press only shows it, as in the game) */
-        else if (dir) {
+        else if (dir && at == BS_LAST && s == XB_POCKETS) {
+            if (dir == DK_DOWN) at = bag_col;       /* (its bar runs over both columns: Left and Right stay) */
+        } else if (dir) {
             int to = pk_toward(&pk_navpub, from, dir);
-            if (to >= 0) at = pk_navpub.it[to].code;
+            if (to >= 0) {
+                if (pk_navpub.it[to].code == BS_LAST) bag_col = at;
+                at = pk_navpub.it[to].code;
+            }
         } else if (!dk_tap.stage && lay_pub.box[2] > 0) {
             float x = pk_navpub.it[from].ax, y = pk_navpub.it[from].ay;
             dk_tap.x = lay_pub.box[0] + x / 320 * lay_pub.box[2];
@@ -8230,7 +8988,7 @@ static void pick_press(int dir)
             dk_tap.stage = 1;
             lg("frame %u: A: %.0f,%.0f of the screen %d touched", frame, x, y, s);
         }
-        pk_mem[s - XB_PICK] = at;
+        *mem = at;
         pk_keys = 1;
     }
     LeaveCriticalSection(&lay_cs);

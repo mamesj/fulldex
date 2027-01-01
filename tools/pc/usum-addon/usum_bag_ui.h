@@ -12,6 +12,7 @@ static const BagPal BAG_PAL[4] = {      /* HP/PP, Poke Balls, Status, Battle Ite
     { 0x9646da, 0xc496f0, 0x7034aa, 0x42186c, 0x5c2a8c, 0x7034aa, 57, LB_BATTLE, LB_ITEMS },
 };
 enum { BS_POCKET = 100, BS_LAST = 104, BS_PILL = 110, BS_USE = 120 };   /* what the arrow is on (Back: XI_BACK) */
+static int bag_col = BS_POCKET;     /* the pocket our cursor went up to the last used item from, to come down to */
 
 /* what the screen shows, read with each new copy of it */
 static struct {
@@ -239,6 +240,31 @@ static void bag_disc(float x, float y, float r, float bx, float by, float br)
     q->ext[6][0] = q->ext[6][1] = bx; q->ext[6][2] = by; q->ext[6][3] = br;
 }
 static void bag_back(void) { xb_draw_back(832 - 22.5f); }
+/* The pockets and an item's screen have the last used item and Back elsewhere than the game's screen, whose cursor
+   goes as its own is laid out. There the D-pad moves a cursor of our own, as on a Pokemon's screens (usum_party_ui.h).
+   What we draw on such a screen, for that cursor (usumfix.c's pick_press moves among them as they are laid out);
+   pk_navpub: as published (under lay_cs) */
+static struct PkNav { int screen, n; struct { int code; float x0, y0, x1, y1, ax, ay; } it[12]; } pk_nav, pk_navpub;
+static void pk_item(int code, float x0, float y0, float x1, float y1, float ax, float ay)
+{
+    if (pk_nav.n >= 12) return;
+    pk_nav.it[pk_nav.n].code = code;
+    pk_nav.it[pk_nav.n].x0 = x0; pk_nav.it[pk_nav.n].y0 = y0; pk_nav.it[pk_nav.n].x1 = x1; pk_nav.it[pk_nav.n].y1 = y1;
+    pk_nav.it[pk_nav.n].ax = ax; pk_nav.it[pk_nav.n].ay = ay;
+    pk_nav.n++;
+}
+/* a button of the Bag's: a press on it goes to (fx, fy) of the game's screen, and our cursor knows it */
+static void bag_press(const Trap *t, int code, float fx, float fy)
+{
+    bag_hit(t, fx, fy);
+    pk_item(code, t->x0b, t->y0, t->x1b, t->y1, fx, fy);
+}
+/* the back button on those two screens */
+static void bag_back_known(void)
+{
+    bag_back();
+    pk_item(XI_BACK, 806, 535, 858, 587, XI_AT[XI_BACK][0], XI_AT[XI_BACK][1]);
+}
 /* a count cut out as bag_cut does, its x close to its digits: at (x, y) its middle (align 0) or right end (1) */
 static void bag_count(const float *times, const float *box, float y0, float y1, float x, float y, float k, float room, int align,
                       unsigned rgb, float lo, float hi)
@@ -253,6 +279,8 @@ static void bag_count(const float *times, const float *box, float y0, float y1, 
 /* the pockets: the last used item's bar over four buttons */
 static void bag_draw_pockets(void)
 {
+    pk_nav.screen = XB_POCKETS;
+    pk_nav.n = 0;
     Trap last = bag_trap(868, 1268, 423, 465, 5);
     DaBtn lb = DA_ROW[0];
     lb.t = last;
@@ -261,7 +289,7 @@ static void bag_draw_pockets(void)
     da_button(&lb, lit, bag_ui.has_last ? 0 : 0.62f);
     if (bag_ui.has_last) {
         bag_icon(BAG_SLOT_LAST, bag_ui.item, 908, 444, 30);
-        bag_hit(&last, 125, 215);
+        bag_press(&last, BS_LAST, 125, 215);
     }
     da_word(LB_LAST_USED_ITEM, 1078, 444.5f, 15.5f,
             bag_ui.has_last ? DA_ROW[0].word : da_mix(DA_ROW[0].word, 0x222228, 0.5f),
@@ -274,7 +302,7 @@ static void bag_draw_pockets(void)
         Trap t = bag_trap(x0, x0 + 200, y0, y0 + 54, 7);
         DaBtn b = bag_btn(&BAG_PAL[i], &t);
         da_button(&b, xb_sel == BS_POCKET + i, 0);
-        bag_hit(&t, PRESS[i][0], PRESS[i][1]);
+        bag_press(&t, BS_POCKET + i, PRESS[i][0], PRESS[i][1]);
         /* the pocket's symbol (the screen's own has its arrow over it), or an item's picture for it */
         if (bag_pocket_art(i)) {
             bag_box(x0 + 8, y0 + 5, 44, BAG_PAL[i].light);
@@ -285,7 +313,7 @@ static void bag_draw_pockets(void)
         }
         da_word(LABEL[i], (x0 + 56 + x0 + 192) / 2, y0 + 27.5f, 18, 0xffffff, BAG_PAL[i].edge, 1.8f, 1);
     }
-    bag_back();
+    bag_back_known();
 }
 /* a card as a move's: a lighter band over a darker one, a gold edge when the arrow is on it */
 static void bag_card(const Trap *t, const BagPal *p, float split, int lit)
@@ -352,6 +380,8 @@ static void bag_draw_list(void)
 /* an item's screen: its picture large, its name, how many, what it does, and USE */
 static void bag_draw_use(void)
 {
+    pk_nav.screen = XB_USE;
+    pk_nav.n = 0;
     int k = bag_ui.pocket;
     const BagPal *p = &BAG_PAL[k];
     Trap card = bag_trap(866, 1272, 365, 521, 9);
@@ -370,6 +400,6 @@ static void bag_draw_use(void)
     DaBtn ub = { use, 0x8a4e04, 0xffec82, 0xffd648, 0xf6b028, 0xe48206, 0x562c00, 0xfff4c8, 529 + 0.45f * 58, 529 + 0.83f * 58 };
     da_button(&ub, xb_sel == BS_USE, 0);
     da_word(LB_USE, 1069, 558.5f, 25, 0x562c00, 0xfff4c8, 1.8f, 1);
-    bag_hit(&use, 130, 215);
-    bag_back();
+    bag_press(&use, BS_USE, 130, 215);
+    bag_back_known();
 }

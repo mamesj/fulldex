@@ -25,17 +25,6 @@ static const struct PkSpot *pk_spot(int s, int code)
         if (PK_SPOT[i].screen == s && PK_SPOT[i].code == code) return &PK_SPOT[i];
     return NULL;
 }
-/* what we draw on such a screen, for our cursor (usumfix.c's pick_press moves among them as they are laid out);
-   pk_navpub: as published (under lay_cs) */
-static struct PkNav { int screen, n; struct { int code; float x0, y0, x1, y1, ax, ay; } it[12]; } pk_nav, pk_navpub;
-static void pk_item(int code, float x0, float y0, float x1, float y1, float ax, float ay)
-{
-    if (pk_nav.n >= 12) return;
-    pk_nav.it[pk_nav.n].code = code;
-    pk_nav.it[pk_nav.n].x0 = x0; pk_nav.it[pk_nav.n].y0 = y0; pk_nav.it[pk_nav.n].x1 = x1; pk_nav.it[pk_nav.n].y1 = y1;
-    pk_nav.it[pk_nav.n].ax = ax; pk_nav.it[pk_nav.n].ay = ay;
-    pk_nav.n++;
-}
 /* a thing drawn: a press on it goes to the game's, and our cursor knows it */
 static void pk_press(const Trap *t, int code)
 {
@@ -47,6 +36,8 @@ static void pk_press(const Trap *t, int code)
 /* where our cursor starts on screen s */
 static int pk_first(int s)
 {
+    if (s == XB_POCKETS) return BS_POCKET;          /* (the Bag's two, see usum_bag_ui.h) */
+    if (s == XB_USE) return BS_USE;
     return s == XB_PICK ? PK_SEL_SWITCH : s == XB_MOVEINFO ? PK_SEL_PIP + pk_sub.cur : s == XB_RESTORE ? PK_SEL_HPPP : PK_SEL_OTHER;
 }
 /* the next of the things from the one it is on, that way (dir: DK_UP 1, DK_DOWN 2, DK_LEFT 4, DK_RIGHT 8), or -1: the

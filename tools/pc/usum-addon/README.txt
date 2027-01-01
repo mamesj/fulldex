@@ -119,7 +119,10 @@ It draws them with the pack on or off.
 The screens behind the commands are drawn the same way:
 
 - Bag: the last used item over the four pockets; a pocket's page of items on six cards with their pictures;
-  an item's screen with how many there are, what it does and USE.
+  an item's screen with how many there are, what it does and USE. On the pockets and an item's screen the D-pad
+  and left stick go from button to button as they are laid out here (Up from the top pockets reaches the last
+  used item), and A presses the one they are on; B stays the game's. In a pocket's list they move the game's
+  cursor, and Left and Right at its sides turn the page. With D-pad set to Touch cursor they stay the program's.
 - A question (a nickname for the Pokemon just caught?): YES and NO on their own, with nothing behind them.
 - Pokemon: the team as six cards; a Pokemon's card with SWITCH, SUMMARY, MOVES and RESTORE; its summary, its
   moves, a move's details and Restore. From a Pokemon's card on, the D-pad and left stick go from button to
@@ -143,7 +146,7 @@ the game's own), so they flickered, and now and then showed over the X menu or a
 corner of the screen loses some of them with nothing new drawn there, the add-on draws them again as they
 were, for up to 0.75 s. It holds back one that has only just appeared in a corner until it has been there
 for a moment, and keeps the map and party box off the X menu, the pause menu and the screens on the way
-between. This is for OpenGL ES; on Vulkan the program's own drawing is left as it is.
+between. This works on OpenGL ES and on Vulkan.
 
 X Legacy and Y Legacy: the party screen and Bag
 -----------------------------------------------
@@ -175,7 +178,16 @@ piece cannot be seen. The add-on puts that right:
 - With the processor busy the program now and then shows the raw party layout for a few frames: the choices
   are drawn over it in the program's own style, so they do not flash.
 
-The field's own Bag list is still the program's layout.
+- Under the field Bag's own popups (a question with buttons at the right end, as when a level teaches a fifth
+  move) the list is drawn full width.
+- The list of moves to forget, when a level or a TM teaches a fifth move, is drawn as it comes after an
+  evolution: the whole top screen, with the moves in a box in the corner (the Bag's layout cut it into
+  stripes). Clicks in the box reach it.
+
+The rest of the field Bag's list is still the program's layout.
+
+A Pokemon evolving is drawn without the grey of the blank bottom screen over it; the questions that come with
+it (FORGET or KEEP OLD MOVES!) are drawn whole.
 
 X Legacy and Y Legacy: Options
 ------------------------------
@@ -185,7 +197,7 @@ again, widened where nothing is crossed, and without the clock, which lay over t
 
 Settings it works with
 ----------------------
-Both Graphics APIs (Vulkan and OpenGL ES; the map and party box fix on OpenGL ES only), every Resolution,
+Both Graphics APIs (Vulkan and OpenGL ES), every Resolution,
 every Aspect ratio and any window size. When the picture has bars (4:3, Integer scale, or 16:9 on an
 ultrawide or 16:10 screen) the battle buttons stay on the picture. Battle button size scales the new
 buttons. Each time Ultra Sun, Ultra Moon, X Legacy or Y Legacy starts, the add-on sets Battle buttons to
@@ -202,7 +214,8 @@ With frame interpolation on, X Legacy and Y Legacy showed broken letters while a
 the pictures the program makes between the game's own. In those pictures the add-on now takes from the game's
 next one whatever stands still in the lower part of the screen, so the words of any box come whole, and the
 talk box, signs and the battle's messages even while the picture moves behind them. Walking and camera moves
-are left to the in-between pictures, so they stay smooth.
+are left to the in-between pictures, so they stay smooth. Boxes of other colours, such as a friend's green one,
+are kept whole too, wherever they are on the screen.
 
 In FullDex's download
 ---------------------
@@ -222,6 +235,9 @@ To turn it off for a game, put an empty file named  usumfix_off.txt  in the game
 box and X menu come back within a second, even mid-battle. While the file is there the add-on does not touch
 Battle buttons; it had set it to "Whole screen", so switch it in the settings if you want the program's own
 buttons back. Delete the file to turn it on again.
+
+The program makes little pictures all the time as it plays (in a menu, dozens a second); the add-on keeps
+track of the large ones only, so it goes on working however long the game runs.
 
 If something looks wrong, an empty file named  usumfix_debug.txt  in the game's folder makes the add-on
 write usumfix.log there, with what it saw on the bottom screen.
