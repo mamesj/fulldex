@@ -27,12 +27,16 @@ class LauncherLinesTest(unittest.TestCase):
             "list_season",
             "list_show_missing",
             "list_snow",
-            "extra_library_history",
-            "extra_second_artwork",
             "steam_account",
             "steam_shortcuts",
         ):
             self.assertIn(required, keys, f"Missing launcher key in Settings::LauncherLines: {required}")
+
+        # Keys SaveExtras writes: kept as well, every save would add another copy of each.
+        extras = (ROOT / "frontend/optional_features.h").read_text(encoding="utf-8")
+        written = set(re.findall(r'\{"(extra_\w+)"', extras))
+        self.assertTrue(written)
+        self.assertFalse(written & keys, "Keys written twice by Settings::Save")
 
 
 if __name__ == "__main__":

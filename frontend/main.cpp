@@ -2153,10 +2153,11 @@ struct Settings : OptionalFeatures
     // last seen, FIRST START done, Steam, the cover art key...): kept as they were when it is written
     // again. Without this the first game played after a fresh install took them out, and FOLDERS went
     // back to the classic layout.
+    // (Never a key Write writes too, as the extras': each save would add a copy of it, and the old one,
+    // read last, would win.)
     static std::string LauncherLines(const std::string& path)
     {
-        static const char* const keys[] = { "cheats_folder", "extra_library_history", "extra_second_artwork",
-                                            "folders_layout", "folders_moved", "launcher_tab2", "list_row_desc",
+        static const char* const keys[] = { "cheats_folder", "folders_layout", "folders_moved", "launcher_tab2", "list_row_desc",
                                             "list_season", "list_show_missing", "list_snow", "more_roms",
                                             "seen_version", "settings_folder", "setup_done", "sgdb_key",
                                             "states_folder", "steam_account", "steam_shortcuts" };
