@@ -1982,7 +1982,9 @@
       "TAKE": "QUITAR",
       "THE BAG IS FULL": "LA MOCHILA ESTÁ LLENA",
       "THE PARTY CHANGED": "EL EQUIPO HA CAMBIADO",
-      "UNDO LAST SAVE": "DESHACER ÚLTIMO GUARDADO"
+      "UNDO LAST SAVE": "DESHACER ÚLTIMO GUARDADO",
+      "120 needs a 120 Hz screen and WORLD ON GPU. 3D at 720 lines, back to 60 while the phone is hot. 2D stays at 60.": "120 necesita una pantalla de 120 Hz y MUNDO EN LA GPU. 3D a 720 líneas, vuelve a 60 si el teléfono está caliente. El 2D sigue a 60.",
+      "HOW SMOOTHLY THE GAME MOVES. 60 AND 120 ADD IN-BETWEEN FRAMES TO THE 3D, WHICH THE GAMES MOSTLY DRAW AT 30. 120 NEEDS A 120 HZ SCREEN AND WORLD ON GPU, AND GOES BACK TO 60 WHILE THE PHONE IS HOT. 2D STAYS AT 60.": "LA FLUIDEZ DEL JUEGO. 60 Y 120 AÑADEN FOTOGRAMAS INTERMEDIOS AL 3D, QUE LOS JUEGOS DIBUJAN CASI SIEMPRE A 30. 120 NECESITA UNA PANTALLA DE 120 HZ Y MUNDO EN LA GPU, Y VUELVE A 60 MIENTRAS EL TELÉFONO ESTÉ CALIENTE. EL 2D SE QUEDA EN 60."
     },
     "it": {
       " (NEXT START)": " (AL RIAVVIO)",
@@ -3966,7 +3968,9 @@
       "TAKE": "TOGLI",
       "THE BAG IS FULL": "LA BORSA È PIENA",
       "THE PARTY CHANGED": "LA SQUADRA È CAMBIATA",
-      "UNDO LAST SAVE": "ANNULLA ULTIMO SALVATAGGIO"
+      "UNDO LAST SAVE": "ANNULLA ULTIMO SALVATAGGIO",
+      "120 needs a 120 Hz screen and WORLD ON GPU. 3D at 720 lines, back to 60 while the phone is hot. 2D stays at 60.": "120 richiede uno schermo a 120 Hz e MONDO SU GPU. 3D a 720 linee, torna a 60 se il telefono è caldo. Il 2D resta a 60.",
+      "HOW SMOOTHLY THE GAME MOVES. 60 AND 120 ADD IN-BETWEEN FRAMES TO THE 3D, WHICH THE GAMES MOSTLY DRAW AT 30. 120 NEEDS A 120 HZ SCREEN AND WORLD ON GPU, AND GOES BACK TO 60 WHILE THE PHONE IS HOT. 2D STAYS AT 60.": "QUANTO È FLUIDO IL GIOCO. 60 E 120 AGGIUNGONO FOTOGRAMMI INTERMEDI AL 3D, CHE I GIOCHI DISEGNANO QUASI SEMPRE A 30. 120 RICHIEDE UNO SCHERMO A 120 HZ E MONDO SU GPU, E TORNA A 60 FINCHÉ IL TELEFONO È CALDO. IL 2D RESTA A 60."
     },
     "fr": {
       " (NEXT START)": " (PROCHAIN DÉBUT)",
@@ -5950,7 +5954,9 @@
       "TAKE": "PRENDRE",
       "THE BAG IS FULL": "LE SAC EST PLEIN",
       "THE PARTY CHANGED": "L'ÉQUIPE A CHANGÉ",
-      "UNDO LAST SAVE": "ANNULER LA DERNIÈRE SAUVEGARDE"
+      "UNDO LAST SAVE": "ANNULER LA DERNIÈRE SAUVEGARDE",
+      "120 needs a 120 Hz screen and WORLD ON GPU. 3D at 720 lines, back to 60 while the phone is hot. 2D stays at 60.": "120 demande un écran 120 Hz et LE MONDE SUR GPU. 3D en 720 lignes, retour à 60 si le téléphone est chaud. La 2D reste à 60.",
+      "HOW SMOOTHLY THE GAME MOVES. 60 AND 120 ADD IN-BETWEEN FRAMES TO THE 3D, WHICH THE GAMES MOSTLY DRAW AT 30. 120 NEEDS A 120 HZ SCREEN AND WORLD ON GPU, AND GOES BACK TO 60 WHILE THE PHONE IS HOT. 2D STAYS AT 60.": "LA FLUIDITÉ DU JEU. 60 ET 120 AJOUTENT DES IMAGES INTERMÉDIAIRES À LA 3D, QUE LES JEUX DESSINENT LE PLUS SOUVENT À 30. 120 DEMANDE UN ÉCRAN 120 HZ ET LE MONDE SUR GPU, ET REVIENT À 60 TANT QUE LE TÉLÉPHONE EST CHAUD. LA 2D RESTE À 60."
     },
     "de": {
       " (NEXT START)": " (NÄCHSTER START)",
@@ -7934,7 +7940,9 @@
       "TAKE": "NEHMEN",
       "THE BAG IS FULL": "DER BEUTEL IST VOLL",
       "THE PARTY CHANGED": "DAS TEAM HAT SICH GEÄNDERT",
-      "UNDO LAST SAVE": "LETZTES SPEICHERN RÜCKGÄNGIG"
+      "UNDO LAST SAVE": "LETZTES SPEICHERN RÜCKGÄNGIG",
+      "120 needs a 120 Hz screen and WORLD ON GPU. 3D at 720 lines, back to 60 while the phone is hot. 2D stays at 60.": "120 braucht einen 120-Hz-Bildschirm und WELT AUF GPU. 3D mit 720 Zeilen, zurück auf 60, wenn das Telefon heiß ist. 2D bleibt bei 60.",
+      "HOW SMOOTHLY THE GAME MOVES. 60 AND 120 ADD IN-BETWEEN FRAMES TO THE 3D, WHICH THE GAMES MOSTLY DRAW AT 30. 120 NEEDS A 120 HZ SCREEN AND WORLD ON GPU, AND GOES BACK TO 60 WHILE THE PHONE IS HOT. 2D STAYS AT 60.": "WIE FLÜSSIG DAS SPIEL LÄUFT. 60 UND 120 FÜGEN DEM 3D ZWISCHENBILDER HINZU, DAS DIE SPIELE MEIST MIT 30 ZEICHNEN. 120 BRAUCHT EINEN 120-HZ-BILDSCHIRM UND WELT AUF GPU UND GEHT AUF 60 ZURÜCK, SOLANGE DAS TELEFON HEISS IST. 2D BLEIBT BEI 60."
     },
     "ja": {
       " (NEXT START)": " (次のスタート)",
@@ -9918,7 +9926,9 @@
       "TAKE": "あずかる",
       "THE BAG IS FULL": "バッグが いっぱいです",
       "THE PARTY CHANGED": "てもちが かわりました",
-      "UNDO LAST SAVE": "最後のセーブを取り消す"
+      "UNDO LAST SAVE": "最後のセーブを取り消す",
+      "120 needs a 120 Hz screen and WORLD ON GPU. 3D at 720 lines, back to 60 while the phone is hot. 2D stays at 60.": "120には120Hzの画面と「GPU 上の世界」が必要です。3Dは720ライン、本体が熱い間は60に戻ります。2Dは60のままです。",
+      "HOW SMOOTHLY THE GAME MOVES. 60 AND 120 ADD IN-BETWEEN FRAMES TO THE 3D, WHICH THE GAMES MOSTLY DRAW AT 30. 120 NEEDS A 120 HZ SCREEN AND WORLD ON GPU, AND GOES BACK TO 60 WHILE THE PHONE IS HOT. 2D STAYS AT 60.": "ゲームの動きのなめらかさです。60と120は、多くが30で描かれる3Dに中間フレームを加えます。120には120Hzの画面と「GPU 上の世界」が必要で、本体が熱い間は60に戻ります。2Dは60のままです。"
     },
     "ko": {
       " (NEXT START)": " (다음 시작)",
@@ -11902,7 +11912,9 @@
       "TAKE": "맡는다",
       "THE BAG IS FULL": "가방이 가득 찼습니다",
       "THE PARTY CHANGED": "지닌 포켓몬이 바뀌었습니다",
-      "UNDO LAST SAVE": "마지막 저장 취소"
+      "UNDO LAST SAVE": "마지막 저장 취소",
+      "120 needs a 120 Hz screen and WORLD ON GPU. 3D at 720 lines, back to 60 while the phone is hot. 2D stays at 60.": "120은 120Hz 화면과 'GPU의 세계'가 필요합니다. 3D는 720라인이며 휴대폰이 뜨거우면 60으로 돌아갑니다. 2D는 60으로 유지됩니다.",
+      "HOW SMOOTHLY THE GAME MOVES. 60 AND 120 ADD IN-BETWEEN FRAMES TO THE 3D, WHICH THE GAMES MOSTLY DRAW AT 30. 120 NEEDS A 120 HZ SCREEN AND WORLD ON GPU, AND GOES BACK TO 60 WHILE THE PHONE IS HOT. 2D STAYS AT 60.": "게임 움직임의 부드러움입니다. 60과 120은 대부분 30으로 그려지는 3D에 중간 프레임을 더합니다. 120은 120Hz 화면과 'GPU의 세계'가 필요하며 휴대폰이 뜨거운 동안에는 60으로 돌아갑니다. 2D는 60으로 유지됩니다."
     },
     "zh": {
       " (NEXT START)": " (下次启动)",
@@ -13886,7 +13898,9 @@
       "TAKE": "收回",
       "THE BAG IS FULL": "包包已满",
       "THE PARTY CHANGED": "队伍已变化",
-      "UNDO LAST SAVE": "撤销上次保存"
+      "UNDO LAST SAVE": "撤销上次保存",
+      "120 needs a 120 Hz screen and WORLD ON GPU. 3D at 720 lines, back to 60 while the phone is hot. 2D stays at 60.": "120 需要 120 Hz 屏幕和“GPU 渲染世界”。3D 为 720 行，手机发热时回到 60。2D 保持 60。",
+      "HOW SMOOTHLY THE GAME MOVES. 60 AND 120 ADD IN-BETWEEN FRAMES TO THE 3D, WHICH THE GAMES MOSTLY DRAW AT 30. 120 NEEDS A 120 HZ SCREEN AND WORLD ON GPU, AND GOES BACK TO 60 WHILE THE PHONE IS HOT. 2D STAYS AT 60.": "游戏画面的流畅度。60 和 120 会为 3D 加入中间帧，而游戏的 3D 大多只以 30 绘制。120 需要 120 Hz 屏幕和“GPU 渲染世界”，手机发热时会回到 60。2D 保持 60。"
     },
     "pt": {
       " (NEXT START)": " (PRÓXIMA INICIALIZAÇÃO)",
@@ -15870,7 +15884,9 @@
       "THE PARTY CHANGED": "A EQUIPE MUDOU",
       "UNDO LAST SAVE": "DESFAZER ÚLTIMO SALVAMENTO",
       "GIVE": "DAR",
-      "MOVE UP": "SUBIR"
+      "MOVE UP": "SUBIR",
+      "120 needs a 120 Hz screen and WORLD ON GPU. 3D at 720 lines, back to 60 while the phone is hot. 2D stays at 60.": "120 precisa de uma tela de 120 Hz e de MUNDO NA GPU. 3D em 720 linhas, volta a 60 se o celular estiver quente. O 2D fica em 60.",
+      "HOW SMOOTHLY THE GAME MOVES. 60 AND 120 ADD IN-BETWEEN FRAMES TO THE 3D, WHICH THE GAMES MOSTLY DRAW AT 30. 120 NEEDS A 120 HZ SCREEN AND WORLD ON GPU, AND GOES BACK TO 60 WHILE THE PHONE IS HOT. 2D STAYS AT 60.": "A FLUIDEZ DO JOGO. 60 E 120 ADICIONAM QUADROS INTERMEDIÁRIOS AO 3D, QUE OS JOGOS QUASE SEMPRE DESENHAM A 30. 120 PRECISA DE UMA TELA DE 120 HZ E DE MUNDO NA GPU, E VOLTA A 60 ENQUANTO O CELULAR ESTIVER QUENTE. O 2D FICA EM 60."
     }
   }
 }

@@ -54,7 +54,7 @@ struct ZcSlot
     bool HasPixels = true;       // the memory holds the picture too
 };
 std::mutex ZcMutex;
-ZcSlot Zc[3];
+ZcSlot Zc[WideSlots];
 bool ZcOn = false; // a worker draws into the frontend's textures
 GLuint ZcHeld = 0; // the frontend's last world picture, kept across renderer restarts
 
@@ -466,6 +466,8 @@ public:
 
     // (Drawn at once, so always finished; SSR_WIDE_GL_LATE=1 says it is not, to test what
     // GPU3D_Wide.cpp does with a picture the graphics chip is late with.)
+    const u32* AtlasTexels = nullptr; // the decoded textures, when not in the frame's own Atlas (WideGpuGLWorker)
+
     bool TakesAtlas() const override
     {
         static const bool off = getenv("SSR_WIDEGPU_ATLAS") && !strcmp(getenv("SSR_WIDEGPU_ATLAS"), "0");
@@ -596,15 +598,16 @@ public:
         if (f.AtlasOn)
         {
             const WideGpuAtlas& a = f.Atlas;
+            const u32* texels = AtlasTexels ? AtlasTexels : a.Texels.data();
             glBindBuffer(GL_TEXTURE_BUFFER, AtlasBuf);
             if (!AtlasSynced)
             {
-                glBufferSubData(GL_TEXTURE_BUFFER, 0, (GLsizeiptr)a.Used * 4, a.Texels.data());
+                glBufferSubData(GL_TEXTURE_BUFFER, 0, (GLsizeiptr)a.Used * 4, texels);
                 AtlasSynced = true;
             }
             else
                 for (const auto& [first, n] : a.Uploads)
-                    glBufferSubData(GL_TEXTURE_BUFFER, (GLintptr)first * 4, (GLsizeiptr)n * 4, a.Texels.data() + first);
+                    glBufferSubData(GL_TEXTURE_BUFFER, (GLintptr)first * 4, (GLsizeiptr)n * 4, texels + first);
         }
         Recording.Mark(StTexBinds);
         if (TexBuf)
@@ -1226,7 +1229,7 @@ private:
     double AwakeNow = 0, CommandsNow = 0, WaitNow = 0, EdgesNow = 0; // (the picture being fetched)
     double FetchStart = 0; // (when Fetch began: see NoteFetchTimes)
     WideSteps Recording { WideStepNames, StCount }, Fetching { WideFetchNames, WfCount };
-    std::vector<u32> Slots[3];
+    std::vector<u32> Slots[WideSlots];
     std::vector<std::pair<std::vector<u32>, u64>> RetiredBufs; // (given up at a size change, and when: see Target)
     u64 TargetCalls = 0;
     u64 TexVersion = 0;
@@ -1312,7 +1315,17 @@ public:
 
     bool Submit(WideGpuFrame& f, int slot) override
     {
-        Fetch(PendingSlot); // (one picture at a time)
+        // (Up to two pictures wait here: one frame's two, WideState::Extra, which have their textures
+        // in common. What both read is only changed once none is left.)
+        const bool texChanges = !f.TexVersion || f.TexVersion != SentTexVersion;
+        SentTexVersion = f.TexVersion;
+        if (texChanges || (f.AtlasOn && f.Atlas.Used < AtlasUsed)) Fetch(slot);
+        else
+        {
+            std::unique_lock<std::mutex> lock(Mutex);
+            Changed.wait(lock, [this] { return Queued < 2 || Failed; });
+        }
+        WideGpuFrame& Frame = Frames[Tail];
         Frame.W = f.W;
         Frame.H = f.H;
         Frame.Constants = f.Constants;
@@ -1342,26 +1355,24 @@ public:
         {
             const WideGpuAtlas& a = f.Atlas;
             WideGpuAtlas& b = Frame.Atlas;
-            if (b.Texels.empty()) b.Texels.resize(WideGpuAtlas::Capacity);
-            b.Used = a.Used;
+            if (AtlasTexels.empty()) AtlasTexels.resize(WideGpuAtlas::Capacity);
+            AtlasUsed = b.Used = a.Used;
             if (!AtlasCopied)
             {
-                memcpy(b.Texels.data(), a.Texels.data(), (size_t)a.Used * 4);
+                memcpy(AtlasTexels.data(), a.Texels.data(), (size_t)a.Used * 4);
                 AtlasCopied = true;
             }
             else
                 for (const auto& [first, n] : a.Uploads)
-                    memcpy(b.Texels.data() + first, a.Texels.data() + first, (size_t)n * 4);
+                    memcpy(AtlasTexels.data() + first, a.Texels.data() + first, (size_t)n * 4);
             b.Uploads = a.Uploads;
         }
         {
             std::lock_guard<std::mutex> lock(Mutex);
-            WorkSlot = slot;
-            NotifiedAt = WideNowMs();
-            Work = true;
-            Finished = false;
+            Work[Tail] = { slot, WideNowMs() };
+            Tail ^= 1;
+            Queued++;
         }
-        PendingSlot = slot;
         Changed.notify_all();
         // The direction of y the backend draws in, as WideGpuGL's Submit sets it.
         f.Constants.Scale[2] = -1.0f;
@@ -1371,13 +1382,13 @@ public:
     void Fetch(int /*slot*/) override
     {
         std::unique_lock<std::mutex> lock(Mutex);
-        Changed.wait(lock, [this] { return !Work || Finished || Failed; });
+        Changed.wait(lock, [this] { return !Queued || Failed; });
     }
 
     bool Done(int /*slot*/) override
     {
         std::lock_guard<std::mutex> lock(Mutex);
-        return !Work || Finished;
+        return !Queued;
     }
 
     bool DoneSoon(int /*slot*/, int ms) override
@@ -1385,7 +1396,7 @@ public:
         std::unique_lock<std::mutex> lock(Mutex);
         // (A graphics chip that takes a whole frame for a picture is not waited for.)
         if (LastMs > 15) ms = 0;
-        return Changed.wait_for(lock, std::chrono::milliseconds(ms), [this] { return !Work || Finished || Failed; });
+        return Changed.wait_for(lock, std::chrono::milliseconds(ms), [this] { return !Queued || Failed; });
     }
 
 private:
@@ -1432,27 +1443,29 @@ private:
         Changed.notify_all();
         while (ok)
         {
-            int slot;
+            Handed work;
             double awakeMs = 0;
             {
                 std::unique_lock<std::mutex> lock(Mutex);
-                Changed.wait(lock, [this] { return Quit || (Work && !Finished); });
+                Changed.wait(lock, [this] { return Quit || Queued; });
                 if (Quit) break;
-                slot = WorkSlot;
+                work = Work[Head];
                 // (SSR_WIDE_PROF: from the emulation telling this thread to the thread running.)
-                if (WideProf()) awakeMs = WideNowMs() - NotifiedAt;
+                if (WideProf()) awakeMs = WideNowMs() - work.At;
             }
-            const double t0 = WideProf() ? WideNowMs() : 0.0;
-            Inner->Submit(Frame, slot);
+            const double t0 = WideNowMs();
+            Inner->AtlasTexels = AtlasTexels.data();
+            Inner->Submit(Frames[Head], work.Slot);
             if (WideProf()) Inner->NoteWorkerTimes(awakeMs, WideNowMs() - t0);
-            Inner->Fetch(slot);
+            Inner->Fetch(work.Slot);
 #ifdef __ANDROID__
-            if (ZeroCopy) Inner->ZcPublish(slot);
+            if (ZeroCopy) Inner->ZcPublish(work.Slot);
 #endif
             {
                 std::lock_guard<std::mutex> lock(Mutex);
-                Finished = true;
-                LastMs = WideNowMs() - NotifiedAt;
+                Head ^= 1;
+                Queued--;
+                LastMs = WideNowMs() - t0;
             }
             Changed.notify_all();
         }
@@ -1468,15 +1481,18 @@ private:
     std::thread Thread;
     std::mutex Mutex;
     std::condition_variable Changed;
-    bool Ready = false, Failed = false, Quit = false, Work = false, Finished = false;
-    int WorkSlot = 0, PendingSlot = 0;
-    double NotifiedAt = 0; // when the emulation handed the picture over
-    double LastMs = 0;     // how long the last one took from there
+    bool Ready = false, Failed = false, Quit = false;
+    struct Handed { int Slot; double At; }; // a picture, and when the emulation handed it over
+    Handed Work[2] {};
+    int Head = 0, Tail = 0, Queued = 0; // (Head: the worker's alone; Tail: the emulation's)
+    double LastMs = 0; // how long the last one took
     std::string Info;
     std::unique_ptr<WideGpuGL> Inner;
-    WideGpuFrame Frame;
+    WideGpuFrame Frames[2];
+    std::vector<u32> AtlasTexels;
+    u32 AtlasUsed = 0;
     std::vector<u8> Tex = std::vector<u8>(512 * 1024), Pal = std::vector<u8>(128 * 1024);
-    u64 CopiedTexVersion = 0;
+    u64 CopiedTexVersion = 0, SentTexVersion = 0;
     bool AtlasCopied = false;
 };
 }
@@ -1531,7 +1547,7 @@ bool WideZcActive()
 void WideZcOffer(int slot, unsigned tex, int w, int h)
 {
     std::lock_guard<std::mutex> lock(ZcMutex);
-    if (!ZcOn || slot < 0 || slot > 2) return;
+    if (!ZcOn || slot < 0 || slot >= WideSlots) return;
     Zc[slot].Offered = tex;
     Zc[slot].OfferedW = w;
     Zc[slot].OfferedH = h;
@@ -1541,7 +1557,7 @@ bool WideZcLookup(const u32* pixels, WideZcPicture& out)
 {
     std::lock_guard<std::mutex> lock(ZcMutex);
     if (!ZcOn || !pixels) return false;
-    for (int s = 0; s < 3; s++)
+    for (int s = 0; s < WideSlots; s++)
         if (Zc[s].Pixels == pixels)
         {
             out.Slot = s;
@@ -1555,7 +1571,7 @@ bool WideZcLookup(const u32* pixels, WideZcPicture& out)
 void WideZcMarkPixels(int slot)
 {
     std::lock_guard<std::mutex> lock(ZcMutex);
-    if (slot >= 0 && slot < 3) Zc[slot].HasPixels = true;
+    if (slot >= 0 && slot < WideSlots) Zc[slot].HasPixels = true;
 }
 
 unsigned WideZcHold(const u32* pixels)
@@ -1585,7 +1601,7 @@ unsigned WideZcBoundTexture()
 
 void WideZcPresented(int slot)
 {
-    if (slot < 0 || slot > 2) return;
+    if (slot < 0 || slot >= WideSlots) return;
     // (Flushed at once: the worker's glWaitSync on a fence never sent to the graphics chip could
     // wait for ever. After the present, so nothing of the frame is cut short by it.)
     GLsync f = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);

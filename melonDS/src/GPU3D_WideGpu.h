@@ -135,6 +135,9 @@ struct WideGpuFrame
     WideGpuAtlas Atlas;
 };
 
+// The pictures that take turns (GPU3D_Wide.cpp): three, or all six with two a frame (WideState::Extra).
+constexpr int WideSlots = 6;
+
 class WideGpuBackend
 {
 public:

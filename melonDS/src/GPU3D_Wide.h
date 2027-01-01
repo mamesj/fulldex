@@ -48,6 +48,14 @@ struct WideState
     int FrontW = 0, FrontH = 0;
     u64 FrontSerial = 0;      // changes whenever Front does
     bool FrontTransparentRear = false; // this GPU frame's rear plane started clear
+    // 120 FPS: with Extra on, in-between frames also get a picture a quarter of the way on, and the
+    // real ones one at three quarters (or halfway, where the game draws 60 frames a second by
+    // itself), each to be shown half a frame before Front. FrontExtra is
+    // nullptr when the frame just output has none. (Not with the lists on a helper thread.)
+    bool Extra = false;
+    const u32* FrontExtra = nullptr;
+    u64 FrontExtraSerial = 0;
+    bool FrontExtraTransparentRear = false;
 };
 extern WideState Wide;
 
