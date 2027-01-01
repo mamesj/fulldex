@@ -1735,10 +1735,20 @@ struct WideAccess
         // Now the emulation goes on; what changed is drawn once the graphics chip is free (Dirty and
         // NeedReal stay set), the picture beside the DS screen a frame or two older meanwhile.
         static const bool noLate = getenv("SSR_WIDE_NO_LATE") != nullptr;
+        // (First a wait of a few milliseconds for a picture that is nearly finished: a game does not
+        // take as long over every frame, so this call comes sooner after the last one every other
+        // time. On a Mali-G720 at 1080 lines, pictures finished in 12 ms were late for that one, and
+        // the in-between pictures were left out: 35 pictures a second in Black 2's towns, not 60.)
         const bool nothingNew = !showingInterp && !Dirty && !NeedReal;
+        auto busy = [nothingNew] {
+            if (WideGpuSendOnThread()) return WideGpuSendBusy(1) || WideGpuSendBusy(2);
+            if (nothingNew || WideGpuCurrent->Done(PendingSlot)) return !WideGpuCurrent->Done(PendingSlot);
+            SsrWaitTimer t(SsrStats().WaitSoonNs);
+            return !WideGpuCurrent->DoneSoon(PendingSlot, 6);
+        };
         if (!noLate && Drawing && DrawingOnWideGpu && WideGpuCurrent && (nothingNew || KeptRun < 2) &&
             Wide.FrontW == Wide.Width && Wide.FrontH == Wide.Height &&
-            (WideGpuSendOnThread() ? WideGpuSendBusy(1) || WideGpuSendBusy(2) : !WideGpuCurrent->Done(PendingSlot)))
+            busy())
         {
             if (!nothingNew)
             {

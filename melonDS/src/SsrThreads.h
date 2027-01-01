@@ -39,6 +39,7 @@ extern "C" uint32_t svcSetThreadPriority(uint32_t handle, uint32_t priority);
 struct SsrThreadStats
 {
     std::atomic<uint64_t> Wait3DNs{0}, WaitWideNs{0};
+    std::atomic<uint64_t> WaitSoonNs{0}; // for a wide picture nearly finished (no sign of being too slow, as WaitWideNs is)
     std::atomic<uint32_t> RenderCore[4]{}, WideCore[4]{};
 };
 inline SsrThreadStats& SsrStats()

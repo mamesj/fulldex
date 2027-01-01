@@ -16777,8 +16777,9 @@ int main(int argc, char** argv)
 #ifdef __ANDROID__
             {
                 // (The system told how long the emulation took: fast_cores.h.)
+                // (Without what it only waited: a faster core would not shorten that.)
                 static FastCores::WorkHint workHint;
-                workHint.Report(emuMs, pipelined ? emuThread.ThreadId() : 0);
+                workHint.Report(std::max(0.1, emuMs - SsrStats().WaitSoonNs.exchange(0) / 1e6), pipelined ? emuThread.ThreadId() : 0);
             }
 #endif
             perfDsFrames += emuSpeed;
