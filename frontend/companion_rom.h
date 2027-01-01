@@ -1187,7 +1187,8 @@ struct Metadata
         };
         if(b2)
         {
-            species=checked(90,1,"BULBASAUR");moves=checked(403,1,"POUND");items=checked(64,1,"MASTER BALL");
+            // (Pikachu and Surf: the same names in the western languages, so a translated hack is read too.)
+            species=checked(90,25,"PIKACHU");moves=checked(403,57,"SURF");items=checked(64,1,"MASTER BALL");
             places=bank(109);
             LoadGen5National(rom);
         }

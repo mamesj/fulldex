@@ -674,9 +674,9 @@ inline Snapshot Read(const Profile& given,const Reader& read)
                 // personality value and trainer ID, for SHINY HUNT. A wild one carries the player's ID.)
                 const uint32_t src=U32(b.data());
                 if(MainRange(src,220)){auto raw=bytes(src,220);Mon whole;
-                    if(raw.size()==220&&DecodeMon(raw.data(),raw.size(),true,whole)&&whole.species==m.species){m.pid=whole.personality;m.otId=whole.otId;m.idKnown=true;}}
+                    if(raw.size()==220&&DecodeMon(raw.data(),raw.size(),true,whole,false,p.maxSpecies)&&whole.species==m.species){m.pid=whole.personality;m.otId=whole.otId;m.idKnown=true;}}
                 if(getenv("SSR_TEST_BATTLEDUMP")&&m.idKnown)fprintf(stderr,"[dump] battler %d: species %d pid %08X id %08X\n",client,m.species,m.pid,m.otId);
-                if(m.species<1||m.species>649||m.level<1||m.level>100||m.maxHp<1||m.hp>m.maxHp)m={};
+                if(m.species<1||m.species>p.maxSpecies||m.level<1||m.level>100||m.maxHp<1||m.hp>m.maxHp)m={};
             }
             s.battlers.push_back(m);
         }
