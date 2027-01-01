@@ -316,6 +316,7 @@ struct WideAccess
         std::vector<s32> Partner;
         std::vector<u8> KeepStrip;
         u32 Matched;
+        s64 ClipMove[4]; // how the still scene moved in clip space (0 when not known)
     };
     // Shared between BuildInterpolatedFrame and OnFlush on the non-helper path (GPU3D::VBlank)
     // so Pair runs once per flush instead of twice.
@@ -439,51 +440,86 @@ struct WideAccess
         // than at the top, which the screen-space limits below have no room for when running
         // (Black and White's cities: buildings and curbs split on every in-between frame). A
         // polygon that moved by just that is the same one in its new place, whatever its depth,
-        // where a neighbouring tile or tree of the same kind is a whole tile off. (The median of
-        // the pairings that moved as the scene did; SSR_PAIR_SCREEN_ONLY=1 leaves it out.)
+        // where a neighbouring tile or tree of the same kind is a whole tile off. (The movement
+        // most polygons agree on, each voting with every polygon of its kind in the whole frame
+        // before: a game can draw its map's blocks in another order from one frame to the next, as
+        // Black 2 does when running across Route 20, and then partners are anywhere in the list.
+        // SSR_PAIR_SCREEN_ONLY=1 leaves it out.)
         static const bool screenOnly = getenv("SSR_PAIR_SCREEN_ONLY") != nullptr;
         bool haveClip = false;
         s64 clipMove[4] = { 0, 0, 0, 0 };
+        // The previous frame's polygons by kind: a hash of it, then the index.
+        static thread_local std::vector<u64> kinds;
+        kinds.clear();
+        auto kindOf = [](const RawPolygon& a) -> u64 {
+            u64 h = a.PolygonMode;
+            for (u32 v : { a.PolygonAttr, a.TexParam, a.TexPalette }) h = (h ^ v) * 0x9E3779B97F4A7C15ull, h ^= h >> 32;
+            return h << 32;
+        };
+        // Calls f with the index of each polygon of cur's kind in the previous frame, in order, until it returns true.
+        auto eachOfKind = [&](const RawPolygon& cur, auto&& f) {
+            const u64 kind = kindOf(cur);
+            for (auto it = std::lower_bound(kinds.begin(), kinds.end(), kind); it != kinds.end() && (*it >> 32) == (kind >> 32); ++it)
+                if (sameKind(rawPrev[(u32)*it], cur) && f((size_t)(u32)*it)) return;
+        };
         if (!rawPrev.empty() && !screenOnly)
         {
-            static thread_local std::vector<s64> moves[4];
-            for (std::vector<s64>& m : moves) m.clear();
-            const size_t np = rawPrev.size(), nc = rawCur.size();
-            const size_t step = nc > 150 ? nc / 150 : 1;
-            for (size_t i = 0; i < nc && moves[0].size() < 4096; i += step)
+            for (size_t k = 0; k < rawPrev.size(); k++) kinds.push_back(kindOf(rawPrev[k]) | k);
+            std::sort(kinds.begin(), kinds.end());
+
+            struct Move { s64 By[4]; };
+            static thread_local std::vector<Move> moves;
+            moves.clear();
+            const size_t nc = rawCur.size(), step = nc > 150 ? nc / 150 : 1;
+            u32 voters = 0;
+            for (size_t i = 0; i < nc; i += step)
             {
                 const RawPolygon& cur = rawCur[i];
                 const int nverts = (cur.PolygonMode & 0x1) ? 4 : 3;
-                for (int pass = 0; pass < 2; pass++)
-                {
-                    const s64 centre = pass == 0 ? (s64)i : (s64)i + (s64)np - (s64)nc;
-                    if (pass == 1 && np == nc) break;
-                    const s64 lo = std::max<s64>(0, centre - 48), hi = std::min<s64>((s64)np, centre + 48);
-                    for (s64 k = lo; k < hi; k++)
+                bool any = false;
+                eachOfKind(cur, [&](size_t k) {
+                    any = true;
+                    Move m;
+                    for (int c = 0; c < 4; c++)
                     {
-                        s64 mx, my;
-                        if (!sameKind(rawPrev[k], cur) || !movement(rawPrev[k], cur, nverts, mx, my)) continue;
-                        if (mx - sceneX > 2 || sceneX - mx > 2 || my - sceneY > 2 || sceneY - my > 2) continue;
-                        for (int c = 0; c < 4; c++)
+                        s64 lo = INT64_MAX, hi = INT64_MIN, sum = 0;
+                        for (int v = 0; v < nverts; v++)
                         {
-                            s64 sum = 0;
-                            for (int v = 0; v < nverts; v++)
-                                sum += (s64)cur.Vertices[v].Position[c] - rawPrev[k].Vertices[v].Position[c];
-                            moves[c].push_back(sum / nverts);
+                            const s64 d = (s64)cur.Vertices[v].Position[c] - rawPrev[k].Vertices[v].Position[c];
+                            lo = std::min(lo, d);
+                            hi = std::max(hi, d);
+                            sum += d;
                         }
+                        if (hi - lo > 256) return false; // (turned, or another shape)
+                        m.By[c] = sum / nverts;
                     }
-                }
+                    moves.push_back(m);
+                    return false;
+                });
+                voters += any;
             }
-            if (moves[0].size() >= 16)
+            // The movement with the most votes close to it, their mean.
+            std::sort(moves.begin(), moves.end(), [](const Move& a, const Move& b) { return a.By[1] < b.By[1]; });
+            u32 best = 0;
+            for (size_t a = 0; a < moves.size(); a++)
             {
-                haveClip = true;
-                for (int c = 0; c < 4; c++)
+                u32 n = 0;
+                s64 sum[4] = { 0, 0, 0, 0 };
+                for (size_t b = a; b < moves.size() && moves[b].By[1] - moves[a].By[1] <= 256; b++)
                 {
-                    const auto mid = moves[c].begin() + (std::ptrdiff_t)(moves[c].size() / 2);
-                    std::nth_element(moves[c].begin(), mid, moves[c].end());
-                    clipMove[c] = *mid;
+                    s64 off = 0;
+                    for (int c : { 0, 2, 3 }) off = std::max<s64>(off, std::abs(moves[b].By[c] - moves[a].By[c]));
+                    if (off > 256) continue;
+                    n++;
+                    for (int c = 0; c < 4; c++) sum[c] += moves[b].By[c];
                 }
+                if (n <= best) continue;
+                best = n;
+                for (int c = 0; c < 4; c++) clipMove[c] = sum[c] / (s64)n;
             }
+            // (Most of the picture agreeing is the camera moving; while it turns, nothing does.)
+            haveClip = best >= 16 && best * 3 >= voters;
+            if (!haveClip) for (s64& c : clipMove) c = 0;
         }
         // Whether b is a, moved with the still scene (see clipMove). (Room for the DS's rounding:
         // a little, and more with depth, about half a DS pixel on screen.)
@@ -507,6 +543,7 @@ struct WideAccess
         out.Partner.assign(rawCur.size(), -1);
         out.KeepStrip.assign(rawCur.size(), 1);
         out.Matched = 0;
+        for (int c = 0; c < 4; c++) out.ClipMove[c] = clipMove[c];
         size_t ia = 0;
         s64 lastPair = -1;
         static const bool dbgPairOn = getenv("SSR_PAIR_DEBUG") != nullptr;
@@ -554,21 +591,31 @@ struct WideAccess
             // (For SSR_PAIR_DEBUG: 1 moved with the still scene, 2 in order, 3 searched, 4 moved
             // with the still scene, found outside the search.)
             int how = 0;
-            if (ia < rawPrev.size() && !loose)
+            if (ia < rawPrev.size() && !loose && sameKind(rawPrev[ia], cur) && movedWithScene(rawPrev[ia], cur, nverts))
             {
-                if (sameKind(rawPrev[ia], cur))
+                bestMove = 0;
+                bestIndex = ia;
+                how = 1;
+            }
+            // Then one that moved with the still scene anywhere in the list: the next of them if
+            // there are several. (Before anything less exact: with the blocks in another order, a
+            // look-alike tile nearer in the list was taken instead, and the road came apart.)
+            if (bestMove < 0 && !loose && haveClip)
+                eachOfKind(cur, [&](size_t k) {
+                    if (!movedWithScene(rawPrev[k], cur, nverts) || (bestMove >= 0 && k < ia)) return false;
+                    bestMove = 0;
+                    bestIndex = k;
+                    how = k < ia || k >= ia + 512 ? 4 : 1;
+                    return k >= ia;
+                });
+            if (bestMove < 0 && ia < rawPrev.size() && !loose && sameKind(rawPrev[ia], cur))
+            {
+                const s64 m = unlikeIfMoving(rawPrev[ia], cur, nverts, refX, refY);
+                if (m >= 0 && m <= inOrderLimit)
                 {
-                    if (movedWithScene(rawPrev[ia], cur, nverts)) how = 1;
-                    else
-                    {
-                        const s64 m = unlikeIfMoving(rawPrev[ia], cur, nverts, refX, refY);
-                        if (m >= 0 && m <= inOrderLimit) how = 2;
-                    }
-                    if (how)
-                    {
-                        bestMove = 0;
-                        bestIndex = ia;
-                    }
+                    bestMove = 0;
+                    bestIndex = ia;
+                    how = 2;
                 }
             }
             for (size_t k = ia; bestMove < 0 && k < rawPrev.size() && k < ia + 512; k++)
@@ -593,21 +640,6 @@ struct WideAccess
                     if (m <= nverts * 6) break; // within a pixel or so per vertex of the scene's movement
                 }
             }
-            // None in the search: one that moved with the still scene anywhere else in the list.
-            // (The lists can differ by more than the search covers. On a roof above a forest in
-            // White, 20 to 90 polygons a frame were left unpaired while moving, each with an
-            // exact partner the search had passed over, and the trees jittered, drawn at their
-            // new place among the others drawn halfway. Only an exact match is taken here, so a
-            // look-alike elsewhere cannot be.)
-            if (bestMove < 0 && !loose && haveClip)
-                for (size_t k = 0; k < rawPrev.size(); k++)
-                    if ((k < ia || k >= ia + 512) && sameKind(rawPrev[k], cur) && movedWithScene(rawPrev[k], cur, nverts))
-                    {
-                        bestMove = 0;
-                        bestIndex = k;
-                        how = 4;
-                        break;
-                    }
             if (dbgPair)
             {
                 dbgCount[how]++;
@@ -817,6 +849,12 @@ struct WideAccess
                     }
                 }
             }
+
+            // No partner (it came into the picture): halfway as the still scene around it, which
+            // it would otherwise stand apart from.
+            if (interpolate && pr->Partner[ci] < 0)
+                for (int i = 0; i < nverts; i++)
+                    for (int c = 0; c < 4; c++) g.TempVertexBuffer[i].Position[c] -= (s32)(pr->ClipMove[c] / 2);
 
             if (xnum != xden)
             {
