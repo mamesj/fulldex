@@ -165,10 +165,17 @@ struct WideAccess
     static constexpr u32 MaxPolygons = 4096, MaxVertices = 12288;
     static inline std::vector<Polygon*> ListReal, ListInterp;
     static inline u32 NumReal = 0, NumInterp = 0;
+    // (WideState::Extra: a quarter of the way from the last frame to this one, and three quarters.)
+    static inline std::vector<Vertex> VtxExtra[2];
+    static inline std::vector<Polygon> PolyExtra[2];
+    static inline std::vector<Polygon*> ListExtra[2];
+    static inline u32 NumExtra[2] = { 0, 0 };
+    static inline int ExtraSlot = -1; // where the picture to be published before the next one is
     static inline bool Dirty = false, NeedReal = false, PendingPublish = false;
-    // The three pictures that take turns (see WideState::Front): drawn into Bufs[Next], which is
-    // then published, and Next moves on.
-    static inline WideBuffer Bufs[3];
+    // The three pictures that take turns (see WideState::Front), six with two a frame
+    // (WideState::Extra): drawn into Bufs[Next], which is then published, and Next moves on.
+    static inline WideBuffer Bufs[WideSlots];
+    static int After(int slot) { return (slot + 1) % (Wide.Extra ? WideSlots : 3); }
     static inline int Next = 0;
     static inline u32* BackPx = nullptr; // Bufs[Next].Pixels while it is drawn
     // The buffer for the next picture, in memory of our own or the graphics chip renderer's.
@@ -203,17 +210,25 @@ struct WideAccess
     }
     static void Publish()
     {
+        if (ExtraSlot >= 0)
+        {
+            Wide.FrontExtra = Bufs[ExtraSlot].Pixels;
+            Wide.FrontExtraTransparentRear = Bufs[ExtraSlot].TransparentRear;
+            Wide.FrontExtraSerial = ++Wide.FrontSerial;
+            ExtraSlot = -1;
+        }
         const WideBuffer& b = Bufs[Next];
         Wide.Front = b.Pixels;
         Wide.FrontW = b.W;
         Wide.FrontH = b.H;
         Wide.FrontTransparentRear = b.TransparentRear;
         Wide.FrontSerial++;
-        Next = (Next + 1) % 3;
+        Next = After(Next);
     }
     static void ReleaseGpu()
     {
         Wait();
+        Wide.FrontExtra = nullptr;
         for (WideBuffer& b : Bufs)
         {
             if (!b.OnGpu) continue;
@@ -316,6 +331,7 @@ struct WideAccess
         std::vector<s32> Partner;
         std::vector<u8> KeepStrip;
         u32 Matched;
+        s64 ClipMove[4]; // how the still scene moved in clip space (0 when not known)
     };
     // Shared between BuildInterpolatedFrame and OnFlush on the non-helper path (GPU3D::VBlank)
     // so Pair runs once per flush instead of twice.
@@ -325,9 +341,9 @@ struct WideAccess
     // Pairs the polygons of rawCur with those of rawPrev, for an in-between frame. The same for
     // the DS-resolution in-between frame and the wide view's, so it is worked out once where
     // the wide view's lists are built on a helper thread (ListHelper). `debug`: the pairs are
-    // written to the log with SSR_PAIR_DEBUG.
+    // written to the log with SSR_PAIR_DEBUG. `own60`: the game draws 60 frames a second by itself (see the end).
     static void Pair(const std::vector<GPU3D::RawPolygon>& rawCur, const std::vector<GPU3D::RawPolygon>& rawPrev, bool debug,
-        Pairing& out)
+        Pairing& out, bool own60 = false)
     {
         typedef GPU3D::RawPolygon RawPolygon;
         // Polygons are matched in submission order. When the two frames do not line up (an
@@ -439,51 +455,86 @@ struct WideAccess
         // than at the top, which the screen-space limits below have no room for when running
         // (Black and White's cities: buildings and curbs split on every in-between frame). A
         // polygon that moved by just that is the same one in its new place, whatever its depth,
-        // where a neighbouring tile or tree of the same kind is a whole tile off. (The median of
-        // the pairings that moved as the scene did; SSR_PAIR_SCREEN_ONLY=1 leaves it out.)
+        // where a neighbouring tile or tree of the same kind is a whole tile off. (The movement
+        // most polygons agree on, each voting with every polygon of its kind in the whole frame
+        // before: a game can draw its map's blocks in another order from one frame to the next, as
+        // Black 2 does when running across Route 20, and then partners are anywhere in the list.
+        // SSR_PAIR_SCREEN_ONLY=1 leaves it out.)
         static const bool screenOnly = getenv("SSR_PAIR_SCREEN_ONLY") != nullptr;
         bool haveClip = false;
         s64 clipMove[4] = { 0, 0, 0, 0 };
+        // The previous frame's polygons by kind: a hash of it, then the index.
+        static thread_local std::vector<u64> kinds;
+        kinds.clear();
+        auto kindOf = [](const RawPolygon& a) -> u64 {
+            u64 h = a.PolygonMode;
+            for (u32 v : { a.PolygonAttr, a.TexParam, a.TexPalette }) h = (h ^ v) * 0x9E3779B97F4A7C15ull, h ^= h >> 32;
+            return h << 32;
+        };
+        // Calls f with the index of each polygon of cur's kind in the previous frame, in order, until it returns true.
+        auto eachOfKind = [&](const RawPolygon& cur, auto&& f) {
+            const u64 kind = kindOf(cur);
+            for (auto it = std::lower_bound(kinds.begin(), kinds.end(), kind); it != kinds.end() && (*it >> 32) == (kind >> 32); ++it)
+                if (sameKind(rawPrev[(u32)*it], cur) && f((size_t)(u32)*it)) return;
+        };
         if (!rawPrev.empty() && !screenOnly)
         {
-            static thread_local std::vector<s64> moves[4];
-            for (std::vector<s64>& m : moves) m.clear();
-            const size_t np = rawPrev.size(), nc = rawCur.size();
-            const size_t step = nc > 150 ? nc / 150 : 1;
-            for (size_t i = 0; i < nc && moves[0].size() < 4096; i += step)
+            for (size_t k = 0; k < rawPrev.size(); k++) kinds.push_back(kindOf(rawPrev[k]) | k);
+            std::sort(kinds.begin(), kinds.end());
+
+            struct Move { s64 By[4]; };
+            static thread_local std::vector<Move> moves;
+            moves.clear();
+            const size_t nc = rawCur.size(), step = nc > 150 ? nc / 150 : 1;
+            u32 voters = 0;
+            for (size_t i = 0; i < nc; i += step)
             {
                 const RawPolygon& cur = rawCur[i];
                 const int nverts = (cur.PolygonMode & 0x1) ? 4 : 3;
-                for (int pass = 0; pass < 2; pass++)
-                {
-                    const s64 centre = pass == 0 ? (s64)i : (s64)i + (s64)np - (s64)nc;
-                    if (pass == 1 && np == nc) break;
-                    const s64 lo = std::max<s64>(0, centre - 48), hi = std::min<s64>((s64)np, centre + 48);
-                    for (s64 k = lo; k < hi; k++)
+                bool any = false;
+                eachOfKind(cur, [&](size_t k) {
+                    any = true;
+                    Move m;
+                    for (int c = 0; c < 4; c++)
                     {
-                        s64 mx, my;
-                        if (!sameKind(rawPrev[k], cur) || !movement(rawPrev[k], cur, nverts, mx, my)) continue;
-                        if (mx - sceneX > 2 || sceneX - mx > 2 || my - sceneY > 2 || sceneY - my > 2) continue;
-                        for (int c = 0; c < 4; c++)
+                        s64 lo = INT64_MAX, hi = INT64_MIN, sum = 0;
+                        for (int v = 0; v < nverts; v++)
                         {
-                            s64 sum = 0;
-                            for (int v = 0; v < nverts; v++)
-                                sum += (s64)cur.Vertices[v].Position[c] - rawPrev[k].Vertices[v].Position[c];
-                            moves[c].push_back(sum / nverts);
+                            const s64 d = (s64)cur.Vertices[v].Position[c] - rawPrev[k].Vertices[v].Position[c];
+                            lo = std::min(lo, d);
+                            hi = std::max(hi, d);
+                            sum += d;
                         }
+                        if (hi - lo > 256) return false; // (turned, or another shape)
+                        m.By[c] = sum / nverts;
                     }
-                }
+                    moves.push_back(m);
+                    return false;
+                });
+                voters += any;
             }
-            if (moves[0].size() >= 16)
+            // The movement with the most votes close to it, their mean.
+            std::sort(moves.begin(), moves.end(), [](const Move& a, const Move& b) { return a.By[1] < b.By[1]; });
+            u32 best = 0;
+            for (size_t a = 0; a < moves.size(); a++)
             {
-                haveClip = true;
-                for (int c = 0; c < 4; c++)
+                u32 n = 0;
+                s64 sum[4] = { 0, 0, 0, 0 };
+                for (size_t b = a; b < moves.size() && moves[b].By[1] - moves[a].By[1] <= 256; b++)
                 {
-                    const auto mid = moves[c].begin() + (std::ptrdiff_t)(moves[c].size() / 2);
-                    std::nth_element(moves[c].begin(), mid, moves[c].end());
-                    clipMove[c] = *mid;
+                    s64 off = 0;
+                    for (int c : { 0, 2, 3 }) off = std::max<s64>(off, std::abs(moves[b].By[c] - moves[a].By[c]));
+                    if (off > 256) continue;
+                    n++;
+                    for (int c = 0; c < 4; c++) sum[c] += moves[b].By[c];
                 }
+                if (n <= best) continue;
+                best = n;
+                for (int c = 0; c < 4; c++) clipMove[c] = sum[c] / (s64)n;
             }
+            // (Most of the picture agreeing is the camera moving; while it turns, nothing does.)
+            haveClip = best >= 16 && best * 3 >= voters;
+            if (!haveClip) for (s64& c : clipMove) c = 0;
         }
         // Whether b is a, moved with the still scene (see clipMove). (Room for the DS's rounding:
         // a little, and more with depth, about half a DS pixel on screen.)
@@ -507,6 +558,7 @@ struct WideAccess
         out.Partner.assign(rawCur.size(), -1);
         out.KeepStrip.assign(rawCur.size(), 1);
         out.Matched = 0;
+        for (int c = 0; c < 4; c++) out.ClipMove[c] = clipMove[c];
         size_t ia = 0;
         s64 lastPair = -1;
         static const bool dbgPairOn = getenv("SSR_PAIR_DEBUG") != nullptr;
@@ -554,21 +606,31 @@ struct WideAccess
             // (For SSR_PAIR_DEBUG: 1 moved with the still scene, 2 in order, 3 searched, 4 moved
             // with the still scene, found outside the search.)
             int how = 0;
-            if (ia < rawPrev.size() && !loose)
+            if (ia < rawPrev.size() && !loose && sameKind(rawPrev[ia], cur) && movedWithScene(rawPrev[ia], cur, nverts))
             {
-                if (sameKind(rawPrev[ia], cur))
+                bestMove = 0;
+                bestIndex = ia;
+                how = 1;
+            }
+            // Then one that moved with the still scene anywhere in the list: the next of them if
+            // there are several. (Before anything less exact: with the blocks in another order, a
+            // look-alike tile nearer in the list was taken instead, and the road came apart.)
+            if (bestMove < 0 && !loose && haveClip)
+                eachOfKind(cur, [&](size_t k) {
+                    if (!movedWithScene(rawPrev[k], cur, nverts) || (bestMove >= 0 && k < ia)) return false;
+                    bestMove = 0;
+                    bestIndex = k;
+                    how = k < ia || k >= ia + 512 ? 4 : 1;
+                    return k >= ia;
+                });
+            if (bestMove < 0 && ia < rawPrev.size() && !loose && sameKind(rawPrev[ia], cur))
+            {
+                const s64 m = unlikeIfMoving(rawPrev[ia], cur, nverts, refX, refY);
+                if (m >= 0 && m <= inOrderLimit)
                 {
-                    if (movedWithScene(rawPrev[ia], cur, nverts)) how = 1;
-                    else
-                    {
-                        const s64 m = unlikeIfMoving(rawPrev[ia], cur, nverts, refX, refY);
-                        if (m >= 0 && m <= inOrderLimit) how = 2;
-                    }
-                    if (how)
-                    {
-                        bestMove = 0;
-                        bestIndex = ia;
-                    }
+                    bestMove = 0;
+                    bestIndex = ia;
+                    how = 2;
                 }
             }
             for (size_t k = ia; bestMove < 0 && k < rawPrev.size() && k < ia + 512; k++)
@@ -593,21 +655,6 @@ struct WideAccess
                     if (m <= nverts * 6) break; // within a pixel or so per vertex of the scene's movement
                 }
             }
-            // None in the search: one that moved with the still scene anywhere else in the list.
-            // (The lists can differ by more than the search covers. On a roof above a forest in
-            // White, 20 to 90 polygons a frame were left unpaired while moving, each with an
-            // exact partner the search had passed over, and the trees jittered, drawn at their
-            // new place among the others drawn halfway. Only an exact match is taken here, so a
-            // look-alike elsewhere cannot be.)
-            if (bestMove < 0 && !loose && haveClip)
-                for (size_t k = 0; k < rawPrev.size(); k++)
-                    if ((k < ia || k >= ia + 512) && sameKind(rawPrev[k], cur) && movedWithScene(rawPrev[k], cur, nverts))
-                    {
-                        bestMove = 0;
-                        bestIndex = k;
-                        how = 4;
-                        break;
-                    }
             if (dbgPair)
             {
                 dbgCount[how]++;
@@ -645,6 +692,100 @@ struct WideAccess
             fprintf(stderr, "[pair] summary: %zu polygons: %u with the still scene, %u of them outside the search, %u in order, "
                 "%u searched, %u unpaired (a still partner behind the search %u, beyond it %u)\n", rawCur.size(),
                 dbgCount[1] + dbgCount[4], dbgCount[4], dbgCount[2], dbgCount[3], dbgCount[0], dbgBehind, dbgBeyond);
+
+        // Battles of Black and White, drawn 60 times a second by the game: a move's particles and the
+        // parts a Pokemon is made of move by themselves, further than the limits above allow, and a
+        // particle that appears or ends shifts the others in the list. The ground near the camera and
+        // beside the view does too while the camera turns, and came apart from the rest. Each group of
+        // polygons with one texture is laid over the same group of the frame before, at the shift where
+        // they moved least.
+        if (own60)
+        {
+            auto runEnd = [](const std::vector<RawPolygon>& list, size_t i) {
+                size_t e = i + 1;
+                while (e < list.size() && list[e].TexParam == list[i].TexParam && list[e].PolygonMode == list[i].PolygonMode) e++;
+                return e;
+            };
+            size_t from = 0; // (where the next group is looked for: groups keep their order)
+            for (size_t c0 = 0, c1; c0 < rawCur.size(); c0 = c1)
+            {
+                c1 = runEnd(rawCur, c0);
+                size_t p0 = from;
+                while (p0 < rawPrev.size() && (rawPrev[p0].TexParam != rawCur[c0].TexParam || rawPrev[p0].PolygonMode != rawCur[c0].PolygonMode)) p0++;
+                if (p0 == rawPrev.size()) continue;
+                const size_t p1 = from = runEnd(rawPrev, p0);
+                if (!rawCur[c0].TexParam) continue;
+                const int nverts = (rawCur[c0].PolygonMode & 0x1) ? 4 : 3;
+                const s64 cap = nverts * 256;
+                auto samePiece = [&](size_t k, size_t c) { // (of the texture, which may scroll)
+                    const RawPolygon& a = rawPrev[k], &b = rawCur[c];
+                    if (a.TexPalette != b.TexPalette || ((a.PolygonAttr ^ b.PolygonAttr) & ~0x3F1F0000u)) return false;
+                    for (int v = 1; v < nverts; v++)
+                        for (int i = 0; i < 2; i++)
+                            if (std::abs((b.Vertices[v].TexCoords[i] - b.Vertices[0].TexCoords[i]) - (a.Vertices[v].TexCoords[i] - a.Vertices[0].TexCoords[i])) > 2) return false;
+                    return true;
+                };
+                auto moved = [&](size_t k, size_t c) -> s64 { // (-1: not the same one)
+                    const RawPolygon& a = rawPrev[k], &b = rawCur[c];
+                    if (!samePiece(k, c)) return -1;
+                    s64 total = 0;
+                    for (int v = 0; v < nverts; v++)
+                    {
+                        const s32* pa = a.Vertices[v].Position, *pb = b.Vertices[v].Position;
+                        const s64 w = std::max<s64>(4096, std::max(std::abs((s64)pa[3]), std::abs((s64)pb[3])));
+                        for (int i = 0; i < 2; i++)
+                        {
+                            // (An eighth of the screen, and as much more as the corner is outside the view.)
+                            const s64 d = std::abs((s64)pb[i] - pa[i]) * 512 / w;
+                            if (d > 128 * std::max<s64>(w, std::abs((s64)pb[i])) / w) return -1;
+                            total += d;
+                        }
+                    }
+                    return total;
+                };
+                // The same model in both frames: its polygons keep their order, also those that look
+                // alike or are so near the camera that they moved further than that.
+                size_t known = c1 - c0 == p1 - p0 ? 0 : SIZE_MAX;
+                for (size_t c = c0; c < c1 && known != SIZE_MAX; c++)
+                {
+                    const size_t k = p0 + (c - c0);
+                    if (rawPrev[k].PolygonAttr != rawCur[c].PolygonAttr || !samePiece(k, c)) known = SIZE_MAX;
+                    else known += moved(k, c) >= 0;
+                }
+                if (known != SIZE_MAX && known * 2 >= c1 - c0)
+                {
+                    for (size_t c = c0; c < c1; c++) out.Partner[c] = (s32)(p0 + (c - c0));
+                    continue;
+                }
+                s64 best = INT64_MAX, bestShift = 0;
+                for (s64 n = 0; n <= 32; n++) // 0, 1, -1, 2, -2...
+                {
+                    const s64 shift = n % 2 ? (n + 1) / 2 : -n / 2;
+                    s64 cost = 0;
+                    for (size_t c = c0; c < c1 && cost < best; c++)
+                    {
+                        const s64 k = (s64)p0 + (s64)(c - c0) + shift;
+                        const s64 m = k < (s64)p0 || k >= (s64)p1 ? -1 : moved((size_t)k, c);
+                        cost += m < 0 ? cap : std::min(m, cap);
+                    }
+                    if (cost < best) best = cost, bestShift = shift;
+                }
+                for (size_t c = c0; c < c1; c++)
+                {
+                    const s64 k = (s64)p0 + (s64)(c - c0) + bestShift;
+                    if (k >= (s64)p0 && k < (s64)p1 && moved((size_t)k, c) >= 0) out.Partner[c] = (s32)k;
+                }
+            }
+            out.Matched = 0;
+            s64 last = -1;
+            for (size_t c = 0; c < rawCur.size(); c++)
+            {
+                const s64 k = out.Partner[c];
+                out.KeepStrip[c] = (k < 0 && last < 0) || (k >= 0 && last >= 0 && k == last + 1);
+                out.Matched += k >= 0;
+                last = k;
+            }
+        }
     }
 
     // ZOOM OUT: the vertical clip coordinate is multiplied by YNum / 4096 as the horizontal one is by
@@ -711,7 +852,7 @@ struct WideAccess
     }
 
     // Submits the recorded frame again into the given buffers. With `interpolate`, every
-    // vertex is first moved halfway back towards where the same polygon was in the
+    // vertex is first moved `back` quarters (halfway) back towards where the same polygon was in the
     // previous frame; `matched` then counts the polygons found in both frames. The
     // horizontal clip coordinate is multiplied by xnum/xden.
     // The frame is rawCur, the one before it rawPrev (g's own RawCurrent and RawPrevious, or
@@ -719,7 +860,7 @@ struct WideAccess
     static void Replay(GPU3D& g, bool interpolate, s64 xnum, s64 xden, Vertex* vram, Polygon* pram,
         Polygon** list, u32& numPolys, u32& matched, const std::vector<GPU3D::RawPolygon>& rawCur,
         const std::vector<GPU3D::RawPolygon>& rawPrev, u32 polyLimit = 2048, u32 vertLimit = 6144,
-        const Pairing* pairing = nullptr, int battleEntryWidth = 0)
+        const Pairing* pairing = nullptr, int battleEntryWidth = 0, int back = 2)
     {
         const u32 savedPolyLimit = g.PolygonLimit, savedVertLimit = g.VertexLimit;
         g.PolygonLimit = polyLimit;
@@ -802,21 +943,28 @@ struct WideAccess
                         const bool repeats = (tp & (1 << (16 + c))) && hi - lo > texSize[c] + 16;
                         texStep[c] = alike && hi > lo && std::abs(d0) >= hi - lo && !repeats;
                     }
+                    auto between = [back](s64 now, s64 before) { return (now * (4 - back) + before * back) / 4; };
                     for (int i = 0; i < nverts; i++)
                     {
                         Vertex& v = g.TempVertexBuffer[i];
                         const Vertex& p = prev->Vertices[i];
-                        for (int c = 0; c < 4; c++) v.Position[c] = (s32)(((s64)v.Position[c] + p.Position[c]) / 2);
-                        for (int c = 0; c < 3; c++) v.Color[c] = (v.Color[c] + p.Color[c]) / 2;
+                        for (int c = 0; c < 4; c++) v.Position[c] = (s32)between(v.Position[c], p.Position[c]);
+                        for (int c = 0; c < 3; c++) v.Color[c] = (s32)between(v.Color[c], p.Color[c]);
                         for (int c = 0; c < 2; c++)
                         {
                             // Texture coordinates that jump (wrapping animations) are left at their new value.
                             int d = v.TexCoords[c] - p.TexCoords[c];
-                            if (!texStep[c] && d > -512 && d < 512) v.TexCoords[c] = (s16)((v.TexCoords[c] + p.TexCoords[c]) / 2);
+                            if (!texStep[c] && d > -512 && d < 512) v.TexCoords[c] = (s16)between(v.TexCoords[c], p.TexCoords[c]);
                         }
                     }
                 }
             }
+
+            // No partner (it came into the picture): halfway as the still scene around it, which
+            // it would otherwise stand apart from.
+            if (interpolate && pr->Partner[ci] < 0)
+                for (int i = 0; i < nverts; i++)
+                    for (int c = 0; c < 4; c++) g.TempVertexBuffer[i].Position[c] -= (s32)(pr->ClipMove[c] * back / 4);
 
             if (xnum != xden)
             {
@@ -894,7 +1042,7 @@ struct WideAccess
                 if (pa != polyAttr && (pa & ~0x001F0000u) == (polyAttr & ~0x001F0000u))
                 {
                     const u32 a0 = (pa >> 16) & 31, a1 = (polyAttr >> 16) & 31;
-                    polyAttr = (polyAttr & ~0x001F0000u) | (((a0 + a1) / 2) << 16);
+                    polyAttr = (polyAttr & ~0x001F0000u) | (((a0 * back + a1 * (4 - back)) / 4) << 16);
                 }
             }
             g.CurPolygonAttr = polyAttr;
@@ -1159,6 +1307,7 @@ struct WideAccess
         LookXq = zoom > 1 ? (s64)(Wide.LookX * 4096.0f) : 0;
         LookYq = zoom > 1 ? (s64)(Wide.LookY * 4096.0f) : 0;
         Dirty = true;
+        NumExtra[0] = NumExtra[1] = 0;
         // (Fast forward: a frame whose picture is never shown, the wide draw skipped as well
         // (rc_wide_render_skip), would have its lists built here and thrown away: at 4x that is
         // fifteen frames of a picture. The raw lists still go round in the flush, so the next
@@ -1175,12 +1324,33 @@ struct WideAccess
             g.RawPrevious, MaxPolygons, MaxVertices, nullptr, Wide.BattleEntryWidth);
         ExtendToEdges(ListReal.data(), NumReal, view, false);
         NumInterp = 0;
+        // (WideState::Extra's list e, `back` quarters of the way back to the frame before.)
+        auto extra = [&](int e, int back) {
+            VtxExtra[e].resize(MaxVertices);
+            PolyExtra[e].resize(MaxPolygons);
+            ListExtra[e].resize(MaxPolygons);
+            Replay(g, true, xnum, xden, VtxExtra[e].data(), PolyExtra[e].data(), ListExtra[e].data(), NumExtra[e], matched,
+                g.RawCurrent, g.RawPrevious, MaxPolygons, MaxVertices, &DirectPairing, Wide.BattleEntryWidth, back);
+            ExtendToEdges(ListExtra[e].data(), NumExtra[e], view, true);
+        };
         if (interpolate)
         {
             const Pairing* shared = DirectPairingOwner == &g ? &DirectPairing : nullptr;
             Replay(g, true, xnum, xden, VtxInterp.data(), PolyInterp.data(), ListInterp.data(), NumInterp, matched,
                 g.RawCurrent, g.RawPrevious, MaxPolygons, MaxVertices, shared, Wide.BattleEntryWidth);
             ExtendToEdges(ListInterp.data(), NumInterp, view, true);
+            if (Wide.Extra && shared)
+            {
+                extra(0, 3);
+                extra(1, 1);
+            }
+        }
+        // (A game drawing 60 frames a second by itself, as Black 2 in battles: one picture halfway.)
+        else if (Wide.Extra && g.VBlankCount - g.LastFlushVBlank == 1 && !g.RawCurrent.empty() && !g.RawPrevious.empty())
+        {
+            Pair(g.RawCurrent, g.RawPrevious, true, DirectPairing, true);
+            extra(1, 2);
+            if (matched * 2 < g.RawCurrent.size()) NumExtra[1] = 0;
         }
     }
 
@@ -1735,14 +1905,27 @@ struct WideAccess
         // Now the emulation goes on; what changed is drawn once the graphics chip is free (Dirty and
         // NeedReal stay set), the picture beside the DS screen a frame or two older meanwhile.
         static const bool noLate = getenv("SSR_WIDE_NO_LATE") != nullptr;
+        Wide.FrontExtra = nullptr; // (that of an earlier frame: shown already)
+        // (First a wait of a few milliseconds for a picture that is nearly finished: a game does not
+        // take as long over every frame, so this call comes sooner after the last one every other
+        // time. On a Mali-G720 at 1080 lines, pictures finished in 12 ms were late for that one, and
+        // the in-between pictures were left out: 35 pictures a second in Black 2's towns, not 60.)
         const bool nothingNew = !showingInterp && !Dirty && !NeedReal;
+        auto busy = [nothingNew] {
+            if (WideGpuSendOnThread()) return WideGpuSendBusy(1) || WideGpuSendBusy(2);
+            if (nothingNew || WideGpuCurrent->Done(PendingSlot)) return !WideGpuCurrent->Done(PendingSlot);
+            SsrWaitTimer t(SsrStats().WaitSoonNs);
+            const s64 now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+            return !WideGpuCurrent->DoneSoon(PendingSlot, std::clamp((Wide.WaitUntilNs - now) / 1e6, 0.0, Wide.Extra ? 12.0 : 6.0)); // (12: two pictures to finish)
+        };
         if (!noLate && Drawing && DrawingOnWideGpu && WideGpuCurrent && (nothingNew || KeptRun < 2) &&
             Wide.FrontW == Wide.Width && Wide.FrontH == Wide.Height &&
-            (WideGpuSendOnThread() ? WideGpuSendBusy(1) || WideGpuSendBusy(2) : !WideGpuCurrent->Done(PendingSlot)))
+            busy())
         {
             if (!nothingNew)
             {
                 KeptRun++;
+                Wide.Missed++;
                 if (++KeptFrames % 300 == 0)
                     fprintf(stderr, "[wide] %llu frames went on with the last picture, with a new one waiting, while the graphics chip finished the one before\n",
                         (unsigned long long)KeptFrames);
@@ -1777,8 +1960,18 @@ struct WideAccess
         // the hidden frame after; the next one drawn takes what has changed meanwhile, Dirty.)
         if (rc_wide_draw_skip) return;
         if (Wide.Width <= 0 || Wide.Height <= 0) return;
+        // (WideState::Extra: the picture half a frame earlier first. The graphics chip's thread takes both.)
+        auto drawExtra = [&gpu](int e) {
+            if (!Wide.Extra || !NumExtra[e]) return;
+            Draw(gpu, ListExtra[e].data(), NumExtra[e]);
+            NumExtra[e] = 0;
+            if (!DrawingOnWideGpu) Wait();
+            ExtraSlot = Next;
+            Next = After(Next);
+        };
         if (showingInterp && NumInterp)
         {
+            drawExtra(0);
             Draw(gpu, ListInterp.data(), NumInterp);
             NeedReal = true;
             Dirty = false;
@@ -1786,6 +1979,7 @@ struct WideAccess
         }
         else if (Dirty || NeedReal || Wide.FrontW != Wide.Width || Wide.FrontH != Wide.Height)
         {
+            drawExtra(1);
             Draw(gpu, listsLater ? nullptr : ListReal.data(), listsLater ? 0 : NumReal);
             NeedReal = false;
             Dirty = false;

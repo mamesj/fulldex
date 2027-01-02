@@ -979,16 +979,17 @@ inline void Picture(Canvas& c, int kind, int art, int x, int y, int w, int h, fl
             }
         }
         break;
-    case Menu::P_MOTION: // 30 or 60: a film strip of the game moving along, frame by frame
+    case Menu::P_MOTION: // 30, 60 or 120: a film strip of the game moving along, frame by frame
     {
         // (Six frames in a row, the view creeping right as the camera would. At 30 each frame is
-        // shown twice, the copy dimmed; at 60 the gap is a new in-between frame, edged in white.)
+        // shown twice, the copy dimmed; at 60 the gap is a new in-between frame, edged in white; at
+        // 120 there are eight in the same time, three of four new.)
         Glass::Round(c, x, y, w, h, r, 0xFF101419);
         const Src f = Frame(c);
-        const int n = 4, holes = std::max(2, (int)(h * 0.08f)), band = holes * 2;
-        for (int i = 0; i < 2 * n; i++) // (the film's sprocket holes, above and below)
+        const int n = art == 2 ? 8 : 4, holes = std::max(2, (int)(h * 0.08f)), band = holes * 2;
+        for (int i = 0; i < 8; i++) // (the film's sprocket holes, above and below)
         {
-            const int hx = x + (int)((i + 0.5f) * w / (2.0f * n)) - holes / 2;
+            const int hx = x + (int)((i + 0.5f) * w / 8) - holes / 2;
             Glass::Round(c, hx, y + holes / 2, holes, holes, holes * 0.25f, 0x50FFFFFF);
             Glass::Round(c, hx, y + h - holes / 2 - holes, holes, holes, holes * 0.25f, 0x50FFFFFF);
         }
@@ -997,12 +998,12 @@ inline void Picture(Canvas& c, int kind, int art, int x, int y, int w, int h, fl
         for (int i = 0; i < n; i++)
         {
             const bool copy = art == 0 && i % 2 == 1;     // (30: the same frame again)
-            const bool between = art == 1 && i % 2 == 1;  // (60: the frame made in between)
-            const float step = art == 0 ? (float)(i / 2 * 2) : (float)i;
+            const bool between = art && i % (art == 2 ? 4 : 2); // (60: the frame made in between; 120: three)
+            const float step = art == 0 ? (float)(i / 2 * 2) : art == 2 ? i * 0.5f : (float)i;
             const int fx = x + gap + i * (fw + gap);
             if (f.p)
             {
-                const float sw = f.w * 0.34f, sh = sw * fh / std::max(1, fw);
+                const float sw = f.w * 1.36f / n, sh = sw * fh / std::max(1, fw);
                 const float sx = f.w * 0.2f + step * f.w * 0.035f, sy = std::max(0.0f, f.h * 0.52f - sh / 2);
                 Image(c, f, sx, sy, sw, std::min(sh, (float)f.h), fx, fy, fw, fh, true, 2 * k);
             }

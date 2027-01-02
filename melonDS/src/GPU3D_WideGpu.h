@@ -135,6 +135,9 @@ struct WideGpuFrame
     WideGpuAtlas Atlas;
 };
 
+// The pictures that take turns (GPU3D_Wide.cpp): three, or all six with two a frame (WideState::Extra).
+constexpr int WideSlots = 6;
+
 class WideGpuBackend
 {
 public:
@@ -153,6 +156,8 @@ public:
     virtual bool TakesAtlas() const { return false; }
     // Whether the picture of the last Submit is finished (Fetch would not wait).
     virtual bool Done(int /*slot*/) { return true; }
+    // The same, waiting up to `ms` for a picture that is about to be finished.
+    virtual bool DoneSoon(int slot, double /*ms*/) { return Done(slot); }
 };
 
 // Works out what to draw for the polygons of a wide frame (as GPU3D_Wide.cpp's Draw sees

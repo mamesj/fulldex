@@ -67,6 +67,7 @@
 #ifdef __ANDROID__
 #include <atomic>
 #include <jni.h>
+#include "fast_screen.h"
 #endif
 
 #include "NDS.h"
@@ -1889,6 +1890,7 @@ struct Settings : OptionalFeatures
     bool autoDetail = false;
     bool byLabel = true;
     bool fps60 = true;
+    bool fps120 = false; // (Android, with fps60: two pictures of the world a frame, see fast_screen.h)
     // Right stick as a touch cursor, left trigger as the press (the right one fast forwards),
     // and the stick clicks that switch screens. Off unless asked for: brushing the stick put
     // the bottom screen up.
@@ -2046,7 +2048,7 @@ struct Settings : OptionalFeatures
             else if (k == "wide_lines") wideLines = std::clamp(atoi(v.c_str()), 192, 2160);
             else if (k == "busy_detail") autoDetail = v == "1";
             else if (k == "buttons") byLabel = v != "positions";
-            else if (k == "fps60") fps60 = v == "1";
+            else if (k == "fps60") fps60 = v != "0", fps120 = v == "2"; // (2: 120)
             else if (k == "pad_touch") padTouch = v == "1";
             else if (k == "touch_fade") touchFade = v == "1";
             else if (k == "touch_vibration") touchBuzz = v == "1";
@@ -2226,7 +2228,7 @@ struct Settings : OptionalFeatures
         f << "wide_lines=" << wideLines << "\n";
         f << "busy_detail=" << (autoDetail ? 1 : 0) << "\n";
         f << "buttons=" << (byLabel ? "labels" : "positions") << "\n";
-        f << "fps60=" << (fps60 ? 1 : 0) << "\n";
+        f << "fps60=" << (!fps60 ? 0 : fps120 ? 2 : 1) << "\n";
         f << "pad_touch=" << (padTouch ? 1 : 0) << "\n";
         f << "touch_fade=" << (touchFade ? 1 : 0) << "\n";
         f << "touch_vibration=" << (touchBuzz ? 1 : 0) << "\n";
@@ -8238,7 +8240,7 @@ int main(int argc, char** argv)
             static const char* const res[] = { "192P", "288P", "384P", "540P", "720P", "1080P", "1440P", "2160P" };
 #endif
             const int ri = detailIndex();
-            link(M_GRAPHICS, "GRAPHICS", Glass::I_SPARKLE, std::string(ri >= 0 && ri < 8 ? res[ri] : "") + "  \xC2\xB7  " + (cfg.fps60 ? "60 FPS" : "30 FPS"),
+            link(M_GRAPHICS, "GRAPHICS", Glass::I_SPARKLE, std::string(ri >= 0 && ri < 8 ? res[ri] : "") + "  \xC2\xB7  " + (!cfg.fps60 ? "30 FPS" : cfg.fps120 ? "120 FPS" : "60 FPS"),
                  "Frame rate, widescreen, 3D resolution", "Opens the Graphics settings: how the game is drawn: its frame rate, the widescreen world, how sharp the 3D is and what does the work.");
             link(M_PLAYBACK, "PLAYBACK", Glass::I_FAST, fastLock ? "FAST FORWARD ON" : std::to_string(cfg.fastSpeed) + "X", "Fast forward, rewind, reset",
                  "Opens the Playback settings: fast forward and its speed, slow motion, turbo A, rewind, and resetting the game.");
@@ -8494,6 +8496,13 @@ int main(int argc, char** argv)
                    "The extra frame is drawn from the game's own 3D, halfway between two real frames: not AI, and not a guess. The FPS counter shows 60 either way.");
             menu.items.back().choices = { "30", "60" };
             menu.items.back().value = cfg.fps60 ? "60" : "30";
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+            menu.items.back().kind = Menu::K_PICKER;
+            menu.items.back().choices = { "30", "60", "120" };
+            menu.items.back().choice = !cfg.fps60 ? 0 : cfg.fps120 ? 2 : 1;
+            if (cfg.fps60 && cfg.fps120) menu.items.back().value = "120";
+            menu.items.back().tip = "120 needs a 120 Hz screen and WORLD ON GPU. 3D at 720 lines, back to 60 while the phone is hot. 2D stays at 60.";
+#endif
             toggle(M_WIDE, "WIDESCREEN WORLD", Glass::I_RATIO, Menu::P_WIDE, cfg.wide,
                    "Draw the 3D world wider than the DS could, to fill a wide screen.", "Off shows the DS's own 4:3 picture.");
             // (Black, White, Black 2 and White 2. The game sets its memory up for it as it
@@ -11550,6 +11559,7 @@ int main(int argc, char** argv)
     uint32_t kbKeysHeld = 0; // the keyboard's DS buttons held this frame
     const double frameTime = 1.0 / 59.8261;
     const double paceTime = screenPace > 0 ? screenPace : frameTime; // (between pictures: see screenPace)
+    int presentParts = 1; // (2 while a frame's two pictures are shown: each has half of its time)
     uint64_t perfFreq = opt.headless ? 1 : SDL_GetPerformanceFrequency();
     uint64_t nextTick = opt.headless ? 0 : SDL_GetPerformanceCounter();
     uint64_t lastRefresh = 0; // the last vsync'd present's return, a refresh of the screen
@@ -11609,7 +11619,7 @@ int main(int argc, char** argv)
         const u32* bot = nullptr;
         ScreenImage screens[8] {}; // (2 to 5: g_dexCover and g_dexPages; 6: BATTLE BUTTONS SUN AND MOON's words; 7: g_keptTab)
         Scene scene;
-        WideImage wide;
+        WideImage wide, extra; // (extra, 120 FPS: the world half a frame earlier, shown first)
         bool battleRender = false; // the widened battle picture is still to be made (BattleRender)
         std::vector<uint8_t> flags[2], edgeFlat[2];
         std::vector<uint32_t> edge[2], edgeUnder[2], widePixels;
@@ -11785,6 +11795,7 @@ int main(int argc, char** argv)
     static const bool ffFull = getenv("SSR_FF_FULL") != nullptr;
     auto runFrames = [&]() {
         const double t0 = perfNow();
+        melonDS::Wide.WaitUntilNs = (int64_t)((t0 + 13) * 1e6); // (of 16.7: the frame's last lines and the next one's start come after)
         int filled = 0;
         if (ffMusicWanted && FfMusic::UseFor(emuSpeed, emuBusyOnly, emuTapSlow) && gameMusic.musicOn && !gameMusic.streamChannels)
         {
@@ -12395,14 +12406,14 @@ int main(int argc, char** argv)
                 const uint64_t carry = (uint64_t)(paceTime * perfFreq / 4);
                 if (now - nextTick > carry) nextTick = now - carry;
             }
-            nextTick += (uint64_t)(paceTime * ffRefreshes * perfFreq);
+            nextTick += (uint64_t)(paceTime * ffRefreshes / presentParts * perfFreq);
             perfMark(4);
         }
         // How evenly the frames are handed to the screen, for the timing lines: gaps between
         // them of more than the refresh they are paced at, a millisecond over (a frame takes
         // 16.7). (Taken before presenting: how long that takes depends on the screen's own
         // refresh.)
-        const double shownAt = paceTime * ffRefreshes + 0.0008;
+        const double shownAt = paceTime * ffRefreshes / presentParts + 0.0008;
         {
             const uint64_t t = SDL_GetPerformanceCounter();
             if (lastShownAt && !j.wantShot)
@@ -12515,6 +12526,29 @@ int main(int argc, char** argv)
         perfMark(5);
     };
     auto drawFrame = [&](DrawJob& j, bool pace = true) {
+#ifdef __ANDROID__
+        // (30 FPS: everywhere, also where a game draws 60 pictures a second by itself, as in battles
+        // and menus. Every other picture is left out, and the next one shown in its time.)
+        static bool leftOut = false;
+        if (!cfg.fps60 && pace && !syncToDisplay && emuSpeed == 1 && !j.wantShot && (leftOut = !leftOut))
+        {
+            nextTick += (uint64_t)(paceTime * perfFreq);
+            return;
+        }
+#endif
+        if (j.extra.pixels && pace)
+        {
+            presentParts = 2;
+            std::swap(j.wide, j.extra);
+            renderFrame(j);
+            presentFrame(j, true);
+            std::swap(j.wide, j.extra);
+            j.extra = WideImage();
+            renderFrame(j);
+            presentFrame(j, true);
+            presentParts = 1;
+            return;
+        }
         renderFrame(j);
         presentFrame(j, pace);
     };
@@ -14625,7 +14659,15 @@ int main(int argc, char** argv)
                 break;
             case M_NAVSTYLE: cfg.navStyle = (std::clamp(cfg.navStyle, 0, 4) + (dir < 0 ? 4 : 1)) % 5; cfg.Save(opt.config); break;
             case M_FPS60:
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+                {
+                    const int now = ((cfg.fps60 ? cfg.fps120 ? 2 : 1 : 0) + (dir < 0 ? 2 : 1)) % 3; // 30, 60, 120
+                    cfg.fps60 = now > 0;
+                    cfg.fps120 = now == 2;
+                }
+#else
                 cfg.fps60 = !cfg.fps60;
+#endif
                 nds->GPU.GPU3D.InterpolationEnabled = cfg.fps60;
                 break;
 #if !defined(__SWITCH__) && !defined(SSR_PHONE)
@@ -15478,6 +15520,60 @@ int main(int argc, char** argv)
             // FAST FORWARD LOW RES on: it shows one frame in several, and the detail comes
             // straight back when it stops.
             if (speed > 1 && !opt.headless && cfg.ffLowRes) WideLinesNow = std::min(WideLinesNow, 360);
+            if (cfg.fps60 && cfg.fps120)
+            {
+                // Twice the pictures, for about as many pixels as 1080 lines at 60; fewer lines still where the
+                // graphics chip cannot finish two in a frame (Castelia City's piers on a Mali-G720), rather than
+                // leaving pictures out: down after a few of them, and up after 4 seconds without where its time
+                // leaves room. A larger size that fails is left again within 10 frames, and not tried for a
+                // minute, then for five; but once soon after the screen was wholly dark or white (another place).
+                // (Its time alone is no sign of being too slow: it runs at a lower clock when it has less to do.)
+                static const int steps[] = { 720, 640, 576, 512, 448 };
+                static int step = 0, frames = 0, calm = 0, wait = 240;
+                static float late = 0; // (pictures left out, less one every 20 frames)
+                static uint64_t lastBusy = 0;
+                static uint32_t wentUp = 0, failed = 0, lastMissed = 0;
+                static bool elsewhere = false, tried = false; // (tried: the last step up is still on trial)
+                const int last = (int)(sizeof(steps) / sizeof(steps[0])) - 1, was = step;
+                if ((nds->GPU.GPU2D_A.MasterBrightness & 0x1F) >= 16 && frame - failed > 600) elsewhere = true;
+                // (No picture drawn since, as on a menu's page, says nothing of the chip: not counted.)
+                if (!melonDS::Wide.Extra || speed > 1 || (frames >= 9 && melonDS::WideGpuBusyNs.load() == lastBusy))
+                {
+                    frames = 0;
+                    lastBusy = melonDS::WideGpuBusyNs.load();
+                    lastMissed = melonDS::Wide.Missed;
+                }
+                else if (++frames >= 10)
+                {
+                    const uint64_t busy = melonDS::WideGpuBusyNs.load();
+                    const double ms = (busy - lastBusy) / 1e6 / frames;
+                    const uint32_t missed = melonDS::Wide.Missed - lastMissed;
+                    lastBusy = busy;
+                    lastMissed += missed;
+                    frames = 0;
+                    late = std::max(0.0f, late + missed - 0.5f);
+                    calm = missed ? 0 : calm + 10;
+                    if (tried && frame - wentUp >= 600) { tried = false; wait = 240; }
+                    if (late >= 3 && step < last)
+                    {
+                        if (tried) { wait = wait < 3600 ? 3600 : 18000; failed = frame; }
+                        tried = false;
+                        step++;
+                        late = 0;
+                        calm = 0;
+                    }
+                    else if (step && ms < 14.5 && (calm >= wait || (elsewhere && calm >= 60)))
+                    {
+                        step--;
+                        calm = 0;
+                        wentUp = frame;
+                        tried = true;
+                        elsewhere = false;
+                    }
+                    if (step != was) fprintf(stderr, "[120fps] the world at %d lines: %.1f ms of the graphics chip's time a frame, %u missed of 10\n", steps[step], ms, missed);
+                }
+                WideLinesNow = std::min(WideLinesNow, steps[step]);
+            }
             if (wh > WideLinesNow)
             {
                 ww = ww * WideLinesNow / wh;
@@ -15577,6 +15673,8 @@ int main(int argc, char** argv)
             melonDS::Wide.Width = ww;
             melonDS::Wide.Height = wh;
 #if defined(__ANDROID__) && defined(SSR_GPU3D)
+            static FastScreen fastScreen;
+            melonDS::Wide.Extra = fastScreen.Update(window, cfg.fps60 && cfg.fps120 && WideZc && pipelined && !ahead) && speed == 1;
             // (SSR_WIDE_ZEROCOPY: textures of this size for the worker, and whether this frame's
             // picture is wanted in memory: see widezc.h.)
             if (WideZc)
@@ -16777,8 +16875,9 @@ int main(int argc, char** argv)
 #ifdef __ANDROID__
             {
                 // (The system told how long the emulation took: fast_cores.h.)
+                // (Without what it only waited: a faster core would not shorten that.)
                 static FastCores::WorkHint workHint;
-                workHint.Report(emuMs, pipelined ? emuThread.ThreadId() : 0);
+                workHint.Report(std::max(0.1, emuMs - SsrStats().WaitSoonNs.exchange(0) / 1e6), pipelined ? emuThread.ThreadId() : 0);
             }
 #endif
             perfDsFrames += emuSpeed;
@@ -19240,6 +19339,21 @@ int main(int argc, char** argv)
             for (int s = 0; s < 8; s++) job.screens[s] = screenImages[s];
             job.scene = scene;
             job.wide = wideImage;
+            job.extra = WideImage();
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+            // (Only where the world goes to the screen as the graphics chip drew it.)
+            if (wideImage.zcTex && wideImage.zcStale && wideImage.pixels == melonDS::Wide.Front && melonDS::Wide.FrontExtra)
+            {
+                WideImage extra = wideImage;
+                extra.zcTex = nullptr;
+                extra.zcStale = false;
+                extra.pixels = melonDS::Wide.FrontExtra;
+                extra.serial = melonDS::Wide.FrontExtraSerial;
+                extra.transparentRear = melonDS::Wide.FrontExtraTransparentRear;
+                WideZc->Attach(extra);
+                if (extra.zcTex && extra.zcStale) job.extra = extra;
+            }
+#endif
             job.battleRender = battleRenderLater;
             if (ahead)
             {

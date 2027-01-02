@@ -84,7 +84,7 @@ public:
     {
         melonDS::WideZcWantPixels = wantPixels;
         if (!r || w <= 0 || h <= 0 || !melonDS::WideZcActive()) return;
-        for (int s = 0; s < 3; s++)
+        for (int s = 0; s < (melonDS::Wide.Extra ? melonDS::WideSlots : 3); s++)
         {
             Tex& t = Cur[s];
             if (!t.t || t.w != w || t.h != h)
@@ -218,7 +218,7 @@ private:
         return nullptr;
     }
 
-    Tex Cur[3];
+    Tex Cur[melonDS::WideSlots];
     std::vector<Tex> Old;
     unsigned Held = 0;
 };

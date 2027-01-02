@@ -14067,7 +14067,11 @@ inline std::vector<Setting> SettingsList()
 #ifdef __ANDROID__
     l.push_back({ "launcher_second", "SECOND SCREEN", onOff, "1", HELP_LAUNCHER_SECOND });
 #endif
+#if defined(__ANDROID__) && defined(SSR_GPU3D)
+    l.push_back({ "fps60", "FPS", { { "0", "30" }, { "1", "60" }, { "2", "120" } }, "1", "HOW SMOOTHLY THE GAME MOVES. 60 AND 120 ADD IN-BETWEEN FRAMES TO THE 3D, WHICH THE GAMES MOSTLY DRAW AT 30. 120 NEEDS A 120 HZ SCREEN AND WORLD ON GPU, AND GOES BACK TO 60 WHILE THE PHONE IS HOT. 2D STAYS AT 60." });
+#else
     l.push_back({ "fps60", "60 FPS", onOff, "1", "ON: THE 3D WORLD GETS IN-BETWEEN FRAMES AND MOVES AT 60 FRAMES A SECOND (THE GAMES DRAW IT AT 30). OFF: 30 AS ON A DS." });
+#endif
 #ifndef SSR_PHONE
     l.push_back({ "fullscreen", "BORDERLESS FULLSCREEN", onOff, "1", "ON: FILLS YOUR SCREEN AS A BORDERLESS WINDOW AT ITS OWN RESOLUTION. SWITCHING TO OTHER WINDOWS IS INSTANT. F11 DOES THE SAME." });
 #endif
