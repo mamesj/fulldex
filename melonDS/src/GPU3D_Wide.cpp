@@ -695,8 +695,10 @@ struct WideAccess
 
         // Battles of Black and White, drawn 60 times a second by the game: a move's particles and the
         // parts a Pokemon is made of move by themselves, further than the limits above allow, and a
-        // particle that appears or ends shifts the others in the list. Each group of polygons with one
-        // texture is laid over the same group of the frame before, at the shift where they moved least.
+        // particle that appears or ends shifts the others in the list. The ground near the camera and
+        // beside the view does too while the camera turns, and came apart from the rest. Each group of
+        // polygons with one texture is laid over the same group of the frame before, at the shift where
+        // they moved least.
         if (own60)
         {
             auto runEnd = [](const std::vector<RawPolygon>& list, size_t i) {
@@ -708,22 +710,53 @@ struct WideAccess
             for (size_t c0 = 0, c1; c0 < rawCur.size(); c0 = c1)
             {
                 c1 = runEnd(rawCur, c0);
-                bool unpaired = false;
-                for (size_t c = c0; c < c1; c++) unpaired |= out.Partner[c] < 0;
                 size_t p0 = from;
                 while (p0 < rawPrev.size() && (rawPrev[p0].TexParam != rawCur[c0].TexParam || rawPrev[p0].PolygonMode != rawCur[c0].PolygonMode)) p0++;
                 if (p0 == rawPrev.size()) continue;
                 const size_t p1 = from = runEnd(rawPrev, p0);
-                if (!unpaired || !rawCur[c0].TexParam) continue;
+                if (!rawCur[c0].TexParam) continue;
                 const int nverts = (rawCur[c0].PolygonMode & 0x1) ? 4 : 3;
                 const s64 cap = nverts * 256;
+                auto samePiece = [&](size_t k, size_t c) { // (of the texture, which may scroll)
+                    const RawPolygon& a = rawPrev[k], &b = rawCur[c];
+                    if (a.TexPalette != b.TexPalette || ((a.PolygonAttr ^ b.PolygonAttr) & ~0x3F1F0000u)) return false;
+                    for (int v = 1; v < nverts; v++)
+                        for (int i = 0; i < 2; i++)
+                            if (std::abs((b.Vertices[v].TexCoords[i] - b.Vertices[0].TexCoords[i]) - (a.Vertices[v].TexCoords[i] - a.Vertices[0].TexCoords[i])) > 2) return false;
+                    return true;
+                };
                 auto moved = [&](size_t k, size_t c) -> s64 { // (-1: not the same one)
                     const RawPolygon& a = rawPrev[k], &b = rawCur[c];
-                    if (a.TexPalette != b.TexPalette || ((a.PolygonAttr ^ b.PolygonAttr) & ~0x3F1F0000u)) return -1;
+                    if (!samePiece(k, c)) return -1;
+                    s64 total = 0;
                     for (int v = 0; v < nverts; v++)
-                        if (a.Vertices[v].TexCoords[0] != b.Vertices[v].TexCoords[0] || a.Vertices[v].TexCoords[1] != b.Vertices[v].TexCoords[1]) return -1;
-                    return unlikeIfMoving(a, b, nverts, sceneX, sceneY);
+                    {
+                        const s32* pa = a.Vertices[v].Position, *pb = b.Vertices[v].Position;
+                        const s64 w = std::max<s64>(4096, std::max(std::abs((s64)pa[3]), std::abs((s64)pb[3])));
+                        for (int i = 0; i < 2; i++)
+                        {
+                            // (An eighth of the screen, and as much more as the corner is outside the view.)
+                            const s64 d = std::abs((s64)pb[i] - pa[i]) * 512 / w;
+                            if (d > 128 * std::max<s64>(w, std::abs((s64)pb[i])) / w) return -1;
+                            total += d;
+                        }
+                    }
+                    return total;
                 };
+                // The same model in both frames: its polygons keep their order, also those that look
+                // alike or are so near the camera that they moved further than that.
+                size_t known = c1 - c0 == p1 - p0 ? 0 : SIZE_MAX;
+                for (size_t c = c0; c < c1 && known != SIZE_MAX; c++)
+                {
+                    const size_t k = p0 + (c - c0);
+                    if (rawPrev[k].PolygonAttr != rawCur[c].PolygonAttr || !samePiece(k, c)) known = SIZE_MAX;
+                    else known += moved(k, c) >= 0;
+                }
+                if (known != SIZE_MAX && known * 2 >= c1 - c0)
+                {
+                    for (size_t c = c0; c < c1; c++) out.Partner[c] = (s32)(p0 + (c - c0));
+                    continue;
+                }
                 s64 best = INT64_MAX, bestShift = 0;
                 for (s64 n = 0; n <= 32; n++) // 0, 1, -1, 2, -2...
                 {
@@ -733,7 +766,7 @@ struct WideAccess
                     {
                         const s64 k = (s64)p0 + (s64)(c - c0) + shift;
                         const s64 m = k < (s64)p0 || k >= (s64)p1 ? -1 : moved((size_t)k, c);
-                        cost += m < 0 ? cap : m;
+                        cost += m < 0 ? cap : std::min(m, cap);
                     }
                     if (cost < best) best = cost, bestShift = shift;
                 }
