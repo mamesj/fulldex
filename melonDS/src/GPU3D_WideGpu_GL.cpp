@@ -1357,7 +1357,7 @@ public:
         {
             std::lock_guard<std::mutex> lock(Mutex);
             WorkSlot = slot;
-            if (WideProf()) NotifiedAt = WideNowMs();
+            NotifiedAt = WideNowMs();
             Work = true;
             Finished = false;
         }
@@ -1378,6 +1378,14 @@ public:
     {
         std::lock_guard<std::mutex> lock(Mutex);
         return !Work || Finished;
+    }
+
+    bool DoneSoon(int /*slot*/, double ms) override
+    {
+        std::unique_lock<std::mutex> lock(Mutex);
+        // (A graphics chip that takes a whole frame for a picture is not waited for.)
+        if (LastMs > 15) ms = 0;
+        return Changed.wait_for(lock, std::chrono::duration<double, std::milli>(ms), [this] { return !Work || Finished || Failed; });
     }
 
 private:
@@ -1444,6 +1452,7 @@ private:
             {
                 std::lock_guard<std::mutex> lock(Mutex);
                 Finished = true;
+                LastMs = WideNowMs() - NotifiedAt;
             }
             Changed.notify_all();
         }
@@ -1461,7 +1470,8 @@ private:
     std::condition_variable Changed;
     bool Ready = false, Failed = false, Quit = false, Work = false, Finished = false;
     int WorkSlot = 0, PendingSlot = 0;
-    double NotifiedAt = 0; // (SSR_WIDE_PROF: when the emulation handed the picture over)
+    double NotifiedAt = 0; // when the emulation handed the picture over
+    double LastMs = 0;     // how long the last one took from there
     std::string Info;
     std::unique_ptr<WideGpuGL> Inner;
     WideGpuFrame Frame;
