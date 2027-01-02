@@ -702,10 +702,16 @@ struct WideAccess
             }
             if (overlaps)
             {
+                // (From the first one's own depth, not rounded to the DS's steps: the rest of the list is
+                // not (GPU3D::SubmitPolygon), and rounded ones came out in front of what joins them, as the
+                // far side of a boat's rail in Castelia City through the side facing the camera.)
                 const u32 step = std::min(64u, 511u / (end - i));
+                const Polygon& first = *list[i];
+                const s32 topZ = first.FinalZ[first.VTop], bottomZ = first.FinalZ[first.VBottom];
                 for (u32 j = i; j < end; j++)
                     for (u32 v = 0; v < 4; v++)
-                        list[j]->FinalZ[v] = std::min(0xFFFFFF, depth(*list[j], v) + (s32)((j - i) * step));
+                        list[j]->FinalZ[v] = std::min(0xFFFFFF, (list[j]->Vertices[v]->HiresPosition[1] == row.top ? topZ : bottomZ) +
+                            (s32)((j - i) * step));
             }
             i = end;
         }
