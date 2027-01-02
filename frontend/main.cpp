@@ -11785,6 +11785,7 @@ int main(int argc, char** argv)
     static const bool ffFull = getenv("SSR_FF_FULL") != nullptr;
     auto runFrames = [&]() {
         const double t0 = perfNow();
+        melonDS::Wide.WaitUntilNs = (int64_t)((t0 + 13) * 1e6); // (of 16.7: the frame's last lines and the next one's start come after)
         int filled = 0;
         if (ffMusicWanted && FfMusic::UseFor(emuSpeed, emuBusyOnly, emuTapSlow) && gameMusic.musicOn && !gameMusic.streamChannels)
         {

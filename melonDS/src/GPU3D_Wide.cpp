@@ -1744,7 +1744,8 @@ struct WideAccess
             if (WideGpuSendOnThread()) return WideGpuSendBusy(1) || WideGpuSendBusy(2);
             if (nothingNew || WideGpuCurrent->Done(PendingSlot)) return !WideGpuCurrent->Done(PendingSlot);
             SsrWaitTimer t(SsrStats().WaitSoonNs);
-            return !WideGpuCurrent->DoneSoon(PendingSlot, 6);
+            const s64 now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+            return !WideGpuCurrent->DoneSoon(PendingSlot, std::clamp((Wide.WaitUntilNs - now) / 1e6, 0.0, 6.0));
         };
         if (!noLate && Drawing && DrawingOnWideGpu && WideGpuCurrent && (nothingNew || KeptRun < 2) &&
             Wide.FrontW == Wide.Width && Wide.FrontH == Wide.Height &&

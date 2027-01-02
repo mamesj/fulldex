@@ -1380,12 +1380,12 @@ public:
         return !Work || Finished;
     }
 
-    bool DoneSoon(int /*slot*/, int ms) override
+    bool DoneSoon(int /*slot*/, double ms) override
     {
         std::unique_lock<std::mutex> lock(Mutex);
         // (A graphics chip that takes a whole frame for a picture is not waited for.)
         if (LastMs > 15) ms = 0;
-        return Changed.wait_for(lock, std::chrono::milliseconds(ms), [this] { return !Work || Finished || Failed; });
+        return Changed.wait_for(lock, std::chrono::duration<double, std::milli>(ms), [this] { return !Work || Finished || Failed; });
     }
 
 private:

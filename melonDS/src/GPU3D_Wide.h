@@ -48,6 +48,9 @@ struct WideState
     int FrontW = 0, FrontH = 0;
     u64 FrontSerial = 0;      // changes whenever Front does
     bool FrontTransparentRear = false; // this GPU frame's rear plane started clear
+    // Until when (steady clock, ns) the emulation may wait for a picture that is nearly finished. Set as each
+    // frame starts, so that the wait takes what is left of the frame and never slows the game down.
+    s64 WaitUntilNs = 0;
 };
 extern WideState Wide;
 
