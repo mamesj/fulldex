@@ -15536,7 +15536,8 @@ int main(int argc, char** argv)
                 static bool elsewhere = false, tried = false; // (tried: the last step up is still on trial)
                 const int last = (int)(sizeof(steps) / sizeof(steps[0])) - 1, was = step;
                 if ((nds->GPU.GPU2D_A.MasterBrightness & 0x1F) >= 16 && frame - failed > 600) elsewhere = true;
-                if (!melonDS::Wide.Extra || speed > 1)
+                // (No picture drawn since, as on a menu's page, says nothing of the chip: not counted.)
+                if (!melonDS::Wide.Extra || speed > 1 || (frames >= 9 && melonDS::WideGpuBusyNs.load() == lastBusy))
                 {
                     frames = 0;
                     lastBusy = melonDS::WideGpuBusyNs.load();
