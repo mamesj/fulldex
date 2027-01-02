@@ -663,20 +663,21 @@ struct WideAccess
         {
             s32 top, bottom, bottomZ, topZ, left, right;
         };
-        auto band = [](const Polygon& p, Band& b) {
+        auto depth = [](const Polygon& p, u32 v) { return p.FinalZ[v] & ~0x1FF; }; // (in the DS's steps)
+        auto band = [&depth](const Polygon& p, Band& b) {
             if (p.NumVertices != 4 || p.WBuffer || p.Degenerate || p.Translucent ||
                 !p.TexParam || (p.Attr & (1 << 14)) || p.Type != 0 || p.IsShadow || p.IsShadowMask) return false;
             b.top = p.Vertices[p.VTop]->HiresPosition[1];
             b.bottom = p.Vertices[p.VBottom]->HiresPosition[1];
-            b.bottomZ = p.FinalZ[p.VBottom];
-            b.topZ = p.FinalZ[p.VTop];
+            b.bottomZ = depth(p, p.VBottom);
+            b.topZ = depth(p, p.VTop);
             if (b.top >= b.bottom || b.bottomZ == b.topZ) return false;
             b.left = b.right = p.Vertices[0]->HiresPosition[0];
             for (unsigned v = 0; v < 4; v++)
             {
                 const auto& pos = p.Vertices[v]->HiresPosition;
-                if (!(pos[1] == b.top && p.FinalZ[v] == b.topZ) &&
-                    !(pos[1] == b.bottom && p.FinalZ[v] == b.bottomZ)) return false;
+                if (!(pos[1] == b.top && depth(p, v) == b.topZ) &&
+                    !(pos[1] == b.bottom && depth(p, v) == b.bottomZ)) return false;
                 b.left = std::min(b.left, pos[0]);
                 b.right = std::max(b.right, pos[0]);
             }
@@ -701,10 +702,16 @@ struct WideAccess
             }
             if (overlaps)
             {
+                // (From the first one's own depth, not rounded to the DS's steps: the rest of the list is
+                // not (GPU3D::SubmitPolygon), and rounded ones came out in front of what joins them, as the
+                // far side of a boat's rail in Castelia City through the side facing the camera.)
                 const u32 step = std::min(64u, 511u / (end - i));
-                for (u32 j = i + 1; j < end; j++)
+                const Polygon& first = *list[i];
+                const s32 topZ = first.FinalZ[first.VTop], bottomZ = first.FinalZ[first.VBottom];
+                for (u32 j = i; j < end; j++)
                     for (u32 v = 0; v < 4; v++)
-                        list[j]->FinalZ[v] = std::min(0xFFFFFF, list[j]->FinalZ[v] + (s32)((j - i) * step));
+                        list[j]->FinalZ[v] = std::min(0xFFFFFF, (list[j]->Vertices[v]->HiresPosition[1] == row.top ? topZ : bottomZ) +
+                            (s32)((j - i) * step));
             }
             i = end;
         }

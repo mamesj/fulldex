@@ -1386,7 +1386,15 @@ void GPU3D::SubmitPolygon() noexcept
         if (FlushAttributes & 0x2)
             z = wshifted;
         else if (vtx->Position[3])
-            z = ((((s64)vtx->Position[2] * 0x4000) / vtx->Position[3]) + 0x3FFF) * 0x200;
+        {
+            // The DS keeps 15 bits of the depth. Drawn larger, for the wide view's lists (the only ones
+            // given more room), that shows: thin things on the ground, as the step of Black 2's
+            // Pokemon Centers, went in and out of it as the camera moved. There all 24 bits are kept.
+            if (InReplay && PolygonLimit > 2048)
+                z = (s32)std::clamp<s64>((s64)vtx->Position[2] * 0x800000 / vtx->Position[3] + 0x3FFF * 0x200, 0, 0xFFFFFF);
+            else
+                z = ((((s64)vtx->Position[2] * 0x4000) / vtx->Position[3]) + 0x3FFF) * 0x200;
+        }
         else
             z = 0x7FFE00;
 
