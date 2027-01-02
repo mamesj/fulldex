@@ -11795,6 +11795,7 @@ int main(int argc, char** argv)
     static const bool ffFull = getenv("SSR_FF_FULL") != nullptr;
     auto runFrames = [&]() {
         const double t0 = perfNow();
+        melonDS::Wide.WaitUntilNs = (int64_t)((t0 + 13) * 1e6); // (of 16.7: the frame's last lines and the next one's start come after)
         int filled = 0;
         if (ffMusicWanted && FfMusic::UseFor(emuSpeed, emuBusyOnly, emuTapSlow) && gameMusic.musicOn && !gameMusic.streamChannels)
         {
@@ -15519,7 +15520,59 @@ int main(int argc, char** argv)
             // FAST FORWARD LOW RES on: it shows one frame in several, and the detail comes
             // straight back when it stops.
             if (speed > 1 && !opt.headless && cfg.ffLowRes) WideLinesNow = std::min(WideLinesNow, 360);
-            if (cfg.fps60 && cfg.fps120) WideLinesNow = std::min(WideLinesNow, 720); // (twice the pictures, for about as many pixels as 1080 lines at 60)
+            if (cfg.fps60 && cfg.fps120)
+            {
+                // Twice the pictures, for about as many pixels as 1080 lines at 60; fewer lines still where the
+                // graphics chip cannot finish two in a frame (Castelia City's piers on a Mali-G720), rather than
+                // leaving pictures out: down after a few of them, and up after 4 seconds without where its time
+                // leaves room. A larger size that fails is left again within 10 frames, and not tried for a
+                // minute, then for five; but once soon after the screen was wholly dark or white (another place).
+                // (Its time alone is no sign of being too slow: it runs at a lower clock when it has less to do.)
+                static const int steps[] = { 720, 640, 576, 512, 448 };
+                static int step = 0, frames = 0, calm = 0, wait = 240;
+                static float late = 0; // (pictures left out, less one every 20 frames)
+                static uint64_t lastBusy = 0;
+                static uint32_t wentUp = 0, failed = 0, lastMissed = 0;
+                static bool elsewhere = false, tried = false; // (tried: the last step up is still on trial)
+                const int last = (int)(sizeof(steps) / sizeof(steps[0])) - 1, was = step;
+                if ((nds->GPU.GPU2D_A.MasterBrightness & 0x1F) >= 16 && frame - failed > 600) elsewhere = true;
+                if (!melonDS::Wide.Extra || speed > 1)
+                {
+                    frames = 0;
+                    lastBusy = melonDS::WideGpuBusyNs.load();
+                    lastMissed = melonDS::Wide.Missed;
+                }
+                else if (++frames >= 10)
+                {
+                    const uint64_t busy = melonDS::WideGpuBusyNs.load();
+                    const double ms = (busy - lastBusy) / 1e6 / frames;
+                    const uint32_t missed = melonDS::Wide.Missed - lastMissed;
+                    lastBusy = busy;
+                    lastMissed += missed;
+                    frames = 0;
+                    late = std::max(0.0f, late + missed - 0.5f);
+                    calm = missed ? 0 : calm + 10;
+                    if (tried && frame - wentUp >= 600) { tried = false; wait = 240; }
+                    if (late >= 3 && step < last)
+                    {
+                        if (tried) { wait = wait < 3600 ? 3600 : 18000; failed = frame; }
+                        tried = false;
+                        step++;
+                        late = 0;
+                        calm = 0;
+                    }
+                    else if (step && ms < 14.5 && (calm >= wait || (elsewhere && calm >= 60)))
+                    {
+                        step--;
+                        calm = 0;
+                        wentUp = frame;
+                        tried = true;
+                        elsewhere = false;
+                    }
+                    if (step != was) fprintf(stderr, "[120fps] the world at %d lines: %.1f ms of the graphics chip's time a frame, %u missed of 10\n", steps[step], ms, missed);
+                }
+                WideLinesNow = std::min(WideLinesNow, steps[step]);
+            }
             if (wh > WideLinesNow)
             {
                 ww = ww * WideLinesNow / wh;

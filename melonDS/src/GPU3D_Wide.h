@@ -56,6 +56,10 @@ struct WideState
     const u32* FrontExtra = nullptr;
     u64 FrontExtraSerial = 0;
     bool FrontExtraTransparentRear = false;
+    // Until when (steady clock, ns) the emulation may wait for a picture that is nearly finished. Set as each
+    // frame starts, so that the wait takes what is left of the frame and never slows the game down.
+    s64 WaitUntilNs = 0;
+    u32 Missed = 0; // frames that had a new picture to draw and could not, the chip still on the one before
 };
 extern WideState Wide;
 

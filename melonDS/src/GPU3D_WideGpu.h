@@ -157,7 +157,7 @@ public:
     // Whether the picture of the last Submit is finished (Fetch would not wait).
     virtual bool Done(int /*slot*/) { return true; }
     // The same, waiting up to `ms` for a picture that is about to be finished.
-    virtual bool DoneSoon(int slot, int /*ms*/) { return Done(slot); }
+    virtual bool DoneSoon(int slot, double /*ms*/) { return Done(slot); }
 };
 
 // Works out what to draw for the polygons of a wide frame (as GPU3D_Wide.cpp's Draw sees

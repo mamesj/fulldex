@@ -1391,12 +1391,12 @@ public:
         return !Queued;
     }
 
-    bool DoneSoon(int /*slot*/, int ms) override
+    bool DoneSoon(int /*slot*/, double ms) override
     {
         std::unique_lock<std::mutex> lock(Mutex);
         // (A graphics chip that takes a whole frame for a picture is not waited for.)
         if (LastMs > 15) ms = 0;
-        return Changed.wait_for(lock, std::chrono::milliseconds(ms), [this] { return !Queued || Failed; });
+        return Changed.wait_for(lock, std::chrono::duration<double, std::milli>(ms), [this] { return !Queued || Failed; });
     }
 
 private:
@@ -1466,6 +1466,7 @@ private:
                 Head ^= 1;
                 Queued--;
                 LastMs = WideNowMs() - t0;
+                WideGpuBusyNs += (u64)(LastMs * 1e6);
             }
             Changed.notify_all();
         }
